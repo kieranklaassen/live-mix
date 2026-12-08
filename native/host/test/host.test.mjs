@@ -548,15 +548,27 @@ test('a tempo change leaves a stopped transport stopped', async () => {
 })
 
 test('hosts an Audio Unit', { skip: process.platform !== 'darwin' }, async () => {
-  // Apple's own units are on every Mac; no install needed.
-  const scan = await control.call('scan', { paths: [testPlugins], defaultPaths: true })
-  const units = scan.plugins.filter((plugin) => plugin.format === 'AudioUnit')
-  assert.ok(units.length > 0, 'no Audio Units found')
-  const unit =
-    units.find((plugin) => plugin.name === 'AULowpass') ??
-    units.find((plugin) => !plugin.isInstrument)
+  // Audio Units are discovered through the system registry. Once the host has
+  // found one, stop scanning the workstation's other installed plug-ins.
+  const isUnit = (plugin) => plugin.format === 'AudioUnit'
+  async function stopAfterDiscovery() {
+    while ((await control.call('hello')).scanUnfinished) {
+      if ((await control.call('plugins')).plugins.some(isUnit)) {
+        await control.call('stopScan')
+        return
+      }
+      await sleep(50)
+    }
+  }
+  const [scan] = await Promise.all([
+    control.call('scan', { defaultPaths: true }),
+    stopAfterDiscovery(),
+  ])
+  assert.ok(scan.plugins.some(isUnit), 'no Audio Units found')
+
+  // Load the same built-in effect on every Mac, regardless of scan order.
   const slot = await control.call('load', {
-    plugin: unit.id,
+    file: 'AudioUnit:Effects/aufx,lpas,appl',
     sampleRate: SAMPLE_RATE,
     blockSize: 512,
   })
