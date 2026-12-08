@@ -117,12 +117,13 @@ function startPeer(name) {
       return (await until(() => lines.slice(from).findLast((line) => line.state), command)).state
     },
     /** The newest state `match` accepts, among those printed from now on. */
-    async state(match, what) {
+    async state(match, what, timeoutMs) {
       const from = lines.length
       return (
         await until(
           () => lines.slice(from).findLast((line) => line.state && match(line.state)),
           what,
+          timeoutMs,
         )
       ).state
     },
@@ -494,7 +495,8 @@ session('listens to a channel a peer sends, with every sample at its moment', as
 })
 
 session('leaves the session when the page that asked for it goes', async () => {
-  const gone = peer.state((state) => state.peers === 0, 'the peer to be alone')
+  // If the UDP goodbye is lost, Link prunes the peer after its 5 s TTL plus 1 s of padding.
+  const gone = peer.state((state) => state.peers === 0, 'the peer to be alone', 8000)
   control.close()
   await gone
   control = await connectControl()
