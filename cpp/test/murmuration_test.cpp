@@ -749,24 +749,32 @@ static void test_clicks() {
   // No event: the steepest the flock makes a 220 Hz tone on its own.
   start(device, s);
   run(device, tone);
-  Stereo calm = concat(run(device, tone), run(device, tone));
-  const double steady = std::max(max_step(calm.left), max_step(calm.right));
+  const Stereo first = run(device, tone);
+  const Stereo calm = concat(first, run(device, tone));
+  // A louder sine has a proportionally steeper slope, even without a click.
+  const double left_slope = max_step(calm.left) / peak(calm.left);
+  const double right_slope = max_step(calm.right) / peak(calm.right);
   for (const Move& move : moves) {
     start(device, s);
-    run(device, tone);
+    const Stereo before = run(device, tone);
     device.set_param(move.param, move.to);
     Stereo moved = run(device, tone);
     device.set_param(move.param, p::kParamDefault[move.param]);
     if (move.param == p::kMix) device.set_param(p::kMix, 1.0f);
     Stereo back = run(device, tone);
-    const double step = std::max({max_step(moved.left), max_step(moved.right), max_step(back.left),
-                                  max_step(back.right)});
-    char label[160];
-    std::snprintf(label, sizeof label, "%s and back while sounding: no click (step %.4f, steady %.4f)",
-                  move.what, step, steady);
-    EXPECT(step < 1.6 * steady + 0.004, label);
+    auto check = [&](const char* leg, float previous, const std::vector<float>& channel, double slope) {
+      const double step = std::max(max_step(channel), std::fabs(double(channel.front()) - previous));
+      const double steady = slope * peak(channel);
+      char label[160];
+      std::snprintf(label, sizeof label, "%s %s: no click (step %.4f, level-matched steady %.4f)",
+                    move.what, leg, step, steady);
+      EXPECT(step < 1.6 * steady + 0.004, label);
+    };
+    check("left outward", before.left.back(), moved.left, left_slope);
+    check("right outward", before.right.back(), moved.right, right_slope);
+    check("left back", moved.left.back(), back.left, left_slope);
+    check("right back", moved.right.back(), back.right, right_slope);
   }
-  std::printf("clicks: the steepest step of a 220 Hz tone through the flock is %.4f\n", steady);
 }
 
 // --- Rest, and the flight through it ----------------------------------------
