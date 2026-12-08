@@ -119,12 +119,13 @@ describe('the shader of each style', () => {
     expect(VISUAL_STYLES.map((style) => style.id).sort()).toEqual(files)
   })
 
-  it('is loaded as the text of its file', async () => {
-    for (const id of files) {
-      expect(await SHADER_SOURCES[id](), id).toBe(
-        readFileSync(join(FOLDER, 'shaders', `${id}.glsl`), 'utf8'),
-      )
-    }
+  it.each(files)('loads %s as the text of its file', async (id) => {
+    expect(await SHADER_SOURCES[id]()).toBe(
+      readFileSync(join(FOLDER, 'shaders', `${id}.glsl`), 'utf8'),
+    )
+  })
+
+  it('loads the shared shader source and footer as text', () => {
     expect(SHADER_COMMON).toBe(readFileSync(join(FOLDER, 'common.glsl'), 'utf8'))
     expect(SHADER_FOOTER).toBe(readFileSync(join(FOLDER, 'footer.glsl'), 'utf8'))
   })
