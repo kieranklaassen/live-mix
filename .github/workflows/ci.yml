@@ -177,7 +177,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+          cache: ${{ runner.os == 'Linux' && 'pnpm' || '' }}
 
       # What JUCE needs to build on Linux (native/host/README.md), and a
       # display for the host to run on: plug-in editors need one.
