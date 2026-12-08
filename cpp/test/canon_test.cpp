@@ -444,8 +444,9 @@ int main() {
     device.set_param(p::kGap, 0.6f);
     device.set_param(p::kCrab, 3.0f);
     rng_state() = 0x4155u;
-    std::vector<float> in = noise(5.0f, kRate, 1.0e-5f);
     const size_t starts[2] = {39840, 39840 + length + 96000 + 13579};
+    std::vector<float> in(starts[1] + length + 3 * gap);
+    for (float& sample : in) sample = 1.0e-5f * white();
     add_note(in, 330.0f, static_cast<float>(starts[0]) / kRate, 0.5f, 0.5f);
     add_note(in, 247.0f, static_cast<float>(starts[1]) / kRate, 0.5f, 0.5f);
     Stereo out = run(device, in);
@@ -453,7 +454,7 @@ int main() {
     for (int note = 0; note < 2; ++note) {
       // The count starts on the note's first sample over -60 dBFS.
       size_t first = starts[note];
-      while (std::fabs(in[first]) <= 0.001f) ++first;
+      while (first < starts[note] + length && std::fabs(in[first]) <= 0.001f) ++first;
       double both = 0.0, played = 0.0, came = 0.0, inside = 0.0, all = 0.0;
       for (size_t j = 0; first + j < starts[note] + length; ++j) {
         const double a = in[first + j], b = out.left[first + 2 * gap - 1 - j];
