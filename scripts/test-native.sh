@@ -9,6 +9,12 @@ mkdir -p "$out_dir"
 
 CXX="${CXX:-c++}"
 
+# The shipped scalar WebAssembly rounds a multiply and an add separately.
+# Use the same arithmetic on hosts whose compiler contracts them into an FMA.
+compile_native() {
+  "$CXX" -std=c++17 -O2 -ffp-contract=off -fno-exceptions -fno-rtti -Wall -Wextra "$@"
+}
+
 # How many of the queued harnesses run at once (see the queue below): one a
 # core, unless NATIVE_JOBS says. It is checked here, before anything is
 # compiled: xargs takes 0 to mean all of them at once, which is over a
@@ -22,7 +28,7 @@ case "$jobs" in
     ;;
 esac
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/plate_reverb_test.cpp \
   cpp/devices/plate-reverb/plate_reverb.cpp \
   cpp/devices/plate-reverb/plate_reverb_device.cpp \
@@ -30,14 +36,14 @@ esac
 
 "$out_dir/plate_reverb_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/fdn_reverb_test.cpp \
   cpp/devices/fdn-reverb/fdn_reverb_device.cpp \
   -o "$out_dir/fdn_reverb_test"
 
 "$out_dir/fdn_reverb_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/stereo_widener_test.cpp \
   cpp/devices/stereo-widener/StereoWidener.cpp \
   cpp/devices/stereo-widener/stereo_widener_device.cpp \
@@ -45,14 +51,14 @@ esac
 
 "$out_dir/stereo_widener_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/true_peak_limiter_test.cpp \
   cpp/devices/true-peak-limiter/true_peak_limiter_device.cpp \
   -o "$out_dir/true_peak_limiter_test"
 
 "$out_dir/true_peak_limiter_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/spectral_drifter_test.cpp \
   cpp/devices/spectral-drifter/SpectralDrifter.cpp \
   cpp/devices/spectral-drifter/spectral_drifter_device.cpp \
@@ -60,14 +66,14 @@ esac
 
 "$out_dir/spectral_drifter_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/ether_reverb_test.cpp \
   cpp/devices/ether-reverb/ether_reverb_device.cpp \
   -o "$out_dir/ether_reverb_test"
 
 "$out_dir/ether_reverb_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra \
+compile_native \
   cpp/test/felt_piano_test.cpp \
   cpp/devices/felt-piano/felt_piano_device.cpp \
   cpp/devices/felt-piano/SympatheticBank.cpp \
@@ -79,13 +85,13 @@ esac
 
 # Faust devices are header-only: the generated class plus the FaustDevice
 # template. -Wno-unused-parameter covers Faust's empty classInit(sample_rate).
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-unused-parameter \
+compile_native -Wno-unused-parameter \
   cpp/test/hall_reverb_test.cpp \
   -o "$out_dir/hall_reverb_test"
 
 "$out_dir/hall_reverb_test"
 
-"$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-unused-parameter \
+compile_native -Wno-unused-parameter \
   cpp/test/fet_limiter_test.cpp \
   -o "$out_dir/fet_limiter_test"
 
@@ -118,7 +124,7 @@ run_native_test() {
   local name="$1"
   shift
   rm -f "$out_dir/$name.failed"
-  if "$CXX" -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra "$@" -o "$out_dir/$name" \
+  if compile_native "$@" -o "$out_dir/$name" \
     > "$out_dir/$name.log" 2>&1 && "$out_dir/$name" >> "$out_dir/$name.log" 2>&1; then
     echo "ok     $name"
   else
@@ -126,7 +132,7 @@ run_native_test() {
     echo "FAILED $name"
   fi
 }
-export -f run_native_test
+export -f compile_native run_native_test
 export CXX out_dir
 
 xargs -P "$jobs" -L 1 bash -c 'run_native_test "$@"' native-test < "$queue"

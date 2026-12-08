@@ -53,6 +53,7 @@
 
 #include "lab.h"
 
+#include "../../cpp/common/dsp_util.h"
 #include "../../cpp/devices/spread/spread.h"
 #include "../../cpp/devices/stereo-widener/stereo_widener_device.h"
 
@@ -260,8 +261,8 @@ struct Built {
   // Keep the bass narrow: a one-pole low-pass on each channel takes what is
   // under 200 Hz out of the way, and the rest goes on to be widened.
   void split() {
-    low[0] = low_state[0] = pole * low_state[0] + (1.0f - pole) * out[0];
-    low[1] = low_state[1] = pole * low_state[1] + (1.0f - pole) * out[1];
+    low[0] = low_state[0] = settle_to_zero(pole * low_state[0] + (1.0f - pole) * out[0]);
+    low[1] = low_state[1] = settle_to_zero(pole * low_state[1] + (1.0f - pole) * out[1]);
     out[0] = out[0] - low[0];
     out[1] = out[1] - low[1];
   }

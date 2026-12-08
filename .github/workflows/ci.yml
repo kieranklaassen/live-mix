@@ -179,9 +179,6 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
       # What JUCE needs to build on Linux (native/host/README.md), and a
       # display for the host to run on: plug-in editors need one.
       - name: Install build tools (Linux)
@@ -221,9 +218,11 @@ jobs:
 
       # A hosted plug-in behind a real AudioContext and OfflineAudioContext, and
       # a page in a Link session through the host, sending Link Audio.
-      - name: Install Chromium
+      - name: Install browser dependencies
         if: runner.os == 'Linux'
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
 
       - name: Hosted plug-ins in the browser
         if: runner.os == 'Linux'
