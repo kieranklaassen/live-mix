@@ -600,19 +600,20 @@ The stages are numbered in the order the device's code runs them on each sample:
 
   <M
     block
-    t={String.raw`\delta_i[n] = \at{sway-length}{M_i \cdot \text{Size}} + \at{sway-sine}{12\,\sin\bigl(2\pi\,\psi_i[n]\bigr)}`}
+    t={String.raw`\delta_i[n] = \at{sway-length}{M_i \cdot \text{Size}} + \at{sway-depth}{12}\,\at{sway-sine}{\sin\bigl(2\pi\,\psi_i[n]\bigr)}`}
   />
 
   <M t={String.raw`\delta_i[n]`} /> is how far back line <M t="i" /> is read on this sample, <M t="M_i" /> is its length, and <M t={String.raw`\psi_i[n]`} /> is where its sine stands in its cycle. <M t={String.raw`\at{lines-rate}{\psi_1}`} /> turns at 0.3 Hz and each next line 0.07 Hz faster, and <M t={String.raw`\at{lines-start}{\text{each}}`} /> starts an eighth of a cycle after the last, so no two lines move together.
 
   <Listing
     path="cpp/devices/fdn-reverb/fdn_reverb.h"
-    from="float delay_out[kChannels];"
-    to="delay_out[ch] = read_interpolated(ch, delay);"
+    from="float modulator[kChannels];"
+    to="modulator[ch] * kLineModulationSamples;"
     name="sway"
     at={{
-      sine: 'const float modulation = std::sin(lfo_phase_[ch] * kTwoPi) * kLineModulationSamples;',
-      length: 'float delay = static_cast<float>(base_delays_[ch]) * size + modulation;',
+      sine: 'sin_turn_8(modulator, modulator);',
+      depth: 'modulator[ch] * kLineModulationSamples;',
+      length: 'float delay = static_cast<float>(base_delays_[ch]) * size +',
     }}
   />
 
@@ -635,12 +636,12 @@ The stages are numbered in the order the device's code runs them on each sample:
   <Listing
     slot="listing"
     path="cpp/devices/fdn-reverb/fdn_reverb.h"
-    from="inline float FdnReverb::read_interpolated(int channel, float delay_samples) {"
-    to="return output;"
+    from="whole[ch] = static_cast<int>(delay);"
+    to="interp_state_[ch] = flush_denormal(delay_out[ch]);"
     name="between"
     at={{
-      eta: 'const float coefficient = (1.0f - frac) / (1.0f + frac);',
-      out: 'const float output = y1 + coefficient * (y0 - interp_state_[channel]);',
+      eta: 'coefficient[ch] = (1.0f - frac) / (1.0f + frac);',
+      out: 'delay_out[ch] = far[ch] + coefficient[ch] * (near[ch] - interp_state_[ch]);',
     }}
   />
 </StageBlock>
@@ -816,13 +817,13 @@ The stages are numbered in the order the device's code runs them on each sample:
     slot="listing"
     path="cpp/devices/fdn-reverb/fdn_reverb.h"
     from="const float input = diffused + mixed[ch] * feedback_gain;"
-    to="lines_[ch].write(std::tanh(dc_blocked));"
+    to="lines_[ch].write(fed_back[ch]);"
     name="loop"
     at={{
       sum: 'const float input = diffused + mixed[ch] * feedback_gain;',
       pole: 'lp_state_[ch] = flush_denormal((1.0f - lp_coefficient) * input + lp_coefficient * lp_state_[ch]);',
       block: 'const float dc_blocked = lp_state_[ch] - dc_x1_[ch] + kDcBlockerR * dc_y1_[ch];',
-      limit: 'lines_[ch].write(std::tanh(dc_blocked));',
+      limit: 'tanh_8(fed_back);',
     }}
   />
 </StageBlock>
@@ -911,12 +912,12 @@ The stages are numbered in the order the device's code runs them on each sample:
   <Listing
     slot="listing"
     path="cpp/devices/fdn-reverb/fdn_reverb_device.cpp"
-    from="const float mix_angle = mix_.next() * kHalfPi;"
-    to="out_right_[i] = dry_right * dry_gain + wet_right * wet_gain;"
+    from="const float mix = mix_.next();"
+    to="out_right_[i] = dry_right * dry_gain_ + wet_right * wet_gain_;"
     name="blend"
     at={{
-      dry: 'const float dry_gain = std::cos(mix_angle);',
-      wet: 'const float wet_gain = std::sin(mix_angle);',
+      dry: 'dry_gain_ = std::cos(mix * kHalfPi);',
+      wet: 'wet_gain_ = std::sin(mix * kHalfPi);',
     }}
   />
   <Fragment slot="listen">Hear what comes out</Fragment>

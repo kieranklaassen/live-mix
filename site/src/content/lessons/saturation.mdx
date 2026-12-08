@@ -636,11 +636,11 @@ From here on it is the device itself. The page runs the engine's C++, compiled f
   <Listing
     path="cpp/kit/oversample.h"
     from="// One base-rate sample in, two 2x-rate samples out."
-    to="up_index_ = (up_index_ + 1) & kMask;"
+    to="*second = past[kHalf];"
     name="up"
   />
 
-  A half-band filter is a low-pass at a quarter of its own rate, and every second one of its taps is zero, which is what makes it cheap: the listing's loop runs over <Src path="cpp/kit/oversample.h" at="static constexpr int kHalf = 16;">16 pairs</Src> of samples and no more. The same filter is used on the way down. For 4x, a second and shorter half-band, of <Src path="cpp/devices/saturator/saturator.h" at="Kaiser beta of the 31-tap second stage: -98 dB from 0.355 of its rate.">31 taps</Src>, doubles the rate again inside the first. It can be shorter because by then the music takes up only a quarter of the room, and its slope has more than an octave to come down in.
+  A half-band filter is a low-pass at a quarter of its own rate, and every second one of its taps is zero, which is what makes it cheap: the listing calls <Src path="cpp/kit/oversample.h" at="float odd_taps(const float* past, float sum) const {" to="sum += tap[k];">a filter that adds up</Src> <Src path="cpp/kit/oversample.h" at="static constexpr int kHalf = 16;">16 pairs</Src> of samples and no more. The same filter is used on the way down. For 4x, a second and shorter half-band, of <Src path="cpp/devices/saturator/saturator.h" at="Kaiser beta of the 31-tap second stage: -98 dB from 0.355 of its rate.">31 taps</Src>, doubles the rate again inside the first. It can be shorter because by then the music takes up only a quarter of the room, and its slope has more than an octave to come down in.
 
   <Spectrum taps="outerResponse:alt innerResponse:alt2" fMin={1000} fMax={96000} min={-120} max={6}>
     What each of the two half-band filters lets through, against frequency. Notice the first stay

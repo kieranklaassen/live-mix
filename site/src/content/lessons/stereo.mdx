@@ -334,7 +334,7 @@ The first piece is wrong on purpose, and the last one is not in the engine at al
       path="site/labs/stereo.cpp"
       from="// Keep the bass narrow: a one-pole low-pass on each channel"
       to="out[1] = low[1] + out[1]; }"
-      mark={['low[0] = low_state[0] = pole * low_state[0] + (1.0f - pole) * out[0];', 'low_side *= low_side_kept;']}
+      mark={['low[0] = low_state[0] = settle_to_zero(pole * low_state[0] + (1.0f - pole) * out[0]);', 'low_side *= low_side_kept;']}
       name="bass"
     />
 
@@ -549,10 +549,10 @@ From here on it is the engine's own code. The page runs the kit's pan law and th
   <Listing
     slot="listing"
     path="cpp/devices/stereo-widener/StereoWidener.cpp"
-    from="float bassL = bassLpStateL = bassLpCoeff * bassLpStateL + (1.0f - bassLpCoeff) * left;"
+    from="float bassL = bassLpStateL = livemix::settle_to_zero(bassLpCoeff * bassLpStateL + (1.0f - bassLpCoeff) * left);"
     to="float highR = right - bassR;"
     name="split"
-    at={{ pole: 'float bassL = bassLpStateL = bassLpCoeff' }}
+    at={{ pole: 'float bassL = bassLpStateL = livemix::settle_to_zero(' }}
   />
   <Fragment slot="listen">Hear the bass that is split off</Fragment>
 </StageBlock>

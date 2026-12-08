@@ -727,7 +727,7 @@ The fader is a device called Utility. The peak is the detector of the Ambient Li
   <Listing
     slot="listing"
     path="src/core/analysis/loudness.ts"
-    from="const kl = this.highpassL.process(this.shelfL.process(l))"
+    from="const sl = b0 * l + ls1"
     to="hopSum += kl * kl + kr * kr"
     name="weighted"
   />

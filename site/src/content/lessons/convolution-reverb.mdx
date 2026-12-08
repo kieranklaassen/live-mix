@@ -1,10 +1,10 @@
 ---
 title: Convolution reverb
 family: rooms
-summary: A convolution reverb keeps a room as its answer to one click, and lays a copy of that answer down for every sample of the sound. This lesson stamps the copies by hand, adds them, does the same sum with the engine's Fourier transform, and holds the result to the browser's own convolver, which the engine plays through.
+summary: A convolution reverb keeps a room as its answer to one click, and lays a copy of that answer down for every sample of the sound. This lesson stamps the copies by hand, adds them, does the same sum with the engine's Fourier transform, and holds the result to the browser's own convolver, which the plain reverb device uses.
 opening: { input: in, output: out, separate: true, caption: 'The drums as played, and with the room added. The line between the hits is flat going in. Coming out, the room is still ringing when the next hit lands.' }
 lab: convolution-reverb
-written: The sum that stamps a copy of the room for every sample is written for this lesson, because the engine hands that sum to the browser's own convolver. The Fourier transform the lesson then does the same sum with is the engine's.
+written: The sum that stamps a copy of the room for every sample is written for this lesson so that each copy can be seen and heard on its own. The Fourier transform the lesson then does the same sum with is the engine's.
 devices: [convolver-reverb]
 bench:
   device: convolver-reverb
@@ -335,13 +335,13 @@ A few stamps out of many are far quieter than the finished reverb. So each of th
   </Step>
 </Build>
 
-That is a convolution reverb: a stamp, a way of doing every stamp at once, and a sum with the dry sound. What stood in the way was cost, and the transform answers that for a loop that is known in advance. For sound that is still arriving the engine does not do the sum itself: it writes the room, and hands the sum to the browser.
+That is a convolution reverb: a stamp, a way of doing every stamp at once, and a sum with the dry sound. What stood in the way was cost, and the transform answers that for a loop that is known in advance. For sound that is still arriving, a convolver has to give back the start of each echo while it is still working out the tail.
 
 </Part>
 
 <Part id="engine" title="Inside the engine: a room written from noise, and a sum the browser does.">
 
-The engine has the technique in two places: the room that every track can send its clips into, and a plain device, the Convolver reverb of part 9. Both hand the sum to the browser's convolver, which does it while the sound plays. The room is the fuller of the two. A function writes its impulse response, one sample at a time, and stages 1 to 4 follow that function. It is TypeScript, so the page runs it as it stands, at the values of the controls here, and hands what it makes to the lab. <Claim id="start-settings">The room's controls start where the engine's own room starts them, all but Decay</Claim>, which stage 3 takes up.
+The engine has the technique in two places: the room that every track can send its clips into, and a plain device, the Convolver reverb of part 9. The device uses the browser's convolver. The track's room uses the engine's partitioned convolver when it is available and the browser's node otherwise. The room is the fuller of the two. A function writes its impulse response, one sample at a time, and stages 1 to 4 follow that function. It is TypeScript, so the page runs it as it stands, at the values of the controls here, and hands what it makes to the lab. <Claim id="start-settings">The room's controls start where the engine's own room starts them, all but Decay</Claim>, which stage 3 takes up.
 
 Under its title each stage says where its figure comes from. The impulse is made by the engine's own code. The pictures of stages 2 to 4 are the lab's own measurements of that impulse, and are marked so. The convolution inside the lab is the lesson's, and stage 6 holds it to the browser's.
 
@@ -550,11 +550,11 @@ Under its title each stage says where its figure comes from. The impulse is made
 
   The way out is to cut the impulse into pieces. The first short piece is convolved in small blocks, the sound taken a block at a time as <Lesson id="short-time-fourier" /> takes it a frame at a time, so its answer comes at once. Later pieces of the tail use larger and larger transforms, which cost less for each sample. They can afford to be late, because the part of the tail they work out is late anyway. This is called partitioned convolution.
 
-  The engine does not write that itself. It hands the impulse to the browser's `ConvolverNode`. How a browser does the sum is its own business, and what can be checked from outside is that it does not wait. The engine's room turns the node's own scaling off, because the impulse already carries the level of stage 4.
+  The track's room uses <Src path="src/core/tracks/SpaceRoom.ts" at="const given = this.host.convolver?.(settings.impulse) ?? null" to=": nativeConvolver(this.ctx, settings.impulse)">the engine's convolver when available</Src>. Otherwise it hands the impulse to the browser's `ConvolverNode`. How a browser does the sum is its own business. The listing shows the room turning the node's scaling off, because the impulse already carries the level of stage 4.
 
   That was checked in the browser these pages are tested in. Given an impulse that is a single sample at 1, its convolver returns its input <Claim id="unit-impulse">at the same sample, with a difference below −80 dB</Claim>, and the device reports a latency of <Src path="src/core/devices/native/ConvolverReverb.ts" at="readonly latencySamples = 0">no samples</Src>. After a sound stops, the room goes on for <Claim id="rings-on">the length of the impulse, less one sample</Claim>.
 
-  So there are two convolutions on this page: the lab's, with the kit's transform, and the browser's, which is the one the engine plays through. Each time a control moves, the page puts the loop and the impulse through the browser's own and compares the two.
+  So there are two convolutions on this page: the lab's, with the kit's transform, and the browser's, which the plain device uses. Each time a control moves, the page puts the loop and the impulse through the browser's own and compares the two.
 
   <ConvolverCheck source="in" impulse="impulse" result="wet" />
 
@@ -569,8 +569,8 @@ Under its title each stage says where its figure comes from. The impulse is made
   <Listing
     slot="listing"
     path="src/core/tracks/SpaceRoom.ts"
-    from="const convolver = this.ctx.createConvolver()"
-    to="convolver.buffer = settings.impulse"
+    from="const native = ctx.createConvolver()"
+    to="native.buffer = impulse"
     name="convolver"
   />
   <Fragment slot="listen">Hear the reverb alone</Fragment>
@@ -744,10 +744,10 @@ The cards of part 3 fitted a room to a sound. These turn the room towards one th
     A convolution replays one answer, exactly, every time. A real room is never that still, and the reverbs of <Lesson id="plate-reverb" /> and <Lesson id="feedback-delay-network" /> keep their delays moving so as not to sound fixed. A convolver cannot move. So the engine moves the sound around it. Its room can <Src path="src/core/tracks/SpaceRoom.ts" at="if (settings.driveDb > 0) {">push the sound into a saturator</Src> on the way in, and can let the tail <Src path="src/core/tracks/SpaceRoom.ts" at="if (settings.driftCents > 0) {">drift in pitch</Src> through a delay after the convolver whose time two slow sines move. Neither is in this lab.
   </Fault>
   <Fault title="Changing the room cuts the tail">
-    Swap the impulse under a tail that is still ringing, and the tail is gone. The engine does not swap. When a room changes it <Src path="src/core/tracks/SpaceRoom.ts" at="this.nodes = this.build(settings)">builds a second convolver</Src> and moves the sends over to it. What was already in the old room <Src path="src/core/tracks/SpaceRoom.ts" at="const tailSec = (nodes.convolver.buffer?.duration ?? 0) + SPACE_RETIRE_MARGIN_SECONDS">rings out there</Src> before the old one is taken down. On this page a moved control renders the whole loop again, so the cut is not heard here.
+    Swap the impulse under a tail that is still ringing, and the tail is gone. The engine does not swap. When the impulse changes it <Src path="src/core/tracks/SpaceRoom.ts" at="this.nodes = this.build(settings)">builds a second convolver</Src> and moves the sends over to it. What was already in the old room <Src path="src/core/tracks/SpaceRoom.ts" at="const tailSec = nodes.tailSec + SPACE_RETIRE_MARGIN_SECONDS">rings out there</Src> before the old one is taken down. On this page a moved control renders the whole loop again, so the cut is not heard here.
   </Fault>
   <Fault title="How loud is an impulse?">
-    Two impulses with the same largest sample can make rooms of very different loudness, because loudness is in the whole of the tail and not in its tallest sample. A convolver that is handed impulses from outside has to decide what "as loud" means. The browser's node has a rule of its own, which the engine's room <Src path="src/core/tracks/SpaceRoom.ts" at="convolver.normalize = false">turns off</Src> in favour of the rule of stage 4, and which the engine's plain device leaves on (stage 7). When an impulse comes from elsewhere, set its level by ear against the dry sound, and expect to do it again for the next one.
+    Two impulses with the same largest sample can make rooms of very different loudness, because loudness is in the whole of the tail and not in its tallest sample. A convolver that is handed impulses from outside has to decide what "as loud" means. The browser's node has a rule of its own, which the engine's room <Src path="src/core/tracks/SpaceRoom.ts" at="native.normalize = false">turns off</Src> in favour of the rule of stage 4, and which the engine's plain device leaves on (stage 7). When an impulse comes from elsewhere, set its level by ear against the dry sound, and expect to do it again for the next one.
   </Fault>
 </Faults>
 

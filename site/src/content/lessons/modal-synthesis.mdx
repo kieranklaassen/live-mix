@@ -638,7 +638,7 @@ The lab starts the note at <Src path="site/labs/modal-synthesis.cpp" at='lab::Co
 
   <M
     block
-    t={String.raw`u_k[n] = \at{mode-turned}{r_k\bigl(\cos\omega_k\,u_k[n-1] - \sin\omega_k\,v_k[n-1]\bigr) + s_k\,\sig{alt}{p[n]}}`}
+    t={String.raw`u_k[n] = \at{mode-turned}{r_k\bigl(\cos\omega_k\,u_k[n-1] - \sin\omega_k\,v_k[n-1]\bigr)} + \at{mode-push}{s_k\,\sig{alt}{p[n]}}`}
   />
 
   <M
@@ -646,7 +646,7 @@ The lab starts the note at <Src path="site/labs/modal-synthesis.cpp" at='lab::Co
     t={String.raw`\sig{out}{v_k[n]} = \at{mode-other}{r_k\bigl(\sin\omega_k\,u_k[n-1] + \cos\omega_k\,v_k[n-1]\bigr)}`}
   />
 
-  Read it against the picture. The two brackets are a turn: they move the point through the angle <M t={String.raw`\omega_k`} /> about the centre without changing its distance from it. <M t={String.raw`r_k`} /> is a number a little under 1 that then pulls it in. <M t={String.raw`s_k\,p[n]`} /> is the push with the weight of stage 3, and it goes into the first part only. The sound is the second part, <M t={String.raw`v_k`} />, which is why the mode in the picture starts from nothing: <Src path="cpp/devices/modal-bells/modal_bells.h" at="// The push goes in on the real side and the sound is the imaginary" to="// side, so a mode answers a pulse from zero, as a displacement does.">a bar that is pushed gathers speed first and moves after</Src>. In the code the turn and the pull are multiplied together once, ahead of time, into `step_re` and `step_im`.
+  Read it against the picture. The two brackets are a turn: they move the point through the angle <M t={String.raw`\omega_k`} /> about the centre without changing its distance from it. <M t={String.raw`r_k`} /> is a number a little under 1 that then pulls it in. <M t={String.raw`s_k\,p[n]`} /> is the push with the weight of stage 3, and it goes into the first part only. The sound is the second part, <M t={String.raw`v_k`} />, which is why the mode in the picture starts from nothing: <Src path="cpp/devices/modal-bells/modal_bells.h" at="// sample to the next, and a chain waits for itself only. The push goes in" to="// pulse from zero, as a displacement does.">a bar that is pushed gathers speed first and moves after</Src>. In the code the turn and the pull are multiplied together once, ahead of time, into `step_re` and `step_im`.
 
   The angle comes from the mode's frequency:
 
@@ -665,13 +665,14 @@ The lab starts the note at <Src path="site/labs/modal-synthesis.cpp" at='lab::Co
   <Listing
     slot="listing"
     path="cpp/devices/modal-bells/modal_bells.h"
-    from="// The push goes in on the real side and the sound is the imaginary"
-    to="pulse[i]; im = step_re * im + step_im * re; re = turned; out_left[i] += gain_left * im; out_right[i] += gain_right * im;"
+    from="float heard_left[kSide], heard_right[kSide];"
+    to="heard_right[j] = gain_right[j] * im[j];"
     name="mode"
     at={{
-      turned: 'const float turned = step_re * re - step_im * im + in * pulse[i];',
-      other: 'im = step_re * im + step_im * re;',
-      left: 'out_left[i] += gain_left * im;',
+      turned: 'float turned = step_re[j] * re[j] - step_im[j] * im[j];',
+      push: 'if (kStruck) turned += in[j] * pulse[i];',
+      other: 'im[j] = step_re[j] * im[j] + step_im[j] * re[j];',
+      left: 'heard_left[j] = gain_left[j] * im[j];',
     }}
   />
   <Fragment slot="listen">Hear Mode 1 alone</Fragment>
