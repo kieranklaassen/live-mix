@@ -122,6 +122,276 @@ export const TRUE_PEAK_FIR_TAPS = 12
 /** How many samples `TruePeakDetector.pushBlock` judges at a time. */
 const PEAK_RUN = 32
 
+// Scalar taps for the four BS.1770-4 Annex 2 phases (phase 3 mirrors phase 0; phase 2 mirrors phase 1).
+const P0_0 = TRUE_PEAK_FIR_PHASES[0][0]
+const P0_1 = TRUE_PEAK_FIR_PHASES[0][1]
+const P0_2 = TRUE_PEAK_FIR_PHASES[0][2]
+const P0_3 = TRUE_PEAK_FIR_PHASES[0][3]
+const P0_4 = TRUE_PEAK_FIR_PHASES[0][4]
+const P0_5 = TRUE_PEAK_FIR_PHASES[0][5]
+const P0_6 = TRUE_PEAK_FIR_PHASES[0][6]
+const P0_7 = TRUE_PEAK_FIR_PHASES[0][7]
+const P0_8 = TRUE_PEAK_FIR_PHASES[0][8]
+const P0_9 = TRUE_PEAK_FIR_PHASES[0][9]
+const P0_10 = TRUE_PEAK_FIR_PHASES[0][10]
+const P0_11 = TRUE_PEAK_FIR_PHASES[0][11]
+
+const P1_0 = TRUE_PEAK_FIR_PHASES[1][0]
+const P1_1 = TRUE_PEAK_FIR_PHASES[1][1]
+const P1_2 = TRUE_PEAK_FIR_PHASES[1][2]
+const P1_3 = TRUE_PEAK_FIR_PHASES[1][3]
+const P1_4 = TRUE_PEAK_FIR_PHASES[1][4]
+const P1_5 = TRUE_PEAK_FIR_PHASES[1][5]
+const P1_6 = TRUE_PEAK_FIR_PHASES[1][6]
+const P1_7 = TRUE_PEAK_FIR_PHASES[1][7]
+const P1_8 = TRUE_PEAK_FIR_PHASES[1][8]
+const P1_9 = TRUE_PEAK_FIR_PHASES[1][9]
+const P1_10 = TRUE_PEAK_FIR_PHASES[1][10]
+const P1_11 = TRUE_PEAK_FIR_PHASES[1][11]
+
+// Exact triangle-inequality bounds (padded by 1 + 1e-9 so floating-point rounding never skips a true peak).
+const BOUND_PAD = 1 + 1e-9
+const L1_OUTER = TRUE_PEAK_FIR_PHASES[0].reduce((sum, tap) => sum + Math.abs(tap), 0)
+const L1_MID = TRUE_PEAK_FIR_PHASES[1].reduce((sum, tap) => sum + Math.abs(tap), 0)
+const GAIN_OUTER = L1_OUTER * BOUND_PAD
+const GAIN_MID = L1_MID * BOUND_PAD
+const P0_REST1 = (L1_OUTER - Math.abs(P0_6)) * BOUND_PAD
+const P0_REST3 = (L1_OUTER - Math.abs(P0_5) - Math.abs(P0_6) - Math.abs(P0_7)) * BOUND_PAD
+const P1_REST2 = (L1_MID - Math.abs(P1_5) - Math.abs(P1_6)) * BOUND_PAD
+const P1_REST4 =
+  (L1_MID - Math.abs(P1_4) - Math.abs(P1_5) - Math.abs(P1_6) - Math.abs(P1_7)) * BOUND_PAD
+const INV_P0_6 = 1 / (Math.abs(P0_6) * BOUND_PAD)
+const INV_P1_CENTER2 = 1 / ((Math.abs(P1_5) + Math.abs(P1_6)) * BOUND_PAD)
+
+/** Evaluates all four FIR phases over `count` samples in `buf` starting at `base`, skipping any phase provably <= `peak`. */
+function evalTruePeak4(
+  buf: Float64Array,
+  base: number,
+  count: number,
+  runMax: number,
+  peak: number,
+): number {
+  const rest12_2 = P1_REST2 * runMax
+  const rest12_4 = P1_REST4 * runMax
+  const rest03_1 = P0_REST1 * runMax
+  const rest03_3 = P0_REST3 * runMax
+  let doOuter = runMax * GAIN_OUTER > peak
+  let threshAll = (peak - rest12_2) * INV_P1_CENTER2
+  let thresh12_4 = peak - rest12_4
+  let thresh03_1 = (peak - rest03_1) * INV_P0_6
+  let thresh03_3 = peak - rest03_3
+
+  for (let i = 0; i < count; i += 1) {
+    const n = base + i
+    const x5 = buf[n - 5]
+    const x6 = buf[n - 6]
+    const ax5 = x5 < 0 ? -x5 : x5
+    const ax6 = x6 < 0 ? -x6 : x6
+    if (ax5 <= threshAll && ax6 <= threshAll) continue
+
+    const x4 = buf[n - 4]
+    const x7 = buf[n - 7]
+    let updated = false
+
+    // Phase 1 (mid)
+    const c1_4 = P1_4 * x4 + P1_5 * x5 + P1_6 * x6 + P1_7 * x7
+    if ((c1_4 < 0 ? -c1_4 : c1_4) > thresh12_4) {
+      const y1 =
+        P1_0 * buf[n] +
+        P1_1 * buf[n - 1] +
+        P1_2 * buf[n - 2] +
+        P1_3 * buf[n - 3] +
+        P1_4 * x4 +
+        P1_5 * x5 +
+        P1_6 * x6 +
+        P1_7 * x7 +
+        P1_8 * buf[n - 8] +
+        P1_9 * buf[n - 9] +
+        P1_10 * buf[n - 10] +
+        P1_11 * buf[n - 11]
+      const m1 = y1 < 0 ? -y1 : y1
+      if (m1 > peak) {
+        peak = m1
+        updated = true
+      }
+    }
+
+    // Phase 2 (mid, mirror of phase 1)
+    const c2_4 = P1_7 * x4 + P1_6 * x5 + P1_5 * x6 + P1_4 * x7
+    if ((c2_4 < 0 ? -c2_4 : c2_4) > thresh12_4) {
+      const y2 =
+        P1_11 * buf[n] +
+        P1_10 * buf[n - 1] +
+        P1_9 * buf[n - 2] +
+        P1_8 * buf[n - 3] +
+        P1_7 * x4 +
+        P1_6 * x5 +
+        P1_5 * x6 +
+        P1_4 * x7 +
+        P1_3 * buf[n - 8] +
+        P1_2 * buf[n - 9] +
+        P1_1 * buf[n - 10] +
+        P1_0 * buf[n - 11]
+      const m2 = y2 < 0 ? -y2 : y2
+      if (m2 > peak) {
+        peak = m2
+        updated = true
+      }
+    }
+
+    // Phases 0 and 3 (outer, mirrors of each other)
+    if (doOuter) {
+      if (ax6 > thresh03_1) {
+        const c0_3 = P0_5 * x5 + P0_6 * x6 + P0_7 * x7
+        if ((c0_3 < 0 ? -c0_3 : c0_3) > thresh03_3) {
+          const y0 =
+            P0_0 * buf[n] +
+            P0_1 * buf[n - 1] +
+            P0_2 * buf[n - 2] +
+            P0_3 * buf[n - 3] +
+            P0_4 * x4 +
+            P0_5 * x5 +
+            P0_6 * x6 +
+            P0_7 * x7 +
+            P0_8 * buf[n - 8] +
+            P0_9 * buf[n - 9] +
+            P0_10 * buf[n - 10] +
+            P0_11 * buf[n - 11]
+          const m0 = y0 < 0 ? -y0 : y0
+          if (m0 > peak) {
+            peak = m0
+            updated = true
+          }
+        }
+      }
+
+      if (ax5 > thresh03_1) {
+        const c3_3 = P0_7 * x4 + P0_6 * x5 + P0_5 * x6
+        if ((c3_3 < 0 ? -c3_3 : c3_3) > thresh03_3) {
+          const y3 =
+            P0_11 * buf[n] +
+            P0_10 * buf[n - 1] +
+            P0_9 * buf[n - 2] +
+            P0_8 * buf[n - 3] +
+            P0_7 * x4 +
+            P0_6 * x5 +
+            P0_5 * x6 +
+            P0_4 * x7 +
+            P0_3 * buf[n - 8] +
+            P0_2 * buf[n - 9] +
+            P0_1 * buf[n - 10] +
+            P0_0 * buf[n - 11]
+          const m3 = y3 < 0 ? -y3 : y3
+          if (m3 > peak) {
+            peak = m3
+            updated = true
+          }
+        }
+      }
+    }
+
+    if (updated) {
+      if (runMax * GAIN_MID <= peak) break
+      doOuter = runMax * GAIN_OUTER > peak
+      threshAll = (peak - rest12_2) * INV_P1_CENTER2
+      thresh12_4 = peak - rest12_4
+      thresh03_1 = (peak - rest03_1) * INV_P0_6
+      thresh03_3 = peak - rest03_3
+    }
+  }
+  return peak
+}
+
+/** Evaluates the two 2× oversampling FIR phases (0 and 2) over `count` samples in `buf` starting at `base`. */
+function evalTruePeak2(
+  buf: Float64Array,
+  base: number,
+  count: number,
+  runMax: number,
+  peak: number,
+): number {
+  const rest12_2 = P1_REST2 * runMax
+  const rest12_4 = P1_REST4 * runMax
+  const rest03_1 = P0_REST1 * runMax
+  const rest03_3 = P0_REST3 * runMax
+  let doOuter = runMax * GAIN_OUTER > peak
+  let threshAll = (peak - rest12_2) * INV_P1_CENTER2
+  let thresh12_4 = peak - rest12_4
+  let thresh03_1 = (peak - rest03_1) * INV_P0_6
+  let thresh03_3 = peak - rest03_3
+
+  for (let i = 0; i < count; i += 1) {
+    const n = base + i
+    const x5 = buf[n - 5]
+    const x6 = buf[n - 6]
+    const ax5 = x5 < 0 ? -x5 : x5
+    const ax6 = x6 < 0 ? -x6 : x6
+    if (ax5 <= threshAll && ax6 <= threshAll) continue
+
+    const x4 = buf[n - 4]
+    const x7 = buf[n - 7]
+    let updated = false
+
+    // Phase 2
+    const c2_4 = P1_7 * x4 + P1_6 * x5 + P1_5 * x6 + P1_4 * x7
+    if ((c2_4 < 0 ? -c2_4 : c2_4) > thresh12_4) {
+      const y2 =
+        P1_11 * buf[n] +
+        P1_10 * buf[n - 1] +
+        P1_9 * buf[n - 2] +
+        P1_8 * buf[n - 3] +
+        P1_7 * x4 +
+        P1_6 * x5 +
+        P1_5 * x6 +
+        P1_4 * x7 +
+        P1_3 * buf[n - 8] +
+        P1_2 * buf[n - 9] +
+        P1_1 * buf[n - 10] +
+        P1_0 * buf[n - 11]
+      const m2 = y2 < 0 ? -y2 : y2
+      if (m2 > peak) {
+        peak = m2
+        updated = true
+      }
+    }
+
+    // Phase 0
+    if (doOuter && ax6 > thresh03_1) {
+      const c0_3 = P0_5 * x5 + P0_6 * x6 + P0_7 * x7
+      if ((c0_3 < 0 ? -c0_3 : c0_3) > thresh03_3) {
+        const y0 =
+          P0_0 * buf[n] +
+          P0_1 * buf[n - 1] +
+          P0_2 * buf[n - 2] +
+          P0_3 * buf[n - 3] +
+          P0_4 * x4 +
+          P0_5 * x5 +
+          P0_6 * x6 +
+          P0_7 * x7 +
+          P0_8 * buf[n - 8] +
+          P0_9 * buf[n - 9] +
+          P0_10 * buf[n - 10] +
+          P0_11 * buf[n - 11]
+        const m0 = y0 < 0 ? -y0 : y0
+        if (m0 > peak) {
+          peak = m0
+          updated = true
+        }
+      }
+    }
+
+    if (updated) {
+      if (runMax * GAIN_MID <= peak) break
+      doOuter = runMax * GAIN_OUTER > peak
+      threshAll = (peak - rest12_2) * INV_P1_CENTER2
+      thresh12_4 = peak - rest12_4
+      thresh03_1 = (peak - rest03_1) * INV_P0_6
+      thresh03_3 = peak - rest03_3
+    }
+  }
+  return peak
+}
+
 /** Oversampling factor the spec asks for at a given rate: 4× to 48 kHz, 2× to 96 kHz, none above. */
 export function truePeakOversampling(sampleRate: number): 1 | 2 | 4 {
   if (sampleRate < 64000) return 4
@@ -196,37 +466,47 @@ export class TruePeakDetector {
         if (magnitude > loudest) loudest = magnitude
       }
       if (loudest > peak) peak = loudest
-      if ((loudest > carried ? loudest : carried) * gain > peak) {
-        for (let i = 0; i < count; i += 1) {
-          const n = before + i
-          const x0 = run[n]
-          const x1 = run[n - 1]
-          const x2 = run[n - 2]
-          const x3 = run[n - 3]
-          const x4 = run[n - 4]
-          const x5 = run[n - 5]
-          const x6 = run[n - 6]
-          const x7 = run[n - 7]
-          const x8 = run[n - 8]
-          const x9 = run[n - 9]
-          const x10 = run[n - 10]
-          const x11 = run[n - 11]
-          for (let t = 0; t < phases * TRUE_PEAK_FIR_TAPS; t += TRUE_PEAK_FIR_TAPS) {
-            const y =
-              taps[t] * x0 +
-              taps[t + 1] * x1 +
-              taps[t + 2] * x2 +
-              taps[t + 3] * x3 +
-              taps[t + 4] * x4 +
-              taps[t + 5] * x5 +
-              taps[t + 6] * x6 +
-              taps[t + 7] * x7 +
-              taps[t + 8] * x8 +
-              taps[t + 9] * x9 +
-              taps[t + 10] * x10 +
-              taps[t + 11] * x11
-            const magnitude = y < 0 ? -y : y
-            if (magnitude > peak) peak = magnitude
+      const runMax = Math.max(loudest, carried)
+      if (runMax * gain > peak) {
+        // Scalar pushes can leave doubles outside the Float32 range in history.
+        // Keep the original evaluation there: a rounded bound can lose a subnormal peak.
+        if (runMax >= 2 ** -149 && runMax <= 2 ** 128) {
+          peak =
+            phases === 4
+              ? evalTruePeak4(run, before, count, runMax, peak)
+              : evalTruePeak2(run, before, count, runMax, peak)
+        } else {
+          for (let i = 0; i < count; i += 1) {
+            const n = before + i
+            const x0 = run[n]
+            const x1 = run[n - 1]
+            const x2 = run[n - 2]
+            const x3 = run[n - 3]
+            const x4 = run[n - 4]
+            const x5 = run[n - 5]
+            const x6 = run[n - 6]
+            const x7 = run[n - 7]
+            const x8 = run[n - 8]
+            const x9 = run[n - 9]
+            const x10 = run[n - 10]
+            const x11 = run[n - 11]
+            for (let t = 0; t < phases * TRUE_PEAK_FIR_TAPS; t += TRUE_PEAK_FIR_TAPS) {
+              const y =
+                taps[t] * x0 +
+                taps[t + 1] * x1 +
+                taps[t + 2] * x2 +
+                taps[t + 3] * x3 +
+                taps[t + 4] * x4 +
+                taps[t + 5] * x5 +
+                taps[t + 6] * x6 +
+                taps[t + 7] * x7 +
+                taps[t + 8] * x8 +
+                taps[t + 9] * x9 +
+                taps[t + 10] * x10 +
+                taps[t + 11] * x11
+              const magnitude = y < 0 ? -y : y
+              if (magnitude > peak) peak = magnitude
+            }
           }
         }
       }
