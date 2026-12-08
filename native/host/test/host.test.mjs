@@ -548,12 +548,13 @@ test('a tempo change leaves a stopped transport stopped', async () => {
 })
 
 test('hosts an Audio Unit', { skip: process.platform !== 'darwin' }, async () => {
-  // Audio Units are discovered through the system registry. Once the host has
-  // found one, stop scanning the workstation's other installed plug-ins.
-  const isUnit = (plugin) => plugin.format === 'AudioUnit'
+  // Stop the registry scan once it has found the system low-pass. Its returned
+  // id is what a page uses to load it, regardless of other installed plug-ins.
+  const isLowpass = (plugin) =>
+    plugin.format === 'AudioUnit' && plugin.file === 'AudioUnit:Effects/aufx,lpas,appl'
   async function stopAfterDiscovery() {
     while ((await control.call('hello')).scanUnfinished) {
-      if ((await control.call('plugins')).plugins.some(isUnit)) {
+      if ((await control.call('plugins')).plugins.some(isLowpass)) {
         await control.call('stopScan')
         return
       }
@@ -564,11 +565,10 @@ test('hosts an Audio Unit', { skip: process.platform !== 'darwin' }, async () =>
     control.call('scan', { defaultPaths: true }),
     stopAfterDiscovery(),
   ])
-  assert.ok(scan.plugins.some(isUnit), 'no Audio Units found')
-
-  // Load the same built-in effect on every Mac, regardless of scan order.
+  const unit = scan.plugins.find(isLowpass)
+  assert.ok(unit, 'the scan discovered the system low-pass Audio Unit')
   const slot = await control.call('load', {
-    file: 'AudioUnit:Effects/aufx,lpas,appl',
+    plugin: unit.id,
     sampleRate: SAMPLE_RATE,
     blockSize: 512,
   })
