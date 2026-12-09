@@ -2,6 +2,8 @@
 // click-free idioms built on it. Structural, so the recording
 // `MockAudioParam` and any param-shaped object satisfy it.
 
+import type { LaneEvent } from './ParamLane'
+
 export interface ScheduledParam {
   setValueAtTime(value: number, startTime: number): unknown
   linearRampToValueAtTime(value: number, endTime: number): unknown
@@ -10,6 +12,26 @@ export interface ScheduledParam {
   cancelScheduledValues(cancelTime: number): unknown
   /** Missing in Firefox; `holdParamAt` falls back to cancel + set. */
   cancelAndHoldAtTime?(cancelTime: number): unknown
+}
+
+/** Write a breakpoint arrival to the scheduled parameter. */
+export function writeLaneEvent(
+  param: ScheduledParam,
+  method: LaneEvent['method'],
+  value: number,
+  contextTimeSec: number,
+): void {
+  switch (method) {
+    case 'setValueAtTime':
+    case 'linearRampToValueAtTime':
+    case 'exponentialRampToValueAtTime':
+      param[method](value, contextTimeSec)
+      break
+    default: {
+      const exhaustive: never = method
+      return exhaustive
+    }
+  }
 }
 
 /**

@@ -12,7 +12,7 @@
 // write cursor lands on segment ends, never inside a segment.
 
 import { laneEventsInRange, segmentEndAfter, type LaneEvent, type ParamLane } from './ParamLane'
-import { holdParamAt, type ScheduledParam } from './scheduled-param'
+import { holdParamAt, writeLaneEvent, type ScheduledParam } from './scheduled-param'
 
 export interface LaneWindow {
   /** Timeline position at the tick, wrapped inside the loop when looping. */
@@ -326,21 +326,7 @@ export class LaneWriter {
     const last = this.lastWritten
     if (last?.contextTimeSec === contextTimeSec && last.value === value) return
     this.lastWritten = { value, contextTimeSec }
-    switch (method) {
-      case 'setValueAtTime':
-        this.param.setValueAtTime(value, contextTimeSec)
-        break
-      case 'linearRampToValueAtTime':
-        this.param.linearRampToValueAtTime(value, contextTimeSec)
-        break
-      case 'exponentialRampToValueAtTime':
-        this.param.exponentialRampToValueAtTime(value, contextTimeSec)
-        break
-      default: {
-        const exhaustive: never = method
-        return exhaustive
-      }
-    }
+    writeLaneEvent(this.param, method, value, contextTimeSec)
   }
 }
 

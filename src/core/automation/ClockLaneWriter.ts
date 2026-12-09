@@ -6,8 +6,8 @@
 // a `ParamLane` without a single recorded event changing. The guide's loop is
 // this one: "while the next event starts before now + lookahead, write it".
 
-import { laneEventsInRange, segmentEndAfter, type LaneEvent, type ParamLane } from './ParamLane'
-import { holdParamAt, type ScheduledParam } from './scheduled-param'
+import { laneEventsInRange, segmentEndAfter, type ParamLane } from './ParamLane'
+import { holdParamAt, writeLaneEvent, type ScheduledParam } from './scheduled-param'
 
 export interface ClockLaneWriterOptions {
   /** Audio-clock second the lane's `timeSec: 0` sits at. Default 0. */
@@ -80,7 +80,7 @@ export class ClockLaneWriter {
     const from = this.cursorSec
     for (const event of laneEventsInRange(this.lane, from, writeTo, extended)) {
       if (this.cursorIsArrival && event.timeSec === from) continue
-      this.emit(event.method, event.value, this.anchorSec + event.timeSec)
+      writeLaneEvent(this.param, event.method, event.value, this.anchorSec + event.timeSec)
     }
     this.cursorSec = writeTo
     this.cursorIsArrival = extended
@@ -114,23 +114,5 @@ export class ClockLaneWriter {
     this.cursorSec = null
     this.cursorIsArrival = false
     this.overridden = false
-  }
-
-  private emit(method: LaneEvent['method'], value: number, contextTimeSec: number): void {
-    switch (method) {
-      case 'setValueAtTime':
-        this.param.setValueAtTime(value, contextTimeSec)
-        break
-      case 'linearRampToValueAtTime':
-        this.param.linearRampToValueAtTime(value, contextTimeSec)
-        break
-      case 'exponentialRampToValueAtTime':
-        this.param.exponentialRampToValueAtTime(value, contextTimeSec)
-        break
-      default: {
-        const exhaustive: never = method
-        return exhaustive
-      }
-    }
   }
 }
