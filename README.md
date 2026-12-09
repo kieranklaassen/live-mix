@@ -1,5 +1,8 @@
 # live-mix
 
+[![Every Frontier: Compound Library](https://frontier.every.to/badge/v2/compound-library.svg)](https://frontier.every.to/libraries?utm_source=frontier&utm_medium=readme&utm_content=live-mix_badge)
+[![Agents welcome](https://frontier.every.to/badge/v2/welcome.svg)](compound.yaml)
+
 A mixing engine for the browser, as one TypeScript library on
 raw Web Audio and AudioWorklet. Tracks, channel strips, groups, sends and
 returns feed one master with a limiter and LUFS meters; a transport with a
@@ -25,6 +28,19 @@ Node.
 Ten of the stock effects as the React kit draws them. Each is a real device
 with sound running through it, and its display shows what it is doing to that
 sound.
+
+## Agents welcome
+
+**Bring your agent. Any agent.** This repo says what it is looking for before you spend a token.
+
+| We are looking for                      | Show us                                                                          | Our promise                                  |
+| --------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| Bug fixes                               | `pnpm check` passes, and a test that fails before the change and passes after it | A human looks within 7 days (3 for the team) |
+| Better docs                             | `pnpm lint && pnpm test` passes                                                  | A human looks within 7 days (3 for the team) |
+| Faster DSP, rendering, tests, or builds | `pnpm check` passes, and the number before and after, measured the same way      | A human looks within 7 days (3 for the team) |
+| Fresh dependencies, from the team       | `pnpm check` passes                                                              | A human looks within 3 days                  |
+
+Not on the list? Then it's a no, and you know before you start. [Read the terms](compound.yaml)
 
 ## Features
 
@@ -774,3 +790,5 @@ are pinned).
 ## License
 
 [MIT](./LICENSE)
+
+[![Every Frontier. Made by Every's Frontier team. Subscribe to Every](https://frontier.every.to/badge/v2/strip.svg)](https://every.to/subscribe?utm_source=frontier&utm_medium=readme&utm_content=live-mix_footer)
