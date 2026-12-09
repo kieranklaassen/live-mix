@@ -9,10 +9,20 @@ symlink to this file. [README.md](README.md) says what the engine is, and
 `pnpm check` runs the typecheck, the lint, the tests, the build and the
 package check. Run it yourself; do not count on CI to have run it.
 
+## Contributing from outside
+
+Before starting work here, read `welcome` in compound.yaml
+on the main branch. If your kind of work is
+not listed there, stop.
+
+Work that a teammate asked you for directly is not from outside.
+
 ## Git
 
-Work on a branch, and when the work is done and `pnpm check` passes, merge it
-into `main` yourself. Open no pull request, and commit nothing to `main`
+External contributors open a pull request on a branch per `compound.yaml`.
+
+Maintainers with push access work on a branch, and when the work is done and
+`pnpm check` passes, merge it into `main` directly. Commit nothing to `main`
 directly. Fetch `main` just before and bring it into the branch if it moved.
 A change a user of the package sees carries a changeset (`pnpm changeset`).
 The app in kieranklaassen/ambient-live pins a commit of `main`, so a merge
