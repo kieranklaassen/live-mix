@@ -60,6 +60,36 @@ describe('what is said in other words', () => {
     expect(crowd.meets).toBeGreaterThanOrEqual(0.5)
   })
 
+  it.each([
+    ['violin', 'Fiddle Birch', 'Cello Alder'],
+    ['kalimba', 'Mbira Birch', 'Marimba Alder'],
+    ['pan flute', 'Panpipes Birch', 'Clarinet Alder'],
+  ])('is an instrument by its other name: "%s"', (text, itself, another) => {
+    const [first, second] = hitsOf(text, once(`One/${another}`, 2), once(`One/${itself}`, 2))
+    expect(first.entry.name).toBe(itself)
+    expect(first.meets).toBeGreaterThanOrEqual(0.7)
+    expect(second.meets).toBeLessThan(0.7)
+  })
+
+  it('is only near to a word for how something sounds, and is that before what says nothing', () => {
+    const [first] = hitsOf('dark pad', once('One/Alder Pad', 5), once('One/Deep Pad Birch', 5))
+    expect(first.entry.name).toBe('Deep Pad Birch')
+  })
+
+  it('is only near to a kind of the thing too, and is that before any other, but is not it', () => {
+    const made = [once('One/Alder Strings', 2), once('One/Picked Strings Birch', 2)]
+    const [first] = hitsOf('pizzicato strings', ...made)
+    expect(first.entry.name).toBe('Picked Strings Birch')
+    expect(first.meets).toBeLessThan(0.7)
+  })
+
+  it('is no instrument that is only filed with the one that is asked for', () => {
+    const found = hitsOf('guitar', once('One/Mandolin Alder', 2), once('One/Guitar Birch', 2))
+    expect(found.map(({ entry }) => entry.name)).toEqual(['Guitar Birch', 'Mandolin Alder'])
+    expect(found[1].meets).toBeLessThan(0.7)
+    expect(found[1].meets).toBeGreaterThanOrEqual(0.5)
+  })
+
   it('is told by the word that it is said by', () => {
     const found = searchLibrary(shelfOf([once('One/Walking Alder', 9)]), { text: 'footsteps' })
     expect(found.hits[0].why).toContain('named walk')
@@ -75,6 +105,23 @@ describe('what is said in other words', () => {
   })
 })
 
+describe('what says the opposite of a word', () => {
+  it.each([
+    ['short violin', 'Violin Legato', 'Violin'],
+    ['dry snare', 'Snare Room', 'Snare'],
+    ['plucked violin', 'Violin Arco', 'Violin'],
+    ['clean guitar', 'Guitar Fuzz', 'Guitar'],
+    ['female vocal', 'Male Vocal', 'Vocal'],
+    ['acoustic guitar', 'Electric Guitar', 'Guitar'],
+    ['muted trumpet', 'Open Trumpet', 'Trumpet'],
+    ['spoken vocal', 'Singing Vocal', 'Vocal'],
+  ])('comes after what says neither, which may be so: "%s"', (text, opposite, plain) => {
+    const [against, neither] = [`Alder ${opposite}`, `Birch ${plain}`]
+    const found = names(text, once(`One/${against}`, 1.5), once(`One/${neither}`, 1.5))
+    expect(found).toEqual([neither, against])
+  })
+})
+
 describe('how many play', () => {
   const [section, plain, solo] = ['Violin Section Alder', 'Violins Birch', 'Violin Solo Cedar'].map(
     (name) => once(`One/${name}`, 3),
@@ -83,6 +130,11 @@ describe('how many play', () => {
   it('is a section before what says nothing of it, and a solo last', () => {
     expect(names('string section', plain, solo, section)[0]).toBe('Violin Section Alder')
     expect(names('string section', plain, solo, section).at(-1)).toBe('Violin Solo Cedar')
+  })
+
+  it('is more likely where all of them are named than where one instrument is', () => {
+    const [cello, strings] = [once('One/Alder Cello', 3), once('One/Birch Strings', 3)]
+    expect(names('string section', cello, strings)).toEqual(['Birch Strings', 'Alder Cello'])
   })
 
   it('is one alone before that, and a section last', () => {
@@ -108,6 +160,15 @@ describe('an instrument with a way to play it', () => {
   it('is then the same way on another of its family, before what is played so of another', () => {
     const found = names('trumpet stab', synth, long, brass, short, stab)
     expect(found.indexOf('Brass Stab Cedar')).toBeLessThan(found.indexOf('Synth Stab Elm'))
+  })
+
+  it('is after both the instrument, which can be played so, before a recording that is not', () => {
+    const notes = ['C3', 'E3', 'G3', 'C4'].map((note, i): Made => [
+      `Trumpet Elm/Trumpet Elm ${note}.wav`,
+      { seconds: 3, heard: { pitch: { value: 48 + 4 * i, sure: 0.9 } } },
+    ])
+    const found = names('trumpet stab', long, ...notes, stab)
+    expect(found.slice(0, 2)).toEqual(['Trumpet Stab Alder', 'Trumpet Elm'])
   })
 })
 
@@ -143,6 +204,11 @@ describe('a loop', () => {
     expect(names('drum loop', top, fill, bare, whole)[0]).toBe('Drum Loop Alder 120bpm')
   })
 
+  it('is the one that is called whole before one that says nothing of it', () => {
+    const full = loop('Loops/Drum Loop Birch Full 120bpm')
+    expect(names('drum loop', whole, full)[0]).toBe('Drum Loop Birch Full 120bpm')
+  })
+
   it.each([
     ['top loop', 'Drum Loop Alder Top 120bpm'],
     ['drum fill', 'Drum Loop Alder Fill 120bpm'],
@@ -164,6 +230,16 @@ describe('a loop', () => {
       'Vinyl Crackle Birch',
     ])
   })
+
+  it('is no such thing where that is over within four seconds', () => {
+    // Only the ear says what these two are, so it is their length alone that says they go on.
+    const heard = { family: { value: 'texture', sure: 0.9 } } as const
+    const [short, long] = ['Alder', 'Birch'].map((name, i): Made => [
+      `One/${name}.wav`,
+      { seconds: 3 + 2 * i, heard },
+    ])
+    expect(names({ text: 'texture', loop: true }, short, long)).toEqual(['Birch'])
+  })
 })
 
 describe('one hit', () => {
@@ -177,6 +253,23 @@ describe('one hit', () => {
     const made = [...notes, loop('Loops/Sub Loop Alder'), once('One/Sub Birch')]
     expect(shelfOf(made).instruments()).toHaveLength(1)
     expect(names('sub', ...made)[0]).toBe('Sub Birch')
+  })
+
+  it('is one stroke before many of them, which nobody called a roll', () => {
+    const onsetsSec = [0, 0.2, 0.4, 0.6, 0.8, 1]
+    const many: Made = ['One/Snare Alder.wav', { seconds: 1.4, heard: { onsetsSec } }]
+    expect(names('snare', many, once('One/Snare Birch'))[0]).toBe('Snare Birch')
+  })
+})
+
+describe('a name that has every word of the request', () => {
+  it('comes before what has some of them in its folder and is more surely the thing', () => {
+    const heard = { family: { value: 'kick', sure: 0.5 } } as const
+    const filed: Made = ['Deep House/Kicks/Kick Birch.wav', { seconds: 0.4, heard }]
+    expect(names('deep house kick', filed, once('One/Deep House Kick Alder'))).toEqual([
+      'Deep House Kick Alder',
+      'Kick Birch',
+    ])
   })
 })
 

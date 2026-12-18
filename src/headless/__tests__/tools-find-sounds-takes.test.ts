@@ -56,6 +56,13 @@ describe('takes of one sound', () => {
     expect(all.text).not.toContain('more take')
   })
 
+  it('wait no longer than until the first five are told', async () => {
+    const names = [...TAKES, ...OTHERS, 'Kick Dogwood', 'Kick Elm'].map((name) => `Kicks/${name}`)
+    const { own } = await ask(filesOf(names, 0.4), { text: 'dusty kick', limit: 8 })
+    expect(own.slice(0, 5).filter(isTake)).toHaveLength(2)
+    expect(own.slice(5).filter(isTake)).toHaveLength(3)
+  })
+
   it('stand together where there is nothing else', async () => {
     const { own } = await ask(KICKS.slice(0, 4), { text: 'dusty kick', limit: 5 })
     expect(own).toEqual(TAKES.slice(0, 4))

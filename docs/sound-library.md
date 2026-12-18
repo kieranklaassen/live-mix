@@ -564,11 +564,11 @@ piece that a sound is for. What it reads in `text`:
   measured is told as what was measured, as in `darker than most of its kind`.
 - **How it is played, or in what room**: `plucked`, `muted`, `staccato`, `brushed`, `with a room`.
   That counts for more than a mood does.
-- **In other words**: `plucked violin` finds one that is called `pizz`, and `street` what is called
-  `traffic`. What has the word itself comes first, then what says the same, and then what is only
-  near to it or measures so. A word that is written as one with another, or with a common slip, is
-  found as well. A word for all of a kind finds each of it, as `drum machine` finds an `808`. But a
-  `samba` is no salsa, and the one is only near to the other.
+- **In other words**: `plucked violin` finds one that is called `pizz`, `violin` a fiddle, and
+  `street` what is called `traffic`. What has the word itself comes first, then what says the same,
+  and then what is only near to it or measures so. A word that is written as one with another, or
+  with a common slip, is found as well. A word for all of a kind finds each of it, as `drum machine`
+  finds an `808`. But a `samba` is no salsa, and the one is only near to the other.
 - **A mood** is found only where somebody wrote it, or another word for it, into a name or a
   tag: `sad` brings `Melancholy keys` as well.
 - **What is not to be in it**: `drum loop, no kick`, `without vocals`, `apart from strings` or

@@ -111,6 +111,17 @@ describe('what a library has nothing of', () => {
     expect(lacks(text, ['Pads/Pad Alder'], [path]).thing).toBeUndefined()
   })
 
+  it.each([
+    ['violin', 'Strings/Fiddle Cedar'],
+    ['kalimba', 'Mallets/Mbira Cedar'],
+    ['pan flute', 'Winds/Panpipes Cedar'],
+    ['didgeridoo', 'Winds/Didge Cedar'],
+    ['english horn', 'Winds/Cor Anglais Cedar'],
+  ])('is no thing that is there by its other name: "%s" in %s', (text, path) => {
+    expect(lacks(text, ['Pads/Pad Alder']).thing).toBe(text)
+    expect(lacks(text, ['Pads/Pad Alder'], [path]).thing).toBeUndefined()
+  })
+
   it('is no kind that its family can be without being called so: a sub is any low bass', () => {
     const none = lacks('sub bass', ['Bass/Bass Alder'], ['Bass/Bass Birch'])
     expect(none.thing).toBeUndefined()
@@ -153,6 +164,12 @@ describe('a word whose letters stand there, though nothing is called so', () => 
     expect(none('lute', ['Winds/Flute Alder'])).toContain('lute')
     expect(none('cat', ['Strings/Cello Staccato Alder'])).toContain('cat')
     expect(none('cow', ['Percussion/Cowbell Alder'])).toContain('cow')
+  })
+
+  it('is missing where a short word stands in the middle of one that nobody knows', () => {
+    expect(none('horn', ['Field/Thornbeam 1'])).toContain('horn')
+    // Five letters in a row are no accident.
+    expect(none('piano', ['Field/Alderpianocedar 1'])).toEqual([])
   })
 
   it('and where only something else is called so', () => {

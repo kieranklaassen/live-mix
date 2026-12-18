@@ -52,6 +52,12 @@ const ROWS: readonly string[] = [
   'stab | hit, staccato, stac, stacc, marcato, accent',
   'progression, changes | chord, harmony',
   'rhythm, rhythmic, comping | groove, strum, chord, skank',
+  // --- Instruments with two names ---
+  'violin, fiddle',
+  'kalimba, mbira, thumb piano',
+  'pan flute, panflute, pan pipe, pan pipes, panpipe, panpipes',
+  'didgeridoo, didjeridu, didge',
+  'english horn, cor anglais',
   // --- The room it is in ---
   'room, roomy, reverb, reverbed, reverberant, verb, rvb, wet, hall, chamber | live, plate, echo, church, cathedral, spacious, space, overhead, distant, far, delay, large, big',
   'dry, dead, direct | close, tight, short',

@@ -1,6 +1,7 @@
 // An instrument that is asked for with a way to play it: an organ stab, a choir pad. The two
-// are one thing. What is both comes first, then what is played so on another of its family,
-// then the instrument itself.
+// are one thing. What is both comes first, then the instrument itself, which can be played so,
+// and then a recording of it that is not. What is played so on another of its family is counted
+// as both here, and as another instrument by the word for that.
 
 import { type AskedFamily } from './names'
 import { type Card, calling } from './search-card'
@@ -9,10 +10,7 @@ import { type SoundFamily } from './types'
 
 /** What an instrument is worth of which nobody says that it is played so: it can be. */
 const PLAYED_OTHERWISE = 0.85
-/**
- * And what a recording of one is, which is played as it is: a lick on a trumpet is no stab. That
- * is so much less that what is played so on another of its family comes before it.
- */
+/** And what a recording of one is, which is played as it is: a lick on a trumpet is no stab. */
 const RECORDED_OTHERWISE = 0.75
 /** What another is worth that is played so: over a half, which goes for the thing, and under what is the very thing. */
 const PLAYED_SO = 0.55

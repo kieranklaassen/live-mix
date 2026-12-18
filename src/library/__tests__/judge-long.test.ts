@@ -27,6 +27,9 @@ describe('one stroke of a drum, or one stab, that lasts for more than ten second
     ['Copper/Snares/Snare 3.wav', 'beat', 12],
     ['Copper/Hats/Hat 3.wav', 'beat', 40],
     ['Copper/Kicks/Kick 3.wav', 'impact', 1],
+    // Four of them are a row, and three are not.
+    ['Copper/Snares/Snare 4.wav', 'beat', 4],
+    ['Copper/Snares/Snare 5.wav', 'impact', 3],
     // Something that plays notes, and nobody says which.
     ['Copper/Stabs/Stab 3.wav', 'synth', 1],
     ['Copper/Chord 3.wav', 'synth', 1],
@@ -118,6 +121,16 @@ describe('single notes that lie far apart, and go round by nothing but their len
           'say that it is no loop where each of them is to be played by itself, and cut it there.',
       ],
     })
+  })
+
+  it('are as even as a hand plays them, and have a tone', () => {
+    const doubts = (heard: Partial<HeardSound>) =>
+      madeSound('Copper/Lantern Take 3.wav', notes(8, 2, heard)).doubts
+    expect(doubts({ onsetsSec: [0, 2.1, 4, 5.9, 8, 10.2, 12.1, 14] })).toHaveLength(1)
+    // Two notes and a rest are a figure of its own.
+    expect(doubts({ onsetsSec: [0, 1.5, 4, 5.5, 8, 9.5, 12, 13.5] })).toEqual([])
+    // Strokes of a drum so far apart are a slow beat.
+    expect(doubts({ tonal: 0.3 })).toEqual([])
   })
 
   it('are not doubted where the name calls it a loop, or they lie closer', () => {
