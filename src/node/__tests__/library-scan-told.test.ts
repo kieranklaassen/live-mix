@@ -2,7 +2,16 @@
 // was changed is not one that is gone, what is passed over is told each time, and
 // after an update it is known which folders the version before has read.
 
-import { mkdir, mkdtemp, readFile, realpath, rm, truncate, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  truncate,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +22,7 @@ import { joinBytes } from '../../library/__tests__/fixtures/byte-writer'
 import { harmonics, hertz, RATE, tone } from '../../library/__tests__/fixtures/made-audio'
 import { HEARING_VERSION } from '../../library/hear/index'
 import { DiskLibrary } from '../library/disk-library'
-import { type InstrumentFile, type KeptFolder, READERS } from '../library/store'
+import { type InstrumentFile, READERS } from '../library/store'
 import { kitFile, oneAfterAnother, wavHead, wavOf } from './library-kit'
 
 // Much else can be going on at the machine.
@@ -131,20 +140,27 @@ describe('a library that the version before has read', () => {
     expect(olderIn(library)).toEqual([undefined, second])
   })
 
-  it('tells of it once where a search asks, whichever program that is in', async () => {
-    const newly = async (library: DiskLibrary) =>
-      (await library.newlyOlder()).map(({ path }) => path)
+  const newly = (library: DiskLibrary, among?: ReadonlySet<string>) =>
+    library.newlyOlder(among).map(({ path }) => path)
+
+  it('tells of each folder once for as long as the program runs, of all of them or of those that are asked for', async () => {
     const library = await opening()
-    expect(await newly(library)).toEqual([samples, other])
-    expect(await newly(library)).toEqual([])
-    expect(await newly(await opening())).toEqual([])
-    // Whoever looks at the folders still sees it.
-    expect(olderIn(await opening()).map((older) => older?.files)).toEqual([3, 1])
-    // It was the version before that told of it then.
-    const text = await readFile(kept('folders.json'), 'utf8')
-    const { folders, ...rest } = JSON.parse(text) as { folders: KeptFolder[] }
-    const before = folders.map((folder) => ({ ...folder, told: READERS - 1 }))
-    await writeFile(kept('folders.json'), JSON.stringify({ ...rest, folders: before }))
-    expect(await newly(await opening())).toEqual([samples, other])
+    const [, second] = library.folders()
+    expect(newly(library, new Set())).toEqual([])
+    expect(newly(library, new Set([second.id]))).toEqual([other])
+    expect(newly(library)).toEqual([samples])
+    expect(newly(library)).toEqual([])
+    // Whoever looks at the folders still sees it, and so does whoever starts the program again.
+    expect(olderIn(library).map((older) => older?.files)).toEqual([3, 1])
+    expect(newly(await opening())).toEqual([samples, other])
+  })
+
+  it('tells of a folder that is away once it is there again', async () => {
+    const library = await opening()
+    await rename(samples, join(base, 'Away'))
+    expect(newly(library)).toEqual([other])
+    await rename(join(base, 'Away'), samples)
+    expect(newly(library)).toEqual([samples])
+    expect(newly(library)).toEqual([])
   })
 })

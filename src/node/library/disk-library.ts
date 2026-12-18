@@ -32,7 +32,7 @@ import { Scan, type ScanProgress } from './scan'
 import { type OtherFolder } from './scan-again'
 import { searchFinal } from './scan-answers'
 import { countsIn, Tally, type ScanReport } from './scan-report'
-import { READERS, Store } from './store'
+import { Store } from './store'
 
 /** How to open a library. */
 export interface LibraryOptions {
@@ -117,6 +117,8 @@ export class DiskLibrary {
   private readonly asked = new Set<Asked>()
   /** Ends when all that was asked for so far has: folders to be looked through, or to be forgotten. */
   private earlier: Promise<unknown> = Promise.resolve()
+  /** The folders of which it is told already whether an older version has read them, by their ids. */
+  private readonly told = new Set<string>()
 
   private constructor(
     private readonly open: OpenLibrary,
@@ -200,24 +202,21 @@ export class DiskLibrary {
   }
 
   /**
-   * The folders that an older version has read, each of them once. Whoever asks
-   * after that, in this program or another, is told of none until the next
-   * version is there. `folders` goes on telling of them.
+   * The folders that an older version has read, each of them once for as long as
+   * this program runs. `among` has the ids of those that are asked for, where
+   * that is not all of them. `folders` goes on telling of them.
    */
-  async newlyOlder(): Promise<readonly FolderState[]> {
-    const { open } = this
+  newlyOlder(among?: ReadonlySet<string>): readonly FolderState[] {
     const those: FolderState[] = []
-    for (const folder of open.folders) {
-      const { told = 0 } = folder.kept
-      if (told >= READERS) continue
+    for (const folder of this.open.folders) {
+      const { id } = folder.kept
+      if (this.told.has(id) || among?.has(id) === false) continue
       const state = this.stateOf(folder)
       // Of one that is not there, or is being read, nobody can tell yet.
       if (!state.there || state.scanning) continue
-      folder.kept = { ...folder.kept, told: READERS }
+      this.told.add(id)
       if (state.older) those.push(state)
     }
-    // Where another program is writing, or the disk is full, the next one tells of it once more.
-    if (those.length > 0) await open.asWriter(() => open.saveFolders()).catch(() => undefined)
     return those
   }
 

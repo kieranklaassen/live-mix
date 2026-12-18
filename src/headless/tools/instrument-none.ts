@@ -7,13 +7,13 @@
 // that takes it in all the same.
 
 import { noteName } from '../../library/entry'
-import { type DrumCount, type FoundDrum } from '../../library/instruments/drums-heard'
+import { type DrumCount, hasNotes } from '../../library/instruments/drums-heard'
 import { leftOutSaid } from '../../library/instruments/left-out'
 import { inWords, tenth } from '../../library/instruments/sentences'
 import { type Sign } from '../../library/instruments/strays'
 import { type FoundStrokes } from '../../library/instruments/strokes'
 import { type LibrarySound } from '../../library/types'
-import { counted, quoted } from '../say'
+import { quoted } from '../say'
 import { SOURCES } from './describe-entry'
 import { isCalledLoop } from './instrument-recordings'
 
@@ -30,8 +30,10 @@ const EVEN_DB = 2
 const MIDDLE_C = 60
 /** A recording has drums in it from so many of them on. One stroke of a note can be taken for a drum. */
 const DRUMS = 4
-/** What is known as a beat has no notes where it is heard to have some no surer than this: they are the tones of its drums. */
-const TONES = { line: 0.5, chords: 0.25, strokes: 1, nothing: 1 } as const
+/** Where one of these is told in a loop and its kit has none, that is said. A tom is never sure enough for a kit. */
+const MAIN_DRUMS = ['kick', 'snare', 'hat', 'tom'] as const
+/** The drums that are in a loop nearly always where they are told in it. A hat that is told can be a ride or the ring of another drum. */
+const TOLD_RIGHT: ReadonlySet<string> = new Set(['kick', 'snare'])
 /** Several notes at once are told as that where this share of the strokes has them, or where nothing else is kept and they are as sure as this. */
 const [SHARE, SEVERAL] = [0.5, 0.4]
 
@@ -58,37 +60,43 @@ function isOfDrums({ family, heard }: LibrarySound, found: FoundStrokes): boolea
   const isCalled = family.value === 'beat' && family.from !== 'sound'
   const isHeard = heard.family.value === 'beat'
   if (isCalled && isHeard) return true
-  return (isCalled || (isHeard && hasDrums(struck))) && sure < TONES[plays]
+  return (isCalled || (isHeard && hasDrums(struck))) && !hasNotes({ kind: plays, sure })
 }
 
 const hasDrums = (struck: readonly DrumCount[]): boolean =>
   struck.reduce((sum, { times }) => sum + times, 0) >= DRUMS
 
 /** What a recording of drums can be: a kit of those that are struck by themselves in it. */
-function drumsSaid(its: AskedRecording, { struck, drums }: FoundStrokes): string {
+function drumsSaid(its: AskedRecording, found: FoundStrokes): string {
   const { asked, sound } = its
   const isLoop = sound.loop.value || sound.family.value === 'beat'
   const whose = quoted(sound.name)
   const is = `${whose} ${isLoop ? 'is a drum loop' : 'plays drums'}, and "of" makes an instrument of notes.`
-  const said = isLoop ? `${is} ${knownOf(struck, sound)}` : is
-  if (drums.length > 0) return `${said} ${kitOf(its, drums)}`
+  const said = isLoop ? `${is} ${knownOf(found, sound)}` : is
+  if (found.drums.length > 0) return `${said} ${kitOf(its, found)}`
   const none =
-    struck.length > 0
+    found.struck.length > 0
       ? 'None of them is struck by itself'
       : 'No stroke of a drum can be told from the others in it'
   const some = { sound: asked, from: 0.5, to: 0.9 }
   return `${said} ${none}, so no kit comes of it as it is. A drum of it is told by its times: ${JSON.stringify({ drums: { kick: some } })}`
 }
 
-/** `31 hats, 12 kicks and 8 snares`. */
-const timesSaid = (struck: readonly DrumCount[]): string =>
-  inWords(
-    struck.map(({ drum, times }) => counted(times, drum)),
-    Infinity,
-  )
+/**
+ * `kicks, snares and hats`, the commonest first. How often each is struck is not
+ * told, since about three strokes in ten are told as other drums than are struck
+ * at them. A kick and a snare are named where they are told, and any other drum
+ * only where a stroke of it is in the kit. Undefined where none can be named.
+ */
+function drumsNamed({ struck, drums }: FoundStrokes): string | undefined {
+  const isThere = (its: string): boolean =>
+    TOLD_RIGHT.has(its) || drums.some(({ drum }) => drum === its)
+  const named = struck.flatMap(({ drum }) => (isThere(drum) ? [`${drum}s`] : []))
+  return named.length > 0 ? inWords(named, Infinity) : undefined
+}
 
 /** Which drums are heard in a loop, and what else the library has it for, with who says so. */
-function knownOf(struck: readonly DrumCount[], { family, tempo }: LibrarySound): string {
+function knownOf(found: FoundStrokes, { family, tempo }: LibrarySound): string {
   const beat = family.value === 'beat' ? [{ is: 'as a beat', from: family.from }] : []
   const bpm = tempo
     ? [{ is: `at ${Math.round(tempo.value)} beats a minute`, from: tempo.from }]
@@ -96,17 +104,23 @@ function knownOf(struck: readonly DrumCount[], { family, tempo }: LibrarySound):
   const has = [...beat, ...bpm].map(({ is, from }, i, all) =>
     all.at(i + 1)?.from === from ? is : `${is} ${SOURCES[from]}${i + 1 < all.length ? ' and' : ''}`,
   )
-  const heard = struck.length > 0 ? [`${timesSaid(struck)} are heard in it`] : []
+  const heard = found.struck.length > 0 ? [`${drumsNamed(found) ?? 'drums'} are heard in it`] : []
   const known = has.length > 0 ? [`the library has it ${has.join(' ')}`] : []
   const said = [...heard, ...known].join(', and ')
   return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`
 }
 
-const kitOf = ({ asked, name }: AskedRecording, found: readonly FoundDrum[]): string => {
+/** The call for a kit of the drums that are struck by themselves in a recording, and which of the main ones it has none of. */
+function kitOf({ asked, name }: AskedRecording, { struck, drums: found }: FoundStrokes): string {
   const drums = Object.fromEntries(
     found.map(({ drum, fromSec, toSec }) => [drum, { sound: asked, from: fromSec, to: toSec }]),
   )
-  return `A kit of what is struck by itself in it is ${JSON.stringify({ name, drums })}`
+  const none = MAIN_DRUMS.filter(
+    (main) =>
+      struck.some(({ drum }) => drum === main) && !found.some(({ drum }) => drum.endsWith(main)),
+  ).map((main) => `no ${main}`)
+  const lacks = `has ${inWords(none)}, since no stroke of it is surely one by itself:`
+  return `A kit of what is struck by itself in it ${none.length > 0 ? lacks : 'is'} ${JSON.stringify({ name, drums })}`
 }
 
 /** What sounds at once in a recording. Undefined where that is one note after another, as far as anybody can tell. */
@@ -132,14 +146,15 @@ export function noneSaid(its: AskedRecording, found: FoundStrokes): string | und
   if (silent) return `there is nothing to hear in ${whose}`
   if (isOfDrums(sound, found)) return drumsSaid(its, found)
   if (keptOf(found).keys > 0 && !isOneChord(found)) return undefined
+  const named = drumsNamed(found)
   switch (atOnceIn(found)) {
     case 'drums': {
-      const alone = found.drums.filter(({ overNote }) => !overNote)
       const kit =
-        alone.length > 0
-          ? kitOf(its, alone)
+        found.drums.length > 0
+          ? kitOf(its, found)
           : 'Each of its drums is struck with another one or over a note, so no kit comes of it as it is'
-      return `drums and notes sound at once in ${whose}: ${timesSaid(found.struck)} are heard over its notes. ${SINGLE_NOTES}. ${kit}`
+      const those = named === undefined ? '' : `: ${named} are heard over its notes`
+      return `drums and notes sound at once in ${whose}${those}. ${SINGLE_NOTES}. ${kit}`
     }
     case 'notes':
       return `several notes sound at once in ${whose}. ${SINGLE_NOTES}`
@@ -158,9 +173,10 @@ export function noneSaid(its: AskedRecording, found: FoundStrokes): string | und
 
 /** What sounds in a recording beside the notes that an instrument is made of. Undefined for one of single notes. */
 export function besideSaid({ name }: LibrarySound, found: FoundStrokes): string | undefined {
+  const named = drumsNamed(found)
   switch (atOnceIn(found)) {
     case 'drums':
-      return `Drums are heard over the notes of ${quoted(name)} (${timesSaid(found.struck)}), and a key has those that are struck while its note sounds.`
+      return `Drums are heard over the notes of ${quoted(name)}${named === undefined ? '' : ` (${named})`}, and a key has those that are struck while its note sounds.`
     case 'notes':
       return `Several notes sound at once in ${quoted(name)} for the most part.`
     case undefined:

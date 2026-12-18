@@ -110,9 +110,11 @@ export function strokesIn({ channels, sampleRate }: PlanarAudio, heard: HeardSou
   const bare = channels.map((channel) => withoutHum(channel, sampleRate))
   const playing = playingOf(bare, sampleRate, heard)
   const { kind: plays, sure } = playing
-  const its = { plays, sure, struck: drumsCounted(playing), drums: drumsAlone(playing) }
+  const mix = mixOf(bare)
+  const drums = drumsAlone(playing, { mix, sampleRate })
+  const its = { plays, sure, struck: drumsCounted(playing), drums }
   if (plays === 'strokes') return { ...its, strokes: [] }
-  const recorded = { channels, bare, mix: mixOf(bare), sampleRate }
+  const recorded = { channels, bare, mix, sampleRate }
   const moments = momentsOf(playing, heard, recorded)
   const strokes = moments.flatMap((moment, i) => {
     if (!moment.isStruck) return []

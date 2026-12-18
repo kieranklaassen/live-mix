@@ -41,8 +41,9 @@ const HATS = [
   { drum: 'kick', times: 6 },
   { drum: 'snare', times: 4 },
 ]
-const KICK = { drum: 'kick', fromSec: 1.28, toSec: 1.6 }
-const HAT = { drum: 'hat', fromSec: 0.32, toSec: 0.41 }
+const KICK = { drum: 'kick', fromSec: 1.28, toSec: 1.6 } as const
+const SNARE = { drum: 'snare', fromSec: 2.1, toSec: 2.4 } as const
+const HAT = { drum: 'hat', fromSec: 0.32, toSec: 0.41 } as const
 const A_BEAT = { family: { value: 'beat', sure: 0.8 } } as const
 
 const CALLED = 'Loops/Attic Beat 92bpm.wav'
@@ -54,18 +55,19 @@ describe('a loop of drums', () => {
       name: 'attic',
       drums: {
         kick: { sound: name, from: 1.28, to: 1.6 },
+        snare: { sound: name, from: 2.1, to: 2.4 },
         hat: { sound: name, from: 0.32, to: 0.41 },
       },
     })
   /** Where the tones of its drums are read as chords, and hardly so. */
   const its = found({
-    ...{ plays: 'chords', sure: 0.1, struck: HATS, drums: [KICK, HAT] },
+    ...{ plays: 'chords', sure: 0.1, struck: HATS, drums: [KICK, SNARE, HAT] },
     strokes: [...left('short', 0, 0.3, 0.6), ...left('unsure', 1, 2), ...left('beside', 3)],
   })
 
   it('is told as that, by what is heard in it and what the library has for it, with a kit of it', () => {
     expect(noneSaid(asked(CALLED, A_BEAT), its)).toBe(
-      `"Attic Beat 92bpm" is a drum loop, and "of" makes an instrument of notes. 16 hats, 6 kicks and 4 snares are heard in it, and the library has it as a beat at 92 beats a minute by its name. A kit of what is struck by itself in it is ${kit('Attic Beat 92bpm')}`,
+      `"Attic Beat 92bpm" is a drum loop, and "of" makes an instrument of notes. Hats, kicks and snares are heard in it, and the library has it as a beat at 92 beats a minute by its name. A kit of what is struck by itself in it is ${kit('Attic Beat 92bpm')}`,
     )
   })
 
@@ -77,7 +79,7 @@ describe('a loop of drums', () => {
 
   it('is told as that by its sound alone, where its name says nothing', () => {
     expect(noneSaid(asked(UNCALLED, A_BEAT), its)).toBe(
-      `"third take" is a drum loop, and "of" makes an instrument of notes. 16 hats, 6 kicks and 4 snares are heard in it, and the library has it as a beat by its sound. A kit of what is struck by itself in it is ${kit('third take')}`,
+      `"third take" is a drum loop, and "of" makes an instrument of notes. Hats, kicks and snares are heard in it, and the library has it as a beat by its sound. A kit of what is struck by itself in it is ${kit('third take')}`,
     )
   })
 
@@ -97,11 +99,47 @@ describe('a loop of drums', () => {
     const times =
       'A drum of it is told by its times: {"drums":{"kick":{"sound":"Attic Beat 92bpm","from":0.5,"to":0.9}}}'
     expect(told({})).toBe(
-      `16 hats, 6 kicks and 4 snares are heard in it, and the library has it as a beat at 92 beats a minute by its name. None of them is struck by itself, so no kit comes of it as it is. ${times}`,
+      `Kicks and snares are heard in it, and the library has it as a beat at 92 beats a minute by its name. None of them is struck by itself, so no kit comes of it as it is. ${times}`,
     )
     expect(told({ struck: [] })).toBe(
       `The library has it as a beat at 92 beats a minute by its name. No stroke of a drum can be told from the others in it, so no kit comes of it as it is. ${times}`,
     )
+  })
+})
+
+describe('the drums of a loop', () => {
+  const told = (struck: FoundStrokes['struck'], ...drums: FoundStrokes['drums']): string =>
+    noneSaid(asked(CALLED), found({ plays: 'strokes', struck, drums }))
+      ?.split(' of notes. ')
+      .at(-1) ?? ''
+
+  it('are told without a number, the commonest first', () => {
+    expect(told(HATS, KICK, SNARE, HAT)).toMatch(/^Hats, kicks and snares are heard in it/)
+    expect(told([...HATS].reverse(), KICK, SNARE, HAT)).toMatch(/^Snares, kicks and hats are /)
+  })
+
+  it('are only told where a stroke of the loop is one by itself, but for its kicks and snares', () => {
+    const struck = [...HATS, { drum: 'open hat', times: 2 }, { drum: 'cymbal', times: 1 }]
+    expect(told(struck, KICK, SNARE)).toMatch(/^Kicks and snares are heard in it/)
+    const open = { drum: 'open hat', fromSec: 3, toSec: 3.3 } as const
+    expect(told(struck, KICK, SNARE, HAT, open)).toMatch(
+      /^Hats, kicks, snares and open hats are heard in it/,
+    )
+    // A hat that every other drum is struck with is told as what there is of it.
+    expect(told([{ drum: 'hat', times: 16 }])).toMatch(/^Drums are heard in it/)
+  })
+
+  it('that the kit has none of are told beside it: a kick, a snare, a hat or a tom', () => {
+    expect(told(HATS, KICK, HAT)).toMatch(
+      / A kit of what is struck by itself in it has no snare, since no stroke of it is surely one by itself: \{.*\}$/,
+    )
+    expect(told(HATS, SNARE)).toContain(' has no kick and no hat, since no stroke of it is ')
+    const struck = [...HATS, { drum: 'tom', times: 2 }]
+    expect(told(struck, KICK, SNARE, HAT)).toContain(' has no tom, since no stroke of it is ')
+    const open = { drum: 'open hat', fromSec: 3, toSec: 3.3 } as const
+    expect(told(HATS, KICK, SNARE, open)).toContain(' in it is {"name":"attic","drums":{"kick":')
+    // One that is not heard in it either is not missed.
+    expect(told(HATS.slice(1), KICK, SNARE)).toContain(' in it is {"name":"attic","drums":{"kick":')
   })
 })
 
@@ -114,7 +152,7 @@ describe('what is taken for a beat by its sound', () => {
   it('and has drums over notes that are sure is told as both, and as no loop of drums', () => {
     const line = found({ sure: 0.6, struck: HATS, strokes: left('short', 0, 0.2, 0.4) })
     expect(noneSaid(asked(UNCALLED, A_BEAT), line)).toMatch(
-      /^drums and notes sound at once in "third take": 16 hats, 6 kicks and 4 snares /,
+      /^drums and notes sound at once in "third take": kicks and snares are heard over its notes/,
     )
   })
 
@@ -165,18 +203,20 @@ describe('a recording of several notes at once', () => {
 })
 
 describe('drums over notes', () => {
-  const over = { overNote: true } as const
   const song = found({ sure: 0.6, struck: HATS, strokes: left('short', 0, 0.3, 0.6) })
 
-  it('are told as what they are, with a kit of those that have no note under them', () => {
-    expect(noneSaid(asked(UNCALLED), { ...song, drums: [{ ...KICK, ...over }, HAT] })).toBe(
-      'drums and notes sound at once in "third take": 16 hats, 6 kicks and 4 snares are heard over its notes. A recording of single notes, each with some time to ring, gives an instrument. A kit of what is struck by itself in it is {"name":"attic","drums":{"hat":{"sound":"third take","from":0.32,"to":0.41}}}',
+  it('are told as what they are, with a kit of those that are struck by themselves', () => {
+    expect(noneSaid(asked(UNCALLED), { ...song, drums: [KICK, SNARE, HAT] })).toBe(
+      'drums and notes sound at once in "third take": hats, kicks and snares are heard over its notes. A recording of single notes, each with some time to ring, gives an instrument. A kit of what is struck by itself in it is {"name":"attic","drums":{"kick":{"sound":"third take","from":1.28,"to":1.6},"snare":{"sound":"third take","from":2.1,"to":2.4},"hat":{"sound":"third take","from":0.32,"to":0.41}}}',
+    )
+    expect(noneSaid(asked(UNCALLED), { ...song, drums: [HAT] })).toMatch(
+      / A kit of what is struck by itself in it has no kick and no snare, since no stroke of it is surely one by itself: \{"name":"attic","drums":\{"hat":\{"sound":"third take","from":0.32,"to":0.41\}\}\}$/,
     )
   })
 
   it('are told to make no kit where each has a note or another drum in it', () => {
-    expect(noneSaid(asked(UNCALLED), { ...song, drums: [{ ...KICK, ...over }] })).toBe(
-      'drums and notes sound at once in "third take": 16 hats, 6 kicks and 4 snares are heard over its notes. A recording of single notes, each with some time to ring, gives an instrument. Each of its drums is struck with another one or over a note, so no kit comes of it as it is',
+    expect(noneSaid(asked(UNCALLED), song)).toBe(
+      'drums and notes sound at once in "third take": kicks and snares are heard over its notes. A recording of single notes, each with some time to ring, gives an instrument. Each of its drums is struck with another one or over a note, so no kit comes of it as it is',
     )
   })
 
@@ -185,7 +225,12 @@ describe('drums over notes', () => {
     const some = { ...song, strokes: [keptOn(60, 0), keptOn(64, 3)] }
     expect(noneSaid(asked(UNCALLED), some)).toBeUndefined()
     expect(besideSaid(sound, some)).toBe(
-      'Drums are heard over the notes of "third take" (16 hats, 6 kicks and 4 snares), and a key has those that are struck while its note sounds.',
+      'Drums are heard over the notes of "third take" (kicks and snares), and a key has those that are struck while its note sounds.',
+    )
+    const hats = { ...some, struck: [{ drum: 'hat', times: 16 }] }
+    expect(besideSaid(sound, hats)).toMatch(/^Drums are heard over the notes of "third take", and /)
+    expect(noneSaid(asked(UNCALLED), { ...hats, strokes: song.strokes })).toMatch(
+      /^drums and notes sound at once in "third take"\. A recording of single notes, /,
     )
     // One stroke of a string can be heard as a drum, and that is no reason to say so.
     const plucked = { ...some, struck: [{ drum: 'kick', times: 2 }] }

@@ -418,7 +418,7 @@ async function findSounds(
       ? unmet(found, look.text, isMissingSaid ? missing.words : [])
       : []),
     ...(own?.scan ? [scanSaid(own.scan)] : []),
-    ...(own ? olderSaid((await library?.newlyOlder?.()) ?? []) : []),
+    ...(own ? olderSaid(library?.newlyOlder?.() ?? []) : []),
     ...(library && !own && look.where !== 'built-in' ? [noFolders(host)] : []),
     ...(isAnyNamed ? [await usage(told, host.works, missing.isThing)] : []),
   )

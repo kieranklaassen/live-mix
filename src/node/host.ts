@@ -113,7 +113,7 @@ const isThere = (path: string): Promise<boolean> =>
  */
 function onDemand(
   options: LibraryOptions & { readonly home: string },
-): ToolLibrary & { close(): Promise<void> } {
+): Required<ToolLibrary> & { close(): Promise<void> } {
   let opening: Promise<DiskLibrary> | undefined
   let opened: DiskLibrary | undefined
   const open = (): Promise<DiskLibrary> => {
@@ -132,6 +132,7 @@ function onDemand(
   return {
     refresh: async () => (await begun())?.refresh(),
     folders: () => opened?.folders() ?? [],
+    newlyOlder: (among) => opened?.newlyOlder(among) ?? [],
     get: (id) => opened?.get(id),
     rejected: () => opened?.rejected() ?? [],
     credit: (id) => opened?.credit(id),
