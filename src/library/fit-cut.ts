@@ -2,15 +2,19 @@
 // its start and what is heard of it first are copied frame for frame, and only
 // what rings on after it is made longer or shorter, up to the start of the next.
 //
-// What rings on is made longer by going back in it and shorter by going on,
-// in a few small jumps, each a short crossfade between two places where the
-// waves lie alike. The last piece always runs into the next hit as it did in
-// the file, so a hit's start is never faded and what led up to it still does.
+// What rings on is made longer by going back in it and shorter by going on, at
+// a few places, each a short crossfade. Its tones are turned at each of them so
+// that they go on in phase (fit-ring.ts). What is no tone has no phase to keep
+// and stays as it was: there it is a small jump between two places where the
+// waves lie alike. The last piece always runs into the next hit as it did in the
+// file, so a hit's start is never faded and what led up to it still does.
 //
 // The same jump mends a loop whose file does not go round, cut just anywhere or
 // eased in and out at its ends. A hit that begins right there stays as it is,
 // and what rings on gives way to it.
 
+import { alikeness, evened, layStretches, type Slice } from './fit-lay'
+import { ringer } from './fit-ring'
 import { around, crossed } from './fit-round'
 
 /** What is copied of a hit, or half the way to the next one where that is less. */
@@ -45,6 +49,8 @@ const NEAR_SECONDS = 0.005
 const EASED_SECONDS = 0.01
 /** What rings on is brought up to its level by no more than 12 dB: after a sound that breaks off there is only noise. */
 const MOST_GAIN = 4
+/** Its tones by no more than 9.5 dB: the faint noise that is turned with them has peaks up to a third higher by that. */
+const MOST_OF_TONES = 3
 
 /** A hit of a loop. */
 export interface Hit {
@@ -115,29 +121,6 @@ export function findHits(
   return found.sort((a, b) => a.at - b.at)
 }
 
-/** How alike the sound is from `a` on and from `b` on, 1 where the two are the same wave. */
-function alikeness(
-  audio: readonly Float32Array[],
-  a: number,
-  b: number,
-  frames: number,
-  step: number,
-): number {
-  let both = 0
-  let one = 0
-  let other = 0
-  for (const x of audio) {
-    for (let i = 0; i < frames; i += step) {
-      const p = x[a + i]
-      const q = x[b + i]
-      both += p * q
-      one += p * p
-      other += q * q
-    }
-  }
-  return one > 0 && other > 0 ? both / Math.sqrt(one * other) : 0
-}
-
 /** The best of the whole numbers `from` to `to`: every fourth is tried, then those beside the best. */
 function bestOf(from: number, to: number, worth: (at: number, step: number) => number): number {
   let best = from
@@ -154,67 +137,53 @@ function bestOf(from: number, to: number, worth: (at: number, step: number) => n
   return best
 }
 
-/**
- * What a crossfade that has come as far as `on` has to be brought up by, for
- * two sounds `alike` so much to keep their level: nothing for the same wave,
- * up to 3 dB for two that have nothing to do with each other.
- */
-const evened = (on: number, alike: number): number =>
-  1 / Math.sqrt(on * on + (1 - on) * (1 - on) + 2 * Math.max(0, alike) * on * (1 - on))
-
-/** The power of the sound from `start` to `end` in steps, and from each step on the most there still is. */
-function stillToCome(
-  audio: readonly Float32Array[],
-  start: number,
-  end: number,
-  step: number,
-): Float64Array {
-  const count = Math.max(1, Math.ceil((end - start) / step))
-  const most = new Float64Array(count)
-  for (let k = count - 1; k >= 0; k -= 1) {
-    const from = start + k * step
-    const to = Math.min(end, from + step)
-    let power = 0
-    for (const x of audio) for (let i = from; i < to; i += 1) power += x[i] * x[i]
-    const mean = power / Math.max(1, to - from)
-    most[k] = k + 1 < count ? Math.max(mean, most[k + 1]) : mean
-  }
-  return most
-}
-
-/** `steps` read at `at`, a place between two of its middles, with no corner: it would be one in the sound. */
-function between(steps: Float64Array, at: number): number {
-  const place = Math.min(steps.length - 1, Math.max(0, at - 0.5))
-  const below = Math.floor(place)
-  const above = Math.min(steps.length - 1, below + 1)
-  const on = place - below
-  return steps[below] + on * on * (3 - 2 * on) * (steps[above] - steps[below])
-}
-
-/**
- * One hit and what rings on after it, `start` to `end` of `audio`, laid on
- * `place` to `placeEnd` of `out`.
- */
+/** One hit, copied, and what rings on after it: its tones in phase, and what is no tone by jumps. */
 function laySlice(
   audio: readonly Float32Array[],
   sampleRate: number,
-  [start, end]: readonly [number, number],
+  ring: ReturnType<typeof ringer>,
   out: readonly Float32Array[],
+  [start, end]: readonly [number, number],
   [place, placeEnd]: readonly [number, number],
 ): void {
+  if (placeEnd - place === end - start) {
+    audio.forEach((x, c) => out[c].set(x.subarray(start, end), place))
+    return
+  }
   const kept = Math.min(
     Math.round(KEPT_SECONDS * sampleRate),
     (end - start) >> 1,
     // Made half as long it still has something to ring on in.
     Math.floor(((placeEnd - place) * 2) / 3),
   )
+  const slice: Slice = { start, end, place, placeEnd, kept }
+  const tones = ring(slice)
+  if (tones === null) layByJumps(audio, sampleRate, slice, out)
+  else {
+    layStretches(tones.stretches, MOST_OF_TONES, sampleRate, slice, out)
+    if (tones.rest) {
+      const under = audio.map(() => new Float32Array(placeEnd - place))
+      const alone = { start: 0, end: end - start, place: 0, placeEnd: placeEnd - place, kept }
+      layByJumps(tones.rest, sampleRate, alone, under)
+      under.forEach((x, c) => {
+        for (let i = kept; i < x.length; i += 1) out[c][place + i] += x[i]
+      })
+    }
+  }
+  audio.forEach((x, c) => out[c].set(x.subarray(start, start + kept), place))
+}
+
+/** What rings on in a slice, laid by jumps between places where the waves lie alike. */
+function layByJumps(
+  audio: readonly Float32Array[],
+  sampleRate: number,
+  slice: Slice,
+  out: readonly Float32Array[],
+): void {
+  const { start, end, place, placeEnd, kept } = slice
   const rings = end - start - kept
   const wanted = placeEnd - place - kept
   const longer = wanted - rings
-  if (longer === 0) {
-    audio.forEach((x, c) => out[c].set(x.subarray(start, end), place))
-    return
-  }
   // From here on a frame of the slice is counted from its hit, in the file and as it is laid.
   const jumps = Math.max(
     2,
@@ -231,9 +200,10 @@ function laySlice(
   // the hit, and all of `longer` for the last, which runs into the next.
   const later = new Array<number>(jumps + 1).fill(0)
   later[jumps] = longer
-  const alike = new Array<number>(jumps + 1).fill(0)
-  const meet = (jump: number, a: number, b: number, step: number): number =>
-    alikeness(audio, start + fadeAt(jump) - a, start + fadeAt(jump) - b, fade, step)
+  const meet = (jump: number, a: number, b: number, step: number): number => {
+    const at = start + fadeAt(jump)
+    return alikeness(audio, at - a, audio, at - b, fade, step)
+  }
   for (let piece = 1; piece < jumps; piece += 1) {
     const due = Math.round((longer * piece) / jumps)
     const least = Math.max(due - reach, fadeAt(piece + 1) + fade - (end - start))
@@ -245,39 +215,14 @@ function laySlice(
       return piece + 1 < jumps ? before : Math.min(before, meet(jumps, at, longer, step))
     })
   }
-  for (let jump = 1; jump <= jumps; jump += 1) {
-    alike[jump] = meet(jump, later[jump - 1], later[jump], 1)
-  }
-
-  const step = Math.round(0.01 * sampleRate)
-  const level = stillToCome(audio, start + kept, end, step)
-  /** What brings a piece to the level due at frame `at`, which is another than its own in what dies away. */
-  const gain = (at: number, piece: number): number => {
-    const due = between(level, ((at - kept) * rings) / wanted / step)
-    const is = between(level, (at - later[piece] - kept) / step)
-    return is > 0 ? Math.min(MOST_GAIN, Math.sqrt(due / is)) : 1
-  }
-
-  audio.forEach((x, c) => {
-    const y = out[c]
-    y.set(x.subarray(start, start + kept), place)
-    for (let piece = 0; piece <= jumps; piece += 1) {
-      const from = piece === 0 ? kept : fadeAt(piece) + fade
-      const to = piece === jumps ? placeEnd - place : fadeAt(piece + 1)
-      for (let at = from; at < to; at += 1) {
-        y[place + at] = gain(at, piece) * x[start + at - later[piece]]
-      }
-      if (piece === jumps) break
-      for (let i = 0; i < fade; i += 1) {
-        const at = to + i
-        const on = crossed(i, fade)
-        y[place + at] =
-          evened(on, alike[piece + 1]) *
-          ((1 - on) * gain(at, piece) * x[start + at - later[piece]] +
-            on * gain(at, piece + 1) * x[start + at - later[piece + 1]])
-      }
-    }
-  })
+  const stretches = later.map((frames, piece) => ({
+    sound: audio,
+    stroke: start,
+    later: frames,
+    from: piece === 0 ? kept : fadeAt(piece),
+    fade: piece === 0 ? 0 : fade,
+  }))
+  layStretches(stretches, MOST_GAIN, sampleRate, slice, out)
 }
 
 /** The loop `x`, which goes round, begun at its frame `at`. */
@@ -306,14 +251,16 @@ export function cutLoop(
   const places = starts.map((start) => Math.round(((start + before) * frames) / length) - before)
   // Begun at its first hit the loop ends where that one comes again, and no slice goes round.
   const begun = audio.map((x) => begunAt(x, starts[0]))
+  const ring = ringer(begun, sampleRate)
   const out = audio.map(() => new Float32Array(frames))
   starts.forEach((start, i) => {
     const last = i + 1 === starts.length
     laySlice(
       begun,
       sampleRate,
-      [start - starts[0], last ? length : starts[i + 1] - starts[0]],
+      ring,
       out,
+      [start - starts[0], last ? length : starts[i + 1] - starts[0]],
       [places[i] - places[0], last ? frames : places[i + 1] - places[0]],
     )
   })
@@ -434,9 +381,9 @@ export function mendJoin(
   const reach = 2 * Math.round(REACH_SECONDS * sampleRate)
   const furthest = Math.min(2 * hole + before + reach, since - hole - before)
   const ending = (at: number, step: number): number =>
-    alikeness(audio, length - hole - before, at - hole - before, before, step)
+    alikeness(audio, length - hole - before, audio, at - hole - before, before, step)
   const starting = (at: number, step: number): number =>
-    alikeness(audio, at + hole, hole, after, step)
+    alikeness(audio, at + hole, audio, hole, after, step)
   const at = bestOf(
     length - furthest,
     length - 2 * hole - after,
