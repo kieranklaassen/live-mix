@@ -17,6 +17,7 @@ import {
   goingOn,
   type Moved,
   movedOn,
+  partialAt,
   type Partials,
   partialsOf,
   powerOf,
@@ -70,18 +71,6 @@ function pieceSize(audio: readonly Float32Array[], sampleRate: number, frames: n
   if (size <= frames / 4 && runsTogether(audio, sampleRate, size)) return 2 * size
   while (size > 16 && size > frames / 2) size /= 2
   return size
-}
-
-/** The partial, of those that begin at `begins`, that bin `bin` belongs to. */
-function partialAt(begins: Int32Array, bin: number): number {
-  let low = 0
-  let high = begins.length - 1
-  while (low < high) {
-    const middle = (low + high + 1) >> 1
-    if (begins[middle] <= bin) low = middle
-    else high = middle - 1
-  }
-  return low
 }
 
 /**

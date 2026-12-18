@@ -964,8 +964,9 @@ tempo of the piece either way:
   as it is.
 - **How**: what is struck is cut at its hits. They are moved and stay as they are, and only
   what rings on after each is made longer or shorter. Its tones go on in phase up to the
-  next hit, so a note or a chord stays in tune, and what is no tone, such as the rattle of a
-  snare, is laid as it was. What is bowed, blown, sung or held is stretched whole.
+  next hit, so a note or a chord stays in tune, and one that slides, trembles or is let go
+  before the next hit does so at its place in the beat. What is no tone, such as the rattle
+  of a snare, is laid as it was. What is bowed, blown, sung or held is stretched whole.
 - **Its key** is brought to that of the piece the shortest way, by six semitones at most.
   A minor and C major have the same notes and count as one. Drums stay as they are. Where
   the key of a loop is not known, or was only heard and is told with `perhaps`, its pitch is
@@ -979,11 +980,17 @@ tempo of the piece either way:
 Hits land within 0.02 ms of where they belong between 0.8 and 1.25 of a loop's own tempo,
 measured on made loops. A hit that is not heard as one can be cut in two.
 
-Between two hits nine notes in ten lie within 1.5 cents of the same notes played in the new
+Between two hits nine notes in ten lie within 1.9 cents of the same notes played in the new
 key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets. Two
-partials less than some 20 Hz apart are not told from each other, as where a chord rings
-into the next. There a note can drift while it rings, and one in twenty is more than 3 cents
-off.
+partials less than some 25 Hz apart are not told from each other, as where a chord rings
+into the next. There a note can drift while it rings, and one in 25 is more than 3 cents off.
+
+Notes that slide, tremble, are let go or run into each other were measured on 52 more loops,
+made by formula or put together out of single recordings, each moved in eight ways. After
+nine hits in ten the loudest tone stays within 2.3 cents of its path in the loop, and after
+fewer than one in a hundred it is more than 15 cents off. One that comes up to 30 ms early or
+late counts as on its path. A note that stops before the next hit stops within 6.3 ms of its
+place in nine cases of ten.
 
 What cannot go round is refused with the tempos that would fit, and with a way to play it
 all the same. No other loop is named: `find_sounds` with the `tempo` of the piece has

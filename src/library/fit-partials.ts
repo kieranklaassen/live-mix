@@ -125,6 +125,18 @@ export function partialsOf(power: Float64Array): Partials {
   return { begins, peaks: Int32Array.from(peaks) }
 }
 
+/** The partial, of those that begin at `begins`, that bin `bin` belongs to. */
+export function partialAt(begins: Int32Array, bin: number): number {
+  let low = 0
+  let high = begins.length - 1
+  while (low < high) {
+    const middle = (low + high + 1) >> 1
+    if (begins[middle] <= bin) low = middle
+    else high = middle - 1
+  }
+  return low
+}
+
 /** Calls `each` for every run of bins that belongs to one partial of `before` and one of `now`. */
 function eachRun(
   before: Int32Array,

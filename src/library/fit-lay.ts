@@ -1,34 +1,35 @@
-// How what rings on after a stroke is laid: in stretches, each as it was and a
-// little later or earlier than it was, with a short crossfade from one to the
-// next. What dies away has its level where it is laid and not where it was read.
+// How what rings on after a stroke is laid by jumps: in stretches, each as it
+// was and a little later or earlier than it was, with a short crossfade from one
+// to the next, at places where the waves lie alike. What dies away has its level
+// where it is laid and not where it was read.
 
+import { between, stillToCome } from './fit-level'
 import { crossed } from './fit-round'
 
 /** How finely the level of what rings on is looked at. */
 const LEVEL_SECONDS = 0.01
-/**
- * What goes on may be so much louder than it was, as a power: 3 dB. Two partials
- * that beat are softer at times than each, and no note was let go for that.
- */
-const LET_GO = 2
+/** A crossfade from one stretch to the next: a whole wave of 50 Hz. */
+const FADE_SECONDS = 0.02
+/** No jump in what rings on is longer than this: more of them, and not further ones. */
+const JUMP_SECONDS = 0.04
+/** How far from its place a stretch may be taken to lie in phase: half a wave of 40 Hz. */
+export const REACH_SECONDS = 0.0125
+/** What rings on is brought up to its level by no more than 12 dB: after a sound that breaks off there is only noise. */
+const MOST_GAIN = 4
 
 /** A stroke and what rings on after it, up to the next one. */
 export interface Slice {
   /** Its frames in the loop. */
   readonly start: number
   readonly end: number
-  /** The frames it is laid on. */
-  readonly place: number
-  readonly placeEnd: number
+  /** How many frames it is to have. */
+  readonly long: number
   /** How many of them, from the stroke on, stay as they are. */
   readonly kept: number
 }
 
 /** A stretch of what rings on. */
-export interface Stretch {
-  /** What it is read from, and the frame of the stroke in that. */
-  readonly sound: readonly Float32Array[]
-  readonly stroke: number
+interface Stretch {
   /** How many frames later it is laid than it was, counted from the stroke. */
   readonly later: number
   /** The frame after the stroke it takes over at, and for how many it does so. */
@@ -70,108 +71,116 @@ export function alikeness(
 export const evened = (on: number, alike: number): number =>
   1 / Math.sqrt(on * on + (1 - on) * (1 - on) + 2 * Math.max(0, alike) * on * (1 - on))
 
-/** The power of the sound from `start` to `end` in steps, and from each step on the most there still is. */
-function stillToCome(
-  audio: readonly Float32Array[],
-  start: number,
-  end: number,
-  step: number,
-): Float64Array {
-  const count = Math.max(1, Math.ceil((end - start) / step))
-  const most = new Float64Array(count)
-  for (let k = count - 1; k >= 0; k -= 1) {
-    const from = start + k * step
-    const to = Math.min(end, from + step)
-    let power = 0
-    for (const x of audio) for (let i = from; i < to; i += 1) power += x[i] * x[i]
-    const mean = power / Math.max(1, to - from)
-    most[k] = k + 1 < count ? Math.max(mean, most[k + 1]) : mean
-  }
-  return most
-}
-
-/** `steps` read at `at`, a place between two of its middles, with no corner: it would be one in the sound. */
-function between(steps: Float64Array, at: number): number {
-  const place = Math.min(steps.length - 1, Math.max(0, at - 0.5))
-  const below = Math.floor(place)
-  const above = Math.min(steps.length - 1, below + 1)
-  const on = place - below
-  return steps[below] + on * on * (3 - 2 * on) * (steps[above] - steps[below])
-}
-
 /**
- * Makes `made` no more than 3 dB louder than `sound` from frame `from` to `to`, and
- * past that as much softer as it was there: a note can be let go before the next
- * stroke.
+ * What rings on in a slice, laid in `stretches`, the first of which goes on from
+ * the stroke as it did.
  */
-export function noLouder(
-  made: readonly Float32Array[],
-  sound: readonly Float32Array[],
-  from: number,
-  to: number,
-  sampleRate: number,
-): void {
-  const step = Math.round(LEVEL_SECONDS * sampleRate)
-  const [is, was] = [made, sound].map((x) => stillToCome(x, from, to, step))
-  for (let i = from; i < made[0].length; i += 1) {
-    const at = (i - from) / step
-    const power = between(is, at)
-    const gain = power > 0 ? Math.min(1, Math.sqrt((LET_GO * between(was, at)) / power)) : 1
-    for (const x of made) x[i] *= gain
-  }
-}
-
-/**
- * Lays what rings on in a slice, in `stretches`, the first of which goes on
- * from the stroke as it did. It is brought up to its level by no more than
- * `most`: after a sound that breaks off there is only noise.
- */
-export function layStretches(
+function inStretches(
   stretches: readonly Stretch[],
-  most: number,
+  audio: readonly Float32Array[],
   sampleRate: number,
-  { start, end, place, placeEnd, kept }: Slice,
-  out: readonly Float32Array[],
-): void {
+  { start, end, long, kept }: Slice,
+): Float32Array[] {
   const rings = end - start - kept
-  const wanted = placeEnd - place - kept
-  const [{ sound, stroke }] = stretches
+  const wanted = long - kept
   const step = Math.round(LEVEL_SECONDS * sampleRate)
-  const level = stillToCome(sound, stroke + kept, stroke + end - start, step)
+  const level = stillToCome(audio, start + kept, end, step)
   /** What brings a stretch to the level due at frame `at`, which is another than its own in what dies away. */
   const gain = (at: number, later: number): number => {
     const due = between(level, ((at - kept) * rings) / wanted / step)
     const is = between(level, (at - later - kept) / step)
-    return is > 0 ? Math.min(most, Math.sqrt(due / is)) : 1
+    return is > 0 ? Math.min(MOST_GAIN, Math.sqrt(due / is)) : 1
   }
 
-  stretches.forEach(({ sound, stroke, later, from, fade }, s) => {
+  const out = audio.map(() => new Float32Array(long))
+  stretches.forEach(({ later, from, fade }, s) => {
     const next = s + 1 < stretches.length ? stretches[s + 1] : null
     const before = s > 0 ? stretches[s - 1] : null
-    const alike = before
-      ? alikeness(
-          before.sound,
-          before.stroke + from - before.later,
-          sound,
-          stroke + from - later,
-          fade,
-          1,
-        )
-      : 0
+    const at = start + from
+    const alike = before ? alikeness(audio, at - before.later, audio, at - later, fade, 1) : 0
     out.forEach((y, c) => {
-      const x = sound[c]
-      for (let i = 0; before !== null && i < fade; i += 1) {
-        const at = from + i
-        const on = crossed(i, fade)
-        y[place + at] =
+      const x = audio[c]
+      for (let i = from; before !== null && i < from + fade; i += 1) {
+        const on = crossed(i - from, fade)
+        y[i] =
           evened(on, alike) *
-          ((1 - on) * gain(at, before.later) * before.sound[c][before.stroke + at - before.later] +
-            on * gain(at, later) * x[stroke + at - later])
+          ((1 - on) * gain(i, before.later) * x[start + i - before.later] +
+            on * gain(i, later) * x[start + i - later])
       }
-      const to = next ? next.from : placeEnd - place
-      for (let at = s > 0 ? from + fade : kept; at < to; at += 1) {
-        y[place + at] = gain(at, later) * x[stroke + at - later]
+      const to = next ? next.from : long
+      for (let i = s > 0 ? from + fade : kept; i < to; i += 1) {
+        y[i] = gain(i, later) * x[start + i - later]
       }
     })
   })
+  return out
+}
+
+/** The best of the whole numbers `from` to `to`: every fourth is tried, then those beside the best. */
+export function bestOf(
+  from: number,
+  to: number,
+  worth: (at: number, step: number) => number,
+): number {
+  let best = from
+  let most = -Infinity
+  const look = (first: number, last: number, by: number): void => {
+    for (let at = first; at <= last; at += by) {
+      const is = worth(at, by)
+      if (is > most) [most, best] = [is, at]
+    }
+  }
+  look(from, to, 4)
+  most = -Infinity
+  look(Math.max(from, best - 3), Math.min(to, best + 3), 1)
+  return best
+}
+
+/** What rings on in a slice, laid by jumps between places where the waves lie alike: from its stroke on, which is left out. */
+export function byJumps(
+  audio: readonly Float32Array[],
+  sampleRate: number,
+  slice: Slice,
+): Float32Array[] {
+  const { start, end, long, kept } = slice
+  const rings = end - start - kept
+  const wanted = long - kept
+  const longer = wanted - rings
+  // From here on a frame of the slice is counted from its hit, in the file and as it is laid.
+  const jumps = Math.max(
+    2,
+    Math.ceil(Math.abs(longer) / (JUMP_SECONDS * sampleRate)),
+    // Where it is made more than twice as long, as many as keep each of them inside what rings on.
+    Math.ceil((2 * longer) / rings),
+  )
+  const part = wanted / (jumps + 1)
+  const fade = Math.floor(Math.min(FADE_SECONDS * sampleRate, part, rings / (jumps + 1)))
+  const fadeAt = (jump: number): number => kept + Math.round(part * jump - fade / 2)
+  const reach = Math.round(REACH_SECONDS * sampleRate)
+
+  // Each piece is laid so many frames later than it was: none for the first, which goes on from
+  // the hit, and all of `longer` for the last, which runs into the next.
+  const later = new Array<number>(jumps + 1).fill(0)
+  later[jumps] = longer
+  const meet = (jump: number, a: number, b: number, step: number): number => {
+    const at = start + fadeAt(jump)
+    return alikeness(audio, at - a, audio, at - b, fade, step)
+  }
+  for (let piece = 1; piece < jumps; piece += 1) {
+    const due = Math.round((longer * piece) / jumps)
+    const least = Math.max(due - reach, fadeAt(piece + 1) + fade - (end - start))
+    const most = Math.min(due + reach, fadeAt(piece) - kept)
+    // The two last jumps share what is over of a wave, and the worse of them counts: left to one
+    // of them, half a wave would cancel the note.
+    later[piece] = bestOf(Math.min(least, due), Math.max(most, due), (at, step) => {
+      const before = meet(piece, later[piece - 1], at, step)
+      return piece + 1 < jumps ? before : Math.min(before, meet(jumps, at, longer, step))
+    })
+  }
+  const stretches = later.map((frames, piece) => ({
+    later: frames,
+    from: piece === 0 ? kept : fadeAt(piece),
+    fade: piece === 0 ? 0 : fade,
+  }))
+  return inStretches(stretches, audio, sampleRate, slice)
 }

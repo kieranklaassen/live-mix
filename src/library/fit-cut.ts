@@ -2,29 +2,30 @@
 // its start and what is heard of it first are copied frame for frame, and only
 // what rings on after it is made longer or shorter, up to the start of the next.
 //
-// What rings on is made longer by going back in it and shorter by going on, at
-// a few places, each a short crossfade. Its tones are turned at each of them so
-// that they go on in phase (fit-ring.ts). What is no tone has no phase to keep
-// and stays as it was: there it is a small jump between two places where the
-// waves lie alike. The last piece always runs into the next hit as it did in the
-// file, so a hit's start is never faded and what led up to it still does.
+// The tones that ring on are read in the file piece by piece, each piece where
+// the change of length puts it, and are turned from piece to piece so that they
+// go on in phase (fit-ring.ts). What was laid so is held against the file, and
+// where it strays it is laid once more in shorter pieces (fit-judge.ts). What is
+// no tone has no phase to keep and stays as it was: it is made longer by going
+// back in it and shorter by going on, at a few places, each a small jump between
+// two where the waves lie alike (fit-lay.ts). The last moment always runs into the
+// next hit as it did in the file, so a hit's start is never faded and what led up
+// to it still does.
 //
-// The same jump mends a loop whose file does not go round, cut just anywhere or
+// Such a jump mends a loop whose file does not go round, cut just anywhere or
 // eased in and out at its ends. A hit that begins right there stays as it is,
 // and what rings on gives way to it.
 
-import { alikeness, evened, layStretches, type Slice } from './fit-lay'
-import { ringer } from './fit-ring'
+import { judgeOf } from './fit-judge'
+import { alikeness, bestOf, byJumps, evened, REACH_SECONDS, type Slice } from './fit-lay'
+import { endOf, through } from './fit-moments'
+import { LONG_PIECE_SECONDS, ringer, SHORT_PIECE_SECONDS } from './fit-ring'
 import { around, crossed } from './fit-round'
 
 /** What is copied of a hit, or half the way to the next one where that is less. */
 const KEPT_SECONDS = 0.06
 /** A crossfade from one piece to the next: a whole wave of 50 Hz. */
 const FADE_SECONDS = 0.02
-/** No jump in what rings on is longer than this: more of them, and not further ones. */
-const JUMP_SECONDS = 0.04
-/** How far from its place a piece may be taken to lie in phase: half a wave of 40 Hz. */
-const REACH_SECONDS = 0.0125
 /** How far an onset may be after the start of its hit, and before it: it is more often heard late. */
 const LATE_SECONDS = 0.02
 const EARLY_SECONDS = 0.012
@@ -47,10 +48,10 @@ export const BEFORE_SECONDS = 0.0005
 const NEAR_SECONDS = 0.005
 /** A file that was eased in and out is whole again this far from its ends. */
 const EASED_SECONDS = 0.01
-/** What rings on is brought up to its level by no more than 12 dB: after a sound that breaks off there is only noise. */
-const MOST_GAIN = 4
-/** Its tones by no more than 9.5 dB: the faint noise that is turned with them has peaks up to a third higher by that. */
-const MOST_OF_TONES = 3
+/** What rings on and strays further than this from the file is laid once more, in shorter pieces. */
+const FAR = 0.3
+/** And those are taken where they stray clearly less, by this part of it. */
+const CLEARLY = 0.8
 
 /** A hit of a loop. */
 export interface Hit {
@@ -121,27 +122,30 @@ export function findHits(
   return found.sort((a, b) => a.at - b.at)
 }
 
-/** The best of the whole numbers `from` to `to`: every fourth is tried, then those beside the best. */
-function bestOf(from: number, to: number, worth: (at: number, step: number) => number): number {
-  let best = from
-  let most = -Infinity
-  const look = (first: number, last: number, by: number): void => {
-    for (let at = first; at <= last; at += by) {
-      const is = worth(at, by)
-      if (is > most) [most, best] = [is, at]
-    }
+/** What lays what rings on after the hits of a loop: null where there is no tone in it. */
+function layingOf(audio: readonly Float32Array[], sampleRate: number) {
+  const ring = ringer(audio, sampleRate)
+  const strays = judgeOf(sampleRate)
+  return (slice: Slice): Float32Array[] | null => {
+    const { start, end, long, kept } = slice
+    const file = audio.map((x) => x.subarray(start, end))
+    const ends = endOf(file, sampleRate, slice)
+    const made = ring(slice, ends, LONG_PIECE_SECONDS)
+    if (made === null) return null
+    // Its own work held against the file: what bends or beats fast is told better by shorter pieces.
+    const dueAt = through([{ at: kept, place: kept }, ...ends, { at: end - start, place: long }])
+    const far = strays(file, made, kept, dueAt)
+    if (far <= FAR) return made
+    const again = ring(slice, ends, SHORT_PIECE_SECONDS)
+    return again && strays(file, again, kept, dueAt) < CLEARLY * far ? again : made
   }
-  look(from, to, 4)
-  most = -Infinity
-  look(Math.max(from, best - 3), Math.min(to, best + 3), 1)
-  return best
 }
 
 /** One hit, copied, and what rings on after it: its tones in phase, and what is no tone by jumps. */
 function laySlice(
   audio: readonly Float32Array[],
   sampleRate: number,
-  ring: ReturnType<typeof ringer>,
+  ring: ReturnType<typeof layingOf>,
   out: readonly Float32Array[],
   [start, end]: readonly [number, number],
   [place, placeEnd]: readonly [number, number],
@@ -156,73 +160,10 @@ function laySlice(
     // Made half as long it still has something to ring on in.
     Math.floor(((placeEnd - place) * 2) / 3),
   )
-  const slice: Slice = { start, end, place, placeEnd, kept }
-  const tones = ring(slice)
-  if (tones === null) layByJumps(audio, sampleRate, slice, out)
-  else {
-    layStretches(tones.stretches, MOST_OF_TONES, sampleRate, slice, out)
-    if (tones.rest) {
-      const under = audio.map(() => new Float32Array(placeEnd - place))
-      const alone = { start: 0, end: end - start, place: 0, placeEnd: placeEnd - place, kept }
-      layByJumps(tones.rest, sampleRate, alone, under)
-      under.forEach((x, c) => {
-        for (let i = kept; i < x.length; i += 1) out[c][place + i] += x[i]
-      })
-    }
-  }
+  const slice: Slice = { start, end, long: placeEnd - place, kept }
+  const made = ring(slice) ?? byJumps(audio, sampleRate, slice)
+  made.forEach((x, c) => out[c].set(x, place))
   audio.forEach((x, c) => out[c].set(x.subarray(start, start + kept), place))
-}
-
-/** What rings on in a slice, laid by jumps between places where the waves lie alike. */
-function layByJumps(
-  audio: readonly Float32Array[],
-  sampleRate: number,
-  slice: Slice,
-  out: readonly Float32Array[],
-): void {
-  const { start, end, place, placeEnd, kept } = slice
-  const rings = end - start - kept
-  const wanted = placeEnd - place - kept
-  const longer = wanted - rings
-  // From here on a frame of the slice is counted from its hit, in the file and as it is laid.
-  const jumps = Math.max(
-    2,
-    Math.ceil(Math.abs(longer) / (JUMP_SECONDS * sampleRate)),
-    // Where it is made more than twice as long, as many as keep each of them inside what rings on.
-    Math.ceil((2 * longer) / rings),
-  )
-  const part = wanted / (jumps + 1)
-  const fade = Math.floor(Math.min(FADE_SECONDS * sampleRate, part, rings / (jumps + 1)))
-  const fadeAt = (jump: number): number => kept + Math.round(part * jump - fade / 2)
-  const reach = Math.round(REACH_SECONDS * sampleRate)
-
-  // Each piece is laid so many frames later than it was: none for the first, which goes on from
-  // the hit, and all of `longer` for the last, which runs into the next.
-  const later = new Array<number>(jumps + 1).fill(0)
-  later[jumps] = longer
-  const meet = (jump: number, a: number, b: number, step: number): number => {
-    const at = start + fadeAt(jump)
-    return alikeness(audio, at - a, audio, at - b, fade, step)
-  }
-  for (let piece = 1; piece < jumps; piece += 1) {
-    const due = Math.round((longer * piece) / jumps)
-    const least = Math.max(due - reach, fadeAt(piece + 1) + fade - (end - start))
-    const most = Math.min(due + reach, fadeAt(piece) - kept)
-    // The two last jumps share what is over of a wave, and the worse of them counts: left to one
-    // of them, half a wave would cancel the note.
-    later[piece] = bestOf(Math.min(least, due), Math.max(most, due), (at, step) => {
-      const before = meet(piece, later[piece - 1], at, step)
-      return piece + 1 < jumps ? before : Math.min(before, meet(jumps, at, longer, step))
-    })
-  }
-  const stretches = later.map((frames, piece) => ({
-    sound: audio,
-    stroke: start,
-    later: frames,
-    from: piece === 0 ? kept : fadeAt(piece),
-    fade: piece === 0 ? 0 : fade,
-  }))
-  layStretches(stretches, MOST_GAIN, sampleRate, slice, out)
 }
 
 /** The loop `x`, which goes round, begun at its frame `at`. */
@@ -251,7 +192,7 @@ export function cutLoop(
   const places = starts.map((start) => Math.round(((start + before) * frames) / length) - before)
   // Begun at its first hit the loop ends where that one comes again, and no slice goes round.
   const begun = audio.map((x) => begunAt(x, starts[0]))
-  const ring = ringer(begun, sampleRate)
+  const ring = layingOf(begun, sampleRate)
   const out = audio.map(() => new Float32Array(frames))
   starts.forEach((start, i) => {
     const last = i + 1 === starts.length
