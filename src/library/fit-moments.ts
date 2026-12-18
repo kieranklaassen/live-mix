@@ -10,7 +10,7 @@ import { stillToCome } from './fit-level'
 /** A sound that ends is this much softer, as a power, within so long: 14 dB in 45 ms. No string dies away as fast. */
 const FALLS = 10 ** 1.4
 const FALLS_SECONDS = 0.045
-/** And it was no softer before that than so much under the ring at its loudest: 16 dB. What ends under it is not heard to. */
+/** And before that it was no more than so much under the ring at its loudest: 16 dB. What is softer than that has no end of its own. */
 const LOUD = 10 ** -1.6
 /** It has fallen when it is down by 6 dB, and is gone when it is down by 15. */
 const FALLEN = 1 / 4

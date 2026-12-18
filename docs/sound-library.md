@@ -1047,7 +1047,8 @@ tempo of the piece either way:
   said.
 
 Hits land within 0.02 ms of where they belong between 0.8 and 1.25 of a loop's own tempo,
-measured on made loops. A hit that is not heard as one can be cut in two.
+measured on made loops. A hit that is not heard as one can be cut in two, and can come up
+more slowly than it did.
 
 Between two hits nine notes in ten lie within 1.9 cents of the same notes played in the new
 key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets. Two
@@ -1058,7 +1059,7 @@ Notes that slide, tremble, are let go or run into each other were measured on 52
 made by formula or put together out of single recordings, each moved in eight ways. After
 nine hits in ten the loudest tone stays within 2.3 cents of its path in the loop, and after
 fewer than one in a hundred it is more than 15 cents off. One that comes up to 30 ms early or
-late counts as on its path. A note that stops before the next hit stops within 6.3 ms of its
+late counts as on its path. A note that stops before the next hit stops within 5.3 ms of its
 place in nine cases of ten.
 
 What cannot go round is refused with the tempos that would fit, and with a way to play it
