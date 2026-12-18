@@ -86,7 +86,7 @@ const STEPS_BACK = 4
 /**
  * A part of the way back each partial goes before that, piece by piece, and is
  * no further out of tune by it than a cent and a half. With a cent, a high one
- * was still so far off at the end that it was heard 1.8 dB softer there.
+ * was still so far off at the end that it came out 1.8 dB softer there.
  */
 const OUT_OF_TUNE = 2 ** (1.5 / 1200) - 1
 /** Partials as near as this may be of one tone that glides: so many bins of a transform no longer than the piece. */
@@ -121,7 +121,11 @@ function layersOver(layers: readonly Layer[], frames: number): Float32Array[] {
   })
 }
 
-/** What makes the rings of a loop: what a slice sounds like from its stroke to the next, or null where its ring has no tone. */
+/**
+ * What makes the rings of a loop: `ring` is what a slice sounds like from its
+ * stroke to the next, or null where its ring has no tone, and `lengthOf` how
+ * long its pieces are when they are to be no longer than so many seconds.
+ */
 export function ringer(audio: readonly Float32Array[], sampleRate: number) {
   const frames = (seconds: number): number => Math.round(seconds * sampleRate)
   const step = 4 * frames(STEP_SECONDS)
@@ -132,19 +136,18 @@ export function ringer(audio: readonly Float32Array[], sampleRate: number) {
     return frame
   }
 
-  return (
-    { start, end, long, kept }: Slice,
-    ends: readonly Knot[],
-    longest: number,
-  ): Float32Array[] | null => {
+  const leads = frames(LEADS_SECONDS)
+  const lengthOf = ({ start, end, long }: Slice, longest: number): number => {
+    // The first piece and the last one have their place as it is read and as it is laid.
+    const free = Math.min(end - start, long) - frames(STRUCK_SECONDS) - leads
+    return step * Math.floor(Math.min(frames(longest), free / ROOM) / step)
+  }
+
+  const ring = (slice: Slice, ends: readonly Knot[], longest: number): Float32Array[] | null => {
+    const { start, end, long, kept } = slice
     const count = end - start
     const longer = long - count
-    const leads = frames(LEADS_SECONDS)
-    // The first piece and the last one have their place as it is read and as it is laid.
-    const free = Math.min(count, long) - frames(STRUCK_SECONDS) - leads
-    const lengthUpTo = (seconds: number): number =>
-      step * Math.floor(Math.min(frames(seconds), free / ROOM) / step)
-    const length = lengthUpTo(longest)
+    const length = lengthOf(slice, longest)
     if (length < frames(SHORTEST_SECONDS)) return null
     const room = {
       lowest: frames(STRUCK_SECONDS) + length / 2,
@@ -157,7 +160,10 @@ export function ringer(audio: readonly Float32Array[], sampleRate: number) {
     if (mask === null) return null
 
     // The file up to where the next stroke is heard, and from there as it would have gone on.
-    const short = Math.max(frames(SHORTEST_SECONDS), lengthUpTo(Math.min(longest, GOES_ON_SECONDS)))
+    const short = Math.max(
+      frames(SHORTEST_SECONDS),
+      lengthOf(slice, Math.min(longest, GOES_ON_SECONDS)),
+    )
     const on = goneOn(sound, frameFor(short), short, leads, (length * 3) / 4)
     const heard = heardEarly(sound, on, frames(LOOK_SECONDS), frames(EARLY_SECONDS))
     const own = Math.max(frames(DONE_SECONDS), heard)
@@ -170,14 +176,17 @@ export function ringer(audio: readonly Float32Array[], sampleRate: number) {
       ? ahead
       : onlyTones(readerOf(ahead, frame), mask, room, Math.ceil(count + length / 2))
 
-    // Each piece is read where it is due, and about the two strokes and an end as it lies there.
-    const [first, last] = [
-      { at: room.lowest, place: room.lowest },
-      { at: room.highest, place: room.highest + longer },
-    ]
-    const isWithin = ({ at, place }: Knot): boolean =>
-      at > first.at && at < last.at && place > first.place && place < last.place
-    const readAt = through([first, ...(ends.every(isWithin) ? ends : []), last])
+    // Each piece is read where it is due, and about the two strokes and an end as it lies there. Where
+    // an end comes late nothing rings after it, and only what changes over to the file lies as it did.
+    const first = { at: room.lowest, place: room.lowest }
+    const lasts = [room.highest, count - own - ending].map((at) => ({ at, place: at + longer }))
+    const isAfter = (knot: Knot, other: Knot): boolean =>
+      knot.at > other.at && knot.place > other.place
+    const found = lasts.find((knot) =>
+      ends.every((end) => isAfter(end, first) && isAfter(knot, end)),
+    )
+    const last = found ?? lasts[0]
+    const readAt = through([first, ...(found ? ends : []), last])
     // Made longer it is read a little before what is due up against the next stroke, and is not softer for that.
     const isLed = longer > 0 && ends.length === 0
     const dueAt = through([
@@ -203,6 +212,8 @@ export function ringer(audio: readonly Float32Array[], sampleRate: number) {
           for (let i = from; i + later < long && i < x.length; i += 1) x[i] += under[c][i + later]
         })
       withRest(ring, kept, 0)
+      // Past an end the tones and the rest have a tail each. As they lie in the file one cancels the other.
+      leveller(sound, sampleRate)(ring, [kept, long], dueAt, dueAt)
       for (const laid of backs) withRest(laid, count - own - ending, longer)
     }
     const changes = long - own - ending
@@ -225,6 +236,7 @@ export function ringer(audio: readonly Float32Array[], sampleRate: number) {
       long,
     )
   }
+  return { lengthOf, ring }
 }
 
 /** A piece of a ring: where it is laid, where it was read, what it is made of, and what led to that from the piece before. */
@@ -309,14 +321,14 @@ function turner(reader: Reader, { lowest, length }: Room) {
       const { centre: before, partials } = pieces[pieces.length - 1]
       const by = before + hop
       const centre = Math.round(readAt(place))
-      const goes = pieceAt(by)
-      const same = { ...goes, ...movedOn(goes.spectra, goes.spectra, partials.begins, goes.begins) }
+      const { spectra: went, ...goes } = pieceAt(by)
+      const same = { ...goes, ...movedOn(went, went, partials.begins, goes.begins) }
       if (Math.abs(by - centre) < 2) {
-        pieces.push({ place, centre: by, spectra: goes.spectra, partials: goes, steps: [same] })
+        pieces.push({ place, centre: by, spectra: went, partials: goes, steps: [same] })
         continue
       }
       const piece = pieceAt(centre)
-      const moved = movedOn(goes.spectra, piece.spectra, goes.begins, piece.begins)
+      const moved = movedOn(went, piece.spectra, goes.begins, piece.begins)
       const steps = [same, { ...piece, ...moved }]
       pieces.push({ place, centre, spectra: piece.spectra, partials: piece, steps })
     }

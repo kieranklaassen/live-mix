@@ -4,7 +4,10 @@ import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { cutLoop } from '../fit-cut'
 import { judgeOf } from '../fit-judge'
+import { leveller } from '../fit-level'
 import { endOf, through } from '../fit-moments'
+import { frameOf } from '../fit-partials'
+import { goneOn } from '../fit-tones'
 
 const RATE = 48000
 const framesOf = (seconds: number): number => Math.round(seconds * RATE)
@@ -65,9 +68,9 @@ function heard(
   return { re, im, level: toDb((re * re + im * im) / (weight * weight)) }
 }
 
-/** How far in cents what sounds near `hz` is from it, over 30 ms about second `at`. */
-function centsOff(x: Float32Array, hz: number, at: number): number {
-  const [one, other] = [at - 0.002, at + 0.002].map((t) => heard(x, hz, t, 0.026))
+/** How far in cents what sounds near `hz` is from it about second `at`, in two windows of `seconds` 4 ms apart. */
+function centsOff(x: Float32Array, hz: number, at: number, seconds = 0.026): number {
+  const [one, other] = [at - 0.002, at + 0.002].map((t) => heard(x, hz, t, seconds))
   const gained = Math.atan2(
     other.im * one.re - other.re * one.im,
     other.re * one.re + other.im * one.im,
@@ -83,6 +86,28 @@ const levelOf = (x: Float32Array, from: number, to: number): number => {
 /** Where what is heard `t` seconds after a stroke was before: the first 60 ms stay, and the rest is made longer evenly. */
 const cameFrom = (t: number, gap: number, was: number): number =>
   t < 0.06 ? t : 0.06 + ((t - 0.06) * (was - 0.06)) / (gap - 0.06)
+
+/** A tone about `hz` that goes up and down by the part `wide` of it, six times in a second. */
+function trembling(
+  hz: number,
+  wide: number,
+): { readonly hzAt: (t: number) => number; readonly wavesBy: (t: number) => number } {
+  const pace = 2 * Math.PI * 6
+  return {
+    hzAt: (t) => hz * (1 + wide * Math.sin(pace * t)),
+    // How many waves it has gone through by then: what its frequency adds up to.
+    wavesBy: (t) => hz * (t - (wide / pace) * (Math.cos(pace * t) - 1)),
+  }
+}
+
+/** The seconds after a stroke when `x` has fallen by `down` dB for good, in steps of a millisecond. */
+function fallenAt(x: Float32Array, stroke: number, long: number, down: number): number {
+  const loud = levelOf(x, stroke + 0.07, stroke + 0.12)
+  for (let t = long - 0.02; t > 0.06; t -= 0.001) {
+    if (levelOf(x, stroke + t - 0.0025, stroke + t + 0.0025) > loud - down) return t
+  }
+  return 0
+}
 
 describe('a note that slides to another', () => {
   // It holds for 120 ms, and then goes by 1.2 cents in every millisecond, which is an octave in a second.
@@ -142,15 +167,6 @@ describe('a note that is over before the next stroke', () => {
   }
   const loop = strokes(6, gap, note)
 
-  /** The seconds after a stroke when `x` has fallen by `down` dB for good, in steps of a millisecond. */
-  const fallenAt = (x: Float32Array, stroke: number, long: number, down: number): number => {
-    const loud = levelOf(x, stroke + 0.07, stroke + 0.12)
-    for (let t = long - 0.02; t > 0.06; t -= 0.001) {
-      if (levelOf(x, stroke + t - 0.0025, stroke + t + 0.0025) > loud - down) return t
-    }
-    return 0
-  }
-
   it.each([
     [3, 1],
     [-3, 1],
@@ -174,6 +190,65 @@ describe('a note that is over before the next stroke', () => {
           const is = levelOf(out, stroke + t, stroke + t + 0.005)
           expect(is - rang, `${t.toFixed(3)} s after stroke ${i}`).toBeLessThan(-60)
         }
+      })
+    },
+  )
+})
+
+describe('a note with breath in it that is over before the next stroke', () => {
+  it.each([
+    [3, 1],
+    [0, 1.2],
+    [0, 0.92],
+  ])(
+    'moved by %i semitones and made %f as long leaves nothing behind its end',
+    (semitones, ratio) => {
+      const gap = 0.4
+      const chance = seededRandom(5, 'breath')
+      const loop = strokes(6, gap, (t) => {
+        const gone = Math.min(1, Math.max(0, (t - 0.2) / 0.02))
+        const tone = Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * 331 * t)
+        const breath = 2 * chance() - 1
+        return (0.15 * tone + 0.1 * breath) * (0.5 + 0.5 * Math.cos(Math.PI * gone))
+      })
+      const out = moved(loop, semitones, ratio)
+      loop.hits.slice(0, -1).forEach((hit, i) => {
+        const stroke = hit * ratio
+        const rang = levelOf(out, stroke + 0.07, stroke + 0.12)
+        for (let t = 0.21 * ratio + 0.04; t < gap * ratio - 0.006; t += 0.005) {
+          const is = levelOf(out, stroke + t, stroke + t + 0.005)
+          expect(is - rang, `${t.toFixed(3)} s after stroke ${i}`).toBeLessThan(-60)
+        }
+      })
+    },
+  )
+})
+
+describe('a note that is let go shortly before the next stroke', () => {
+  // Three partials, half gone 7.5 ms after that and gone after 15.
+  const gap = 0.6
+  const loopOf = (off: number): ReturnType<typeof strokes> =>
+    strokes(4, gap, (t) => {
+      const gone = Math.min(1, Math.max(0, (t - off) / 0.015))
+      const tone = [220, 331, 552].reduce((sum, hz) => sum + Math.sin(2 * Math.PI * hz * t), 0)
+      return 0.15 * tone * (0.5 + 0.5 * Math.cos(Math.PI * gone))
+    })
+
+  it.each([
+    [0.08, -5, 1],
+    [0.05, -5, 1],
+    [0.08, -2, 1],
+    [0.08, 0, 0.87],
+    [0.05, 3, 1],
+  ])(
+    '%f s before it, moved by %i semitones and made %f as long, is over at its place on the beat',
+    (before, semitones, ratio) => {
+      const loop = loopOf(gap - before)
+      const out = moved(loop, semitones, ratio)
+      loop.hits.slice(0, -1).forEach((hit, i) => {
+        const place = fallenAt(out, hit * ratio, gap * ratio, 6)
+        const due = (gap - before + 0.0075) * ratio
+        expect(Math.abs(place - due), `after stroke ${i}`).toBeLessThan(0.0085)
       })
     },
   )
@@ -204,15 +279,13 @@ describe('a stroke that is found late', () => {
 
 describe('a tone that trembles', () => {
   it('moved up by 5 semitones has no hole where long pieces would take it for several', () => {
-    // Six harmonics that go up and down by 70 cents, six times in a second.
-    const [gap, semitones] = [0.5, 5]
-    const [wide, times] = [0.04, 6]
-    const turned = (t: number): number =>
-      210 * (t - (wide / (2 * Math.PI * times)) * (Math.cos(2 * Math.PI * times * t) - 1))
+    // Six harmonics that go up and down by 70 cents.
+    const gap = 0.5
+    const { wavesBy } = trembling(210, 0.04)
     const loop = strokes(4, gap, (t) =>
-      [1, 2, 3, 4, 5, 6].reduce((sum, k) => sum + 0.1 * Math.sin(2 * Math.PI * k * turned(t)), 0),
+      [1, 2, 3, 4, 5, 6].reduce((sum, k) => sum + 0.1 * Math.sin(2 * Math.PI * k * wavesBy(t)), 0),
     )
-    const out = moved(loop, semitones, 1)
+    const out = moved(loop, 5, 1)
     const levels = loop.hits.slice(0, -1).flatMap((hit) =>
       Array.from({ length: 36 }, (_, k) => {
         const at = hit + 0.07 + k * 0.01
@@ -222,6 +295,53 @@ describe('a tone that trembles', () => {
     const middle = levels.map(({ level }) => level).sort((a, b) => a - b)[levels.length >> 1]
     for (const { at, level } of levels) {
       expect(level - middle, `${at.toFixed(2)} s after its stroke`).toBeGreaterThan(-3)
+    }
+  })
+})
+
+describe('a chord whose notes lie some 25 Hz apart, moved down by 3 semitones', () => {
+  const [gap, by] = [0.5, up(-3)]
+  const chordOf = (chord: readonly number[], t: number): number =>
+    chord.reduce((sum, hz) => sum + 0.15 * Math.sin(2 * Math.PI * hz * t), 0)
+  /** The moments of a loop in which the notes are looked at, as seconds after a stroke. */
+  const times = Array.from({ length: 13 }, (_, k) => 0.14 + 0.02 * k)
+
+  it.each([[[196, 220, 247]], [[165, 196, 220]], [[123.5, 147]]])(
+    'of %j Hz stays in tune',
+    (chord) => {
+      // In a short moment two such notes are one that beats, and short pieces turn them as one.
+      const loop = strokes(4, gap, (t) => chordOf(chord, t))
+      const out = moved(loop, -3, 1)
+      for (const hit of loop.hits.slice(0, -1)) {
+        for (const t of times) {
+          for (const hz of chord) {
+            const off = centsOff(out, by * hz, hit + t, 0.12)
+            expect(Math.abs(off), `${hz} Hz, ${t.toFixed(2)} s after a stroke`).toBeLessThan(14)
+          }
+        }
+      }
+    },
+  )
+
+  it('stays so under a tone that trembles, and that tone has no hole', () => {
+    // It needs the short pieces and the chord the long ones.
+    const chord = [196, 220, 247]
+    const over = trembling(880, 0.05)
+    const loop = strokes(4, gap, (t) => {
+      return chordOf(chord, t) + 0.1 * Math.sin(2 * Math.PI * over.wavesBy(t))
+    })
+    const out = moved(loop, -3, 1)
+    for (const hit of loop.hits.slice(0, -1)) {
+      for (const t of times) {
+        const name = `${t.toFixed(2)} s after a stroke`
+        for (const hz of chord) {
+          const off = centsOff(out, by * hz, hit + t, 0.12)
+          expect(Math.abs(off), `${hz} Hz, ${name}`).toBeLessThan(14)
+        }
+        const hz = by * over.hzAt(by * cameFrom(t, gap, gap / by))
+        const { level } = heard(out, hz, hit + t, 0.04)
+        expect(level - toDb(0.05 ** 2), `what trembles, ${name}`).toBeGreaterThan(-3)
+      }
     }
   })
 })
@@ -264,6 +384,39 @@ describe('the end of a sound, and what is due where', () => {
   })
 })
 
+describe('how loud what is laid after a stroke may be', () => {
+  const sine = (level: (t: number) => number, seconds: number): Float32Array[] => [
+    Float32Array.from({ length: framesOf(seconds) }, (_, i) => {
+      return level(i / RATE) * Math.sin((2 * Math.PI * 300 * i) / RATE)
+    }),
+  ]
+
+  it('is 3 dB more than is due where a piece brings along what came before a note was let go', () => {
+    // A tenth is left of the tone from 0.2 s on, and it was laid as if it all went on for 20 ms more.
+    const sound = sine((t) => (t < 0.2 ? 0.5 : 0.05), 0.4)
+    const made = sine((t) => (t < 0.22 ? 0.5 : 0.05), 0.4)
+    const evenly = (place: number): number => place
+    leveller(sound, RATE)(made, [framesOf(0.06), framesOf(0.4)], evenly, evenly)
+    const over = levelOf(made[0], 0.21, 0.217) - levelOf(sound[0], 0.21, 0.217)
+    expect(over).toBeCloseTo(toDb(2), 1)
+    const [from, to] = [framesOf(0.06), framesOf(0.19)]
+    expect(made[0].subarray(from, to)).toEqual(sound[0].subarray(from, to))
+  })
+
+  it('goes on to fall under the next stroke as fast as it did before it', () => {
+    const [seconds, falls, more] = [0.5, 0.15, 0.1]
+    const dying = (long: number): Float32Array[] => sine((t) => 0.5 * Math.exp(-t / falls), long)
+    const length = framesOf(0.08)
+    const frame = frameOf(8192, length)
+    const on = goneOn(dying(seconds), frame, length, framesOf(0.008), framesOf(more))
+    const [rest] = dying(seconds + more)
+    for (const t of [0.5, 0.53, 0.56]) {
+      const off = levelOf(on[0], t, t + 0.02) - levelOf(rest, t, t + 0.02)
+      expect(Math.abs(off), `at ${t.toFixed(2)} s`).toBeLessThan(1)
+    }
+  })
+})
+
 describe('how far a ring strays from the file', () => {
   const tone = (hz: number, level: number, turn: number): Float32Array[] => [
     Float32Array.from({ length: framesOf(0.4) }, (_, i) => {
@@ -272,7 +425,7 @@ describe('how far a ring strays from the file', () => {
   ]
   const file = tone(440, 0.5, 0)
   const strays = judgeOf(RATE)
-  const from = (made: Float32Array[]): number => strays(file, made, framesOf(0.06), (at) => at)
+  const from = (made: Float32Array[]): number => strays(file, made, framesOf(0.06), (at) => at).far
 
   it('is nothing for the same tone at another place of its wave', () => {
     expect(from(tone(440, 0.5, 2))).toBeLessThan(0.01)

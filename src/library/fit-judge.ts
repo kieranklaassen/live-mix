@@ -6,7 +6,7 @@
 // what was laid as well as it can. What is over then is a tone that is bent, that
 // is louder or softer than it was, that beats where it did not, or that is gone.
 
-import { frameOf, partialsOf, powerOf, readerOf, type Spectra } from './fit-partials'
+import { type Frame, frameOf, partialsOf, powerOf, readerOf, type Spectra } from './fit-partials'
 
 /** How long a moment is: long enough to tell most partials from each other. */
 const MOMENT_SECONDS = 0.1
@@ -41,15 +41,30 @@ const sums = (power: Float64Array, begins: Int32Array): number[] =>
     return sum
   })
 
+/** What a moment of `seconds` is cut out with, and how many frames it is long. */
+export function momentOf(
+  sampleRate: number,
+  seconds = MOMENT_SECONDS,
+): { readonly frame: Frame; readonly length: number } {
+  const length = 4 * Math.round((seconds * sampleRate) / 4)
+  return { frame: frameOf(2 ** Math.ceil(Math.log2(length)), length), length }
+}
+
+/** How far a ring strays from the file. */
+export interface Strays {
+  /** Over all its moments: 0 where it is the file's all along, and 1 where as much of it is not the file's as the file has. */
+  readonly far: number
+  /** And bin by bin of a moment: how much there is not the file's of the partials it was of, all moments together. */
+  readonly bins: Float64Array
+}
+
 /**
- * What tells how far a ring strays, over all its moments: 0 where it is the
- * file's all along, and 1 where as much of it is not the file's as the file has.
- * `made` is the whole slice as it was laid, of which the first `kept` frames are
- * copied, and `dueAt` the frame of the file due at each of its own.
+ * What tells how far a ring strays, looked at in moments of `seconds`. `made` is
+ * the whole slice as it was laid, of which the first `kept` frames are copied,
+ * and `dueAt` the frame of the file due at each of its own.
  */
-export function judgeOf(sampleRate: number) {
-  const length = 4 * Math.round((MOMENT_SECONDS * sampleRate) / 4)
-  const frame = frameOf(2 ** Math.ceil(Math.log2(length)), length)
+export function judgeOf(sampleRate: number, seconds = MOMENT_SECONDS) {
+  const { frame, length } = momentOf(sampleRate, seconds)
   const half = length / 2
   const last = half + Math.round(LAST_SECONDS * sampleRate)
   return (
@@ -57,10 +72,11 @@ export function judgeOf(sampleRate: number) {
     made: readonly Float32Array[],
     kept: number,
     dueAt: (place: number) => number,
-  ): number => {
+  ): Strays => {
     const [ofFile, ofMade] = [readerOf(file, frame), readerOf(made, frame)]
     const [was, is] = [ofFile.empty(), ofMade.empty()]
     const power = new Float64Array(frame.window.length / 2 + 1)
+    const bins = new Float64Array(power.length)
     const moments: { readonly strays: number; readonly has: number }[] = []
     for (let at = Math.max(kept, half); at <= made[0].length - last; at += half / 2) {
       const due = Math.round(dueAt(at))
@@ -74,16 +90,18 @@ export function judgeOf(sampleRate: number) {
       const loudest = Math.max(...had)
       let [strays, all] = [0, 0]
       begins.forEach((begin, p) => {
-        if (had[p] < COUNTS * loudest) return
         const end = p + 1 < begins.length ? begins[p + 1] : power.length
-        strays += Math.max(0, had[p] + has[p] - 2 * inBoth(was, is, begin, end))
+        const off = Math.max(0, had[p] + has[p] - 2 * inBoth(was, is, begin, end))
+        for (let k = begin; k < end; k += 1) bins[k] += off
+        if (had[p] < COUNTS * loudest) return
+        strays += off
         all += had[p]
       })
       moments.push({ strays, has: all })
     }
     const loudest = Math.max(0, ...moments.map(({ has }) => has))
-    if (loudest === 0) return 0
+    if (loudest === 0) return { far: 0, bins }
     const parts = moments.map(({ strays, has }) => strays / (has + SOFT * loudest))
-    return Math.sqrt(parts.reduce((sum, part) => sum + part, 0) / parts.length)
+    return { far: Math.sqrt(parts.reduce((sum, part) => sum + part, 0) / parts.length), bins }
   }
 }

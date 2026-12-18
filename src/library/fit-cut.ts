@@ -5,10 +5,11 @@
 // The tones that ring on are read in the file piece by piece, each piece where
 // the change of length puts it, and are turned from piece to piece so that they
 // go on in phase (fit-ring.ts). What was laid so is held against the file, and
-// where it strays it is laid once more in shorter pieces (fit-judge.ts). What is
-// no tone has no phase to keep and stays as it was: it is made longer by going
-// back in it and shorter by going on, at a few places, each a small jump between
-// two where the waves lie alike (fit-lay.ts). The last moment always runs into the
+// where it strays it is laid once more in shorter pieces (fit-judge.ts), and each
+// tone is taken from the way in which it strays less (fit-either.ts). What is no
+// tone has no phase to keep and stays as it was: it is made longer by going back
+// in it and shorter by going on, at a few places, each a small jump between two
+// where the waves lie alike (fit-lay.ts). The last moment always runs into the
 // next hit as it did in the file, so a hit's start is never faded and what led up
 // to it still does.
 //
@@ -16,6 +17,7 @@
 // eased in and out at its ends. A hit that begins right there stays as it is,
 // and what rings on gives way to it.
 
+import { eitherOf } from './fit-either'
 import { judgeOf } from './fit-judge'
 import { alikeness, bestOf, byJumps, evened, REACH_SECONDS, type Slice } from './fit-lay'
 import { endOf, through } from './fit-moments'
@@ -50,8 +52,6 @@ const NEAR_SECONDS = 0.005
 const EASED_SECONDS = 0.01
 /** What rings on and strays further than this from the file is laid once more, in shorter pieces. */
 const FAR = 0.3
-/** And those are taken where they stray clearly less, by this part of it. */
-const CLEARLY = 0.8
 
 /** A hit of a loop. */
 export interface Hit {
@@ -124,20 +124,22 @@ export function findHits(
 
 /** What lays what rings on after the hits of a loop: null where there is no tone in it. */
 function layingOf(audio: readonly Float32Array[], sampleRate: number) {
-  const ring = ringer(audio, sampleRate)
-  const strays = judgeOf(sampleRate)
+  const { lengthOf, ring } = ringer(audio, sampleRate)
+  const [strays, either] = [judgeOf(sampleRate), eitherOf(sampleRate)]
   return (slice: Slice): Float32Array[] | null => {
     const { start, end, long, kept } = slice
     const file = audio.map((x) => x.subarray(start, end))
     const ends = endOf(file, sampleRate, slice)
     const made = ring(slice, ends, LONG_PIECE_SECONDS)
-    if (made === null) return null
+    // Of strokes so near each other that long pieces are no longer than short ones there is one way.
+    const isShort = lengthOf(slice, LONG_PIECE_SECONDS) === lengthOf(slice, SHORT_PIECE_SECONDS)
+    if (made === null || isShort) return made
     // Its own work held against the file: what bends or beats fast is told better by shorter pieces.
     const dueAt = through([{ at: kept, place: kept }, ...ends, { at: end - start, place: long }])
-    const far = strays(file, made, kept, dueAt)
-    if (far <= FAR) return made
+    const first = strays(file, made, kept, dueAt)
+    if (first.far <= FAR) return made
     const again = ring(slice, ends, SHORT_PIECE_SECONDS)
-    return again && strays(file, again, kept, dueAt) < CLEARLY * far ? again : made
+    return again ? either(file, [made, again], first, kept, dueAt) : made
   }
 }
 

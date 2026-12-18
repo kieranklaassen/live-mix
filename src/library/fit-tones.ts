@@ -155,7 +155,7 @@ export function tonesOf(
 export function onlyTones(
   reader: Reader,
   mask: Float64Array,
-  { lowest, length }: Room,
+  { lowest, length }: Pick<Room, 'lowest' | 'length'>,
   to: number,
 ): readonly Float32Array[] {
   const piece = reader.empty()
