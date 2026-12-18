@@ -729,6 +729,18 @@ for the person's own sounds, so they do not go with `effect`, `recipe` or
 is refused. How a search reads words is on
 [sound-library.md](./sound-library.md#search-in-plain-words).
 
+The first line tells what is not there of what was asked for: `There is no "harp" in the
+library.`, or `No "piano" in the library is called "felt" or anything like it.` Such a word
+was held against the whole library, also against what a `kind` or a `tempo` leaves out.
+[What each of these sentences means](./sound-library.md#search-in-plain-words) is told with
+the search. Where a field leaves out what was asked for, the answer says how many: `"kind"
+leaves out 4 more that fit.` Of takes that differ only in a number two at most stand among
+the first five, and the line says how many more there are with a higher `limit`.
+
+With `kind=loop` come also an ambience, a texture and a noise of four seconds or more, which
+go on without a beat. With a `key`, a single note is told as `goes into any key`, since it
+can be played as any other.
+
 With a `tempo` a loop that goes in only when it is counted at half or at double comes
 behind those whose tempo changes by up to 15 percent, and before those that need more.
 

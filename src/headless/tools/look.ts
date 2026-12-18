@@ -2,7 +2,8 @@
 // what comes with the package. Each is told apart from what only goes along
 // with it, so that an answer can say when nothing is what was asked for.
 
-import { type SearchHit, type SoundQuery } from '../../library/search'
+import { type SearchHit, type SearchResult, type SoundQuery } from '../../library/search'
+import { NOT_SAID } from '../../library/search-wish'
 import { type LibraryEntry } from '../../library/types'
 import {
   type CatalogueEntry,
@@ -23,6 +24,7 @@ import {
   type Rejected,
   seriesOf,
 } from './rejected'
+import { Takes, takesOf } from './takes'
 import { type ToolRun } from './tool'
 
 /** What can be asked for. A sound effect that comes with the package is a `recipe`, and an `effect` is what others go through. */
@@ -61,8 +63,16 @@ export interface Looked<T> {
 }
 
 export interface Found {
-  /** Absent where it was not looked through. `count` is how many are the very thing. */
-  readonly own?: Looked<SearchHit> & { readonly count: number; readonly scan?: LibraryScan }
+  /**
+   * Absent where it was not looked through. `count` is how many are the very thing, and `takes`
+   * how many more takes there are of some that are told of, by the id of the last of each.
+   */
+  readonly own?: Looked<SearchHit> &
+    Pick<SearchResult, 'asked' | 'lacks'> & {
+      readonly count: number
+      readonly takes: ReadonlyMap<string, number>
+      readonly scan?: LibraryScan
+    }
   readonly bank?: Looked<CatalogueEntry>
 }
 
@@ -87,9 +97,12 @@ export const bankKind = (kind: SoundKind): CatalogueKind =>
 
 const entryOf = <T>({ entry }: { readonly entry: T }): T => entry
 
-/** Those that come nearest, the best first. One that meets nothing is as near as any other. */
+/**
+ * Those that come nearest, the best first. One that meets nothing is as near as any other, and so
+ * is one that only does not say that it is something else.
+ */
 const nearestOf = <T extends { readonly meets: number }>(hits: readonly T[]): T[] =>
-  hits.filter(({ meets }) => meets > 0).slice(0, NEAREST)
+  hits.filter(({ meets }) => meets > NOT_SAID).slice(0, NEAREST)
 
 /** Looks in both, or in the one that is meant. What was rejected is left out, and what lies beside it comes later. */
 export async function lookFor(
@@ -113,7 +126,7 @@ async function amongOwn(
   { kind, like, text, seconds, piece, within, limit }: Look,
   rejected: Rejected,
 ): Promise<NonNullable<Found['own']>> {
-  const { hits, unused, scan } = await library.search({
+  const { hits, unused, asked, lacks, scan } = await library.search({
     ...{ text, seconds, piece, within, like: like?.id, limit: Infinity },
     ...(kind && OWN_KINDS[kind]),
   })
@@ -124,16 +137,22 @@ async function amongOwn(
   const isLeft = (hit: SearchHit): boolean => !gone.has(hit)
   const outOf = (its: readonly SearchHit[]): LeftOut =>
     leftOutOf(its.filter((hit) => gone.has(hit)).map(entryOf), rejected)
-  const asLeft = (hit: SearchHit): SearchHit => ({ ...hit, entry: rejected.left(hit.entry) })
+  const asLeft = (hit: SearchHit): SearchHit => {
+    const entry = rejected.left(hit.entry)
+    return entry === hit.entry ? hit : { ...hit, entry }
+  }
   const well = met.filter(isLeft)
-  // An instrument stands for all of its recordings.
+  // An instrument stands for all of its recordings, but for one that is asked for by its whole name.
   const whole = new Set(well.map(({ entry }) => entry.id))
-  const good = well.filter(({ partOf }) => partOf === undefined || !whole.has(partOf)).map(asLeft)
+  const good = well
+    .filter(({ partOf, isNamed }) => isNamed ?? (partOf === undefined || !whole.has(partOf)))
+    .map(asLeft)
+  const told = spread(library, good, limit, rejected)
   return {
-    good: spread(library, good, limit, rejected),
+    ...{ good: told, takes: moreTakes(library, good, told) },
     count: good.filter(({ meets }) => meets >= VERY).length,
     ...{ nearest: nearestOf(hits.filter(isLeft)).map(asLeft), isAny: hits.length > 0 },
-    ...{ unused, scan },
+    ...{ unused, asked, lacks, scan },
     // Of what is only like another no more is missed than would have been told.
     out: outOf(isAny ? met.slice(0, limit) : met),
     nearestOut: met.length > 0 ? NONE_LEFT_OUT : outOf(nearestOf(hits)),
@@ -145,10 +164,34 @@ const OF_ONE_FOLDER = 0.02
 const OF_ONE_SERIES = 0.05
 /** More than any score and all that a sound can be set back by. */
 const OVER = 10
+/**
+ * What sets a take back that has to wait: it comes after all else that is the very thing, and
+ * before what only goes for it.
+ */
+const WAITS = OVER / 2
 
 /** How much a sound is set back by what was rejected beside it. That is no more than the best score, however much it was. */
 export function setBack({ folder, series }: Beside): number {
   return Math.min(1, OF_ONE_FOLDER * folder + OF_ONE_SERIES * series)
+}
+
+const takesIn = (library: ToolLibrary, { entry }: SearchHit): string =>
+  takesOf(folderOf(library, entry), entry.name)
+
+/** How many more takes there are of what is told of, by the id of the last that is told of each. */
+function moreTakes(
+  library: ToolLibrary,
+  good: readonly SearchHit[],
+  told: readonly SearchHit[],
+): ReadonlyMap<string, number> {
+  const last = new Map(told.map((hit) => [takesIn(library, hit), hit.entry.id]))
+  const isTold = new Set(told.map(({ entry }) => entry.id))
+  const more = new Map<string, number>()
+  for (const hit of good) {
+    const id = last.get(takesIn(library, hit))
+    if (id !== undefined && !isTold.has(hit.entry.id)) more.set(id, (more.get(id) ?? 0) + 1)
+  }
+  return more
 }
 
 /**
@@ -170,20 +213,26 @@ function spread(
       const kind = (away ? 0 : 2 * OVER) + (meets >= VERY ? OVER : 0)
       const rank = kind + score - setBack(rejected.beside(entry))
       const series = seriesOf(entry.name)
-      return { hit, rank, folder: `in ${folderOf(library, entry)}`, series: `as ${series}` }
+      return {
+        ...{ hit, rank, takes: takesIn(library, hit) },
+        ...{ folder: `in ${folderOf(library, entry)}`, series: `as ${series}` },
+      }
     }),
   )
   const before = (name: string): number => told.get(name) ?? 0
+  const takes = new Takes()
   const chosen: SearchHit[] = []
   while (chosen.length < limit && left.size > 0) {
     let [best] = left
     let most = -Infinity
     for (const each of left) {
       const { rank, folder, series } = each
-      const now = rank - OF_ONE_FOLDER * before(folder) - OF_ONE_SERIES * before(series)
+      const waits = takes.isFull(each.takes) ? WAITS : 0
+      const now = rank - waits - OF_ONE_FOLDER * before(folder) - OF_ONE_SERIES * before(series)
       if (now > most) [best, most] = [each, now]
     }
     left.delete(best)
+    takes.tell(best.takes)
     chosen.push(best.hit)
     for (const name of [best.folder, best.series]) told.set(name, before(name) + 1)
   }

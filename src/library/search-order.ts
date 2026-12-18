@@ -25,10 +25,25 @@ export const isStruckOnce = ({ family, kind = '' }: AskedFamily, words: readonly
   (STRUCK.includes(family) || STRUCK_KINDS.includes(kind)) &&
   !words.some((word) => ROLLS.includes(stem(word)))
 
-/** That it is no loop, as far as it is the thing that was asked for. */
-export const onceWish = (thing: Wish['grade']): Wish => ({
+/**
+ * One stroke of these is over sooner than this, in seconds, and no drum is struck so often in one.
+ * What lasts longer or has more of them is a loop that nobody called one.
+ */
+const SOON_OVER: readonly SoundFamily[] = ['kick', 'snare', 'rim', 'clap', 'tom', 'hat']
+const [LONGEST, STROKES] = [3, 4]
+
+/**
+ * That it is one stroke, as far as it is the thing that was asked for: no loop, and one recording
+ * before an instrument that is played with it.
+ */
+export const onceWish = ({ family }: AskedFamily, thing: Wish['grade']): Wish => ({
   ...{ weight: WEIGHT.unsaid, of: 'order' },
-  grade: (card) => (card.goes === 'round' ? 0 : thing(card)),
+  grade: (card) => {
+    if (card.goes === 'round' || card.entry.type === 'instrument') return 0
+    const { seconds = 0, onsetsSec = [] } = card.heard ?? {}
+    const isLong = SOON_OVER.includes(family) && seconds > LONGEST
+    return isLong || (seconds > 1 && onsetsSec.length >= STROKES) ? 0 : thing(card)
+  },
   why: () => '',
 })
 

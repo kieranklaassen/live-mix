@@ -350,12 +350,12 @@ describe('one folder', () => {
 
   it('is told in a moment where it has 30,000 of one kind, by the numbers in their names', async () => {
     const library = libraryOf({ '/a': [hit('Big/Kick.wav', 1)] })
-    const { hits, unused } = await library.search({ within: { path: 'Big' } })
+    const { hits, ...others } = await library.search({ within: { path: 'Big' } })
     const numbered = Array.from({ length: 30_000 }, (_, i) => ({
       ...hits[0],
       entry: { ...hits[0].entry, name: `Kick ${(i * 7919) % 30_000}` },
     }))
-    const search = () => Promise.resolve({ hits: numbered, unused })
+    const search = () => Promise.resolve({ ...others, hits: numbered })
     const spent = async (work: () => unknown): Promise<number> => {
       const began = process.cpuUsage()
       await work()

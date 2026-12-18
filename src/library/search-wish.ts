@@ -1,8 +1,10 @@
 // The wishes that a request is made of. Each is one thing that was asked for, and
 // says how well an entry meets it, what it weighs beside the others, and how an
-// entry that meets it is said to. Which wishes a request has is for ./search.ts,
-// which adds up what they find. Those for a tempo, a key and a piece are in
-// ./search-piece.ts, and which of two words tells more is in ./search-order.ts.
+// entry that meets it is said to. Which wishes a request has is for ./search-asked.ts,
+// and ./search.ts adds up what they find. Those for a tempo, a key and a piece are in
+// ./search-piece.ts, that for a way to play an instrument in ./search-played.ts, that for
+// what is not wanted in ./search-refused.ts, and which of two words tells more is in
+// ./search-order.ts.
 
 import { type AskedFamily } from './names'
 import {
@@ -12,24 +14,27 @@ import {
   COMPARED,
   FIGURES,
   mayHave,
+  saysFamily,
   shareUnder,
   spreadOf,
   stems,
 } from './search-card'
-import { asksToGoOn, oppositeOf } from './search-words'
-import {
-  type HeardSound,
-  type LibrarySound,
-  SOUND_FAMILIES,
-  type SoundFamily,
-  type SoundGroup,
-} from './types'
-import { alikeTo, characterOf, meaningOf, singular, stem } from './words'
+import { figuresOf, isWayOfPlaying } from './same-words'
+import { inOtherWords, isSaidTwice, NEAR, SAME, sayingAgainst } from './search-same'
+import { asksToGoOn, isPlain, isStyle, oppositeOf } from './search-words'
+import { type LibrarySound, SOUND_FAMILIES, type SoundFamily, type SoundGroup } from './types'
+import { alikeTo, characterOf, singular, stem } from './words'
 
 /** An entry meets a wish that it is graded over this for. Any drum is graded so much for a snare. */
 export const NOT_MET = 0.25
 /** Over this an entry meets a wish by itself, and not as something else that is only called so. */
 export const MET_WELL = 0.6
+
+/** What is asked for, by the word for it, and the family that it is of where there is one. */
+export interface Naming {
+  readonly word: string
+  readonly family?: SoundFamily
+}
 
 /** One thing asked for. */
 export interface Wish {
@@ -40,6 +45,17 @@ export interface Wish {
   readonly why: (card: Card) => string
   /** What to hand back when no entry meets it. */
   readonly word?: string
+  /**
+   * How an entry is called for it, whatever was measured: by the word or one that says the same,
+   * by one that is only near to it, or by none. Absent for what nobody looks for in a name.
+   */
+  readonly called?: (card: Card) => 'so' | 'near' | null
+  /** Whether an entry can be called so and be graded 0 all the same, as one that says the opposite as well. */
+  readonly isApart?: boolean
+  /** What is asked for, where this wish alone tells whether something is that. */
+  readonly names?: Naming
+  /** Whether what is asked for has to go round, or to be struck once, where this wish says so. */
+  readonly goesOn?: boolean
   /** What an entry has to be graded over to meet it, where that is not NOT_MET. */
   readonly over?: number
   /** What it weighs in how well an entry is what was asked for, where that is not `weight`. */
@@ -82,6 +98,9 @@ export const trust = (sure: number): number => 0.6 + 0.4 * sure
 export const ROLES: readonly SoundFamily[] = ['lead', 'pluck', 'stab', 'pad']
 /** What is called by the name of a family that it is not of: a bell pad is no bell, but nearer to one than any other pad. */
 const CALLED = 0.6
+/** The stab that is one of several notes, and what plays those as a hand on keys does. */
+const CHORD = 'chord'
+const STRIKES_CHORDS: readonly SoundFamily[] = ['synth', 'keys', 'piano', 'organ', 'pad', 'pluck']
 /** And what is called by a word for how one of the family is played: an arpeggio is one on a cello as well. */
 const PLAYED_ALIKE = 0.85
 
@@ -90,8 +109,19 @@ const AS_WELL: Readonly<Partial<Record<SoundFamily, readonly SoundFamily[]>>> = 
   keys: ['piano', 'organ'],
 }
 
+/** Instruments that a family is filed with and that nobody means by the name of it: a mandolin is no guitar. */
+const NOT_MEANT: Readonly<Partial<Record<SoundFamily, string>>> = {
+  guitar:
+    'banjo ukulele mandolin sitar oud lute bouzouki charango balalaika saz baglama setar dutar ' +
+    'sarod tanpura tambura pipa biwa domra cavaquinho',
+  organ: 'harmonium',
+}
+/** What one of them is worth: less than any that is meant, and more than another kind of instrument. */
+const FILED_WITH = 0.65
+
 /** How well an entry is of a family, by its label or by its name, and how that is said. */
-function ofFamily({ family, word, kind }: AskedFamily): Pick<Wish, 'grade' | 'why'> {
+export function ofFamily(asked: AskedFamily): Pick<Wish, 'grade' | 'why' | 'called' | 'isApart'> {
+  const { family, word, kind } = asked
   const asWell = AS_WELL[family] ?? []
   const isPlayedAlike = kind !== undefined && asksToGoOn(kind) === true
   // What builds up is also the roll of a drum. But an 808 is a bass, and a clap that is called one
@@ -100,25 +130,37 @@ function ofFamily({ family, word, kind }: AskedFamily): Pick<Wish, 'grade' | 'wh
   const others =
     kind === undefined || isPlayed ? [] : alikeTo(kind).filter((other) => other !== kind)
   const byWord = calling(word)
+  // Chords that go round are nearer to a chord stab than what has no chord in it.
+  const byChord = kind === CHORD ? calling(CHORD) : undefined
+  const inChords = stems([CHORD])
+  const isOfChords = (card: Card): boolean =>
+    byChord !== undefined &&
+    STRIKES_CHORDS.includes(card.entry.family.value) &&
+    (byChord(card) !== null || card.folders.includes(inChords))
+  const notMeant = kind === undefined ? NOT_MEANT[family] : undefined
+  const isAnother = calling(...(notMeant?.split(' ') ?? []))
   // As whole tags, which is what a name that says "vox" gets: the stem of "winds" is the weather,
   // and that of a roller, which is a style of drums, is a roll.
   const called = (card: Card) => {
     const tag = [family, ...others].find((each) => card.entry.tags.includes(each))
     return byWord(card) ?? (tag === undefined ? null : `tagged ${tag}`)
   }
+  const grade = (card: Card): number => {
+    const { value, sure } = card.entry.family
+    const isCalled = called(card) !== null
+    if (isCalled && ROLES.includes(family)) return 1
+    if (value === family) return isAnother(card) === null ? trust(sure) : FILED_WITH * trust(sure)
+    if (isCalled) return isPlayedAlike ? PLAYED_ALIKE : CALLED
+    if (isOfChords(card)) return CALLED
+    if (asWell.includes(value)) return CALLED * trust(sure)
+    return SOUND_FAMILIES[value] === SOUND_FAMILIES[family] ? NOT_MET : 0
+  }
   return {
-    grade: (card) => {
-      const { value, sure } = card.entry.family
-      const isCalled = called(card) !== null
-      if (isCalled && ROLES.includes(family)) return 1
-      if (value === family) return trust(sure)
-      if (isCalled) return isPlayedAlike ? PLAYED_ALIKE : CALLED
-      if (asWell.includes(value)) return CALLED * trust(sure)
-      return SOUND_FAMILIES[value] === SOUND_FAMILIES[family] ? NOT_MET : 0
-    },
+    ...{ grade, ...isOfIt({ grade }, family) },
     why: (card) => {
       const { value } = card.entry.family
-      return value === family ? family : (called(card) ?? (asWell.includes(value) ? value : ''))
+      if (value === family) return family
+      return called(card) ?? byChord?.(card) ?? (asWell.includes(value) ? value : '')
     },
   }
 }
@@ -128,55 +170,36 @@ export const familyWish = (asked: AskedFamily): Wish => ({
   ...ofFamily(asked),
 })
 
-/** What an instrument is worth that is played otherwise than was asked for. */
-const PLAYED_OTHERWISE = 0.85
-/** What another is worth that is played so: over a half, which goes for the thing, and under what is the very thing. */
-const PLAYED_SO = 0.55
-
-/**
- * An instrument and the way it is played, which are one thing: an organ stab. First comes
- * what is both, then the instrument, and then whatever else is played so.
- */
-export function playedWish(instrument: AskedFamily, role: AskedFamily): Wish {
-  const [it, so] = [ofFamily(instrument), ofFamily(role)]
-  return {
-    ...{ weight: WEIGHT.played, word: instrument.word, over: PLAYED_SO, of: 'thing' },
-    grade: (card) => {
-      const [isIt, isSo] = [it.grade(card), so.grade(card)]
-      if (isSo <= NOT_MET) return isIt > NOT_MET ? PLAYED_OTHERWISE * isIt : isIt
-      return isIt > NOT_MET ? Math.max(isIt, isSo) : PLAYED_SO
-    },
-    why: (card) => it.why(card) || so.why(card),
-  }
-}
-
-/** What is both of them comes before what is only the one and is more like what else is said of it. */
-export function bothWish(instrument: AskedFamily, role: AskedFamily): Wish {
-  const both = [ofFamily(instrument), ofFamily(role)]
-  return {
-    ...{ weight: WEIGHT.mood, of: 'order' },
-    grade: (card) => (both.every(({ grade }) => grade(card) > NOT_MET) ? 1 : 0),
-    why: () => '',
-  }
-}
+/** What is of a family, or is called by any word for it. */
+export const isOfIt = (
+  { grade }: Pick<Wish, 'grade'>,
+  family: SoundFamily | SoundGroup,
+): Pick<Wish, 'called' | 'isApart'> => ({
+  called: (card) => (grade(card) > NOT_MET || saysFamily(card, family) ? 'so' : null),
+  isApart: true,
+})
 
 /** Any of a group, or what is called by the word for it: nobody has to know what plays a melody that is called one. */
 export function groupWish(group: SoundGroup, called?: { word: string; weight: number }): Wish {
   const isCalled = called && calling(called.word)
   const asked = called ? stems([called.word]) : ''
-  const isOfIt = ({ entry }: Card): boolean => SOUND_FAMILIES[entry.family.value] === group
+  const isMember = ({ entry }: Card): boolean => SOUND_FAMILIES[entry.family.value] === group
   // A pack of melodic house has drums as well, and those are no melody for its title.
   const isTitle = ({ entry, name }: Card): boolean =>
     ['drums', 'effects'].includes(SOUND_FAMILIES[entry.family.value]) && !name.includes(asked)
+  const grade = (card: Card): number =>
+    isMember(card) || (isCalled?.(card) && !isTitle(card)) ? 1 : 0
   return {
     ...{ weight: called?.weight ?? WEIGHT.thing, word: group, of: 'thing' },
-    grade: (card) => (isOfIt(card) || (isCalled?.(card) && !isTitle(card)) ? 1 : 0),
-    why: (card) => (isOfIt(card) ? card.entry.family.value : ''),
+    ...{ grade, ...isOfIt({ grade }, group), names: { word: called?.word ?? group } },
+    why: (card) => (isMember(card) ? card.entry.family.value : ''),
   }
 }
 
 /** What was recorded out in the world, or made to be taken for it. */
-const OF_THE_WORLD: readonly SoundFamily[] = ['ambience', 'foley', 'effect', 'texture', 'noise']
+const OF_THE_WORLD: readonly SoundFamily[] = [
+  ...(['ambience', 'foley', 'effect', 'texture', 'noise', 'impact'] as const),
+]
 
 /** A thing that no family is named for is a recording of it before it is the title of a song. */
 export function worldWish(word: string): Wish {
@@ -200,10 +223,18 @@ const IN_FOLDER = 0.9
 const ALIKE = 0.75
 /** And so does the darkest pad of all, where another is called dark. */
 const MEASURED = 0.8
+/** What is called by a longer word that is made of the one that was asked for. */
+const MUCH_ALIKE = 0.7
 /** What a piano that is called after the rain is worth as rain: under a half, which is none. */
 export const CALLED_AFTER = 0.4
+/**
+ * What is only near to a word that is measured: less than what measures so, and more than what
+ * does not. And near to a kind of instrument is another one, which goes for it as any other of
+ * its family does and comes before those.
+ */
+const [NEAR_FIGURE, NEAR_KIND] = [0.4, 0.18]
 /** What says nothing of a word is worth, where what it could say as well is the opposite. */
-const NOT_SAID = 0.15
+export const NOT_SAID = 0.15
 /**
  * And what it is worth as the thing itself, where the word is for a kind of that. Most voices do
  * not say whose they are, and one in the key of a piece is of more use to it than a woman's that
@@ -216,18 +247,19 @@ const MADE_OF_ANOTHER = /(?:ing|ed|[^aeiou]y)$/
 
 /**
  * What a longer word begins with that is made of this one, as "clickclack" is of a click, or null
- * for one of so few letters that half of all words do. The stem of "phone" begins more than that.
+ * for one of so few letters that half of all words do, and for a kind of music. The stem of "phone"
+ * begins more than that.
  */
 function beginningOf(word: string): string | null {
   const asked = stems([word])
-  if (asked.length <= 5) return null
+  if (asked.length <= 5 || isStyle(word)) return null
   const last = word.slice(word.lastIndexOf(' ') + 1)
   if (MADE_OF_ANOTHER.test(last)) return asked.trimEnd()
   return asked.slice(0, -stem(last).length - 1) + singular(last)
 }
 
 /** Whether a word is said of an entry by its folders alone. */
-const isOfFolder = ({ folders, name }: Card, asked: string): boolean =>
+export const isOfFolder = ({ folders, name }: Card, asked: string): boolean =>
   folders.includes(asked) && !name.includes(asked)
 
 /** What a word says of what is asked for, and what it weighs. */
@@ -238,6 +270,15 @@ interface About extends Pick<Wish, 'weight' | 'of' | 'meant'> {
   readonly isOfWorld: boolean
   /** Whether it is itself what is asked for, and not what that is like: no bright sound is a glass. */
   readonly isThing?: boolean
+  /** The group of the thing that it is said of, and the stems of all words that are asked for. */
+  readonly beside?: SoundGroup
+  readonly asked?: ReadonlySet<string>
+  /** Whether another of that family is near to it, as the stab of any brass is to one of a trumpet. */
+  readonly isLoose?: boolean
+  /** Whether it alone says what the thing is, and its family does not: a door and a footstep are both foley. */
+  readonly isAlone?: boolean
+  /** Whether it is said of something beside the thing: the short room of a snare. */
+  readonly isBeside?: boolean
 }
 
 /**
@@ -249,13 +290,28 @@ interface About extends Pick<Wish, 'weight' | 'of' | 'meant'> {
 export function wordWish(
   word: string,
   sounds: readonly LibrarySound[],
-  { kindOf, isOfWorld, isThing = false, ...rest }: About,
+  {
+    kindOf,
+    isOfWorld,
+    isThing = false,
+    beside,
+    asked: all,
+    isLoose = false,
+    isAlone,
+    isBeside,
+    ...rest
+  }: About,
 ): Wish {
   const called = calling(word)
   const opposite = oppositeOf(word)
   const isOpposite = opposite === undefined ? undefined : calling(opposite)
   const others = alikeTo(word)
   const calledAlike = calling(...others)
+  const isAgainst = sayingAgainst(word)
+  // Whether there is something else that a name can say: one that says neither can be it as well,
+  // though of a violin that nobody calls plucked it is not told that it is.
+  const hasOpposite = isOpposite !== undefined || isAgainst !== null
+  const isUntold = isLoose || (hasOpposite && !isWayOfPlaying(word))
   // In every name of the library, so for all of them at once.
   const alike =
     others.length > 0 ? new RegExp(others.map((other) => stems([other])).join('|')) : null
@@ -267,8 +323,27 @@ export function wordWish(
   const asked = stems([word])
   const letters = beginsOf(asked)
   const [start, beginning] = [asked.trimEnd(), beginningOf(word)]
+  const has = ({ tags, name }: Card, text: string): boolean =>
+    tags.includes(text) || name.includes(text)
+  // What a longer word that is made of this one is worth.
+  const longer = (card: Card): number =>
+    beginning !== null && has(card, start) && has(card, beginning)
+      ? Math.min(MUCH_ALIKE, most(card))
+      : 0
   const isMeasured = kindOf === undefined && !isThing
-  const character = (isMeasured ? characterOf(word) : []).map(([figure, way]) => ({
+  const said = characterOf(word)
+  const figures = said.length > 0 ? said : figuresOf(word)
+  const worth = {
+    group: beside,
+    // What a word for how something feels says is said by no other as well.
+    same: said.length > 0 || others.length > 0 ? ALIKE : SAME,
+    near: kindOf !== undefined && !isAlone ? NEAR_KIND : figures.length > 0 ? NEAR_FIGURE : NEAR,
+  }
+  const inOther = inOtherWords(word, { ...worth, asked: all })
+  // What the request says as well counts by itself, and what is called by it is still called so.
+  const isTwice = isSaidTwice(word, { group: beside, asked: all })
+  const inAny = isTwice ? inOtherWords(word, worth) : inOther
+  const character = (isMeasured ? figures : []).map(([figure, way]) => ({
     figure,
     way,
     spread: spreadOf(sounds, figure),
@@ -284,68 +359,63 @@ export function wordWish(
     }, 0)
     return (MEASURED * total) / character.length
   }
+  const isMeasure = isPlain(word)
+  const isFamily = Object.hasOwn(SOUND_FAMILIES, word)
   return {
     ...rest,
     word,
-    ...(kindOf !== undefined && isOpposite && { mayBe: MAY_BE }),
+    ...(kindOf !== undefined && isUntold && { mayBe: MAY_BE }),
+    isApart: hasOpposite || isFamily || isTwice,
+    called: (card) => {
+      if (called(card) !== null || card.entry.family.value === word) return 'so'
+      if (isFamily && saysFamily(card, word)) return 'so'
+      if (isMeasure && measured(card) > NOT_MET) return 'so'
+      if (card.folders.includes(asked) || card.also.some((one) => one.stems.includes(asked))) {
+        return 'so'
+      }
+      const other = inOther.grade(card)
+      const isAlike =
+        inAny.grade(card) > NEAR ||
+        (alike !== null && (alike.test(card.name) || alike.test(card.tags)))
+      // A synth that is called a gate says nothing of a door.
+      if (isAlike && !isOther(card)) return 'so'
+      return isAlike || other > 0 || longer(card) > 0 ? 'near' : null
+    },
     grade: (card) => {
       const { value, sure } = card.entry.family
       const canBe = mayHave(card, letters)
-      const has = (text: string) => card.tags.includes(text) || card.name.includes(text)
       // Where not even its beginning is, the whole word need not be looked for.
-      const begins = canBe && has(start)
+      const begins = canBe && has(card, start)
       if (begins && called(card) !== null) {
         // A tag can be of the folder alone.
         return isOfFolder(card, asked) && isOther(card) ? CALLED_AFTER : most(card)
       }
       if (value === word) return trust(sure)
-      if (isOpposite && isOpposite(card) !== null) return 0
-      if (canBe && card.folders.includes(asked)) return isOther(card) ? CALLED_AFTER : IN_FOLDER
-      if (alike?.test(card.name) || alike?.test(card.tags)) return ALIKE
-      const isLonger = begins && beginning !== null && has(beginning)
-      const like = isLonger ? Math.min(0.7, most(card)) : 0
-      return Math.max(like, measured(card), isOpposite ? NOT_SAID : 0)
+      if ((isOpposite && isOpposite(card) !== null) || isAgainst?.(card)) return 0
+      const other = inOther.grade(card)
+      // A word for what it is not of is said of a title in other words as well.
+      const also = other === 0 ? 0 : Math.min(isOther(card) ? CALLED_AFTER : most(card), other)
+      if (canBe && card.folders.includes(asked)) {
+        return Math.max(also, isOther(card) ? CALLED_AFTER : IN_FOLDER)
+      }
+      if (alike?.test(card.name) || alike?.test(card.tags)) return Math.max(also, ALIKE)
+      const mayBeIt = hasOpposite || (isLoose && value === kindOf)
+      return Math.max(also, begins ? longer(card) : 0, measured(card), mayBeIt ? NOT_SAID : 0)
     },
     why: (card) => {
       const how = called(card)
       if (how !== null) return how
       if (card.entry.family.value === word) return word
       if (card.folders.includes(asked)) return `in a folder called ${word}`
-      const like = calledAlike(card)
+      const isByOther = inOther.grade(card) > Math.max(measured(card), longer(card))
+      const like = calledAlike(card) ?? (isByOther ? inOther.called(card) : null)
       if (like !== null) return like
       if (measured(card) === 0) return `named much like ${word}`
       const compared = character.map(({ figure, way }) => COMPARED[figure][way > 0 ? 1 : 0])
-      return `${word}: ${compared.join(' and ')} than most of its kind`
+      // Only of a word that means what was measured is it known that the sound is so.
+      const isSo = isMeasure && !isBeside
+      return `${isSo ? `${word}: ` : ''}${compared.join(' and ')} than most of its kind`
     },
-  }
-}
-
-// --- What is not wanted -----------------------------------------------------------------------
-
-const NO = 'no '
-/** Whether a word of a request says what is not wanted, as "no hats" does. */
-export const isRefusal = (word: string): boolean => word.startsWith(NO)
-
-/**
- * What is not wanted. What says that it has none comes first. What says nothing of it may have
- * it all the same, and is refused only where it is one itself or is named with one.
- */
-export function refusalWish(word: string): Wish {
-  const refused = word.slice(NO.length)
-  const { family, group, tag } = meaningOf(refused) ?? {}
-  const [isFree, has, asked] = [calling(word), calling(refused), stems([refused])]
-  const isOne = ({ entry }: Card): boolean =>
-    entry.family.value === family || SOUND_FAMILIES[entry.family.value] === group
-  // A pack of future bass has drums as well: a folder is believed of what can be one.
-  const mayBeOne = (card: Card): boolean => (family ?? group) === undefined || isOne(card)
-  const isNamed = (card: Card): boolean =>
-    has(card) !== null && (!isOfFolder(card, asked) || mayBeOne(card))
-  return {
-    ...{ weight: WEIGHT.kind, word, of: 'order' },
-    grade: (card) => (isFree(card) === null ? 0 : 1),
-    // The word for a trumpet says that it is brass, and does not refuse all of that.
-    refuses: (card) => (tag === undefined && isOne(card)) || isNamed(card),
-    why: (card) => isFree(card) ?? '',
   }
 }
 
@@ -411,7 +481,7 @@ export function goingWish(
     return asked.some((word) => name.includes(word) || (isOften && folders.includes(word)))
   }
   return {
-    weight: WEIGHT.thing,
+    ...{ weight: WEIGHT.thing, goesOn },
     grade: (card) => {
       const { entry, goes } = card
       if (entry.type === 'instrument') return (goesOn ? PLAYABLE : 1) * isIt(card)
@@ -426,38 +496,5 @@ export function goingWish(
       if (entry.loop.value !== goesOn) return ''
       return goesOn ? 'a loop' : 'a one-shot'
     },
-  }
-}
-
-// --- Like another ----------------------------------------------------------------------------
-
-/** How far two sounds are apart in what was measured: 0 for the same, about 1 for a plain difference. */
-function apart(a: HeardSound, b: HeardSound): number {
-  const octaves = (x: number, y: number, least: number) =>
-    Math.log2(Math.max(x, least) / Math.max(y, least))
-  // The higher key of one instrument is the brighter one, by about as much as it is higher.
-  const keys = a.pitch && b.pitch ? (a.pitch.value - b.pitch.value) / 12 : 0
-  const shares = a.shares.reduce((sum, share, i) => sum + Math.abs(share - b.shares[i]), 0)
-  return (
-    0.5 * Math.abs(octaves(a.brightnessHz ?? 0, b.brightnessHz ?? 0, 20) - keys) +
-    1.5 * shares +
-    Math.abs(a.tonal - b.tonal) +
-    0.2 * Math.abs(octaves(a.attackSec, b.attackSec, 0.001)) +
-    0.3 * Math.abs(octaves(a.tailSec, b.tailSec, 0.01)) +
-    0.3 * Math.abs(octaves(a.seconds, b.seconds, 0.01))
-  )
-}
-
-export function likeWish(model: Card): Wish {
-  const isRound = ({ goes }: Card): boolean => goes === 'round'
-  return {
-    // It says more of what is wanted than any one word beside it.
-    ...{ weight: 2, of: 'thing' },
-    grade: (card) => {
-      if (!card.heard || !model.heard) return 0
-      const off = apart(card.heard, model.heard) + (isRound(card) === isRound(model) ? 0 : 1)
-      return 0.5 / (1 + off) + (card.entry.family.value === model.entry.family.value ? 0.5 : 0)
-    },
-    why: () => `measures like ${model.entry.name}`,
   }
 }

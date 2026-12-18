@@ -218,6 +218,8 @@ it('starts no thread, makes no folder and opens nothing for a call that only loo
   expect(await library.search({ text: 'a warm kick' })).toEqual({
     hits: [],
     unused: expect.arrayContaining(['kick']),
+    asked: { thing: 'kick', words: ['warm'] },
+    lacks: { thing: 'kick', words: [] },
   })
   expect(await host.works.open('harbour')).toHaveProperty('wrong')
   await saidBy(host.openFile('nowhere.wav'))
