@@ -5,6 +5,7 @@
 
 import { isOfKey } from './name-pieces'
 import { type SoundFamily } from './types'
+import { isWayOfPlaying } from './same-words'
 import { alikeTo, characterOf, isMatter, meaningOf, singular } from './words'
 
 const setOf = (words: string): ReadonlySet<string> => new Set(words.split(' '))
@@ -28,6 +29,14 @@ export function asksToGoOn(word: string, before = ''): boolean | undefined {
   const isValue = word === 'note' && NOTE_VALUES.has(before)
   return IS_STRUCK.has(word) && !isValue ? false : undefined
 }
+
+/**
+ * Whether a word says something that a sound can be called by. That it goes on, or that it is a
+ * note, is told by what it is, and a "track" is what a sound is for.
+ */
+export const isLookedFor = (word: string): boolean =>
+  isWayOfPlaying(word) ||
+  (asksToGoOn(word) === undefined && singular(word) !== 'note' && meaningOf(word)?.nothing !== true)
 
 /** Words for whatever of a family goes on, and for nothing more: a bass that does plays a bassline. */
 const WHATEVER_GOES = setOf('bassline groove')
@@ -86,6 +95,10 @@ export const oppositeOf = (word: string): string | undefined => OPPOSITES.get(wo
 export const isMood = (word: string): boolean =>
   characterOf(word).length > 0 || alikeTo(word).length > 0
 
+/** Words that mean what is measured for them and nothing more. What is warm or dusty is not only darker. */
+const PLAIN = setOf('dark bright short long loud soft')
+export const isPlain = (word: string): boolean => PLAIN.has(word)
+
 /** How an instrument makes its sound, each of which excludes the others. */
 const MADE = setOf('acoustic electric synth')
 
@@ -116,8 +129,16 @@ const STYLES = setOf(
     'classical cinematic industrial minimal downtempo',
 )
 
+/** Whether a word is one for a kind of music: "techno", which is no part of "technology". */
+export const isStyle = (word: string): boolean => STYLES.has(word)
+
 /** Whether a word for a place is that and nothing else. The night is a mood as well, and jungle a kind of music. */
 export const isPlace = (word: string): boolean => !saysWhen(word) && !STYLES.has(word)
+
+/** Words that end as what something does and are the names of things. */
+const NO_DOING = setOf('morning evening lightning ceiling wedding')
+/** Whether a word says what a thing does, and not which: "passing", "barking". A string and a spring do nothing. */
+export const isDoing = (word: string): boolean => /[aeiouy].*ing$/.test(word) && !NO_DOING.has(word)
 
 /** Words for what is heard of a thing. A bass growls as well, and what pops may be a song. */
 const HEARD = setOf(

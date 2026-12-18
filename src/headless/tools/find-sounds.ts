@@ -6,7 +6,6 @@
 import { type JsonObject } from '../../core/json'
 import { readWords } from '../../library/names'
 import { type SearchHit } from '../../library/search'
-import { isRefusal } from '../../library/search-wish'
 import { type CatalogueEntry, catalogueEntries } from '../catalogue'
 import { listed } from '../names'
 import { quoted } from '../say'
@@ -39,6 +38,8 @@ import { type LeftOut, leftOutOf, type Rejected, rejectedIn } from './rejected'
 import { bankLine } from './say-bank'
 import { entryLine, pieceNamed } from './say-entry'
 import { noFolders, olderSaid, scanSaid } from './say-folders'
+import { ASK_FOLDERS, askNext, headed, leftBySaid, takesSaid, unmet } from './say-found'
+import { missingIn, ownHeading } from './say-missing'
 import { leftOutSaid } from './say-rejected'
 import { type HeadlessTool, refused, type ToolAnswer, type ToolRun } from './tool'
 import { type ListedWork } from './works'
@@ -177,9 +178,6 @@ async function namedIn(
 
 // --- What is said ---------------------------------------------------------------------------------
 
-const headed = (heading: string, lines: readonly string[]): string =>
-  [heading, ...lines.map((line) => `- ${line}`)].join('\n')
-
 /** What can be left out to find more. */
 const CONDITIONS = ['kind', 'in', 'seconds'] as const
 
@@ -202,7 +200,24 @@ async function inTheWay(
   return names.length === 0 ? [] : [`There is something without ${listed(names, 'or without')}.`]
 }
 
-const ASK_FOLDERS = 'sound_folders tells what there is in the library.'
+/** Says which field of a call left out what is asked for as well, where less was found than was wanted. */
+async function leftByFields(
+  asked: Asked,
+  named: Named,
+  host: ToolHost,
+  run: ToolRun,
+  rejected: Rejected,
+  count: number,
+): Promise<string[]> {
+  const left: [field: string, more: number][] = []
+  for (const name of CONDITIONS) {
+    if (asked[name] === undefined || count >= (asked.limit ?? LIMIT)) continue
+    const look = lookOf({ ...asked, [name]: undefined, from: 'library' }, named)
+    const { own } = await lookFor(look, host, run, rejected)
+    left.push([name, (own?.count ?? 0) - count])
+  }
+  return leftBySaid(left)
+}
 
 /** Says that a person has none of what is to be listed, and what else to ask for where only that was looked through. */
 async function noneSaid(
@@ -292,31 +307,6 @@ async function usage(
   ].join(' ')
 }
 
-/**
- * Words that nothing meets, wherever there was something to look at. What was refused is left out
- * all the same, but what is told of may have some in it where no name says that it has none.
- */
-function unmet({ own, bank }: Found): string[] {
-  const [first, ...others] = [own, bank].filter((looked) => looked?.isAny)
-  const words = first?.unused.filter((word) => others.every((each) => each?.unused.includes(word)))
-  const said = (start: string, those: readonly string[] = []): string[] =>
-    those.length > 0 ? [`${start} ${listed(those.map(quoted))}.`] : []
-  return [
-    ...said(
-      'Nothing has to do with',
-      words?.filter((word) => !isRefusal(word)),
-    ),
-    ...said('Nothing says that it has', words?.filter(isRefusal)),
-  ]
-}
-
-/** What to ask next, where nothing has anything to do with what was asked for. */
-const askNext = ({ own, bank }: Found): string =>
-  [
-    ...(own ? [ASK_FOLDERS] : []),
-    ...(bank ? ['A "kind" alone lists what comes with Live Mix.'] : []),
-  ].join(' ')
-
 /** The sounds that were made here before, and what was rejected of them. */
 async function madeHere(asked: Asked, { works }: ToolHost, rejected: Rejected) {
   const { left, out } = await leftOfMade(works, rejected)
@@ -339,18 +329,6 @@ function toldOf({ own, bank }: Found, made: readonly ListedWork[], limit: number
     ...{ own: ofOwn, made: made.slice(0, limit) },
     bank: bank?.good.slice(0, ofOwn.length > 0 ? Math.ceil(limit / 2) : limit) ?? [],
   }
-}
-
-/** What was found in a person's own sounds is headed by how much there is of it. */
-function ownHeading({ length }: Told['own'], { count }: NonNullable<Found['own']>, { like }: Look) {
-  const many = count > length ? `, ${length} of ${count}` : ''
-  return `In the library${many}${like ? `, the most like ${quoted(like.name)} first` : ''}:`
-}
-
-/** The word for what is asked for, where a person has others of its kind and nothing that is called so: keys, and no harpsichord. */
-function lacking({ own }: Found, { text = '' }: Look): string | undefined {
-  const word = readWords(text).families.at(0)?.word
-  return word !== undefined && own?.unused.includes(word) ? word : undefined
 }
 
 async function findSounds(
@@ -388,22 +366,23 @@ async function findSounds(
   const made = ofMade?.made ?? []
   const outs: LeftOut[] = [own, ofMade, bank].flatMap((its) => its?.out ?? [])
   const told = toldOf(found, made, look.limit)
-  const ownLine = ({ entry, why }: SearchHit): string =>
+  const lineOf = ({ entry, why }: SearchHit): string =>
     library ? entryLine(library, entry, { piece: named.piece, why }) : ''
+  const ownLine = (hit: SearchHit): string =>
+    `${lineOf(hit)}${takesSaid(own?.takes.get(hit.entry.id))}`
   // Without words all of a kind is to be listed, and nothing is only near to that.
   const isList = look.text === undefined && look.like === undefined
-  const lacks = lacking(found, look)
+  const missing = missingIn(found, told.own, look)
   const said: string[] = []
   if (own && told.own.length > 0) {
-    const heading =
-      lacks === undefined
-        ? ownHeading(told.own, own, look)
-        : `Nothing in the library is called ${quoted(lacks)}. The nearest in it:`
-    said.push(headed(heading, told.own.map(ownLine)))
+    said.push(headed(ownHeading(told.own, own, look, missing), told.own.map(ownLine)))
   } else if (own && isList) {
     said.push(await noneSaid(asked, named, host, run, rejected, own.out.size > 0))
   } else if (own && made.length + told.bank.length > 0) {
     said.push(`Nothing${own.out.size > 0 ? ' else' : ''} in the library is that.`)
+  }
+  if (own && !isList && said.length > 0) {
+    said.push(...(await leftByFields(asked, named, host, run, rejected, own.count)))
   }
   if (made.length > 0) said.push(headed('Made here before:', await listedLines(told.made, host)))
   if (told.bank.length > 0) said.push(headed('What comes with Live Mix:', told.bank.map(bankLine)))
@@ -426,18 +405,22 @@ async function findSounds(
     without = await inTheWay(asked, named, host, run, rejected)
     const next = without.length + nearest.length === 0 ? [askNext(found)] : []
     const isElse = outs.some((out) => out.size > 0)
-    const none = `Nothing${isElse ? ' else' : ''} is really that.`
-    said.push([none, ...without, ...next].join(' '), ...nearest)
+    const ofOwn = look.where === 'library' ? missing.said : []
+    const none = ofOwn.length > 0 ? ofOwn : [`Nothing${isElse ? ' else' : ''} is really that.`]
+    said.push([...none, ...without, ...next].join(' '), ...nearest)
     outs.push(...[own, bank].flatMap((its) => its?.nearestOut ?? []))
   }
   const isAnyNamed = said.some((part) => part.includes('\n- '))
+  const isMissingSaid = told.own.length > 0 || look.where === 'library'
   said.push(
     ...leftOutSaid(new Map(outs.flatMap((out) => [...out]))),
-    ...(without.length + made.length === 0 ? unmet(found) : []),
+    ...(without.length + made.length === 0
+      ? unmet(found, look.text, isMissingSaid ? missing.words : [])
+      : []),
     ...(own?.scan ? [scanSaid(own.scan)] : []),
     ...(own ? olderSaid((await library?.newlyOlder?.()) ?? []) : []),
     ...(library && !own && look.where !== 'built-in' ? [noFolders(host)] : []),
-    ...(isAnyNamed ? [await usage(told, host.works, lacks !== undefined)] : []),
+    ...(isAnyNamed ? [await usage(told, host.works, missing.isThing)] : []),
   )
   return { text: [...rejected.unread, ...said].join('\n\n'), data: dataOf(told) }
 }

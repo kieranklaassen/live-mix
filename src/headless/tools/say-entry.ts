@@ -57,7 +57,7 @@ export const DRUMS_NAMED = 6
 const SAME = 0.005
 
 /** What a search says of a sound that its line does not say already. */
-const WORTH_SAYING = /^tagged |: .* than most of its kind$|^a recording of |^away:/
+const WORTH_SAYING = /^tagged | than most of its kind$|^a recording of |^away:/
 
 /** An entry in one line. `why` is what a search found it by. */
 export function entryLine(
@@ -219,10 +219,18 @@ function instrumentSaid(library: ToolLibrary, instrument: LibraryInstrument): st
 
 // --- What a piece has to do to it ---------------------------------------------------------
 
-/** How a loop comes to the tempo and the key of a piece. Undefined for what goes into any. */
+/**
+ * Whether a sound has a note and the key of a piece says nothing of it: one note can be played
+ * as any other. What a drum or a noise is at is no note of a piece.
+ */
+const isForAnyKey = ({ family, note, key }: LibrarySound): boolean =>
+  Boolean(note) && !key && !['drums', 'effects'].includes(SOUND_FAMILIES[family.value])
+
+/** How a sound comes to the tempo and the key of a piece. Undefined where there is nothing to say of that. */
 export function fitSaid(sound: LibrarySound, { bpm, key }: ForPiece): string | undefined {
   const loop = loopOf(sound)
-  if (loop === undefined || loop === 'bed') return undefined
+  if (loop === 'bed') return undefined
+  if (loop === undefined) return key && isForAnyKey(sound) ? 'goes into any key' : undefined
   if (bpm === undefined) return key && keyFit(loop, key)
   const plan = planFit(loop, { bpm, key })
   if ('refused' in plan) return `does not go round at ${amount(bpm)} BPM`

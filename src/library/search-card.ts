@@ -5,8 +5,11 @@
 
 import { loopOf } from './loop'
 import { ENDING, foundBy, readWords } from './names'
+import { withoutFormat } from './name-folders'
 import { ALSO, LISTED, wordsOf } from './name-pieces'
+import { sameAs } from './same-words'
 import { isOfName } from './search-words'
+import { alsoIn } from './spelled'
 import {
   type HeardSound,
   type LibraryEntry,
@@ -31,6 +34,12 @@ export interface Card {
   readonly folders: string
   /** The letters that the words of those begin with. */
   readonly begins: number
+  /** The stems that are said of it by itself, one by one: its name, and the tags that are not of a folder. */
+  readonly said: readonly string[]
+  /** The families that those words name. */
+  readonly families: readonly string[]
+  /** And those of its folders. The title of a pack is said of all that lies in it. */
+  readonly around: readonly string[]
   /** What its other files are called. One sound often lies in a library more than once. */
   readonly also: readonly Called[]
   /** What was heard in it. An instrument is measured by the recording in its middle. */
@@ -52,11 +61,13 @@ interface Called {
 /**
  * A "no" is one word with what its phrase refuses, or a search for a kick would find "No Kick".
  * Before a number it is only the sign for that, but for the numbers that a drum is called by.
+ * And what is of low fidelity lies no lower for that than anything else.
  */
 export const stems = (phrases: readonly string[]): string =>
   phrases
     .map((phrase) => ` ${phrase.split(' ').map(stem).join(' ')} `)
     .map((phrase) => phrase.replace(/ (?:no|not|without|less) (?=\D|[89]0[89])/g, ' no_'))
+    .map((phrase) => phrase.replace(/ (lo|hi) fi (?=)/g, ' $1fi '))
     .join('')
 
 /**
@@ -91,6 +102,9 @@ export function calling(...words: readonly string[]): (card: Card) => string | n
   }
 }
 
+/** Whether a word in the name or the tags of an entry names a family, whatever it is filed as: a crash is a cymbal. */
+export const saysFamily = ({ families }: Card, family: string): boolean => families.includes(family)
+
 /** The least words of a name. Of two each may be meant for itself: thunder that is passing is no "Passing Thunder Hat". */
 const NAME = 3
 
@@ -113,7 +127,9 @@ export function namedBy(text: string): (card: Card) => boolean {
 /** Whether an entry has every one of some words in its own name, from two on, or another that says the same. */
 export function namedByAll(words: readonly string[]): (card: Card) => boolean {
   if (words.length < 2) return () => false
-  const asked = words.map((word) => [word, ...alikeTo(word)].map((each) => stems([each])))
+  const asked = words.map((word) =>
+    [word, ...alikeTo(word), ...sameAs(word).same].map((each) => stems([each])),
+  )
   return ({ name }) => asked.every((some) => some.some((each) => name.includes(each)))
 }
 
@@ -133,9 +149,15 @@ function once<Read>(all: Known<Read>, library: Searchable, text: string, read: (
   return found
 }
 
+/** What a text is found by, with the two words of one that is written as one. */
+function foundAs(text: string): string[] {
+  const found = foundBy(text)
+  return [...found, ...alsoIn(found[0])]
+}
+
 /** The stems of the words in a tag. */
 const stemsOf = (library: Searchable, tag: string): string =>
-  once(stemmed, library, tag, () => stems(foundBy(tag)))
+  once(stemmed, library, tag, () => stems(foundAs(tag)))
 
 const PACKED = new Set(['hit', 'shot', 'loop'])
 /** Whether a word only says how the files of a folder are packed, and nothing of what they are: "Hit Kit", "Vol. 4". */
@@ -149,7 +171,7 @@ const isPacking = (word: string): boolean =>
 const stemsIn = (library: Searchable, folder: string): string =>
   once(packed, library, folder, () => {
     const says = (phrase: string) => phrase.split(' ').filter((word) => !isPacking(word))
-    return stems(foundBy(folder).map((phrase) => says(phrase).join(' ')))
+    return stems(foundAs(withoutFormat(folder)).map((phrase) => says(phrase).join(' ')))
   })
 
 /** Whether a folder says what a sound is, or that it is one of several: "Drum & Top Loops", and not "Drum & Bass", which is a style. */
@@ -194,6 +216,13 @@ function foldersOf(library: Searchable, path: string, name: string): string {
 
 // --- The card of an entry --------------------------------------------------------------------
 
+/** The words of a text of stems, each of them once. */
+export const eachOf = (text: string): readonly string[] => [...new Set(text.match(/\S+/g))]
+
+/** The tags of an entry, by their stems, without those that a folder has. */
+const ownOf = (tags: string, folders: string): string =>
+  (tags.match(/\S+/g) ?? []).filter((each) => !folders.includes(` ${each} `)).join(' ')
+
 // An entry is never changed, only replaced, so what was read of it stays true.
 const cards = new WeakMap<LibraryEntry, Card>()
 
@@ -205,12 +234,15 @@ export function cardOf(library: Searchable, entry: LibraryEntry): Card {
       ? entry
       : library.get(entry.zones.at(Math.floor(entry.zones.length / 2))?.sound ?? '')
   const tags = entry.tags.map((tag) => stemsOf(library, tag)).join('')
-  const name = stems(foundBy(entry.name))
+  const name = stems(foundAs(entry.name))
   const folders = placesOf(library, entry)
     .map(({ path }) => foldersOf(library, path, name))
     .join('')
+  const said = eachOf(name + ownOf(tags, folders))
   const card: Card = {
     ...{ entry, tags, name, folders, begins: beginsOf(tags + name + folders) },
+    ...{ said, around: eachOf(folders) },
+    families: said.flatMap((word) => meaningOf(word)?.family ?? []),
     also: otherNamesOf(entry),
     heard: recording?.type === 'sound' ? recording.heard : null,
     goes: entry.type === 'sound' ? goingOf(entry) : null,
@@ -230,7 +262,7 @@ function otherNamesOf({ name, places }: LibraryEntry): readonly Called[] {
   )
   return [...new Set(names)]
     .filter((each) => each !== name)
-    .map((written) => ({ written, stems: stems(foundBy(written)) }))
+    .map((written) => ({ written, stems: stems(foundAs(written)) }))
 }
 
 /** Where an entry lies. An instrument with no file of its own lies where its recordings do. */
