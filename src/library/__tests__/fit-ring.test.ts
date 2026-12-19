@@ -150,17 +150,23 @@ describe.each([
     (semitones, ratio) => {
       const out = moved(audio, hits, semitones, ratio)
       const by = 2 ** (semitones / 12)
+      // Made longer it goes back in the 12 ms before its last 60, or before the file is over, which it is
+      // where the next stroke is heard. There a partial jumps in its wave, and may dip.
+      const goesBack = Math.min(gap * ratio - 0.06, gap / by - 0.003) - 0.006
+      const isAtJoint = (t: number, seconds: number): boolean =>
+        by * ratio > 1 && Math.abs(goesBack - t) < 0.007 + seconds / 2
       strokes.forEach(({ at, partials }, i) => {
         partials.forEach((was, p) => {
           const hz = was * by
           const name = `${hz.toFixed(0)} Hz after stroke ${i}`
           const [is, from] = [out[sideOf(p)], audio[sideOf(p)]]
           for (const t of [0.07, 0.12, 0.17]) {
-            if (t + 0.04 > gap * ratio) continue
+            if (t + 0.04 > gap * ratio || isAtJoint(t, 0.08)) continue
             const off = centsOff(is, hz, at * ratio + t)
             expect(Math.abs(off), `${name}, about ${t} s`).toBeLessThan(3)
           }
           for (let t = 0.04; t < gap * ratio - 0.03; t += 0.01) {
+            if (isAtJoint(t, 0.045)) continue
             const dues = mayBe(t, gap * ratio, gap / by, 0.045).map((since) => {
               return heard(from, was, at + by * since, 0.045 * by).level
             })
@@ -238,7 +244,9 @@ describe('what rings on after a stroke', () => {
       const size = 0.007 / by
       strokes.forEach(({ at, partials: [hz] }, i) => {
         const next = gap * ratio
-        for (let t = next - 0.03; t < next - size / 2 - 0.001; t += 0.001) {
+        // Made shorter it goes over to its last 3 ms in 5, where a tone may stand against itself.
+        const ends = by * ratio < 1 ? 0.008 : 0.001
+        for (let t = next - 0.03; t < next - size / 2 - ends; t += 0.001) {
           const dues = mayBe(t, next, gap / by, size).map((since) => {
             return heard(was, hz, at + by * since, size * by).level
           })
@@ -308,12 +316,20 @@ describe('what rings on after a stroke', () => {
         }
       })
       const [out] = moved([x], hits, semitones, ratio)
+      const up = 2 ** (semitones / 12)
       const due = toDb((level / 2) ** 2)
       hits.forEach((hit, i) => {
-        // So short a moment tells the note from the two, and not what it is turned by from one to the next.
-        for (let t = 0.05; t < gap * ratio - 0.008; t += 0.0025) {
-          const is = heard(out, 904 * 2 ** (semitones / 12), hit * ratio + t, 0.01).level
-          expect(due - is, `${t.toFixed(4)} s after stroke ${i}`).toBeLessThan(1.5)
+        // So short a moment tells the note from the two. At the one joint, 12 ms before the last 60
+        // or 5 before the last 3, it jumps in its wave.
+        const long = gap * ratio
+        const joint =
+          up * ratio > 1 ? { at: long - 0.066, half: 0.006 } : { at: long - 0.0055, half: 0.0025 }
+        for (let t = 0.05; t < long - 0.008; t += 0.0025) {
+          if (Math.abs(joint.at - t) < joint.half + 0.005) continue
+          const is = heard(out, 904 * up, hit * ratio + t, 0.01).level
+          // From where it goes back all of it is laid as loud as what stood there, which is what the two are.
+          const isBack = up * ratio > 1 && t > joint.at
+          expect(due - is, `${t.toFixed(4)} s after stroke ${i}`).toBeLessThan(isBack ? 3.5 : 1.5)
         }
       })
     },

@@ -6,7 +6,8 @@
 // faded and what led up to it still does.
 //
 // A soft hit that nobody marked is one too where it shows, or it would come too
-// early or too late. One that leads up to the next hit, as a grace note does,
+// early or too late. So is a note that makes the loop no louder, where its tone is
+// new (fit-notes.ts). One that leads up to the next hit, as a grace note does,
 // stays as long before that as it was.
 //
 // A jump between two places where the waves lie alike mends a loop whose file does
@@ -14,6 +15,7 @@
 // right there stays as it is, and what rings on gives way to it.
 
 import { alikeness, bestOf, evened, REACH_SECONDS } from './fit-lay'
+import { newNotes } from './fit-notes'
 import { ringer } from './fit-ring'
 import { around, crossed } from './fit-round'
 
@@ -251,7 +253,15 @@ export function cutLoop(
   // Begun at its first hit the loop ends where that one comes again, and no slice goes round.
   const begun = audio.map((x) => begunAt(x, first))
   const marked = hits.map(({ at }) => at - first)
-  const found = new Set(unmarked(begun, sampleRate, marked))
+  const loud = unmarked(begun, sampleRate, marked)
+  const found = new Set([
+    ...loud,
+    ...newNotes(
+      begun,
+      sampleRate,
+      [...marked, ...loud].sort((a, b) => a - b),
+    ),
+  ])
   const starts = [...marked, ...found].sort((a, b) => a - b)
   // A start is a hair before its hit, and it is the hit that has its place by the ratio.
   const before = Math.round(BEFORE_SECONDS * sampleRate)

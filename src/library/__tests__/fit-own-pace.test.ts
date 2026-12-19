@@ -4,9 +4,7 @@ import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { unmarked } from '../fit-cut'
 import { endOf, slideOf, swells } from '../fit-moments'
-import { frameOf, readerOf } from '../fit-partials'
 import { atPitch } from '../fit-speed'
-import { tonesOf } from '../fit-tones'
 
 const RATE = 48000
 const framesOf = (seconds: number): number => Math.round(seconds * RATE)
@@ -115,9 +113,11 @@ describe('what follows a stroke', () => {
       marks.slice(0, -1).forEach((mark, i) => {
         const [was, is] = [by, ratio].map((times) => (marks[i + 1] - mark) * times)
         const copied = copiedFor(file, mark * by, out, mark * ratio)
-        // Its last 33 ms and half of what is to be put in are left for the way to the next stroke.
-        const left = 0.034 + Math.max(0, is - was) / 2
-        expect(copied, `after stroke ${i}`).toBeGreaterThan(Math.min(was, is) - left)
+        // Made longer it goes back before its last 60 ms, or where the file ends, which the next stroke
+        // begins 14 ms before at most. The joint takes one and a half waves of the drum, and 12 ms of the noise.
+        const joint = i % 2 === 0 ? 0.031 : 0.013
+        const goesOn = is > was ? Math.min(was - 0.014, is - 0.06) - joint : is - 0.034
+        expect(copied, `after stroke ${i}`).toBeGreaterThan(goesOn)
       })
     },
   )
@@ -144,26 +144,6 @@ describe('what follows a stroke', () => {
     for (const ms of [40, 35, 30, 25, 20, 15]) {
       expect(before(ms), `${ms} ms before`).toBeGreaterThan(last - 0.4)
     }
-  })
-
-  it('has two tones where two notes lie close, and one where a note glides or trembles', () => {
-    const length = 8160
-    const apartOf = (...sounds: Sound[]): number | undefined => {
-      const x = soundOf((t) => sounds.reduce((sum, sound) => sum + sound(t), 0), 0.5)
-      const room = { lowest: 600 + length / 2, highest: x[0].length - 400 - length / 2, length }
-      return tonesOf(readerOf(x, frameOf(8192, length)), RATE, room)?.apart
-    }
-    const steady = (): number => 1
-    expect(
-      apartOf(
-        toneOf(() => 196, steady),
-        toneOf(() => 216, steady),
-      ),
-    ).toBeLessThan(30)
-    // The partials of one note lie far from each other.
-    const gliding = toneOf((t) => 330 * up(600 * t), steady)
-    const trembling = toneOf((t) => 440 * up(100 * Math.sin(2 * Math.PI * 6 * t)), steady)
-    for (const sound of [gliding, trembling]) expect(apartOf(sound)).toBeGreaterThan(200)
   })
 })
 

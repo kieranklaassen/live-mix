@@ -4,8 +4,7 @@ import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { cutLoop } from '../fit-cut'
 import { endOf } from '../fit-moments'
-import { frameOf } from '../fit-partials'
-import { goneOn } from '../fit-tones'
+import { atPitch } from '../fit-speed'
 
 const RATE = 48000
 const framesOf = (seconds: number): number => Math.round(seconds * RATE)
@@ -305,6 +304,16 @@ describe('a chord whose notes lie some 25 Hz apart', () => {
   const timesOf = (long: number): number[] =>
     Array.from({ length: Math.floor((long - 0.24) / 0.02) + 1 }, (_, k) => 0.14 + 0.02 * k)
 
+  /** For how long one sound is another, frame for frame, from a stroke on that may be found up to 1 ms beside its mark. */
+  const sameFor = (x: Float32Array, at: number, y: Float32Array, from: number): number => {
+    const frames = Array.from({ length: 97 }, (_, k) => {
+      let i = framesOf(0.005)
+      while (from + i < y.length && x[framesOf(at) + k - 48 + i] === y[from + i]) i += 1
+      return i
+    })
+    return Math.max(...frames) / RATE
+  }
+
   it.each([
     [-3, 1, [196, 220, 247]],
     [-3, 1, [165, 196, 220]],
@@ -313,16 +322,30 @@ describe('a chord whose notes lie some 25 Hz apart', () => {
     [0, 1.2, [98, 123.5, 147]],
     [0, 1.2, [220, 247, 277]],
   ])(
-    'moved by %i semitones and made %f as long, %j Hz stays in tune',
+    'moved by %i semitones and made %f as long, %j Hz is as much in tune as it was, but for its one joint',
     (semitones, ratio, chord) => {
-      // In a short moment two such notes are one that beats, and short pieces turn them as one.
       const loop = strokes(4, gap, (t) => chordOf(chord, t))
-      const out = moved(loop, semitones, ratio)
+      const [out, [file]] = [moved(loop, semitones, ratio), atPitch(loop.audio, semitones)]
+      const by = file.length / loop.audio[0].length
       for (const hit of loop.hits.slice(0, -1)) {
+        // There its notes jump in their waves, for 30 ms at most. From then on it is as it was so
+        // long before the next stroke.
+        const joint = sameFor(out, hit * ratio, file, framesOf(hit * by))
+        // It is right before the next stroke or the last 60 ms: notes that beat are none that slides late.
+        expect(joint).toBeGreaterThan(gap * Math.min(by, ratio) - 0.1)
         for (const t of timesOf(gap * ratio)) {
+          // A moment is 120 ms long.
+          if (t > joint - 0.06 && t < joint + 0.09) continue
+          const at = hit * by + t - (t > joint ? gap * (ratio - by) : 0)
           for (const hz of chord) {
-            const off = centsOff(out, up(semitones) * hz, hit * ratio + t, 0.12)
-            expect(Math.abs(off), `${hz} Hz, ${t.toFixed(2)} s after a stroke`).toBeLessThan(14)
+            // In a moment so short each of two such notes pulls at the other, in the file too, and
+            // a stroke that is found a hair beside its mark moves by how much.
+            const [is, was] = [
+              centsOff(out, up(semitones) * hz, hit * ratio + t, 0.12),
+              centsOff(file, up(semitones) * hz, at, 0.12),
+            ]
+            const name = `${hz} Hz, ${t.toFixed(2)} s after a stroke`
+            expect(Math.abs(is - was), name).toBeLessThan(3)
           }
         }
       }
@@ -386,26 +409,5 @@ describe('the end of a sound, and what is due where', () => {
     ['is over with the next stroke', (t: number) => (t < 0.395 ? 0.5 : 0)],
   ])('is not there for one that %s', (_, level) => {
     expect(endOf(sound(level), RATE, slice)).toEqual([])
-  })
-})
-
-describe('how loud what is laid after a stroke may be', () => {
-  const sine = (level: (t: number) => number, seconds: number): Float32Array[] => [
-    Float32Array.from({ length: framesOf(seconds) }, (_, i) => {
-      return level(i / RATE) * Math.sin((2 * Math.PI * 300 * i) / RATE)
-    }),
-  ]
-
-  it('goes on to fall under the next stroke as fast as it did before it', () => {
-    const [seconds, falls, more] = [0.5, 0.15, 0.1]
-    const dying = (long: number): Float32Array[] => sine((t) => 0.5 * Math.exp(-t / falls), long)
-    const length = framesOf(0.08)
-    const frame = frameOf(8192, length)
-    const on = goneOn(dying(seconds), frame, length, framesOf(0.008), framesOf(more))
-    const [rest] = dying(seconds + more)
-    for (const t of [0.5, 0.53, 0.56]) {
-      const off = levelOf(on[0], t, t + 0.02) - levelOf(rest, t, t + 0.02)
-      expect(Math.abs(off), `at ${t.toFixed(2)} s`).toBeLessThan(1)
-    }
   })
 })

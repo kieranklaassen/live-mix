@@ -7,6 +7,7 @@
 import { canonicalJson, type JsonObject, sameJson } from '../../core/json'
 import { type PlanarAudio } from '../../core/render/encode'
 import { refusedKeys } from '../change'
+import { DEEPEST, tooDeepAt } from '../fields'
 import { issueLine, type Issue, stops } from '../issues'
 import { compareReports, type Report, reportText } from '../report'
 import { counted, messageOf, quoted } from '../say'
@@ -14,8 +15,8 @@ import { changeNotMade, hasOtherDraft, keepAsDraft } from './drafts'
 import { toldBefore } from './heard'
 import { type ToolHost } from './host'
 import { mendedLines, onceEach, wrongLines } from './issue-lines'
-import { type Order, type Outcome, type Unmade } from './making'
-import { type Nowhere, saidWhole } from './memory-works'
+import { type Order, type Outcome, type Unmade, whileMade } from './making'
+import { type Nowhere, saidWhole, type Titled } from './memory-works'
 import { namesMeant, withMeant } from './names-meant'
 import { begunFrom, type PlayedAt, playedAsSent } from './played'
 import { playedAnew } from './played-anew'
@@ -33,6 +34,7 @@ import {
   MAKERS,
   nameOfTitle,
   readWorkName,
+  versionName,
   type WorkFiles,
   type WorkKind,
   type Works,
@@ -106,8 +108,17 @@ export interface Craft<T> {
   outline(thing: T): string
   /** All that a document plays, and all that this goes through. */
   plays(document: JsonObject): readonly PlayedAt[]
-  /** What else can be told of it by then, for one that is only checked. Absent where nothing is. */
-  before?(thing: T, document: JsonObject, host: ToolHost, run: ToolRun): Promise<Foretold>
+  /**
+   * What else can be told of it by then, for one that is only checked. `looked` is
+   * the version that it is, where one is looked at as it stands. Absent where nothing is.
+   */
+  before?(
+    thing: T,
+    document: JsonObject,
+    host: ToolHost,
+    run: ToolRun,
+    looked?: string,
+  ): Promise<Foretold>
   make(thing: T, document: JsonObject, host: ToolHost, run: Required<ToolRun>): Promise<Product>
 }
 
@@ -157,6 +168,8 @@ interface Base {
 /** A finished work, with what is said of it beside its report. */
 interface Made {
   readonly work: KeptWork
+  /** What is said before all else where newer ones were there than the one that it goes on from. */
+  readonly older: readonly string[]
   readonly issues: readonly Issue[]
   /** What was said before that bears on it. */
   readonly said?: readonly string[]
@@ -221,23 +234,31 @@ export async function makeWith<T>(
     }
   }
   const { name = '', version } = from === undefined ? {} : readWorkName(from, kind)
-  if (stop) return stopped(name, kind, host)
+  const named = from === undefined ? '' : await titleOf(name, kind, host)
+  const its = whileMade(nameOfTitle(named, kind), kind)
+  if (stop) return stopped(name, its, host)
   // Where something new was sent, it is said with all else that is wrong with that, which is kept.
   if (amiss && !(host.records && (whole ?? change))) return refused(issueLine(amiss))
 
-  const answered = async (outcome: Outcome<Made>, title: string): Promise<ToolAnswer> =>
+  const isSent = (whole ?? change) !== undefined
+  const answered = async (
+    outcome: Outcome<Made>,
+    title: string,
+    older: readonly string[] = [],
+  ): Promise<ToolAnswer> =>
     'made' in outcome
       ? madeAnswer(craft, outcome.made, host, { picture, profile })
-      : stillMaking(title, outcome, kind, profile)
-  // A name with no version is the newest one, and that is the one being made. A look at it waits for nothing.
-  const inMaking =
-    from !== undefined && version === undefined && host.making.has(whileMade(name, kind))
-  if (inMaking && !whole && (change || !check)) {
-    if (change) {
-      const kept = host.making.keptOf(whileMade(name, kind))
-      return refused(waitFirst(name, kept, await host.works.newest({ kind, title: name })))
-    }
-    const outcome = await host.making.join<Made>(whileMade(name, kind), run)
+      : stillMaking(title, outcome, kind, { picture, profile, isSent, older })
+  // A name with no version is the newest one, and that is the one being made, as is the draft that it is made from.
+  const inMaking = version === undefined || host.making.keptOf(its) === versionName(name, version)
+  // One that is there by now is a version like any other, whether or not somebody has heard of it.
+  if (inMaking && change && !whole && host.making.isGoingOn(its)) {
+    const kept = host.making.keptOf(its)
+    return refused(waitFirst(name, kept, await host.works.newest({ kind, title: named })))
+  }
+  // A look at it waits for nothing.
+  if (from !== undefined && version === undefined && !whole && !change && !check) {
+    const outcome = await host.making.join<Made>(its, run)
     if (outcome) return answered(outcome, name)
   }
 
@@ -259,6 +280,7 @@ export async function makeWith<T>(
   // In whatever order they are met, and each of them once.
   const recordings = read.recordings && [...new Set(read.recordings)].sort()
   const base = start.base && { ...start.base, kind }
+  const older = await olderStart(start, { kind, title, document: document ?? sent }, host)
   const asDraft = (its: JsonObject): Promise<Draft> =>
     keepAsDraft(
       { kind, title, document: its },
@@ -281,8 +303,9 @@ export async function makeWith<T>(
       ? await anywayLines(craft, document, { issues, sent, begins }, host)
       : []
     const anew = looked && `${looked.name} was checked anew, by what live-mix knows today.`
-    if (thing === null) return notMade(craft, issues, { anew, anyway, unkept }, draft, amiss)
-    const foretold = await craft.before?.(thing, document ?? start.document, host, run)
+    if (thing === null) return notMade(craft, issues, { older, anew, anyway, unkept }, draft, amiss)
+    const its = document ?? start.document
+    const foretold = await craft.before?.(thing, its, host, run, looked?.name)
     const next = looked
       ? [
           ...olderReport(looked, liveMix),
@@ -290,7 +313,7 @@ export async function makeWith<T>(
         ]
       : draft && [`It is kept as ${draft.name}, and ${asCall({ from: draft.name })} makes it.`]
     const outline = foretold?.outline ?? craft.outline(thing)
-    return checked(outline, issues, { anew, anyway, earlier, foretold, next, unkept })
+    return checked(outline, issues, { older, anew, anyway, earlier, foretold, next, unkept })
   }
 
   const newest = await host.works.newest({ kind, title })
@@ -305,8 +328,7 @@ export async function makeWith<T>(
     content: JSON.stringify(canonicalJson({ document, recordings: recordings ?? null })),
     make: async (making) => {
       const product = await craft.make(thing, document, host, making)
-      making.signal.throwIfAborted()
-      making.onWriting()
+      await making.turn()
       const { audio, report, picture: drawn, midi } = product
       const work = await host.works.keep(
         { ...{ kind, title, document, report }, ...origin, liveMix, recordings },
@@ -315,8 +337,9 @@ export async function makeWith<T>(
         midi,
       )
       await keepBeside(work, beside.name, host)
-      const its = { work, issues, said: earlier, before: start.before ?? newest, plays: read.plays }
-      return { ...its, picture: drawn, beside, sent, begins }
+      const its = { work, older, issues, said: earlier, plays: read.plays }
+      const before = start.before ?? newest
+      return { ...its, before, picture: drawn, beside, sent, begins }
     },
   }
   // What was made since the last call waited for it is answered as made, and not as there already.
@@ -344,7 +367,7 @@ export async function makeWith<T>(
   // A draft that is made as it is has not to be kept again.
   const isAsKept = !(whole ?? change) && readWorkName(start.base?.name ?? '').version === 'draft'
   const kept = isAsKept ? start.base?.name : draft?.name
-  return answered(await host.making.order({ ...order, kept }, run), nameOfTitle(title, kind))
+  return answered(await host.making.order({ ...order, kept }, run), nameOfTitle(title, kind), older)
 }
 
 // --- What is to be made ---------------------------------------------------------------
@@ -426,6 +449,12 @@ async function startOf<T>(
   const { variation } = readWorkName(from)
   if (work && work.variations > 1 && variation !== undefined) {
     return refused(goesToAll(work, variation))
+  }
+  const deep = tooDeepAt(changes)
+  if (deep !== undefined) {
+    return refused(
+      `change.${deep}: holds more than ${DEEPEST} lists and objects in one another: no document does`,
+    )
   }
   const [bad] = refusedKeys(changes)
   if (bad !== undefined) return refused(`change.${bad}: is a key no document can use`)
@@ -548,6 +577,29 @@ const isSameWork = (
 const isSameIfSaid = (one: string | undefined, other: string | undefined): boolean =>
   one === undefined || other === undefined || one === other
 
+/**
+ * What is said before all else of what goes on from an older version than the
+ * newest of its title, also by way of a draft: what was changed in that is not in
+ * it. Nothing of a version that is only looked at, and where it comes to the very
+ * same as the newest.
+ */
+async function olderStart(
+  { begins, looked }: Pick<Start, 'begins' | 'looked'>,
+  its: Titled & Pick<KeptWork, 'document'>,
+  { works }: Pick<ToolHost, 'works'>,
+): Promise<string[]> {
+  const from = readWorkName(begins.at(0) ?? '')
+  if (looked || typeof from.version !== 'number') return []
+  const newest = await works.newest(its)
+  const last = readWorkName(newest?.name ?? '')
+  const isOlder = last.name === from.name && Number(last.version) > from.version
+  return newest && isOlder && !sameJson(newest.document, its.document)
+    ? [
+        `This starts from version ${from.version}. The newest is version ${last.version}, and what was changed there is not in this one.`,
+      ]
+    : []
+}
+
 /** Whether its sound is all there. A person may have deleted a file of it, and then it can be made again. */
 export const isWhole = ({ files, variations }: KeptWork): boolean =>
   files === undefined || files.audio.length === variations
@@ -591,7 +643,7 @@ export const changeTo = (name: string): string => nextOf(name, CHANGE)
 const stepIn = (path: string): string => path.split(/[.[]/)[0]
 
 /** What is said of a document that nothing is made of, beside what is right and wrong with it. */
-interface Looked {
+interface Looked extends Pick<Made, 'older'> {
   /** Which version was looked at, where it is one as it stands. */
   readonly anew?: string
   readonly anyway: readonly string[]
@@ -602,7 +654,7 @@ interface Looked {
 function notMade<T>(
   craft: Craft<T>,
   issues: readonly Issue[],
-  { anew, anyway, unkept }: Looked,
+  { older, anew, anyway, unkept }: Looked,
   draft: Pick<Draft, 'name' | 'document'> | undefined,
   amiss: Issue | undefined,
 ): ToolAnswer {
@@ -627,6 +679,7 @@ function notMade<T>(
   ]
   return refused(
     [
+      ...older,
       ...(anew === undefined ? [] : [anew]),
       `Nothing was made: ${wrong.length === 1 ? 'one thing is' : `${wrong.length} things are`} wrong.`,
       ...wrongLines(issues),
@@ -664,9 +717,10 @@ interface Told extends Looked {
 const checked = (
   outline: string,
   issues: readonly Issue[],
-  { anew, anyway, earlier, foretold: { wrong, lines } = NOTHING, next, unkept }: Told,
+  { older, anew, anyway, earlier, foretold: { wrong, lines } = NOTHING, next, unkept }: Told,
 ): ToolAnswer => ({
   text: [
+    ...older,
     anew === undefined ? checkedOnly(wrong) : `${anew} ${checkedAgain(wrong)}`,
     '',
     ...(lines.length > 0 ? [...lines, ''] : []),
@@ -695,7 +749,7 @@ export const olderReport = (
 
 async function madeAnswer<T>(
   craft: Craft<T>,
-  { work, issues, said = [], before, plays, picture, beside, sent, begins }: Made,
+  { work, older, issues, said = [], before, plays, picture, beside, sent, begins }: Made,
   host: ToolHost,
   asked: Pick<Asked, 'picture' | 'profile'>,
 ): Promise<ToolAnswer> {
@@ -718,6 +772,7 @@ async function madeAnswer<T>(
       : undefined
   return {
     text: [
+      ...older,
       `${work.name} is made.`,
       ...workLines(craft, work),
       ...lines,
@@ -832,23 +887,39 @@ export function fileLines(files: WorkFiles | undefined): string[] {
  * What was sent is asked for by the name it is kept under: that is waited for while it is made, and
  * makes it where this program was ended first. By its title a version from before could be meant then.
  */
-const stillMaking = (
-  name: string,
+function stillMaking(
+  title: string,
   { howFar: { done, said }, kept }: Unmade,
   kind: WorkKind,
-  profile: string | undefined,
-): ToolAnswer => ({
-  text: [
-    `${name} is being made: ${Math.floor(done * 100)}% is done, ${said}.`,
-    `Call ${MAKERS[kind][0]} again with ${asCall({ from: kept ?? name, ...(profile === undefined ? {} : { profile }) })} and nothing else: that waits for it, and answers with its report. ${asCall({ from: name, stop: true })} ends it.`,
-    ...(kept === undefined
-      ? []
-      : [
-          `What was sent is kept as ${kept}, so that call makes it where the server was ended in between.`,
-        ]),
-  ].join('\n'),
-  data: { making: name, done },
-})
+  {
+    picture,
+    profile,
+    isSent,
+    older,
+  }: Pick<Asked, 'picture' | 'profile'> & Pick<Made, 'older'> & { readonly isSent: boolean },
+): ToolAnswer {
+  // The second thing of a title is kept under another name than the first.
+  const name = kept === undefined ? title : readWorkName(kept).name
+  const asked = {
+    ...{ from: kept ?? name },
+    ...(profile !== undefined && { profile }),
+    ...(picture && { picture }),
+  }
+  const where = 'where the server was ended in between'
+  return {
+    text: [
+      ...older,
+      `${name} is being made: ${Math.floor(done * 100)}% is done, ${said}.`,
+      `Call ${MAKERS[kind][0]} again with ${asCall(asked)} and nothing else: that waits for it, and answers with its report. ${asCall({ from: name, stop: true })} ends it.`,
+      ...(kept !== undefined
+        ? [`What was sent is kept as ${kept}, so that call makes it ${where}.`]
+        : isSent
+          ? [`Only this run of the server has what was sent, so send it again ${where}.`]
+          : []),
+    ].join('\n'),
+    data: { making: name, done },
+  }
+}
 
 /** `kept` is the name that what is being made is kept under, and `before` the newest version that is there, where there is one. */
 const waitFirst = (name: string, kept = name, before: KeptWork | undefined): string =>
@@ -863,15 +934,27 @@ const goesToAll = ({ name, variations }: KeptWork, variation: number): string =>
   return `${one} is one of the ${variations} variations of ${name}, and a change goes to all of them: ${changeTo(name)}. To go on from that one alone, play it as a recording, in a layer such as ${asCall({ kind: 'recorded', sound: one })}.`
 }
 
-/** What a work is called while it is made. A piece and a sound of one title are two. */
-const whileMade = (name: string, kind: WorkKind): string => `${kind} ${name}`
-
-async function stopped(
+/**
+ * The title of what is being made, by the name that a call has for it. The second thing of a title
+ * has a number in its name, and is made under the title alone. Any other name is one.
+ */
+async function titleOf(
   name: string,
   kind: WorkKind,
+  { works, making }: Pick<ToolHost, 'works' | 'making'>,
+): Promise<string> {
+  if (making.names().length === 0 || making.has(whileMade(name, kind))) return name
+  const found = await works.open(name)
+  const own = 'work' in found ? found.work : 'draft' in found ? found.draft : undefined
+  return own?.kind === kind ? own.title : name
+}
+
+/** `its` is what it is called while it is made. */
+async function stopped(
+  name: string,
+  its: string,
   { making }: Pick<ToolHost, 'making'>,
 ): Promise<ToolAnswer> {
-  const its = whileMade(name, kind)
   // It can have come to its end since the last call waited for it, and then it is there.
   const made = await making.madeAs<Made>(its)
   if (made) {

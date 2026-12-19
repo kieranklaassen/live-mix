@@ -93,7 +93,9 @@ export function endOf(
   const later = Math.max(earliest, Math.round(part * onTheBeat))
   if (Math.abs(later) < MOVES_SECONDS * sampleRate) return []
   if (before < kept + CHANGES_SECONDS * sampleRate || after + later > long - step) return []
-  return [before, after].map((at) => ({ at, place: at + later }))
+  // The joint before the end lies before all of the fall, or a part of that would be heard twice.
+  const held = Math.max(kept, (begins - 1) * step)
+  return [held, after].map((at) => ({ at, place: at + later }))
 }
 
 /** A stroke may be found so much after it begins: a hit is found a wave late at times. */

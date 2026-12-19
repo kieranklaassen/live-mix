@@ -18,7 +18,7 @@ import { type FieldReader } from '../fields'
 import { quoted, shown } from '../say'
 import { type ToolHost } from './host'
 import { besideSaid, noisesSaid, noneSaid } from './instrument-none'
-import { type Finding, soundNamed } from './instrument-recordings'
+import { type Finding, isLoopOrBeat, soundNamed } from './instrument-recordings'
 import { type ToolLibrary } from './library'
 import { type ToolRun } from './tool'
 
@@ -40,10 +40,10 @@ const ANY_KEY = 60
 /** Over so many seconds an end is faded that is cut here. */
 const FADE_SEC = 0.02
 
-/** The name or the id that "of" has, also where it stands in a list by itself. */
+/** The name or the id that "of" has, also where it stands in a list by itself or was sent as a number. */
 export function takeWord(of: unknown): string | undefined {
   const words: readonly unknown[] = Array.isArray(of) ? of : [of]
-  const [word, ...others] = words
+  const [word, ...others] = words.map((each) => (typeof each === 'number' ? String(each) : each))
   return typeof word === 'string' && others.length === 0 && word.trim() !== '' ? word : undefined
 }
 
@@ -90,7 +90,8 @@ export async function strokesTaken(
   const goesOn = !dieAway(sound.heard, audio) && endingOf(name, [one], () => even).goesOn
   const heardAs = goesOn ? even : sound
   const { isStruck } = endingOf(name, [one], () => heardAs)
-  const job = { audio, heard: sound.heard, ending: { isStruck, isHeld: goesOn } }
+  const beat = isLoopOrBeat(sound) ? { tempo: sound.tempo?.value } : undefined
+  const job = { audio, heard: sound.heard, ending: { isStruck, isHeld: goesOn }, beat }
   const found = await workers.run('strokes', job, { signal })
   const none = noneSaid({ asked, name, sound }, found)
   if (none !== undefined) {

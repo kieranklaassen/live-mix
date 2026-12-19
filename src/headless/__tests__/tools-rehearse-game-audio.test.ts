@@ -141,7 +141,11 @@ describe('a rehearsal', () => {
     expect(same).not.toContain('It is not set beside')
     expect((await kept('harbour@3')).document).toMatchObject({ seconds: 4, stretch })
     const whole = await said({ from: 'harbour@2', stretch: [0] })
-    expect(firstLine(whole)).toBe('harbour@4 is made.')
+    // The softer knock of the third is not in it.
+    expect(whole.split('\n').slice(0, 2)).toEqual([
+      'This starts from version 2. The newest is version 3, and what was changed there is not in this one.',
+      'harbour@4 is made.',
+    ])
     expect(whole).toContain(beside('harbour@2', 'the seconds 0.35 to 0.9'))
     expect((await kept('harbour@4')).document).toEqual((await kept('harbour@1')).document)
   })
@@ -190,6 +194,30 @@ describe('a rehearsal', () => {
     expect(lineOf(anew, 'since harbour@1')).toContain(
       '; a sound in it is another one under the same name, or is taken for something else; ',
     )
+  })
+
+  it('reads those of its lines that its script says, and no other', async () => {
+    const files = withFiles({ './hello.wav': toneOf(0.5, 0.1), './bye.wav': toneOf(0.4, 0.1) })
+    const opened: string[] = []
+    const openFile: ToolHost['openFile'] = (place, run) => {
+      opened.push(place)
+      return files.openFile(place, run)
+    }
+    const { call, said, kept } = rehearsing({ ...files, openFile })
+    const names = ['hello', 'bye', 'lost']
+    const lines = Object.fromEntries(names.map((name) => [name, { file: `./${name}.wav` }]))
+    const sent = { bank: { ...BANK, lines }, seconds: 2 }
+    const text = await said({ ...sent, script: [{ at: 0, say: 'hello' }] })
+    expect(new Set(opened)).toEqual(new Set(['./hello.wav']))
+    expect(lineOf(text, 'never asked for')).toContain('lines.bye and lines.lost')
+    expect((await kept('harbour@1')).document).toMatchObject({ bank: { lines } })
+    // Where the script cannot be read, none of them is.
+    opened.length = 0
+    expect((await call({ ...sent, script: [{ at: 0, say: 'helo' }] })).failed).toBe(true)
+    expect(opened).toEqual([])
+    // One that is not there is told where it is said.
+    const lost = await said({ ...sent, script: [{ at: 0, say: 'lost' }] })
+    expect(lost).toContain('There is no file "./lost.wav"')
   })
 
   it('says whose the recordings in it are', async () => {

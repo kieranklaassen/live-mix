@@ -122,12 +122,12 @@ A lesson is their own complaint, read again as something a piece can be held to.
 
 ## How to see the loop working
 
-\`keep_verdict\` with \`{}\` says which lessons hold and where each holds. It says how each one it names is taken off once they say that it is fine, with the call where that fits in the line. That names the newest version, since "it is fine now" is a word on what they hear now: of the one they called wrong, it would say that they never heard it there. It counts two things apart:
+\`keep_verdict\` with \`{}\` says which lessons hold and where each holds. It says how each one it names is taken off once they say that it is fine, with the call where that fits in the line. That call takes off this one alone, and names the newest version, since "it is fine now" is a word on what they hear now: of the one they called wrong, it would say that they never heard it there. It counts two things apart:
 
 - **Matters they spoke of again and no longer call wrong**, which is what has stopped coming back. The three they had said last are named.
 - **Lessons nobody has spoken of since**, which is silence and is no repair. Ask about one of those before you count it mended.
 
-It ends with what the reports said and they never answered, each with the version to ask it of, as in \`low_thirds in back-porch@3\`. Send that version to \`make_reel\`, or ask them of the whole piece where it says that no place shows it.
+It ends with what the reports said and they never answered, each with the version to ask it of, as in \`low_thirds in back-porch@3\`. Send that version to \`make_reel\`, or ask them of the whole piece where it says that no place shows it: the question is behind that.
 
 ## A lesson and a \`taste.md\`
 
@@ -164,11 +164,13 @@ On a new day ask first what they said of a piece: \`keep_verdict\` with nothing 
 - **What they did not like in a trial,** where a part plays that very sound as what it was heard as: \`They did not like "Felt Piano", as pad, in trial-of-pads@1: "a funeral"\`. That is no rejection. Take another one, or let them hear it in the piece and ask.
 - **What they liked,** under the same three as what they called wrong. A change that mends a complaint and loses what they liked is no better.
 
+Behind what a check or a report finds by itself stands what they said of that very thing in an earlier version. \`(the person heard this in back-porch@1, at 0:27 (bar 9))\` is a yes: mend it there, also where you had meant it. Where it goes on \`and said of back-porch@2 that it is fine at 0:13 (bar 5)\`, leave that place as it is. Once it is over 3 dB better, or its notes are other ones, nothing stands behind it any more: ask them anew.
+
 A matter marked \`not said again of\` a later version is one they were silent on when they heard that one. It may be mended and it may have been let go. Ask.
 
 One that another version has right by their word says so, \`in back-porch@1 they called it fine\`: see what that one did there.
 
-One with \`renders since\` is on a version that newer ones were made after here, which nobody may have heard. They may not have it any more: look at what is different there before you change anything for it.
+One with \`2 renders since\` is on a version that this one comes from, and two were made on the way since, which nobody may have heard. They may not have it any more: look at what is different there before you change anything for it. One with \`which this one is not made from\` is on a version that is not on that way. This one may never have had it, and what was changed for it later is not in this one.
 
 Nothing here measures what has no figure beside it, such as a sound they did not believe. It is theirs to say and yours to act on. Only their own word takes any of it off, in \`fine\`. Never send that for them: you are not the person who heard the piece.`,
   },
@@ -2065,7 +2067,7 @@ That sound is a clean electric piano that opens up where it is struck harder, ov
 
 Both hands of one player are one part, as two texts of its list: so the tune is known. A left hand in a part of its own is another player. Give that one a lower \`level\` and \`"feel": { "late": 18 }\`. A sound in unison is a second part with the same text and hand, at a lower \`level\`, and with \`loose\` and \`touch\` at 0 in both.
 
-Whose hand it is comes from the sound: its instrument, or for a recording what it was heard to be, its name and its tags. \`"performing": "piano"\` names one for all but the drums (\`keys\`, \`strings\`, \`winds\`, \`guitar\`, \`plucked\`, \`drums\`), and \`false\` leaves a part to its \`feel\`, which still strays and lets a phrase grow. A machine needs \`loose\`, \`touch\` and \`shape\` at 0 there as well.
+Whose hand it is comes from the sound: its instrument, or what a recording was heard to be, its name and its tags. \`"performing": "piano"\` names one for all but the drums (\`keys\`, \`strings\`, \`winds\`, \`guitar\`, \`plucked\`, \`drums\`), and \`false\` leaves a part to its \`feel\`: a machine needs \`loose\`, \`touch\` and \`shape\` at 0 there as well.
 
 ## How hard it strikes
 
@@ -2073,13 +2075,13 @@ Whose hand it is comes from the sound: its instrument, or for a recording what i
 - **What is under it** is struck 14 softer, and a little more the lower it lies.
 - **Each step is heard**: one of 127 is a third of a dB on a piano and a quarter on most others, about twice what they give by themselves.
 
-So a tune that climbs to its goal, with no strength written, goes about 10 dB from its softest note to its fullest on a piano, 6 to 8 on most others and 2 to 3 in a bass. One that stays where it is goes about two thirds as far.
+So a tune that climbs to its goal, with no strength written, goes about 10 dB from its softest note to its fullest on a piano, 6 to 8 on most others, 2 to 3 in a bass. One that stays put goes about two thirds as far.
 
-What you do write is where the hand sets out from. A phrase that you write to grow by 50 of 127 stays as it is. One that grows by less can be levelled by what the hand adds: write more, or set \`contour\` to 0.
+What you do write is where the hand sets out from. A phrase you write to grow by 50 of 127 stays as it is. One that grows less can be levelled by what the hand adds: write more, or set \`contour\` to 0.
 
 ## When it strikes
 
-The line comes first, by 1.12 ms for each unit it is struck harder. The rest follows within 18 to 35 ms, rolled low to high. A note is held into the next, unless held keys slide or its \`hold\` is under 1, and the last of a phrase is let go up to half a second early (by a bow 0.7): after three quarters by a bow, four fifths by a hand, and 0.55 with a full \`pedal\`. \`"length": 0\` holds both as written.
+The line comes first, by 1.12 ms for each unit it is struck harder. The rest follows within 18 to 35 ms, rolled low to high. A note is held into the next, unless held keys slide, its \`hold\` is under 1 or one player is recorded (a wind, strings with \`"solo": true\`), and the last of a phrase is let go up to half a second early (by a bow 0.7): after three quarters by a bow, four fifths by a hand, 0.55 with a full \`pedal\`. \`"length": 0\` holds both as written.
 
 One clock is bent for all parts. The tune leads, and where it rests for more than a bar whoever plays on. The tempo pulls forward to the fullest note, the last beat of a phrase takes a fifth longer, and the next phrase is in tempo at once. Over the last six beats the piece slows to 0.43 of its tempo, unless its own \`tempo\` falls there. A chord held all through hides it.
 
@@ -2118,7 +2120,7 @@ Leave out \`roll\` and how hard each note is struck: the hand adds its own. Writ
 - **Where a section goes**: \`"keys.dynamics": ["p", "ff"]\`.
 - **What is different when a tune comes back.** The same notes are played nearly the same way.
 
-The report says \`one_touch\` of a part that strikes all of its notes about as hard: with a hand on it a tune that stays where it is, and never a bass. Over drums it asks only whether the strokes of a figure are alike within 1.5 dB.
+The report says \`one_touch\` of a part that strikes all its notes about as hard: with a hand on it a tune that stays put, never a bass with a hand or drums. Over drums it asks only whether the strokes of a figure are alike within 1.5 dB.
 
 It writes no music and no topic "pedal", and leaves nothing to chance.`,
   },
@@ -2221,7 +2223,7 @@ Where the kick strikes over eight times, the report has it against the bass: \`k
 
 ## One room
 
-All stands in one short room: 0.4 to 1 second in a dense piece, up to 1.6 in a quiet one and 2.2 for an orchestra, cut under 200 to 280 Hz. \`expanse\` has its \`decay\` in seconds, \`plate-reverb\` from 0 to 1: 0.3 rings for 1.2 s, the usual 0.7 for 3.8. Between two chords it has to fall by 20 dB, or the old one sounds in the new. A long tail has a space of its own: \`"moves": {"level": -60}\` on that space keeps it shut, and \`"hall.level": 0\` opens it in the one section that has it.
+All stands in one short room: 0.4 to 1 s in a dense piece, to 1.6 in a quiet one, 2.2 for an orchestra, cut under 200 to 280 Hz. \`expanse\` has its \`decay\` in seconds, \`plate-reverb\` from 0 to 1: 0.3 rings for 1.1 s, the usual 0.7 for 3. Half a second after a note it lies 27.5 dB under what is played then, or the old note sounds in the new: the report says \`wet\`. A long tail has its own space, shut by \`"moves": {"level": -60}\` and opened by \`"hall.level": 0\` in its section.
 
 ## Dirt
 
@@ -2253,14 +2255,14 @@ What the report says, and the list before the last render.
 
 ## The report, in this order
 
-1. **Problems.** Mend all first, and read "filled in or mended": first what is missing or was changed, last what only repeats. A \`hidden_part\` is not too soft: something else fills its range (topic "mixing").
+1. **Problems.** Mend all, and read "filled in or mended": first what is missing or was changed, last what only repeats. A \`hidden_part\` is not too soft: something else fills its range (topic "mixing").
 2. **The sections, in LUFS**: the form as it is heard. One loud chord carries the number of its scene: measure the bars before it.
 3. **Each part in each section.** The highest number leads there, by 2 at least: over a drum machine, under kick and bass, the tune. If you meant another, this is the round. \`behind\` under \`heard\` says that the others cover most of a part.
 4. **The last column of the parts.** If all have \`20, 4 different\`, the piece only went round (topic "variation"). Over a drum machine chords want \`figure\` there (topic "grooves").
 5. **\`pedal:\` under a piano.** No such line, no pedal. "Muddy pedal" names the beats where a low note rings on (topic "pedal").
-6. **Worth a look.** What the first line names, a listener minds at once: mend it too, unless you meant it. Low thirds, notes beside the chord and how a hand strikes (topic "performing") are more than taste: look at each. Of the rest answer one line, or none.
+6. **Worth a look.** Mend all \`the person heard\`. What else the first line names is minded at once: mend it, unless meant. Low thirds, notes beside the chord, \`wet\` rooms and how a hand strikes (topic "performing") are more than taste. Of the rest, one line or none.
 
-In the picture look for a lane that never rests, and a straight right edge: a sound cut off.
+In the picture look for a lane that never rests and a straight right edge: a sound cut off.
 
 ## Where notes rub
 
@@ -2406,7 +2408,7 @@ It comes out at -14 LUFS, and the limiter holds nothing down. With no chain it h
 { "mix": { "moves": { "ambient-eq.body": -4.5, "ambient-eq.presence": -1 } } }
 \`\`\`
 
-A value under \`moves\` is where the knob stands from start to end, and not how far it turns. The first answer has all: \`body\` stood at -2.5, \`presence\` at -3. This took low mids from +2.7 to +1.5, upper mids from -8.5 to -6.2. The line \`mix:\` of each answer says what is on, and \`null\` puts a knob back. For an effect more send \`effects\` whole, yours before the \`saturator\`. Another \`preset\` takes the place of it all, your knobs too.
+A value under \`moves\` is where a knob stands from start to end, not how far it turns: what \`effects\` says of it is not heard. The first answer has all: \`body\` stood at -2.5, \`presence\` at -3. It took low mids from +2.7 to +1.5, upper mids from -8.5 to -6.2. The line \`mix:\` says what is on, \`null\` puts a knob back. For one more effect send \`effects\` whole, yours before \`saturator\`. Another \`preset\` replaces it all, your knobs too.
 
 ## How loud
 
@@ -2523,7 +2525,7 @@ It has a question for each place. Give the person the file with the questions, a
 { "of": "reel-of-back-porch@1", "yes": [2], "no": [1], "unsure": [3] }
 \`\`\`
 
-- Mend what they hear. No reel asks about that again until it is better by over 3 dB. What they do not hear stays as it is, also where the report goes on naming it. It then says behind it that this is fine by them, or at which of its times, or in which band, and no reel asks about that, unless it got worse by as much. An answer is on what the question named and on nothing else: the same thing in another section is asked about in its turn.
+- Mend what they hear. No reel asks about that again until it is better by over 3 dB, and until then every report says behind it where they heard it. What they do not hear stays as it is, also where the report goes on naming it. It then says behind it that this is fine by them, or at which of its times, or in which band, and no reel asks about that, unless it got worse by as much. An answer is on what the question named and on nothing else: the same thing in another section is asked about in its turn.
 - \`only\` asks about one thing: \`"only": ["hidden_part"]\`. With a section it asks in there alone, also where they have answered it: \`"only": ["low_thirds A"]\`. Use that once you changed what has no figure in dB, such as \`low_thirds\` or \`one_bar\`.
 - Every fourth reel is a blind one: one place in it was spoilt on purpose, and in one nothing was found. Tell them so, and not which place you think it is. It stays closed until every place has an answer, and then \`keep_verdict\` says which it was. A no at a place that the report speaks of counts only where they heard the spoilt one. Where they did not, or can have meant something else there, the report goes on asking for a change, and the next reel asks about it by its name.
 
@@ -3292,9 +3294,9 @@ The note of each is heard. Where you know it better, or have several of one note
 { "name": "evening piano", "of": "Evening take" }
 \`\`\`
 
-It answers with the keys: "C3 (soft and hard) … It is played from C2 to F#4". It takes the best strokes of each key, and tells what it left out, where and why. A key with no whole one is played by one near it that has. Else it stays, and \`weak\` says what is wrong: write around it, or have it played again.
+It answers with the keys: "C3 (soft and hard) … It is played from C2 to F#4". It takes the best strokes of each key and tells what it left out, where and why. A key with no whole one is played by one near it that has. Else it stays, and \`weak\` says what is wrong: write around it, or have it played again.
 
-No name says how many keys a recording has: many give one, and some none. So find several with \`find_sounds\`, by the instrument and what it plays, as in "guitar melody": what it calls "slow" is slow to start. Send each with \`"check": true\`, which makes nothing, and take the one with the most keys. A drum loop is refused with the call for a kit of it, and chords as several notes at once.
+No name says how many keys a recording has: many give one, some none. Find several with \`find_sounds\`, by instrument and what it plays, as in "guitar melody": "slower to start" begins late, "slower" is a slow loop. Send each with \`"check": true\`, which makes nothing, and take the one with most keys. A drum loop is refused with the call for a kit, and most chords as several notes at once.
 
 ## Before you write with it
 

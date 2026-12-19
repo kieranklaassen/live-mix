@@ -40,6 +40,7 @@ import {
   vi,
 } from 'vitest'
 
+import { type JsonObject } from '../../core/json'
 import { encodeWav, type PlanarAudio } from '../../core/render/encode'
 import { readAsset, setAssetReader } from '../../dsp/assets'
 import { answerOf, say, searched } from '../../headless/__tests__/rejections-support'
@@ -353,21 +354,16 @@ describe('the library', () => {
     expect(told()).toEqual([0, 1])
   })
 
-  it('tells a search once which folders an older version has read', async () => {
+  it.each<[string, JsonObject]>([
+    ['anywhere', {}],
+    ['in that folder', { in: 'sounds' }],
+  ])('is searched %s as soon as its first folder was named', async (_, where) => {
     await put('sounds/Quellbrunn.wav')
-    const folder = join(base, 'sounds')
-    const one = await hostIn()
-    await one.library.add(folder)
-    await one.close()
-    const file = join(base, 'home/library/index.json')
-    const index = JSON.parse(await readFile(file, 'utf8')) as LibraryIndex
-    const sounds = index.sounds.map((each) => ({ ...each, heard: { ...each.heard, version: 0 } }))
-    await writeFile(file, JSON.stringify({ ...index, sounds }))
-
-    const other = await hostIn()
-    const found = async () => (await callTool(findSoundsTool, { text: 'quellbrunn' }, other)).text
-    expect(await found()).toContain(`An older live-mix has read "${folder}"`)
-    expect(await found()).not.toContain('older live-mix')
+    const host = await hostIn()
+    const added = host.library.add(join(base, 'sounds'))
+    const { text } = await callTool(findSoundsTool, { text: 'quellbrunn', ...where }, host)
+    await added
+    expect(text).toContain(`- ${ID} "Quellbrunn"`)
   })
 
   it('has nothing in it any more once its own folder was deleted, also where it is open', async () => {
@@ -422,6 +418,32 @@ describe('the library', () => {
     expect(await played(playing)).not.toContain('older')
     expect(await found(playing)).toContain(read(`"${second}"`))
     expect(await found(playing)).not.toContain('older')
+  })
+
+  it('takes a folder from the place that all else starts from', async () => {
+    const { library } = await hostIn()
+    await put('sounds/Quellbrunn.wav')
+    expect(await library.add('sounds')).toMatchObject({ folder: join(base, 'sounds'), sounds: 1 })
+    await library.forget('sounds')
+    expect(library.folders()).toEqual([])
+  })
+
+  it('has an instrument whose file is named, and that is said with what it is played by', async () => {
+    const { library, openFile } = await hostIn()
+    await put('sounds/Harp/C4.wav')
+    await put('sounds/Harp/Harp.sfz', '<region> sample=C4.wav key=60')
+    const own = await put('home/instruments/reed@1.sfz', '<region> sample=C4.wav key=60')
+    expect(await saidBy(openFile('sounds/Harp/Harp.sfz'))).toContain(
+      'to add_sounds, and then play it',
+    )
+    await library.add('sounds')
+    const [{ entry }] = (await library.search({ type: 'instrument' })).hits
+    const itsFile =
+      'is the file of an instrument, which is made of other files. The library has it: name'
+    expect(await saidBy(openFile('sounds/Harp/Harp.sfz'))).toBe(
+      `"${join(base, 'sounds/Harp/Harp.sfz')}" ${itsFile} ${entry.id} "Harp" in the place of its file.`,
+    )
+    expect(await saidBy(openFile(own))).toContain('is the file of an instrument')
   })
 
   it.each([

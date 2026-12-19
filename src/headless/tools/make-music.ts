@@ -5,11 +5,15 @@
 import { idOfText } from '../../library/entry'
 import { listed } from '../names'
 import { changePiece, checkPiece, MIX_PRESETS_SAID, type Piece, renderPiece } from '../piece'
+import { hasOneVoice } from '../piece/one-voice'
 import { outlinePiece, outlineText, reportPiece } from '../report'
 import { beforeLines, harmonyBefore, worstBefore } from '../report/harmony-before'
+import { outlineWithPlaces, unmeasured } from '../report/outline'
+import { type SaidBefore } from '../report/score'
 import { quoted } from '../say'
 import { midiOf, sheetOf } from '../sheet'
 import { soundFinder } from './finder'
+import { toldOfNext } from './heard-next'
 import { type ToolHost } from './host'
 import { type Craft, makeWith } from './make'
 import { playedInPiece } from './played'
@@ -22,9 +26,9 @@ import { type HeadlessTool } from './tool'
 const RENDERED = 0.9
 const MEASURED = 0.97
 
-/** What a piece has in it, with what is told of its notes, and which part leads on keys that are not equally loud. */
-const outlineOf = (piece: Piece, told?: Parameters<typeof outlinePiece>[1]): string =>
-  [outlineText(outlinePiece(piece, told)), ...unevenIn(piece)].join('\n')
+/** What a piece has in it, with what they said of that before, and which part leads on keys that are not equally loud. */
+const outlineSaid = (piece: Piece, outline = outlinePiece(piece), said?: SaidBefore): string =>
+  [outlineText(outline, said), ...unevenIn(piece)].join('\n')
 
 const PIECES: Craft<Piece> = {
   kind: 'piece',
@@ -48,23 +52,28 @@ const PIECES: Craft<Piece> = {
     const lacking = ['parts', 'sections'].filter((field) => document[field] === undefined)
     return lacking.length === 0 ? undefined : listed(lacking.map(quoted))
   },
-  outline: outlineOf,
+  outline: (piece) => outlineSaid(piece),
   plays: playedInPiece,
-  async before(piece, document, { workers, held }, { signal }) {
+  async before(piece, document, host, { signal }, looked) {
+    const { workers, held } = host
     const sheet = await sheetOf(piece, { workers, held, signal })
     const before = await harmonyBefore(piece, document, sheet, { workers, held, signal })
+    const outline = outlineWithPlaces(piece, before)
+    const said = await toldOfNext(unmeasured(outline, before.problems), host, looked)
     const wrong = 'not all of its notes go together'
     return {
-      ...{ lines: beforeLines(before), outline: outlineOf(piece, before) },
+      ...{ lines: beforeLines(before, said), outline: outlineSaid(piece, outline, said) },
       ...(before.problems.length > 0 && { wrong }),
     }
   },
-  async make(piece, document, { workers, held }, { signal, onProgress }) {
+  async make(piece, document, host, { signal, onProgress }) {
+    const { workers, held } = host
     // What it plays is known before anything of it is rendered, and whether that goes together.
     const sheet = await sheetOf(piece, { workers, held, signal })
-    const worst = worstBefore(
-      await harmonyBefore(piece, document, sheet, { workers, held, signal }),
-    )
+    const before = await harmonyBefore(piece, document, sheet, { workers, held, signal })
+    const { problems } = before
+    const its = problems.length > 0 && unmeasured(outlineWithPlaces(piece, before), problems)
+    const worst = its ? worstBefore(before, await toldOfNext(its, host)) : undefined
     const says = (done: number, said: string): void =>
       onProgress(done, worst === undefined ? said : `${said}. ${worst}`)
     const rendered = await renderPiece(piece, {
@@ -86,14 +95,17 @@ const PIECES: Craft<Piece> = {
  * What tells the recordings of a part from any others: their samples, and what
  * they are taken for. A loop is fitted by its tempo, its beats and its key, and
  * the person can put those right. The file of a kit says which of its drums end
- * others, and can come to say it later. What it is called is no part of it.
+ * others, and can come to say it later. What it is called is no part of it, but for
+ * whether one player plays it: where one does, no two of its notes sound together.
  */
-function knownBy({ role, sound }: Piece['parts'][number]): string[] {
-  const { content, drums, stops, plays } = sound
+function knownBy(part: Piece['parts'][number]): string[] {
+  const { content, drums, stops, plays } = part.sound
   if (content === undefined) return []
   const how = plays.kind === 'instrument' ? { ...plays, patch: plays.patch.instrument } : plays
   const ends = stops && [...stops].map(([note, { by, ...its }]) => [note, [...by], its])
-  return [`${content} ${idOfText(JSON.stringify({ role, drums, ends, how }))}`]
+  // Said only where it is so: any other part is known by what it was known by before.
+  const oneVoice = hasOneVoice({ part }) || undefined
+  return [`${content} ${idOfText(JSON.stringify({ role: part.role, drums, ends, how, oneVoice }))}`]
 }
 
 /**
@@ -116,7 +128,7 @@ export const makeMusic: HeadlessTool = {
     `"mix":{"preset":"…"} finishes the whole with a ready chain for its kind of music: ${MIX_PRESETS_SAID}.`,
     'All that is made stays, as versions of its title. The next version comes of a change to one, which names only what is different, and null takes a thing away:',
     '{"from":"harbour-at-six@1","change":{"parts":{"bass":{"level":-3}}}}',
-    'Only what changed is rendered again. A piece with mistakes is not made: all are told at once, and it is kept as a draft, which a change puts right. Where a piece takes longer than a call waits, the answer says how far it is, and {"from":"harbour-at-six@draft"} waits for the rest.',
+    'Only what changed is rendered again. Where a piece takes longer than a call waits, the answer says how far it is, and {"from":"harbour-at-six@draft"} waits for the rest.',
   ].join('\n'),
   input: {
     type: 'object',
