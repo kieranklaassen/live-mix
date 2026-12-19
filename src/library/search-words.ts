@@ -6,7 +6,7 @@
 import { isOfKey } from './name-pieces'
 import { type SoundFamily } from './types'
 import { isWayOfPlaying } from './same-words'
-import { alikeTo, characterOf, isMatter, meaningOf, singular } from './words'
+import { alikeTo, characterOf, isMatter, meaningOf, singular, stem } from './words'
 
 const setOf = (words: string): ReadonlySet<string> => new Set(words.split(' '))
 
@@ -96,8 +96,10 @@ export const isMood = (word: string): boolean =>
   characterOf(word).length > 0 || alikeTo(word).length > 0
 
 /** Words that mean what is measured for them and nothing more. What is warm or dusty is not only darker. */
-const PLAIN = setOf('dark bright short long loud soft')
-export const isPlain = (word: string): boolean => PLAIN.has(word)
+const PLAIN = new Set(
+  'dark bright short long ringing loud quiet soft fast slow'.split(' ').map(stem),
+)
+export const isPlain = (word: string): boolean => PLAIN.has(stem(word))
 
 /** How an instrument makes its sound, each of which excludes the others. */
 const MADE = setOf('acoustic electric synth')
@@ -157,6 +159,18 @@ export const isHeard = (word: string): boolean => HEARD.has(word)
 export const canBeThing = (word: string): boolean =>
   meaningOf(word) === undefined && !STYLES.has(word) && (!isMood(word) || isMatter(word))
 
+/** Things that a person can go and record, and that songs are called after as often. */
+const OF_THE_WORLD = setOf(
+  'train railway railroad subway metro tram locomotive truck motorcycle motorbike bus tractor ' +
+    'vehicle automobile motor plane airplane aircraft jet helicopter boat ship ferry bicycle bike ' +
+    'elevator escalator clock timer ringtone horse cow kitten puppy bee snow ice leaf leave tree ' +
+    'garden farm zoo road highway motorway sidewalk town downtown kitchen factory airport ' +
+    'supermarket mall shop fountain lightning stair foot feet shoe boot gravel',
+)
+
+/** Whether a word that says nothing of any sound names a thing in the world: a train, and no amber. */
+export const isOfWorld = (word: string): boolean => OF_THE_WORLD.has(singular(word))
+
 /**
  * Whether a word only makes sense in what a sound is called, since it says nothing of any sound:
  * not its key, not how it is or how it goes on. A letter and a number may be anything.
@@ -165,5 +179,6 @@ export const isOfName = (word: string): boolean =>
   /^\D{3,}$/.test(word) &&
   canBeThing(word) &&
   !isOfKey(word) &&
+  !isPlain(word) &&
   asksToGoOn(word) === undefined &&
   oppositeOf(word) === undefined

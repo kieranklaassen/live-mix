@@ -117,20 +117,30 @@ export function namedBy(text: string): (card: Card) => boolean {
   const words = wordsOf(text.replace(ENDING, ''))
   if (words.length < NAME) return () => false
   const asked = (stems([words.join(' ')]).match(/\S+/g) ?? []).map((word) => ` ${word} `)
+  const begins = beginsOf(asked.join(''))
   const isPart = words.some(isOfName)
   const isSo = (its: Called): boolean =>
     asked.every((word) => its.stems.includes(word)) &&
     (isPart || wordsOf(its.written).length <= words.length)
-  return ({ entry, name, also }) => isSo({ written: entry.name, stems: name }) || also.some(isSo)
+  return (card) => {
+    const { entry, name, also } = card
+    return (mayHave(card, begins) && isSo({ written: entry.name, stems: name })) || also.some(isSo)
+  }
 }
 
 /** Whether an entry has every one of some words in its own name, from two on, or another that says the same. */
 export function namedByAll(words: readonly string[]): (card: Card) => boolean {
   if (words.length < 2) return () => false
   const asked = words.map((word) =>
-    [word, ...alikeTo(word), ...sameAs(word).same].map((each) => stems([each])),
+    [word, ...alikeTo(word), ...sameAs(word).same].map((each) => {
+      const its = stems([each])
+      return { its, begins: beginsOf(its) }
+    }),
   )
-  return ({ name }) => asked.every((some) => some.some((each) => name.includes(each)))
+  return (card) =>
+    asked.every((some) =>
+      some.some(({ its, begins }) => mayHave(card, begins) && card.name.includes(its)),
+    )
 }
 
 // Many sounds have the same tag and lie in the same folders, so each of those is read once for a
@@ -251,6 +261,18 @@ export function cardOf(library: Searchable, entry: LibraryEntry): Card {
   }
   cards.set(entry, card)
   return card
+}
+
+// Nor is a list of them ever changed, so the cards of one are looked up once for all of it.
+const decks = new WeakMap<readonly LibraryEntry[], readonly Card[]>()
+
+/** The cards of a list of a library, in its order. */
+export function cardsOf(library: Searchable, entries: readonly LibraryEntry[]): readonly Card[] {
+  const known = decks.get(entries)
+  if (known) return known
+  const all = entries.map((entry) => cardOf(library, entry))
+  decks.set(entries, all)
+  return all
 }
 
 /** What the files of an entry are called that have another name, without those that are gone where one is there. */

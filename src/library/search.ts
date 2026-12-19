@@ -11,23 +11,34 @@
 // the words that no entry meets are handed back. What is given as a field is a
 // condition and always holds, but for the piece that a sound is for.
 
-import { type Card, cardOf, namedBy, namedByAll, placesOf, type Searchable } from './search-card'
+import {
+  type Card,
+  cardOf,
+  cardsOf,
+  namedBy,
+  namedByAll,
+  placesOf,
+  type Searchable,
+} from './search-card'
 import { wishesOf } from './search-asked'
+import { OTHERWISE } from './search-going'
 import {
   askedIn,
   type AskedWords,
   calledBy,
   heldBy,
-  isNowhere,
   type Lacks,
-  lacksOf,
+  missingIn,
   type Read,
+  saidBy,
 } from './search-lacks'
 import { isNearKey, tempoGrade, within } from './search-piece'
+import { bitsOf, FIRST, type Graded, rankedOf, rounded, shareOf, turnsOf } from './search-ranked'
 import { isRefusal } from './search-refused'
 import { isForm } from './search-thing'
-import { MET_WELL, NOT_MET, OTHERWISE, type Wish } from './search-wish'
 import { goesOnAsBed } from './search-whole'
+import { MET_WELL, NOT_MET, type Wish } from './search-wish'
+import { isPlain } from './search-words'
 import { readWords, wordsOf } from './names'
 import { typedAs, writtenOut } from './spelled'
 import {
@@ -73,6 +84,12 @@ export interface SoundQuery {
   }
   /** 10 unless given. */
   readonly limit?: number
+  /**
+   * How much a thing has to be what is asked for to be told, as `meets` has it. Where nothing is
+   * so much of it, all that has anything to do with it is told, and where nothing has, the few
+   * that come first.
+   */
+  readonly least?: number
 }
 
 export interface SearchHit {
@@ -94,10 +111,29 @@ export interface SearchHit {
    * is 1 as well where the words are the name of the entry itself.
    */
   readonly meets: number
+  /**
+   * How well it is that by what is said of it: under `meets` where it only does not say that it
+   * is another, as a voice of which nobody says that it is spoken.
+   */
+  readonly told: number
   /** What of it was met, in a few words each. */
   readonly why: readonly string[]
   /** The words of the request that it is called by, or by others that are like them. */
   readonly called: readonly string[]
+  /** The words of the request that it is called by, or by others that say the same. */
+  readonly says: readonly string[]
+  /**
+   * Whether it is of the family that was asked for, and not only called so: an arpeggio is played on
+   * a cello too, and is one of a synth where nobody says more. True where no family was named.
+   */
+  readonly isOfFamily: boolean
+  /**
+   * Which of all that was wished for it meets, each as one bit of a number, so that two can be
+   * held against each other. `goes` has those of them that no word names: that it goes on or is
+   * struck once, its tempo and its key.
+   */
+  readonly met: number
+  readonly goes: number
   /** The instrument that it is one of the recordings of, by its id. */
   readonly partOf?: string
   /** Whether the words are its whole name, typed as it is. */
@@ -218,58 +254,6 @@ function partsOf(
   return known
 }
 
-// Most of a library meets a request no better than the rest of it does, and those come by their
-// names. So the names are put in order once, and again only when there is a new one.
-interface Order {
-  /** The lists that it was read from. A list is never changed, only replaced. */
-  readonly lists: readonly (readonly LibraryEntry[])[]
-  /** The place of each name among the others. */
-  readonly names: ReadonlyMap<string, number>
-  readonly turns: readonly number[]
-}
-const orders = new WeakMap<Searchable, Order>()
-
-/** The turn of every instrument of a library and then of every sound: by its name, the instruments before all sounds. */
-function turnsOf(library: Searchable): readonly number[] {
-  const lists = [library.instruments(), library.sounds()]
-  const known = orders.get(library)
-  if (known && lists.every((list, i) => list === known.lists[i])) return known.turns
-  const entries = lists.flat()
-  const isSame = known !== undefined && entries.every(({ name }) => known.names.has(name))
-  const names = isSame
-    ? known.names
-    : new Map([...new Set(entries.map(({ name }) => name))].sort().map((name, i) => [name, i]))
-  const turns = entries.map(
-    ({ name, type }) => (names.get(name) ?? 0) - (type === 'instrument' ? names.size : 0),
-  )
-  orders.set(library, { lists, names, turns })
-  return turns
-}
-
-/** Where what is called by the words and nothing else stands. */
-const FIRST = -1
-
-interface Graded {
-  readonly card: Card
-  /**
-   * How far back it comes: what is called by the words and nothing else is before all others, what is
-   * away may be there again, and what is silent or was refused is of no use.
-   */
-  readonly back: number
-  readonly score: number
-  /** Its place where another ranks the same. */
-  readonly turn: number
-  readonly meets: number
-  readonly grades: readonly number[]
-}
-
-/** The best first: those that are here, the higher score, an instrument, the name. */
-const byRank = (a: Graded, b: Graded): number =>
-  a.back - b.back ||
-  b.score - a.score ||
-  a.turn - b.turn ||
-  (a.card.entry.id < b.card.entry.id ? -1 : 1)
-
 /** The entries of a library that come nearest to what is asked for, the best first. */
 export function searchLibrary(library: Searchable, query: SoundQuery): SearchResult {
   const instruments = library.instruments()
@@ -290,9 +274,16 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
     ? ofThing
     : wishes.map(({ of, weight, meant: share = weight }) => (of ? 0 : share))
   const mayBe = wishes.map(({ mayBe: least = 0 }) => least)
+  const canBeSo = mayBe.some((least) => least > 0)
+  // A kick does not say either that it is no man's, and is no voice for all that.
+  const [thing, never] = [wishes.findIndex(({ of }) => of === 'thing'), mayBe.map(() => 0)]
+  const capped = wishes.flatMap(({ most }, i) => (most ? [{ i, most }] : []))
   const ways = wishes.flatMap(({ of }, i) => (of === 'way' ? [i] : []))
   const refusals = wishes.flatMap(({ refuses }) => (refuses ? [refuses] : []))
   const isItsName = namedBy(query.text ?? '')
+  // What is called long and is not is none by its name either.
+  const plain = wishes.flatMap(({ word = '' }, i) => (isPlain(word) ? [i] : []))
+  const metBy = bitsOf(wishes)
   const isWholeName = wholeName(query.text ?? '')
   const { words: said } = readWords(text)
   const hasAll = namedByAll(said.filter((word) => !isRefusal(word)))
@@ -300,57 +291,63 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   const sumOf = (counts: readonly number[]) => counts.reduce((sum, weight) => sum + weight, 0)
   const [allWeights, allMeant] = [sumOf(weights), sumOf(meant)]
 
-  const grade = (entry: LibraryEntry, turn: number): Graded | null => {
-    const card = cardOf(library, entry)
+  const grade = (card: Card, turn: number): Graded | null => {
     if (!holds(card, query, like)) return null
-    if (query.within && !liesIn(library, entry, query.within)) return null
+    if (query.within && !liesIn(library, card.entry, query.within)) return null
     const grades = wishes.map((wish, i) => {
       const grade = card.silent ? 0 : wish.grade(card)
       if (grade > best[i]) best[i] = grade
       return grade
     })
-    const met = (counts: readonly number[], all: number, worth = grades): number => {
-      if (all === 0) return card.silent ? 0 : 1
-      return Math.max(0, counts.reduce((sum, weight, i) => sum + worth[i] * weight, 0) / all)
-    }
+    const met = (
+      of: readonly number[],
+      counts: readonly number[],
+      all: number,
+      least?: readonly number[],
+    ): number => (all === 0 ? (card.silent ? 0 : 1) : shareOf(of, counts, all, least))
     const isRefused = refusals.some((refuses) => refuses(card))
     const back = card.silent || isRefused ? 2 : card.away ? 1 : 0
-    const score = met(weights, allWeights)
+    const score = met(grades, weights, allWeights)
     // What is called by its name is what was meant, whatever that is.
     if (back < 2 && isWholeName(card)) {
-      return { card, back: card.away ? back : FIRST, score: 1, turn, meets: 1, grades }
+      return { card, back: card.away ? back : FIRST, score: 1, turn, meets: 1, told: 1, grades }
     }
-    if (!card.silent && isItsName(card)) {
-      return { card, back, score: nearer(score, ITS_NAME), turn, meets: 1, grades }
+    if (!card.silent && plain.every((i) => grades[i] > MET_WELL) && isItsName(card)) {
+      return { card, back, score: nearer(score, ITS_NAME), turn, meets: 1, told: 1, grades }
     }
     const isSo = ways.every((way) => grades[way] > NOT_MET)
     const isAtIt = ways.every((way) => grades[way] > (wishes[way].over ?? NOT_MET))
-    const asThing = grades.map((each, i) => (each > 0 ? Math.max(each, mayBe[i]) : 0))
-    const isIt = met(meant, allMeant, asThing)
+    const its = capped.length === 0 ? grades : [...grades]
+    for (const { i, most } of capped) its[i] = Math.min(its[i], most(card))
     // Something else that is at the note goes for what was asked for, and is no more than that.
-    const meets = isSo ? isIt : isAtIt ? Math.min(isIt, OTHERWISE) : isIt * OTHERWISE
+    const meetsBy = (isIt: number): number =>
+      isRefused ? 0 : isSo ? isIt : isAtIt ? Math.min(isIt, OTHERWISE) : isIt * OTHERWISE
+    const least = thing < 0 || grades[thing] > 0 ? mayBe : never
+    const meets = meetsBy(met(its, meant, allMeant, least))
+    const told = canBeSo ? meetsBy(met(its, meant, allMeant)) : meets
     // And what has every word in its name comes before what is only more surely the thing.
     const isWhole =
       hasAll(card) &&
       wishes.every(({ refuses }, i) => refuses !== undefined || grades[i] > MET_WELL)
     const raised = isWhole ? nearer(score, EVERY_WORD) : score
-    return { card, back, score: raised, turn, meets: isRefused ? 0 : meets, grades }
+    return { card, back, score: raised, turn, meets, told, grades }
   }
 
   const graded: Graded[] = []
   const scores = new Map<LibraryInstrument, number>()
   const turns = turnsOf(library)
+  const [played, recorded] = [instruments, library.sounds()].map((its) => cardsOf(library, its))
   for (const [i, instrument] of instruments.entries()) {
-    const found = grade(instrument, turns[i])
+    const found = grade(played[i], turns[i])
     if (!found) continue
     graded.push(found)
     scores.set(instrument, found.score)
   }
   const part = partsOf(instruments)
-  for (const [i, sound] of library.sounds().entries()) {
-    const found = grade(sound, turns[instruments.length + i])
+  for (const [i, card] of recorded.entries()) {
+    const found = grade(card, turns[instruments.length + i])
     if (!found) continue
-    const whole = part.get(sound.id)
+    const whole = part.get(card.entry.id)
     const above = whole && scores.get(whole)
     // The sounds of an instrument come after it, and leave room between for others.
     const isSetBack = above !== undefined && found.back !== FIRST
@@ -358,7 +355,9 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   }
 
   const held = heldBy(wishes)
-  const rounded = (share: number) => Math.round(share * 1000) / 1000
+  const family = held.thing?.family
+  const isOfFamily = ({ entry }: Card): boolean =>
+    (family ?? entry.family.value) === entry.family.value
   const whyOf = ({ card, grades }: Graded, whole: LibraryInstrument | undefined): string[] => {
     const why = wishes
       .flatMap((wish, i) => (grades[i] > NOT_MET ? [wish.why(card)] : []))
@@ -368,18 +367,22 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
     if (card.away) why.push('away: it was not there when last looked for')
     return [...new Set(why)]
   }
-  const ranked = [...graded].sort(byRank)
+  const ranked = rankedOf(graded, query.least ?? 0)
   const hits = ranked.slice(0, query.limit ?? DEFAULT_LIMIT).map((one): SearchHit => {
-    const { card, back, score, meets } = one
+    const { card, back, score, meets, told, grades } = one
     const whole = card.entry.type === 'sound' ? part.get(card.entry.id) : undefined
     return {
-      ...{ entry: card.entry, score: rounded(score), meets: rounded(meets), away: card.away },
-      // Both are read for the few that are told of, and most of a library is not.
+      ...{ entry: card.entry, score: rounded(score), meets: rounded(meets), told: rounded(told) },
+      ...{ away: card.away, ...metBy(grades), isOfFamily: isOfFamily(card) },
+      // These are read for the few that are told of, and most of a library is not.
       get why() {
         return whyOf(one, whole)
       },
       get called() {
         return calledBy(held, card)
+      },
+      get says() {
+        return saidBy(held, card)
       },
       ...(whole && { partOf: whole.id }),
       ...(back === FIRST && { isNamed: true }),
@@ -388,13 +391,12 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   const typed = typedAs(query.text ?? '')
   const isMet = ({ over = NOT_MET }: Wish, i: number): boolean => best[i] > over
   // What a field left out is there all the same, and is looked at for a word that nothing else meets.
-  for (const [i, wish] of graded.length < turns.length ? wishes.entries() : []) {
+  const others = graded.length < turns.length ? [...played, ...recorded] : []
+  for (const [i, wish] of others.length > 0 ? wishes.entries() : []) {
     if (wish.word === undefined || isMet(wish, i)) continue
-    const over = [...instruments, ...library.sounds()].find((entry) => {
-      const card = cardOf(library, entry)
-      return !card.silent && wish.grade(card) > (wish.over ?? NOT_MET)
-    })
-    if (over) best[i] = Infinity
+    const isOver = (card: Card): boolean =>
+      !card.silent && wish.grade(card) > (wish.over ?? NOT_MET)
+    if (others.some(isOver)) best[i] = Infinity
   }
   // What nobody took for foley may be called after a walk, and then footsteps are not missing.
   const isKindMet = wishes.some((wish, i) => wish.of === 'kind' && isMet(wish, i))
@@ -404,25 +406,26 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   // And any drum is a hit, though none is called one.
   const isMissing = (wish: Wish, i: number): boolean =>
     !isMet(wish, i) && !(i === 0 && isKindMet) && !isCalled(wish)
-  const unused = wishes.flatMap((wish, i) =>
-    wish.word && !isForm(wish.word) && isMissing(wish, i)
-      ? [typed.get(wish.word) ?? wish.word]
-      : [],
+  const unmet = new Set(
+    wishes.flatMap((wish, i) =>
+      wish.word && !isForm(wish.word) && isMissing(wish, i)
+        ? [typed.get(wish.word) ?? wish.word]
+        : [],
+    ),
   )
   // The best first, since what is asked for is most often one of those, and what a field left out last.
-  const isLeftOut = graded.length < turns.length
-  const others = isLeftOut ? [...instruments, ...library.sounds()] : []
   const all = function* (): Iterable<Read> {
     yield* ranked.slice(0, BEST)
     yield* graded
-    for (const entry of others) yield { card: cardOf(library, entry) }
+    for (const card of others) yield { card }
   }
-  const isUnused = (word: string): boolean => isRefusal(word) || isNowhere(word, all(), held)
+  const words = [...unmet].filter((word) => !isRefusal(word))
+  const { lacks, nowhere } = missingIn({ all, sounds: library.sounds() }, held, query.loop, words)
   return {
-    ...{ hits, asked: askedIn(held), lacks: lacksOf(all, held, query.loop) },
+    ...{ hits, asked: askedIn(held), lacks },
     unused: [
       ...(query.like !== undefined && !like ? [query.like] : []),
-      ...[...new Set(unused)].filter(isUnused),
+      ...[...unmet].filter((word) => isRefusal(word) || nowhere.includes(word)),
     ],
   }
 }

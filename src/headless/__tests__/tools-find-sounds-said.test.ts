@@ -296,6 +296,13 @@ describe('while a folder is still being read', () => {
   it('says no more than before of what is there', async () => {
     expect(await headWhile(PIANOS, 'dark piano')).toBe('In the library:')
   })
+
+  it('says of that alone that nothing in it comes near', async () => {
+    const songs = [listed('Loops/Copper Train Guitar 100bpm.wav', { number: 1, seconds: 8 })]
+    expect(await headWhile(songs, 'a train')).toMatch(
+      'Nothing is really that. Nothing in what was read of the library so far comes near to it. ',
+    )
+  })
 })
 
 describe('sixty answers', () => {

@@ -8,8 +8,10 @@ import { type AskedFamily, readWords, type SearchWords, wordsOf } from './names'
 import { isWayOfPlaying } from './same-words'
 import { type SoundQuery } from './search'
 import { type Card, eachOf, type Searchable, stems } from './search-card'
+import { goingWish, isOneOf } from './search-going'
 import { likeWish } from './search-like'
 import { isStruckOnce, kindWeights, onceWish } from './search-order'
+import { inPartOf } from './search-phrase'
 import {
   canBe,
   fitWish,
@@ -25,17 +27,7 @@ import { playersAsked, playersWish } from './search-players'
 import { isRefusal, refusalWish } from './search-refused'
 import { type AskedThing, isForm, thingOf } from './search-thing'
 import { wholeWish } from './search-whole'
-import {
-  familyWish,
-  goingWish,
-  groupWish,
-  isOneOf,
-  ROLES,
-  WEIGHT,
-  type Wish,
-  wordWish,
-  worldWish,
-} from './search-wish'
+import { familyWish, groupWish, ROLES, WEIGHT, type Wish, wordWish, worldWish } from './search-wish'
 import {
   asksToGoOn,
   canBeThing,
@@ -43,7 +35,9 @@ import {
   isHeard,
   isLookedFor,
   isMood,
+  isOfWorld,
   isPlace,
+  isStyle,
   saysSo,
   saysWhen,
 } from './search-words'
@@ -146,9 +140,6 @@ function wordWishes(
   { text, words, library, like }: Read,
 ): { readonly wishes: Wish[]; readonly said: readonly string[]; readonly isNamed: boolean } {
   const isKind = (word: string) => kinds.includes(word)
-  // Music is called after the rain, and is none.
-  const isOfWorld = (word: string): boolean =>
-    isKind(word) && ['ambience', 'foley'].includes(first?.family ?? '') && isPlace(word)
   // The glass that shatters is a thing, and the glass of a pad is what that is like.
   const isLike = (word: string) => isMood(word) && (hasThing || !isMatter(word))
   const isHow = (word: string) => isDoing(word) || asksToGoOn(word) !== undefined
@@ -164,6 +155,13 @@ function wordWishes(
   )
   const things = said.filter((word) => !isLike(word) && !isHow(word) && !/^\d/.test(word))
   const isNamed = hasThing || things.length > 0
+  // Music is called after the rain, and is none. And where somebody is named who walks it does
+  // not walk either, though what rattles goes for whatever does. A man who walks is no voice.
+  const isSomebody = isNamed && (!hasThing || first?.family === 'voice')
+  const isTitle = (word: string): boolean =>
+    isKind(word)
+      ? ['ambience', 'foley'].includes(first?.family ?? '') && isPlace(word)
+      : (!hasThing && isOfWorld(word)) || (isSomebody && isDoing(word) && !isHeard(word))
   const rare = first && kinds.length > 1 ? kindWeights(kinds, first.family, library) : undefined
   const weightOf = (word: string): number => {
     // Of all synths the one that plays an arpeggio is still the first.
@@ -185,29 +183,44 @@ function wordWishes(
   const group = first ? SOUND_FAMILIES[first.family] : (words.group ?? undefined)
   const beside = kinds.includes('build') ? 'drums' : group
   const asked = new Set(eachOf(stems(wordsOf(text))))
+  const isStyled = said.some((word) => isStyle(word) || isWayOfPlaying(word))
   const wishes = said.map((word) =>
     wordWish(word, library.sounds(), {
-      ...{ weight: weightOf(word), isOfWorld: isOfWorld(word), beside, asked },
+      ...{ weight: weightOf(word), isOfWorld: isTitle(word), beside, asked },
       // A reverb that is asked for alone is what a sound goes through, and no kick with a long tail.
       isThing: (isMood(word) && !isLike(word)) || word === thing.word,
       ...(isNamed && isHeard(word) && { meant: WEIGHT.kind }),
       // Of two words for things of no family that is known the last is what is asked for.
       ...(word === thing.word && things.length > 1 && { weight: WEIGHT.thing, meant: WEIGHT.kind }),
-      isBeside: thing.beside.has(word),
+      ...{ isBeside: thing.beside.has(word), isStyled },
       ...(isKind(word) && {
         ...{ of: 'kind' as const, meant: WEIGHT.kind, kindOf: first?.family },
         ...{ isLoose: role !== undefined, isAlone },
       }),
     }),
   )
+  // A "revcrash" is called a cymbal by the half of that word.
+  const phrase = first?.word ?? ''
+  const isPart = (word: string): boolean => !isKind(word) && phrase.split(' ').includes(word)
+  const whole = wishes.map((wish): Wish => {
+    const { word = '' } = wish
+    if (!isPart(word)) return wish
+    const isSaid = inPartOf(phrase, word)
+    return {
+      ...wish,
+      grade: (card) => (isSaid(card) ? 1 : wish.grade(card)),
+      why: (card) => (isSaid(card) ? `named ${word}` : wish.why(card)),
+    }
+  })
   const ofWorld = hasThing ? [] : things.filter(canBeThing).map(worldWish)
   const isWay = (word: string): boolean => ROLES.some((one) => one === meaningOf(word)?.family)
-  const ofNames = wishes.map((wish): Wish => {
+  const ofNames = whole.map((wish): Wish => {
     const { word = '' } = wish
     if (first && word === itself && !isForm(word))
       return { ...wish, names: { word: first.word, family: first.family } }
     if (word === thing.word) return { ...wish, names: { word } }
-    const isSaid = isKind(word) || isWay(word) || (!thing.purpose.has(word) && isLookedFor(word))
+    const isAside = thing.purpose.has(word) || thing.beside.has(word)
+    const isSaid = isKind(word) || isWay(word) || (!isAside && isLookedFor(word))
     return isSaid && !isForm(word) ? wish : { ...wish, called: undefined }
   })
   return {

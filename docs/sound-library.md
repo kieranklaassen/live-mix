@@ -560,8 +560,13 @@ piece that a sound is for. What it reads in `text`:
 - **What it is**: a family or a word for one (kick, choir, rain), and any word of its
   name, its folders or its tags.
 - **How it sounds**: warm, dark, bright, deep, dusty, punchy, dry, soft and gritty are
-  measured against others of its kind. "Slow" is what takes long to begin. What was only
-  measured is told as what was measured, as in `darker than most of its kind`.
+  measured against others of its kind. "Slow" is what takes long to begin, and of a loop one at a
+  low tempo, as "fast" is one at a high tempo. What was only measured is told as what was measured,
+  as in `darker than most of its kind`.
+- **How long, how loud, how bright and how fast** it is: for `long`, `short`, `ringing`, `loud`,
+  `quiet`, `bright`, `dark`, `soft`, `fast` and `slow` what was measured counts first. A hat that is
+  called long and is over in a quarter of a second comes after one that rings for a second. The name
+  counts where nothing was measured, or where there are fewer than four of a kind to hold it against.
 - **How it is played, or in what room**: `plucked`, `muted`, `staccato`, `brushed`, `with a room`.
   That counts for more than a mood does.
 - **In other words**: `plucked violin` finds one that is called `pizz`, `violin` a fiddle, and
@@ -569,6 +574,8 @@ piece that a sound is for. What it reads in `text`:
   and then what is only near to it or measures so. A word that is written as one with another, or
   with a common slip, is found as well. A word for all of a kind finds each of it, as `drum machine`
   finds an `808`. But a `samba` is no salsa, and the one is only near to the other.
+- **A style and a way of playing** that are asked for in words count for more than what only measures
+  as a mood does: for a `dusty house clap` one of a house pack comes before the dustiest of all.
 - **A mood** is found only where somebody wrote it, or another word for it, into a name or a
   tag: `sad` brings `Melancholy keys` as well.
 - **What is not to be in it**: `drum loop, no kick`, `without vocals`, `apart from strings` or
@@ -605,9 +612,13 @@ Without `text` it is a list: what a person has of a `kind` or in a folder, or wh
 that kind where they have none. The answer says which.
 
 **Of takes** that differ only in a number, a letter or a key at the end of their name, two at most
-stand among the first five. The line says how many more there are, as in `3 more takes with a
-higher "limit"`. Where a `kind`, a `tempo` or another field leaves out what is asked for, the
-answer says that too: `"kind" leaves out 4 more that fit.`
+stand among the first five where something else fits as well. Nothing takes the place of a third that
+fits less: no loop where one stroke was asked for, nothing in another key, and nothing short where
+something long was. The line says how many more there are and what brings them, as in `3 more takes
+with a higher "limit"`, or `6 more takes with a higher "limit", and 21 with this folder as "in" too`
+where not all come with the highest. Where a `kind`, a `tempo` or another field leaves out what is
+asked for, the answer says that too: `"kind" leaves out 4 more that fit.` So many more come when
+the same is asked without that field.
 
 **The first line says what is not there.** It names a word only where nothing in the library is
 called by it, nor by another that says the same, whatever a field of the call leaves out:
@@ -619,6 +630,11 @@ called by it, nor by another that says the same, whatever a field of the call le
 - `None of these is called "picking" or anything like it. In the library:` Another is, which comes
   later or was left out.
 - `Nothing has to do with "swing". In the library:` No sound of any kind is called so.
+- `Nothing in the library is called "french horn", and what is called "horn" does not tell which one it is.`
+  The nearest are told after it, and one of those may be it.
+- `There is no "door" in the library. Nothing in the library comes near to it.` No nearest are told.
+  Where something else is only called so, as a song is after a train, it stands under a line of its
+  own, `Only called so in the library:`.
 
 Each word stands there as it was typed. Where neither a name nor what was heard tells the kind of
 one sound in ten or more, the line says that too: `There is no "piano" in the library as far as is
@@ -656,10 +672,10 @@ are neither, by their names, their folders and what was heard in them. Nobody li
 
 | Library                         | What was asked for | Near | Neither | First is it | Among five |
 | ------------------------------- | ------------------ | ---- | ------- | ----------- | ---------- |
-| 672 entries, made up for a test | 204                | 84   | 9       | 58 of 60    | 58 of 60   |
-| 1,674 entries of a person       | 149                | 126  | 8       | 38 of 60    | 44 of 60   |
+| 672 entries, made up for a test | 240                | 53   | 4       | 58 of 60    | 58 of 60   |
+| 1,674 entries of a person       | 152                | 123  | 8       | 38 of 60    | 45 of 60   |
 
-For the other places there was no answer. In the library of that person 16 of the sixty have nothing
+For the other places there was no answer. In the library of that person 15 of the sixty have nothing
 that is it among five. A test keeps the first row.
 
 ## Instruments out of recordings
@@ -1241,7 +1257,7 @@ and was not believed. A `tempo` can stand on a sound whose `loop` is `false`, so
 where you want a loop. Where the root of a key is known and its mode is not, `key` is `null` and
 `keyRoot` has the root, 0 for C.
 
-A `query` has any of these. The first two are wished for, the last two say how to look, and all the
+A `query` has any of these. The first two are wished for, the last three say how to look, and all the
 others have to hold:
 
 | Field                    | What it is                                                                                                                                                     |
@@ -1257,19 +1273,27 @@ others have to hold:
 | `within`                 | `{ folder, path, whole }`: a folder that was added, by its id, and words in the path. With `whole: true` they are whole names of folders, and not parts of one |
 | `anyNote`                | `true` where it is played at any note, as in a part of a piece. A key or a note in the words then only says which of two that are alike comes first            |
 | `limit`                  | 10 unless given                                                                                                                                                |
+| `least`                  | How much a hit has to be the thing, as `meets` below has it. Where none is, all that has to do with it are hits, and where none has, the few that come first   |
 
 Since the words are only wished for, a hit can have little to do with them. Its `meets`
 says how much, from 0 to 1, and from 0.5 on the tools say that it is what was asked for.
-`score` is the share of all that was wished for, and `why` says what of it was met. `isNamed`
-is `true` where the words are its whole name.
+`told` is the same by what is said of it, and less where it only does not say that it is another, as
+a voice of which nobody says that it is spoken. `score` is the share of all that was wished for, and
+`why` says what of it was met. `isNamed` is `true` where the words are its whole name.
 
 What a sound is called is told apart from what was measured of it. `asked` in the result has
 the words of the request that a sound can be called by: `thing` for what is asked for, and
 `words` for what is said of that. `called` of a hit has those of them that it is called by, or
-by others like them. `lacks` has what nothing in the library is or is called, whatever a field
-leaves out: `thing` where there is none at all, `words` with `of`, which is what they are said
-of, and `going`, which is `'loop'` or `'one-shot'` where none of them is that. `unused` has the
-words that nothing meets, by a name or by a measure.
+by others like them, and `says` those that it is called by, or by others that say the same.
+`isOfFamily` is `true` where it is of the family that was asked for. `met` has one bit for each
+thing that was wished for and that it meets, and `goes` those of them that no word names: its tempo,
+its key, and that it is a loop or is struck once. Two hits can be held against each other by them.
+
+`lacks` has what nothing in the library is or is called, whatever a field leaves out: `thing` where
+there is none at all, `which` in its place where something is called by the last word of its name
+alone, as a horn is for a french horn, `words` with `of`, which is what they are said of, and
+`going`, which is `'loop'` or `'one-shot'` where none of them is that. `unused` has the words that
+nothing meets, by a name or by a measure.
 
 From code a person's sounds reach a piece through the tool `make_music`
 ([the tools as functions](./headless.md#the-tools-as-functions)). `checkPiece` alone knows

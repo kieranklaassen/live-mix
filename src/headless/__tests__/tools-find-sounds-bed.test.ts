@@ -25,22 +25,21 @@ async function marksOf(text: string): Promise<readonly ('yes' | 'half' | 'no')[]
 
 /**
  * How many of the first five are right at least, for each request in its order. Of the takes of
- * one sound two stand among the first five at most, so where a pack has nothing else that was
- * asked for, two is all that there can be.
+ * one sound more than two stand among them only where nothing else fits as well.
  */
 const LEAST: readonly number[] = [
   // Single drums.
-  ...[5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 4, 3],
+  ...[5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3],
   // Loops.
-  ...[5, 4, 5, 5, 2, 5, 2, 3, 2, 2, 4, 2],
+  ...[5, 4, 5, 5, 5, 5, 3, 3, 5, 5, 5, 3],
   // What is played.
-  ...[2, 5, 4, 1, 3, 2, 2, 3, 4, 2, 2, 0, 3, 0],
+  ...[2, 5, 4, 1, 5, 2, 3, 3, 4, 3, 4, 0, 5, 0],
   // What is made with a synth.
-  ...[4, 4, 2, 2, 5, 2, 4, 4],
+  ...[5, 4, 4, 4, 5, 4, 4, 4],
   // Voices.
-  ...[2, 1, 4, 4, 1],
+  ...[5, 1, 4, 4, 1],
   // Places, doings and effects.
-  ...[3, 5, 4, 2, 4, 5, 3, 5, 5],
+  ...[3, 5, 4, 4, 5, 5, 3, 5, 5],
 ]
 
 describe('sixty requests to a library that was made up for them', () => {
@@ -63,7 +62,7 @@ describe('sixty requests to a library that was made up for them', () => {
       if (right > 0) all.any += 1
     }
     expect(less).toEqual([])
-    expect(all.yes).toBeGreaterThanOrEqual(204)
+    expect(all.yes).toBeGreaterThanOrEqual(240)
     expect(all.first).toBeGreaterThanOrEqual(58)
     expect(all.any).toBeGreaterThanOrEqual(58)
   })

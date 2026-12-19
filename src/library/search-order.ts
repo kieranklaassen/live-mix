@@ -3,7 +3,7 @@
 // kinds of a thing the one that few are called by says more than the one that most are.
 
 import { type AskedFamily } from './names'
-import { calling, cardOf, type Searchable } from './search-card'
+import { calling, cardsOf, type Searchable } from './search-card'
 import { WEIGHT, type Wish } from './search-wish'
 import { oppositeOf, saysSo } from './search-words'
 import { type SoundFamily } from './types'
@@ -61,9 +61,9 @@ export function kindWeights(
   const called = words.map((word) => calling(word))
   const counts = words.map(() => 0)
   let all = 0
-  for (const entry of [library.instruments(), library.sounds()].flat()) {
-    if (entry.family.value !== family) continue
-    const card = cardOf(library, entry)
+  const cards = [library.instruments(), library.sounds()].flatMap((its) => cardsOf(library, its))
+  for (const card of cards) {
+    if (card.entry.family.value !== family) continue
     all += 1
     for (const [i, how] of called.entries()) if (how(card) !== null) counts[i] += 1
   }

@@ -4417,7 +4417,7 @@ The answer tells what it passed over, why, and what to do about it. Tell the per
 { "text": "felt chords", "kind": "loop", "tempo": 86, "key": "E minor" }
 \`\`\`
 
-- Say the thing, how it is played and how it sounds. Other words for the same are found too. "Warm", "dark", "bright", "deep", "dusty", "punchy", "dry", "soft" and "gritty" are measured against others of its kind. "Slow" is what takes long to begin. A mood is only found where somebody wrote it into a name.
+- Say the thing, how it is played and how it sounds. Other words for it are found too. "Warm", "dark", "bright", "deep", "dusty", "punchy", "dry", "soft" and "gritty" are measured against others of its kind. "Slow" is what begins late, or a slow loop. A mood is only found where somebody wrote it into a name.
 - The first line says what is not there: \`No "piano" in the library is called "felt" or anything like it\`. Then take the nearest, or what comes with Live Mix, and say so. Where \`"kind" leaves out 4 more that fit\`, ask without it.
 - With the \`tempo\` and the \`key\` of your piece, each loop comes with what has to be done to it: "fits the piece 2% faster and 2 semitones up". Take the one that needs the least. Its length is changed by a quarter at most, and a piano or a voice bears less than drums.
 - \`like\` finds more of one that you have, \`in\` stays within one pack, and \`"seconds": [0, 1]\` leaves out what is longer.

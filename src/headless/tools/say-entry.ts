@@ -70,7 +70,7 @@ export function entryLine(
     ...(entry.type === 'sound' ? soundSaid(entry) : instrumentSaid(library, entry)),
   ]
   const fit = piece && entry.type === 'sound' ? fitSaid(entry, piece) : undefined
-  const place = placeSaid(library, entry)
+  const place = placeSaid(folderOf(library, entry))
   const said = [entry.name, ...what, place].join(' ').toLowerCase()
   const more = why.filter(
     (each) => WORTH_SAYING.test(each) && !said.includes(each.replace(/^tagged /, '').toLowerCase()),
@@ -276,9 +276,12 @@ function keyFit(loop: LoopFacts, wanted: SoundKey): string | undefined {
 
 // --- Where it lies ---------------------------------------------------------------------------
 
-/** The folders right over it. A search takes them as they are said here, so it is only cut off at an end. */
-function placeSaid(library: ToolLibrary, entry: LibraryEntry): string {
-  const folders = folderOf(library, entry).split('/').slice(-FOLDERS)
+/**
+ * The folders right over an entry, out of all that it lies in. A search takes them as they are
+ * said here, so they are only cut off at an end.
+ */
+export function placeSaid(folder: string): string {
+  const folders = folder.split('/').slice(-FOLDERS)
   while (folders.length > 1 && folders.join('/').length > PLACE_LETTERS) folders.shift()
   return cutAt(folders.join('/'), PLACE_LETTERS)
 }

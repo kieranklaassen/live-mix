@@ -7,7 +7,9 @@ import { asTyped } from '../../library/spelled'
 import { stem } from '../../library/words'
 import { listed } from '../names'
 import { counted, quoted } from '../say'
+import { LIMITS } from './find-limits'
 import { type Found } from './look'
+import { type More } from './takes-more'
 
 export const ASK_FOLDERS = 'sound_folders tells what there is in the library.'
 
@@ -15,17 +17,37 @@ export const ASK_FOLDERS = 'sound_folders tells what there is in the library.'
 export const headed = (heading: string, lines: readonly string[]): string =>
   [heading, ...lines.map((line) => `- ${line}`)].join('\n')
 
-/** How many more takes there are of the sound that a line tells of, which is the last one told. */
-export const takesSaid = (more = 0): string =>
-  more === 0 ? '' : `, ${counted(more, 'more take')} with a higher "limit"`
+/**
+ * How to get at more takes of the sound that a line tells of, which is the last one told: with a
+ * higher limit, and with the folder that the line ends with.
+ */
+export function takesSaid(more: More | undefined, limit: number): string {
+  const { higher, inFolder } = more ?? { higher: 0, inFolder: 0 }
+  const said = (many: number, how: string): string => `, ${counted(many, 'more take')} with ${how}`
+  const [byLimit, byFolder] = ['a higher "limit"', 'this folder as "in"']
+  if (higher === 0 && inFolder === 0) return ''
+  if (limit >= LIMITS.most) return said(inFolder, byFolder)
+  if (higher === 0) return said(inFolder, `${byLimit} and ${byFolder}`)
+  const beside = inFolder > higher ? `, and ${inFolder} with ${byFolder} too` : ''
+  return `${said(higher, byLimit)}${beside}`
+}
 
-/** What a field of the call leaves out though it is what was asked for: how many by each. */
-export function leftBySaid(left: readonly (readonly [field: string, more: number])[]): string[] {
+/** What a field of the call leaves out though it is what was asked for. */
+export interface LeftByField {
+  readonly field: string
+  /** How many come without it. */
+  readonly more: number
+  /** Whether those are all, and the list without it does not end at its limit. */
+  readonly isAll: boolean
+}
+
+/** Says it of each field that leaves out any. */
+export function leftBySaid(left: readonly LeftByField[]): string[] {
   const said = left
-    .filter(([, more]) => more > 0)
-    .map(([field, more], i) => {
+    .filter(({ more }) => more > 0)
+    .map(({ field, more, isAll }, i) => {
       const fits = i > 0 ? '' : ` more that ${more === 1 ? 'fits' : 'fit'}`
-      return `"${field}" leaves out ${more}${fits}`
+      return `"${field}" leaves out ${isAll ? '' : 'at least '}${more}${fits}`
     })
   return said.length === 0 ? [] : [`${listed(said)}.`]
 }

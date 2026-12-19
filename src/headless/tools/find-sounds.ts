@@ -4,11 +4,21 @@
 // and where nothing is really what was asked for, that is said as well.
 
 import { type JsonObject } from '../../core/json'
-import { readWords } from '../../library/names'
 import { type SearchHit } from '../../library/search'
 import { type CatalogueEntry, catalogueEntries } from '../catalogue'
 import { listed } from '../names'
 import { quoted } from '../say'
+import {
+  type Asked,
+  lengthIn,
+  lookOf,
+  type Named,
+  namedIn,
+  ofLibrary,
+  type Sent,
+  wrongWith,
+} from './find-asked'
+import { LIMITS } from './find-limits'
 import {
   dataOfMade,
   findMade,
@@ -19,162 +29,25 @@ import {
   newestOf,
 } from './find-made'
 import { type ToolHost } from './host'
-import { type ToolLibrary } from './library'
-import {
-  bankKind,
-  canBeOwn,
-  type Found,
-  isOfKind,
-  type Look,
-  lookFor,
-  SOUND_KINDS,
-  type SoundKind,
-  WELL,
-} from './look'
-import { entryNamed } from './named'
+import { bankKind, type Found, isOfKind, lookFor, SOUND_KINDS } from './look'
 import { playedAs } from './own-named'
-import { noPlace, placeNamed } from './packs'
 import { type LeftOut, leftOutOf, type Rejected, rejectedIn } from './rejected'
 import { bankLine } from './say-bank'
-import { entryLine, pieceNamed } from './say-entry'
+import { entryLine } from './say-entry'
 import { noFolders, olderSaid, scanSaid } from './say-folders'
-import { ASK_FOLDERS, askNext, headed, leftBySaid, takesSaid, unmet } from './say-found'
-import { missingIn, ownHeading } from './say-missing'
+import {
+  ASK_FOLDERS,
+  askNext,
+  headed,
+  type LeftByField,
+  leftBySaid,
+  takesSaid,
+  unmet,
+} from './say-found'
+import { missingIn, noneNear, ownHeading } from './say-missing'
 import { leftOutSaid } from './say-rejected'
 import { type HeadlessTool, refused, type ToolAnswer, type ToolRun } from './tool'
 import { type ListedWork } from './works'
-
-/** What a call asks for. */
-interface Asked {
-  readonly text?: string
-  readonly kind?: SoundKind
-  readonly from?: 'library' | 'built-in' | 'made'
-  readonly in?: string
-  readonly tempo?: number
-  readonly key?: string
-  readonly seconds?: readonly [least: number, most: number]
-  readonly like?: string
-  readonly limit?: number
-}
-
-/** A call as it is sent, with its length in a list or as one number. */
-type Sent = Omit<Asked, 'seconds'> & { readonly seconds?: unknown }
-
-/** What the names in a call mean. */
-type Named = Pick<Look, 'piece' | 'within' | 'like'>
-
-const LIMIT = 8
-const MOST = 40
-/** How many are told of in a suggestion. */
-const NEAREST = 3
-
-// --- What is asked ----------------------------------------------------------------------------
-
-const isLength = (value: unknown): value is number => typeof value === 'number' && value >= 0
-
-const NUMBER = String.raw`(\d*\.?\d+) ?(?:s|secs?|seconds?)?`
-/** A length written out: "about 2 seconds", "1-3 s", and the list as it stands. "Under 3" and "1:30" are none. */
-const WRITTEN = [
-  new RegExp(`^(?:about |~ ?)?${NUMBER}$`, 'i'),
-  new RegExp(`^${NUMBER} ?(?:-|–|to|, ) ?${NUMBER}$`, 'i'),
-  /^\[ ?(\d*\.?\d+) ?, ?(\d*\.?\d+) ?\]$/,
-]
-/** The numbers of a length that is a text, or none where it says anything else. */
-const numbersOf = (text: string): number[] =>
-  WRITTEN.flatMap((length) => length.exec(text.trim())?.slice(1).map(Number) ?? [])
-
-/**
- * The least and the most that a sound may last, or what is wrong with them. One number is
- * about that long, from three quarters of it to four thirds.
- */
-function lengthIn(sent: unknown): NonNullable<Asked['seconds']> | string {
-  // A field that can be of two types says none, and some clients then send it as a text.
-  const told: unknown = typeof sent === 'string' ? numbersOf(sent) : sent
-  const given: readonly unknown[] = Array.isArray(told) ? told : [told]
-  const [least, most, ...others] = given
-  if (isLength(least) && given.length === 1) return [(least * 3) / 4, (least * 4) / 3]
-  if (isLength(least) && isLength(most) && least <= most && others.length === 0) {
-    return [least, most]
-  }
-  return '"seconds" is the least and then the most, as [0.5, 4], or one number for about that long.'
-}
-
-/** What in a call is said of a person's own sounds alone, and of what comes with the package alone. */
-const ofLibrary = ({ in: folder, like, from }: Asked): string[] => [
-  ...(folder === undefined ? [] : ['"in"']),
-  ...(like === undefined ? [] : ['"like"']),
-  ...(from === 'library' ? ['"from": "library"'] : []),
-]
-const ofBank = ({ kind, from }: Asked): string[] => [
-  ...(kind === undefined || canBeOwn(kind) ? [] : [`"kind": "${kind}"`]),
-  ...(from === 'built-in' ? ['"from": "built-in"'] : []),
-]
-
-const lookOf = (asked: Asked, { piece, within, like }: Named): Look => ({
-  where:
-    ofLibrary(asked).length > 0 ? 'library' : ofBank(asked).length > 0 ? 'built-in' : undefined,
-  ...{ text: asked.text, kind: asked.kind, seconds: asked.seconds, piece, like },
-  ...(asked.in !== undefined && { within }),
-  limit: asked.limit ?? LIMIT,
-})
-
-/** What says nothing of something that was made here. */
-const NOT_OF_MADE = ['in', 'like', 'kind', 'seconds', 'tempo', 'key'] as const
-
-/** What stands in the way of looking at all. */
-function wrongWith(asked: Asked, library: ToolLibrary | undefined): string | undefined {
-  if (asked.from === 'made') {
-    const others = NOT_OF_MADE.filter((name) => asked[name] !== undefined).map(quoted)
-    return others.length === 0
-      ? undefined
-      : `${listed(others)} ${others.length === 1 ? 'does' : 'do'} not go with "from": "made". What was made here is looked for by "text" alone, the words of its title and its tags.`
-  }
-  const [own, bank] = [ofLibrary(asked), ofBank(asked)]
-  if (own.length > 0 && bank.length > 0) {
-    return `${listed(own)} ${own.length === 1 ? 'looks' : 'look'} among the person's own sounds, and ${listed(bank)} only in what comes with Live Mix. Leave one of them out.`
-  }
-  if (own.length > 0 && !library) {
-    return `There is no library of a person's own sounds here. Without ${listed(own)} it looks through what comes with Live Mix.`
-  }
-  if (asked.like?.trim() === '') {
-    return '"like" is empty. It is the id or the name of a sound in the library, as this tool gives it.'
-  }
-  if (Object.entries(asked).every(([name, value]) => name === 'limit' || value === undefined)) {
-    return 'Say what to look for: "text" in ordinary words, a "kind", or both. sound_folders tells what there is in the library.'
-  }
-  return undefined
-}
-
-/** Reads the names in a call, or says what is wrong with one of them. */
-async function namedIn(
-  asked: Asked,
-  library: ToolLibrary | undefined,
-  rejected: Rejected,
-): Promise<Named | string> {
-  const told = pieceNamed(asked)
-  if (typeof told === 'string') return told
-  const words = readWords(asked.text ?? '')
-  const bpm = told.bpm ?? words.tempo ?? undefined
-  const key = told.key ?? words.key ?? undefined
-  const piece = (bpm ?? key) === undefined ? undefined : { bpm, key }
-  if (!library) return { piece }
-
-  const place = asked.in === undefined ? undefined : await placeNamed(library, asked.in)
-  if (place && 'near' in place) return noPlace(asked.in ?? '', place.near)
-  if (asked.like === undefined) return { piece, within: place?.within }
-  const like = await entryNamed(library, asked.like)
-  if (like && 'entry' in like) return { piece, within: place?.within, like: like.entry }
-  const { hits } = await library.search({ text: asked.like, limit: Infinity })
-  const near = hits
-    .filter(({ entry, meets }) => meets >= WELL && !rejected.by(entry))
-    .slice(0, NEAREST)
-    .map(({ entry }) => `${entry.id} (${quoted(entry.name)})`)
-  const what =
-    near.length > 0
-      ? `Was ${listed(near, 'or')} meant?`
-      : 'With "text" in the place of "like" it is looked for by what it is.'
-  return `The library has no sound ${quoted(asked.like)}. ${what}`
-}
 
 // --- What is said ---------------------------------------------------------------------------------
 
@@ -200,21 +73,27 @@ async function inTheWay(
   return names.length === 0 ? [] : [`There is something without ${listed(names, 'or without')}.`]
 }
 
-/** Says which field of a call left out what is asked for as well, where less was found than was wanted. */
+/**
+ * Says which field of a call left out what is asked for as well, where less was found than was
+ * wanted. How many it leaves out is counted in the list that the call brings without it.
+ */
 async function leftByFields(
   asked: Asked,
   named: Named,
   host: ToolHost,
   run: ToolRun,
   rejected: Rejected,
-  count: number,
+  { good, count }: NonNullable<Found['own']>,
 ): Promise<string[]> {
-  const left: [field: string, more: number][] = []
-  for (const name of CONDITIONS) {
-    if (asked[name] === undefined || count >= (asked.limit ?? LIMIT)) continue
-    const look = lookOf({ ...asked, [name]: undefined, from: 'library' }, named)
+  const told = new Set(good.map(({ entry }) => entry.id))
+  const left: LeftByField[] = []
+  for (const field of CONDITIONS) {
+    if (asked[field] === undefined || count >= (asked.limit ?? LIMITS.usual)) continue
+    const look = lookOf({ ...asked, [field]: undefined, from: 'library' }, named)
     const { own } = await lookFor(look, host, run, rejected)
-    left.push([name, (own?.count ?? 0) - count])
+    if (!own) continue
+    const more = own.good.filter(({ entry }) => !told.has(entry.id)).length
+    left.push({ field, more, isAll: own.all === own.good.length })
   }
   return leftBySaid(left)
 }
@@ -351,7 +230,7 @@ async function findSounds(
   const rejected = await rejectedIn(host)
   if (asked.from === 'made') {
     const { works, workers } = host
-    const found = await findMade(works, asked.text, asked.limit ?? LIMIT, rejected, workers)
+    const found = await findMade(works, asked.text, asked.limit ?? LIMITS.usual, rejected, workers)
     return { ...found, text: [...rejected.unread, found.text].join('\n\n') }
   }
   const named = await namedIn(asked, library, rejected)
@@ -369,7 +248,7 @@ async function findSounds(
   const lineOf = ({ entry, why }: SearchHit): string =>
     library ? entryLine(library, entry, { piece: named.piece, why }) : ''
   const ownLine = (hit: SearchHit): string =>
-    `${lineOf(hit)}${takesSaid(own?.takes.get(hit.entry.id))}`
+    `${lineOf(hit)}${takesSaid(own?.takes.get(hit.entry.id), look.limit)}`
   // Without words all of a kind is to be listed, and nothing is only near to that.
   const isList = look.text === undefined && look.like === undefined
   const missing = missingIn(found, told.own, look)
@@ -382,7 +261,7 @@ async function findSounds(
     said.push(`Nothing${own.out.size > 0 ? ' else' : ''} in the library is that.`)
   }
   if (own && !isList && said.length > 0) {
-    said.push(...(await leftByFields(asked, named, host, run, rejected, own.count)))
+    said.push(...(await leftByFields(asked, named, host, run, rejected, own)))
   }
   if (made.length > 0) said.push(headed('Made here before:', await listedLines(told.made, host)))
   if (told.bank.length > 0) said.push(headed('What comes with Live Mix:', told.bank.map(bankLine)))
@@ -403,11 +282,12 @@ async function findSounds(
       ...near('The nearest of what comes with Live Mix:', bank?.nearest.map(bankLine)),
     ]
     without = await inTheWay(asked, named, host, run, rejected)
-    const next = without.length + nearest.length === 0 ? [askNext(found)] : []
+    const next = without.length + nearest.length === 0 ? [...noneNear(found), askNext(found)] : []
     const isElse = outs.some((out) => out.size > 0)
     const ofOwn = look.where === 'library' ? missing.said : []
     const none = ofOwn.length > 0 ? ofOwn : [`Nothing${isElse ? ' else' : ''} is really that.`]
     said.push([...none, ...without, ...next].join(' '), ...nearest)
+    said.push(...near('Only called so in the library:', own?.namesakes.map(ownLine)))
     outs.push(...[own, bank].flatMap((its) => its?.nearestOut ?? []))
   }
   const isAnyNamed = said.some((part) => part.includes('\n- '))
@@ -489,8 +369,8 @@ export const findSoundsTool: HeadlessTool = {
       limit: {
         type: 'integer',
         minimum: 1,
-        maximum: MOST,
-        description: `How many, ${LIMIT} unless given.`,
+        maximum: LIMITS.most,
+        description: `How many, ${LIMITS.usual} unless given.`,
       },
     },
     additionalProperties: false,

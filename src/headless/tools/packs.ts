@@ -6,7 +6,7 @@ import { listed, nearestNames } from '../names'
 import { quoted } from '../say'
 import { type Lying } from './folder-tree'
 import { type ToolLibrary } from './library'
-import { compared, folderOf, inNamed, namesIn, placesOf, type Within } from './named'
+import { compared, foldersOf, inNamed, namesIn, placesOf, type Within } from './named'
 
 /** The place that is meant, or what folders are called much like it where there is none. */
 export type FoundPlace = { readonly within: Within } | { readonly near: readonly string[] }
@@ -71,8 +71,9 @@ export async function lyingIn(library: ToolLibrary, within: Within): Promise<Lyi
 /** The folders that were named or lie anywhere in those, and are called much like this. */
 async function foldersLike(library: ToolLibrary, asked: string): Promise<string[]> {
   const { hits } = await library.search({ limit: Infinity })
+  const folderIn = foldersOf(library)
   return nearestNames(asked, [
     ...library.folders().map(({ name }) => name),
-    ...hits.flatMap(({ entry }) => folderOf(library, entry).split('/')),
+    ...hits.flatMap(({ entry }) => folderIn(entry).split('/')),
   ])
 }

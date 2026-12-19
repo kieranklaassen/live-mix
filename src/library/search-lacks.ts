@@ -5,14 +5,22 @@
 // costs less than to say it once where it is not.
 
 import { ALSO, LISTED } from './name-pieces'
+import { sameAs } from './same-words'
 import { type Card, calling } from './search-card'
+import { byLastWord, inOneWord, lastOf } from './search-phrase'
 import { type Naming, type Wish } from './search-wish'
+import { type LibrarySound } from './types'
 import { meaningOf, singular, stem } from './words'
 
 /** What nothing in a library is, or is called. */
 export interface Lacks {
   /** What is asked for, by its word, where nothing is that and nothing is called so. */
   readonly thing?: string
+  /**
+   * The last word of its name, in its place where something is called by that alone and does not
+   * tell which it is: the horn that may be a french one.
+   */
+  readonly which?: string
   /** What the words are said of: `piano` for a felt piano. Undefined where the request names no thing. */
   readonly of?: string
   /** Words that nothing which is that is called by, nor by any other that is like them. */
@@ -35,6 +43,8 @@ type Calling = NonNullable<Wish['called']>
 interface Word {
   readonly word: string
   readonly called: Calling
+  /** Whether its letters are joined to others in what an entry is called. */
+  readonly stands: Standing
   /** The place of its wish among the others, and whether one that is graded 0 for that can be called so. */
   readonly at: number
   readonly isApart: boolean
@@ -59,7 +69,9 @@ export function heldBy(wishes: readonly Wish[]): Held {
   const at = wishes.findIndex(({ names, called }) => names !== undefined && called !== undefined)
   const naming = at < 0 ? undefined : wishes[at]
   const words = wishes.flatMap(({ word, called, names, isApart = false }, i): Word[] =>
-    word !== undefined && called && !names ? [{ word, called, at: i, isApart }] : [],
+    word !== undefined && called && !names
+      ? [{ word, called, stands: standing(word), at: i, isApart }]
+      : [],
   )
   const goesOn = wishes.find((wish) => wish.goesOn !== undefined)?.goesOn
   if (!naming?.names || !naming.called) return { words, goesOn }
@@ -72,13 +84,19 @@ export function heldBy(wishes: readonly Wish[]): Held {
   const each = names.word.split(' ').map((word) => calling(word))
   const hasEach = (card: Card): boolean =>
     each.length > 1 && each.every((has) => has(card) !== null)
+  const isWhole = inOneWord(names.word)
+  // What is called atmos is an ambience. Of a word for one thing among others the table knows only
+  // what is like it: there is no dog where something is called a puppy, for all that is known.
+  const isGeneral = names.family === singular(names.word)
+  const isSame = isGeneral ? calling(...sameAs(names.word).same) : undefined
   const called: Calling = (card) => {
     const isIt = isCalled(card) === 'so' || hasEach(card)
-    return isIt && parts.every((part) => part.called(card) === 'so') ? 'so' : null
+    const hasParts = isIt && parts.every((part) => part.called(card) === 'so')
+    return hasParts || isWhole(card) || (isSame && isSame(card) !== null) ? 'so' : null
   }
   const isApart = naming.isApart === true || each.length > 1
   return {
-    ...{ thing: { ...names, called, at, isApart }, goesOn },
+    ...{ thing: { ...names, called, stands: standing(names.word), at, isApart }, goesOn },
     words: words.filter((word) => !isPart(word)),
   }
 }
@@ -95,15 +113,23 @@ const MORE = 4
 /** A word of so many letters is found in the middle of one too. There is no cat in "staccato". */
 const LONG = 5
 
+type Standing = (card: Card) => 'joined' | 'listed' | null
+
+/** The first word of several, as a pattern. Most names hold none of it, and need not be read for that. */
+const firstOf = (word: string): string =>
+  word
+    .toLowerCase()
+    .split(' ')[0]
+    .replace(/[^\p{L}\d]/gu, '.')
+
 /**
  * Reads whether the letters of a word stand where an entry has its name from, though it is not
  * called so: joined to one that nobody knows, as the grand of an "aldergrandpiano", or in a
  * folder that lists several things, such as "Whisper and Laugh".
  */
-function standing(word: string): (card: Card) => 'joined' | 'listed' | null {
+function standing(word: string): Standing {
   const all = word.toLowerCase().split(' ')
-  // Most names hold none of it, and need not be read for that.
-  const first = new RegExp(all[0].replace(/[^\p{L}\d]/gu, '.'), 'i')
+  const first = new RegExp(firstOf(word), 'i')
   const isJoined = (each: string, run: string): boolean => {
     if (run.length < each.length + MORE || meaningOf(run) !== undefined) return false
     return each.length >= LONG ? run.includes(each) : run.startsWith(each) || run.endsWith(each)
@@ -130,45 +156,62 @@ function standing(word: string): (card: Card) => 'joined' | 'listed' | null {
   }
 }
 
-/** Whether the letters of a word stand anywhere in a library, so that nobody can say that there is none. */
-function isWritten(
-  word: string,
-  all: Iterable<Read>,
-  isIt: (card: Card) => boolean = () => true,
-): boolean {
-  const stands = standing(word)
-  for (const { card } of all) if (stands(card) !== null && isIt(card)) return true
-  return false
+/** Whether the letters of a word stand anywhere in a library, and whether in something that is the thing. */
+interface Written {
+  readonly anywhere: boolean
+  readonly inThing: boolean
 }
 
 /**
- * Whether the letters of a word stand nowhere. Three of them begin many a word that has nothing
- * to do with them, and count only in what is the thing that the word is said of.
+ * Reads that of some words. A library is gone through once for all of them, so a request that
+ * says much which nobody has costs no more than one that says little.
  */
-export function isNowhere(word: string, all: Iterable<Read>, { thing }: Held): boolean {
-  const isIt = (card: Card): boolean =>
-    word.length > 3 || (thing?.word !== word && thing?.called(card) === 'so')
-  return !isWritten(word, all, isIt)
+function writtenIn(
+  words: readonly string[],
+  all: Iterable<Read>,
+  isThing: (card: Card) => boolean,
+): ReadonlyMap<string, Written> {
+  const found = new Map<string, Written>()
+  const open = new Map(words.map((word) => [word, standing(word)]))
+  if (open.size === 0) return found
+  const first = new RegExp([...open.keys()].map(firstOf).join('|'), 'i')
+  for (const { card } of all) {
+    if (open.size === 0) break
+    const { name, places } = card.entry
+    if (!first.test(name) && !places.some(({ path }) => first.test(path))) continue
+    for (const [word, stands] of open) {
+      if (stands(card) === null) continue
+      const inThing = isThing(card)
+      found.set(word, { anywhere: true, inThing })
+      if (inThing) open.delete(word)
+    }
+  }
+  return found
 }
 
 // --- What is there, and what is not --------------------------------------------------------------
 
 /** The words of a request that an entry is called by, or by others that are like them. */
-export function calledBy({ thing, words }: Held, card: Card): readonly string[] {
-  const isJoined = (word: string): boolean => standing(word)(card) === 'joined'
-  return [
-    ...(thing && (thing.called(card) === 'so' || isJoined(thing.word)) ? [thing.word] : []),
-    ...words.flatMap(({ word, called }) => (called(card) !== null || isJoined(word) ? [word] : [])),
-  ]
-}
+export const calledBy = ({ thing, words }: Held, card: Card): readonly string[] => [
+  ...(thing && (thing.called(card) === 'so' || thing.stands(card) === 'joined')
+    ? [thing.word]
+    : []),
+  ...words.flatMap(({ word, called, stands }) =>
+    called(card) !== null || stands(card) === 'joined' ? [word] : [],
+  ),
+]
+
+/** Those of them that it says itself, or in other words that say the same. */
+export const saidBy = ({ thing, words }: Held, card: Card): readonly string[] =>
+  [...(thing ? [thing] : []), ...words].flatMap(({ word, called }) =>
+    called(card) === 'so' ? [word] : [],
+  )
 
 /** From such a share of sounds on that nobody knows what they are, the thing may be among them. */
 const UNTOLD = 0.1
 
 /** How many sounds nothing tells of what they are, where they are that many. */
-function untoldIn(all: Iterable<Read>): Pick<Lacks, 'untold'> {
-  const entries = new Set([...all].map(({ card }) => card.entry))
-  const sounds = [...entries].filter(({ type }) => type === 'sound')
+function untoldIn(sounds: readonly LibrarySound[]): Pick<Lacks, 'untold'> {
   const many = sounds.filter(({ family }) => family.value === 'unknown').length
   return many === 0 || many < UNTOLD * sounds.length ? {} : { untold: { many, all: sounds.length } }
 }
@@ -180,15 +223,42 @@ function saidOf({ word, family }: Naming, missing: readonly string[]): string | 
   return left.length > 0 ? left.join(' ') : family
 }
 
+/** The last word of a name, where something is called by that and does not tell which it is. */
+function whichOf({ word, family }: Naming, all: Iterable<Read>): string | undefined {
+  const last = lastOf(word)
+  if (last === undefined || family === undefined) return undefined
+  const mayBe = byLastWord(word, family)
+  for (const { card } of all) if (!card.silent && mayBe(card)) return last
+  return undefined
+}
+
 const goesSo = ({ entry, goes }: Card, goesOn: boolean): boolean =>
   goesOn ? goes !== null || entry.type === 'instrument' : goes !== 'round'
 
+/** All that a library has. */
+interface There {
+  /** Best that which meets the request first, since nothing more is read once all of it is there. */
+  readonly all: () => Iterable<Read>
+  readonly sounds: readonly LibrarySound[]
+}
+
+/** What a library has nothing of, and which words of a request nothing in it has to do with. */
+export interface Missing {
+  readonly lacks: Lacks
+  readonly nowhere: readonly string[]
+}
+
 /**
- * What a library has nothing of, of what is asked for. `all` gives all that it has, best that
- * which meets the request first, since nothing more is read once all of it is there. `loop` is
- * what a field says of whether that goes round.
+ * What a library has nothing of, of what is asked for. `loop` is what a field says of whether
+ * that goes round. Of the words that are `unmet`, those are told whose letters stand nowhere
+ * either.
  */
-export function lacksOf(all: () => Iterable<Read>, held: Held, loop: boolean | undefined): Lacks {
+export function missingIn(
+  { all, sounds }: There,
+  held: Held,
+  loop: boolean | undefined,
+  unmet: readonly string[],
+): Missing {
   const { thing } = held
   const goesOn = loop ?? held.goesOn
   const left = new Set(held.words)
@@ -207,15 +277,31 @@ export function lacksOf(all: () => Iterable<Read>, held: Held, loop: boolean | u
     isGoing ||= goesSo(card, goesOn === true)
     for (const one of words) if (one.called(card) !== null) left.delete(one)
   }
-  if (thing && !isThere) {
-    return isWritten(thing.word, all())
-      ? { of: thing.word, words: [] }
-      : { thing: thing.word, words: [], ...untoldIn(all()) }
+  const isNone = thing !== undefined && !isThere
+  const its = isNone ? [thing.word] : [...left].map(({ word }) => word)
+  const written = writtenIn([...its, ...unmet], all(), isIt)
+  // Three letters begin many a word that has nothing to do with them, and count only in what is
+  // the thing that the word is said of.
+  const isNowhere = (word: string): boolean => {
+    const { anywhere = false, inThing = false } = written.get(word) ?? {}
+    return !(word.length > 3 ? anywhere : thing !== undefined && thing.word !== word && inThing)
   }
-  const words = [...left].map(({ word }) => word).filter((word) => !isWritten(word, all(), isIt))
-  return {
+  const nowhere = unmet.filter(isNowhere)
+  if (isNone) {
+    if (written.get(thing.word)?.anywhere === true) {
+      return { lacks: { of: thing.word, words: [] }, nowhere }
+    }
+    const which = whichOf(thing, all())
+    const lacks: Lacks = which
+      ? { of: thing.word, which, words: [] }
+      : { thing: thing.word, words: [], ...untoldIn(sounds) }
+    return { lacks, nowhere }
+  }
+  const words = its.filter((word) => written.get(word)?.inThing !== true)
+  const lacks: Lacks = {
     of: thing && saidOf(thing, words),
     words,
     ...(!isGoing && thing && { going: goesOn ? 'loop' : 'one-shot' }),
   }
+  return { lacks, nowhere }
 }

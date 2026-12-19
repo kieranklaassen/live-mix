@@ -57,6 +57,7 @@ const ROWS: readonly string[] = [
   'kalimba, mbira, thumb piano',
   'pan flute, panflute, pan pipe, pan pipes, panpipe, panpipes',
   'didgeridoo, didjeridu, didge',
+  'recorder, blockflute, block flute',
   'english horn, cor anglais',
   // --- The room it is in ---
   'room, roomy, reverb, reverbed, reverberant, verb, rvb, wet, hall, chamber | live, plate, echo, church, cathedral, spacious, space, overhead, distant, far, delay, large, big',
@@ -72,7 +73,7 @@ const ROWS: readonly string[] = [
   'electric, elec, egtr | amp, amped, electro',
   'clean, cln, undistorted | dry, direct, di',
   'grand, concert grand | concert',
-  'upright, contrabass, double bass, string bass, acoustic bass | acoustic, parlour, parlor',
+  'upright, upright bass, contrabass, double bass, string bass, acoustic bass | acoustic, parlour, parlor',
   'live, real, drummer, played | acoustic, room, studio, organic',
   'drum machine, tr | machine, electronic, analog',
   'sample, sampled, chopped | vinyl',

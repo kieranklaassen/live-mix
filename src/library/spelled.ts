@@ -65,9 +65,11 @@ const FORMS_OF: ReadonlyMap<string, string> = new Map(
     'whispered>whisper, whispering>whisper, shouted>shout, shouting>shout, yelling>yell',
     'screaming>scream, chanting>chant, breathing>breath, inhale>breath, exhale>breath',
     'gasping>gasp, speaking>speech, rapping>rap, rapper>rap, grunting>grunt',
+    // A flute that is no flute to the table of words, which knows it by its other name.
+    'blockflute>recorder, blockflutes>recorders',
     // And what happens out in the world.
     'raining>rain, rainfall>rain, raindrops>rain, drizzle>rain, people>crowd, audience>crowd',
-    'waves>ocean, seaside>beach, gunfire>gunshot, exploding>explosion',
+    'waves>ocean, seaside>beach, gunfire>gunshot, exploding>explosion, walks>walking',
     'footfall>footstep, footfalls>footsteps, telephones>phone, lorry>truck',
   ]),
 )
@@ -96,7 +98,7 @@ const TWO_FOR_ONE: ReadonlyMap<string, string> = new Map(
     'low end>low, bottom end>low, high end>high, top end>high',
     'thunder storm>thunderstorm, rain storm>rainstorm, rain fall>rainfall, rain drops>raindrops',
     'water fall>waterfall, sea side>seaside, sea shore>seashore, camp fire>campfire',
-    'foot step>footstep, foot steps>footsteps, type writer>typewriter',
+    'foot step>footstep, foot steps>footsteps, type writer>typewriter, block flute>recorder',
   ]),
 )
 const TWO = new RegExp(

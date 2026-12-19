@@ -54,6 +54,15 @@ function noneOf(
   return [`${start} a ${going}${so === undefined ? '' : `, and none is ${so}`}.`]
 }
 
+/**
+ * Says that nothing of a person's own comes near to what was asked for, where nothing is that. It
+ * is known already where no word of the request has to do with anything.
+ */
+export function noneNear({ own }: Found): string[] {
+  if (!own?.isAnyMet || own.good.length + own.nearest.length > 0) return []
+  return [`Nothing in ${own.scan ? READ : 'the library'} comes near to it.`]
+}
+
 /** Reads what is not there out of what was found. `told` is what is told of a person's own. */
 export function missingIn(found: Found, told: readonly SearchHit[], { text = '' }: Look): Missing {
   const none: Missing = { said: [], words: [], isNearest: false, isThing: false }
@@ -77,6 +86,15 @@ export function missingIn(found: Found, told: readonly SearchHit[], { text = '' 
     return {
       said: [`There ${is} no ${quote(lacks.thing)} in ${where}${known}.`],
       ...{ words: [lacks.thing], isNearest: true, isThing: true },
+    }
+  }
+  if (lacks.which !== undefined && lacks.of !== undefined) {
+    const [asIs, last] = [lacks.of, lacks.which].map(quote)
+    return {
+      said: [
+        `Nothing in ${library} is called ${asIs}, and what is called ${last} does not tell which one it is.`,
+      ],
+      ...{ words: [lacks.of], isNearest: true, isThing: false },
     }
   }
   const unmet = unmetIn(found)

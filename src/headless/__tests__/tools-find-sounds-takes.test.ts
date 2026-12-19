@@ -36,13 +36,30 @@ const KICKS = filesOf(
   0.4,
 )
 const isTake = (name: string): boolean => TAKES.includes(name)
+/** The takes, and others that are dusty by the folder they lie in. */
+const dustyWith = (others: readonly string[], takes: readonly string[] = TAKES): Filed[] =>
+  filesOf(
+    [...takes.map((name) => `Kicks/${name}`), ...others.map((name) => `Dusty Kicks/${name}`)],
+    0.4,
+  )
 
 describe('takes of one sound', () => {
   it('are two of the first five at most, where there is something else that was asked for', async () => {
-    // Each of the eight is more like it than any of the others is.
-    const { own } = await ask(KICKS, { text: 'dusty kick', limit: 5 })
+    const { own } = await ask(dustyWith(OTHERS), { text: 'dusty kick', limit: 5 })
     expect(own.filter(isTake)).toHaveLength(2)
     expect(own.filter((name) => OTHERS.includes(name))).toHaveLength(3)
+  })
+
+  it('are no more of them where the others are a little less surely that', async () => {
+    const takes = ['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => `Kick Dusty ${letter}`)
+    const files = dustyWith(['Alder', 'Birch', 'Cedar'], takes)
+    const { own } = await ask(files, { text: 'dusty kick', limit: 5 })
+    expect(own.filter((name) => takes.includes(name))).toHaveLength(2)
+  })
+
+  it('are told before what is only half of what was asked for', async () => {
+    const { own } = await ask(KICKS, { text: 'dusty kick', limit: 5 })
+    expect(own.filter(isTake)).toHaveLength(5)
   })
 
   it('are all told with a higher limit, and the line of the last one says that there are more', async () => {
@@ -57,10 +74,14 @@ describe('takes of one sound', () => {
   })
 
   it('wait no longer than until the first five are told', async () => {
-    const names = [...TAKES, ...OTHERS, 'Kick Dogwood', 'Kick Elm'].map((name) => `Kicks/${name}`)
-    const { own } = await ask(filesOf(names, 0.4), { text: 'dusty kick', limit: 8 })
+    // Each of the eight is a little more surely a kick than any of the others is.
+    const others = ['Alder', 'Birch', 'Cedar', 'Dogwood', 'Elm', 'Fir', 'Hazel', 'Ivy']
+    const { own } = await ask(dustyWith(others), { text: 'dusty kick', limit: 12 })
     expect(own.slice(0, 5).filter(isTake)).toHaveLength(2)
-    expect(own.slice(5).filter(isTake)).toHaveLength(3)
+    expect(own.slice(5).filter(isTake)).toHaveLength(2)
+    // The third is told before the last of the others.
+    const last = Math.max(...others.map((name) => own.indexOf(name)))
+    expect(own.filter(isTake).map((name) => own.indexOf(name))[2]).toBeLessThan(last)
   })
 
   it('stand together where there is nothing else', async () => {

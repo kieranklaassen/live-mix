@@ -1,7 +1,7 @@
 // Takes of one sound. A pack has a kick eight times over, and the names in its folder differ
 // only in the number or the letter at their end. Whoever chooses wants to see what there is
-// to choose between, so no more than two of them stand among the first, and the line of the
-// last says how many more there are.
+// to choose between, so no more than two of them stand among the first where something else
+// fits as well (./spread.ts), and the line of the last says how many more there are.
 
 /** Of so many that come first no more than so many are takes of one sound. */
 const [FIRST, MOST] = [5, 2]

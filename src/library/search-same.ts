@@ -64,19 +64,30 @@ export function inOtherWords(
   }
   same.forEach(add(isSame))
   near.forEach(add(isNear))
-  const best = (words: readonly string[], texts: readonly string[], least = 0): number => {
+  const best = (words: readonly string[], text: string, other: string, least = 0): number => {
     let most = least
     for (const each of words) {
-      for (const { worth, whole } of phrases.get(each) ?? []) {
+      const its = phrases.get(each)
+      if (!its) continue
+      for (const { worth, whole } of its) {
         if (worth <= most) continue
-        if (whole === null || texts.some((text) => text.includes(whole))) most = worth
+        if (whole === null || text.includes(whole) || other.includes(whole)) most = worth
       }
     }
     return most > least ? most : 0
   }
+  // Thousands of sounds lie in the same folders, and those are read once.
+  const known = new Map<string, number>()
+  const inFolders = ({ around, folders }: Card): number => {
+    let worth = known.get(folders)
+    if (worth === undefined) {
+      worth = AROUND * best(around, folders, '', isNear)
+      known.set(folders, worth)
+    }
+    return worth
+  }
   return {
-    grade: ({ said, name, tags, around, folders }) =>
-      Math.max(best(said, [name, tags]), AROUND * best(around, [folders], isNear)),
+    grade: (card) => Math.max(best(card.said, card.name, card.tags), inFolders(card)),
     called: calling(...same, ...near),
   }
 }

@@ -208,11 +208,12 @@ function oneOf(
   if (others.length === 0) return { entry }
   const left = others.filter((each) => !isOut(each))
   const those = left.slice(0, OTHERS)
+  const folderIn = foldersOf(library)
   /** Where one lies: its folder, and its file as well where another of those that are told lies beside it. */
   const lies = (one: LibraryEntry): string => {
-    const folder = folderOf(library, one)
+    const folder = folderIn(one)
     const isBesideAnother = [entry, ...those].some(
-      (other) => other !== one && folderOf(library, other) === folder,
+      (other) => other !== one && folderIn(other) === folder,
     )
     return `${quoted(folder)}${isBesideAnother ? ` as ${quoted(fileOf(library, one))}` : ''}`
   }
@@ -310,11 +311,23 @@ const fileOf = (library: ToolLibrary, entry: LibraryEntry): string =>
 export const placeOf = (library: ToolLibrary, entry: LibraryEntry): string =>
   `${folderOf(library, entry)}/${fileOf(library, entry)}`
 
-/** The folder an entry lies in, as its place says it: the folders over it, or the named one where there are none. */
-export function folderOf(library: ToolLibrary, entry: LibraryEntry): string {
-  const [place] = liesIn(placesOf(library, entry))
-  if (!place) return ''
-  const over = upFrom(place.path)
-  if (over !== '') return over
-  return library.folders().find(({ id }) => id === place.folder)?.name ?? ''
+/**
+ * Tells the folder that each entry lies in, as its place says it: the folders over it, or the
+ * named one where there are none. It is for as long as one answer is made: to ask which folders
+ * were named is to look at each of them on its disk, so that is asked once for all entries.
+ */
+export function foldersOf(library: ToolLibrary): (entry: LibraryEntry) => string {
+  let named: ReadonlyMap<string, string> | undefined
+  return (entry) => {
+    const [place] = liesIn(placesOf(library, entry))
+    if (!place) return ''
+    const over = upFrom(place.path)
+    if (over !== '') return over
+    named ??= new Map(library.folders().map(({ id, name }) => [id, name]))
+    return named.get(place.folder) ?? ''
+  }
 }
+
+/** The same for one entry. Whoever asks of many takes `foldersOf`. */
+export const folderOf = (library: ToolLibrary, entry: LibraryEntry): string =>
+  foldersOf(library)(entry)
