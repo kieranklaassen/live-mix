@@ -287,6 +287,19 @@ describe('what is weak', () => {
     ])
   })
 
+  it('is told once where it was stopped while it rang, whatever is cut after that', () => {
+    const stopped = heard('45', {
+      ...{ ringsSec: 0.6, to: 0.6 * RATE, ringsOn: false },
+      ...{
+        letGo: { at: 0.35 * RATE, goneAt: 0.5 * RATE, ringsOn: true },
+        note: { value: 45, sure: 1 },
+      },
+    })
+    expect(saidOf(keysOf([40, note(40)], [45, stopped, cut(45, 0.3)])).weak).toEqual([
+      'On A2 (0.35 s) the note was stopped while it rang, and a longer one is over there. Write it short, or hold it longer in another recording.',
+    ])
+  })
+
   it('is a note that rings far shorter than those beside it', () => {
     const weakOf = (...rings: readonly number[]) => {
       const takes = rings.map((ringsSec, i) =>

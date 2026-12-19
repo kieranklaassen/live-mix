@@ -127,7 +127,9 @@ commands beside it. The paths are shortened, and `…` stands for lines that are
   next time, and every `credit.txt` with them. That takes as long as at first, and the answer
   says how many files it was. What was said of a sound stays. `sound_folders` says how many
   files of a folder an older version has read, and about how long it takes to read them again.
-  `find_sounds` says it once, in one line. Nothing is read again before you name the folder.
+  `find_sounds` says it in one line, and so does `make_music` where a part plays a sound of such
+  a folder, each folder once for as long as the program runs. Nothing is read again before you
+  name the folder.
 - **A disk that is not connected takes nothing with it.** Its sounds stay in the
   library and are played again once it is back.
 - **A folder that was moved** is recognized when it is named at its new place, where 90
@@ -780,12 +782,17 @@ difference. With `"stops": {"closed hat": ["open hat", "crash"]}` the kit above 
 `crash 0.5 dB (-1.5 dB where it is ended after 0.15 s)`.
 
 What only another recording mends is told as `weak`: one recording for all the strokes of a
-drum, a note that cannot be told, one that rings far shorter than those beside it, keys that lie
-more than nine half steps apart, and a recording that was turned up so far that its noise comes
-up with it. So is a note that stops dead. A piano, a guitar, a bell and whatever else is struck or
-plucked rings on from where its recording was cut, if the name of the instrument says that it is
-one, or the names of its recordings do. Where none of them does, it rings on only if it is 6 dB
-softer by then than at its loudest. If it is not, a note that is held for longer ends there at once.
+drum, a note that cannot be told, one that rings far shorter than those beside it, one that stops
+dead, keys that lie more than nine half steps apart, and a recording that was turned up so far that
+its noise comes up with it. Of keys that lie so far apart it says which notes are played five half
+steps or more away from the nearest recording, and on which key one more recording helps the most. Of
+keys out of one recording it says which ones another note still sounds in and how far under them, and
+which ones slide into their note and from how many cents away.
+
+A piano, a guitar, a bell and whatever else is struck or plucked rings on from where its recording
+was cut, if the name of the instrument says that it is one, or the names of its recordings do. Where
+none of them does, it rings on only if it is 6 dB softer by then than at its loudest. If it is not, a
+note that is held for longer ends there at once.
 
 A finger that comes off a key or a string ends a note as well: it rang, and is 18 dB softer or more
 within a quarter of a second. That is told with the change that mends it, such as
@@ -812,24 +819,46 @@ live-mix make-instrument name="evening piano" of="Evening take"
 …
 ```
 
-It takes the strokes that stand alone, last 0.22 s or longer and have a note that can be told,
-up to four for each key. One that is cut before it is 6 dB softer has to last 0.4 s, and is left
-out where the same key has one that rings on. One that was let go while it rang is played up to
-there, and rings on. One that a bow or a breath kept going goes round in its steady part, and where
-it does not it is over where nothing but the room is left of it. However deep its vibrato is, it is
-one stroke for as long as it is held.
+It takes strokes that last 0.22 s or longer and have a note that can be told, up to four for each
+key. One that is cut before it is 6 dB softer has to last 0.4 s.
 
-What it leaves out it tells, with the times and the reason. What lies far under all the notes and is
-far softer, as a step or a hand after the last one is, is taken for a noise, and so is what has next
-to nothing of a note in it. It is told with its second and with the call that takes it in all the
-same. Where what lies so low has a note of its own and rings on, it is kept: a low string that is
-played softly.
+- **Which ones.** What lies 15 dB or more under a stroke in its first half second is the room that
+  it was played in, and such a stroke is as good as alone. Of those the longest are taken. One that
+  slides into its note gives way to one that does not, and one with more of the room in it to one
+  with less, as long as that lasts nearly as long. Where no stroke of a key is alone, the one with
+  the least beside its note is taken, and no other.
+- **When a key goes.** A key that was played is left to another one only where that serves it
+  better: up to four half steps away where what rang before is no more than 8 dB under the note in
+  each of its strokes, up to three where each of them slides into its note, and up to two where each
+  of them is over at once. The other key has to be alone, to last nearly as long and to be no more
+  than 10 dB softer. Else the key stays, and the answer names it with what is wrong with it.
+- **A note that was stopped while it rang,** by a hand or by the next note, is played up to there,
+  and rings on.
+- **A note that a bow, a breath or a voice kept going** begins where its tones come up. Where it
+  slides, it begins where it has come to its pitch, if that takes no longer than a tenth of a second.
+  It goes round in its steady part. Where it does not, it is over where nothing but the room is left
+  of it, or where it turns over into its octave. However deep its vibrato is, it is one stroke. Where
+  a bow turns in it another one begins, and where it is struck again and again each of them is one.
+  The longest are taken. Where some of a key go round, those that end are left out, and where some
+  begin with their note, those that begin in the middle of it.
+
+What it leaves out it tells, with the times and the reason. A note that was read there more than once,
+and that lies five half steps or more away from every key, is named: that one is missing. What lies
+far under all the notes and is far softer, as a step or a hand after the last one is, is taken for a
+noise, and so is what has next to nothing of a note in it. It is told with its second and with the
+call that takes it in all the same. Where what lies so low has a note of its own and rings on, it is
+kept: a low string that is played softly. Among notes that are held, one bare tone so far down is a
+noise however long it is heard.
 
 A recording that has several notes at once is refused, and told as that before anything else. So is
 a drum loop, with the drums that are heard in it, with what the library has it for, and with the
-call that makes a kit of those that are struck by themselves. Where none of them is, the answer says
-that no kit comes of it. Where no stroke is heard the sound is even from its start to its end, or
-silent.
+call that makes a kit of those that are struck by themselves. Each stroke is asked by itself what it
+is once it is cut out, whatever it is told as beside the others. A drum that no stroke surely is by
+itself is left out of the kit, as a tom always is, and the answer says which. A hand drum or a stick
+on the rim can still be taken for a snare, so listen to a kit before you use it. Where none of them
+is struck by itself, the answer says that no kit comes of it. What is called a bass or a guitar is
+taken for one, though a thumb on its strings can be told as a kick. Where no stroke is heard the
+sound is even from its start to its end, or silent.
 
 #### Notes that are held
 
@@ -876,6 +905,9 @@ the same wave.
 - A key that is let go goes on round while it fades, as any other does.
 - A piece whose note is held for longer than its recording lasts is told so, with the note, its
   second and how much of it is missing.
+- A long note of what is bowed, blown or sung grows to its middle and falls again by itself, whatever
+  its recording does. A steady tone that was held for twelve seconds rose by 7 dB and fell by 9 at the
+  usual [`shape`](./pieces.md#feel) of 0.5. With `"feel": {"shape": 0}` on its part it stayed level.
 
 #### Versions
 
@@ -1341,13 +1373,23 @@ that somebody dropped on it:
   14 computed, 147 of 149 keys were there and none was too many. One was missing that was slid on to
   from another, and one of an organ, of which no note was sure.
 
+  These counts are of an earlier state of what reads a take. The state that is here was measured on
+  74 other takes with 841 different notes in them. They were put together out of single notes of
+  free recordings and of computed strings: pianos, guitars, a harp, basses, flutes, reeds, bows and
+  voices. 24 of them lie in a room that leaves what was before about 8 to 20 dB under the next note.
+  Of the 652 keys that came 494 have nothing wrong with them: they are in tune within 15 cents,
+  nothing else is within 15 dB of the note in its first half second, and they are whole and long
+  enough. Of the other 158 the answer names all but 48 with what is wrong. With the version before
+  this one it was 423 of 665, and 138 were not named. In one take there is one key fewer with
+  nothing wrong than there was before.
+
   Counted with the version before, and not again: all 838 recordings with a note in their name, out
   of 18 folders, came to that key, in 15 of them to the one an octave over the name, for the names
   there count octaves another way. Of 69 notes of a piano whose names did not say it, 52 were placed,
   all of them right. An octave struck at once was kept as one note in 44 of 96 tries.
 
-  A take of ten minutes took 37 s of processor time on a Linux container that had much else to do, and
-  1.02 GB of memory. It was not tried on a Mac.
+  A take of ten minutes took 53 s of processor time on a Linux container that had much else to do, and
+  0.97 GB of memory. The version before took 48 s for the same one. It was not tried on a Mac.
 
 - **A real library.** 20,863 sounds were read on an Apple M4 with 32 GB, in about five minutes
   with three threads at low priority and 2,685 MB of memory at most. 129 instruments were made

@@ -90,6 +90,12 @@ describe('a part of a loop', () => {
     expect(drumsIn(['kick'], [0, goesOn, 0.1], [AT, kick()])).toEqual(['kick'])
   })
 
+  it('is a kick over a low tone that goes on a little under a quarter as loud, and none over one that is louder', () => {
+    const goesOn = (gain: number): Laid => [0, tone(1.5, 55, [[1, gain]])]
+    expect(drumsIn(['kick'], goesOn(0.2), [AT, kick()])).toEqual(['kick'])
+    expect(drumsIn(['kick'], goesOn(0.25), [AT, kick()])).toEqual([])
+  })
+
   it('is a kick with the click of its beater, however bright that is, and none with a hat as loud over it', () => {
     expect(drumsIn(['kick', 'hat'], [AT, kick()], [AT, sticks(), 0.3])).toEqual(['kick'])
     expect(drumsIn(['kick', 'hat'], [AT, kick(), 0.5], [AT, hat(), 0.7])).toEqual([])

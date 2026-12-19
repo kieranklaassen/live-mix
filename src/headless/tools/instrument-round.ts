@@ -8,6 +8,7 @@ import { type PlanarAudio } from '../../core/render/encode'
 import { noteFrequency } from '../../dsp/note-frequency'
 import { noteName } from '../../library/entry'
 import { assembled, type Beside, type PlacedKey } from '../../library/instruments/assembled'
+import { EVEN } from '../../library/instruments/chosen'
 import { type Measured, noteIn } from '../../library/instruments/even'
 import { type Loop, type OwnInstrument, type Take } from '../../library/instruments/own'
 import { type HeldPart } from '../../library/instruments/round'
@@ -108,6 +109,12 @@ export async function assembledInRounds(
 
 const goesRound = ({ take }: Measured): boolean => typeof take.loop === 'object'
 
+/** For how many frames a take lasts. */
+function lastsIn(one: Measured): number {
+  const { from, to } = heldIn(one)
+  return to - from
+}
+
 /** Which takes of a key stay where others of it are otherwise, and what is said of those others. */
 const STAYS = [
   {
@@ -117,8 +124,8 @@ const STAYS = [
     rest: 'goes round for as long as somebody holds it',
   },
   {
-    // One that goes round is as good from there.
-    stays: (one: Measured): boolean => goesRound(one) || one.stroke?.fromMiddle !== true,
+    // One that goes round from there lacks its beginning all the same.
+    stays: (one: Measured): boolean => one.stroke?.fromMiddle !== true,
     one: 'it begins in the middle of its note',
     several: 'they begin in the middle of their notes',
     rest: 'begins where its note does',
@@ -131,13 +138,22 @@ const STAYS = [
     several: 'they are cut while they sound',
     rest: 'is over by itself',
   },
+  {
+    // One that goes round lasts for as long as it is held.
+    stays: (one: Measured, its: readonly Measured[]): boolean =>
+      goesRound(one) || lastsIn(one) >= EVEN * Math.max(...its.map(lastsIn)),
+    one: 'it is over far sooner',
+    several: 'they are over far sooner',
+    rest: 'lasts for longer',
+  },
 ] as const
 
 /**
- * The keys with those takes left out that stop before the others of their key do:
- * those that end where others go round, and of notes that are held those that begin
- * in the middle of one, and those that are cut where others end. In turn with them
- * every other long note would stop short.
+ * The keys with those takes left out that are otherwise than the others of their
+ * key: those that end where others go round, and of notes that are held those that
+ * begin in the middle of one, those that are cut where others end, and those that
+ * are over far sooner. In turn with them every other long note would come up late
+ * or stop short.
  */
 function goingAlike(
   keys: readonly PlacedKey[],
@@ -146,16 +162,18 @@ function goingAlike(
   const weak: string[] = []
   let left = keys
   for (const { stays, one, several, rest } of goesOn ? STAYS : STAYS.slice(0, 1)) {
-    const uneven = left.filter(({ takes }) => takes.some(stays) && !takes.every(stays))
+    const stayIn = ({ takes }: PlacedKey) => takes.filter((take) => stays(take, takes))
+    const uneven = left.filter((own) => {
+      const { length } = stayIn(own)
+      return length > 0 && length < own.takes.length
+    })
     if (uneven.length === 0) continue
-    const count = uneven.flatMap(({ takes }) => takes.filter((take) => !stays(take))).length
+    const count = uneven.reduce((sum, own) => sum + own.takes.length - stayIn(own).length, 0)
     const why =
       count === 1 ? `1 more is left out: ${one}` : `${count} more are left out: ${several}`
     const names = inWords(uneven.map(({ key }) => noteName(key)))
     weak.push(`${why}, and what else there is of ${names} ${rest}.`)
-    left = left.map((own) =>
-      uneven.includes(own) ? { ...own, takes: own.takes.filter(stays) } : own,
-    )
+    left = left.map((own) => (uneven.includes(own) ? { ...own, takes: stayIn(own) } : own))
   }
   return { keys: left, weak }
 }

@@ -12,6 +12,7 @@
 
 import { type Rest } from './clear'
 import { LEAST_HELD_SEC } from './let-go'
+import { SLIDES_CENTS } from './starts'
 import { type Ending } from './struck'
 import { type FoundStroke, type KeptStroke, type LeftOut } from './strokes'
 
@@ -20,13 +21,11 @@ const TAKES = 4
 /** One that lasts longer than this is no better for it, in seconds. */
 const LONG_SEC = 2
 /** What comes in turn lasts for this share of the longest at least: every other note would stop short. And no better one that is shorter than that takes the place of another. */
-const EVEN = 0.6
+export const EVEN = 0.6
 /** With all else so far under it, in dB, a stroke goes before one that has more of the room in it. */
 const CLEAR_DB = -20
 /** What rang before is about as loud as the note where it is no further under it than this, in dB: such a stroke is heard as two notes. */
 const TWO_NOTES_DB = -8
-/** So far from its note in its first tenth of a second a stroke counts as one that slides, in cents. */
-const SLIDES_CENTS = 25
 /** What is wrong with a key, by how many half steps a whole one may be away and still be better. */
 const [TWO_NOTES, SLIDES, STOPS_SHORT] = [4, 3, 2]
 /** One that is so many dB softer stands in for none: so far under the others, the hum of a room can be taken for a note. */

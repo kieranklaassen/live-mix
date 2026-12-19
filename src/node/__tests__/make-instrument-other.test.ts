@@ -119,7 +119,7 @@ describe('no instrument', () => {
   it('comes of a loop of drums whose kick rings on as a note does, and the call that it is told makes a kit', async () => {
     const said = await whyNot('low machine', 'Low Beat 80')
     expect(said).toMatch(
-      /- of: "Low Beat 80" is a drum loop, and "of" makes an instrument of notes\. [A-Z][a-z ]+s(?:(?:, | and )[a-z ]+s)* are heard in it, and the library has it as a beat at 80 beats a minute by its name\. A kit of what is struck by itself in it .*\{.*\}$/,
+      /- of: "Low Beat 80" is a drum loop, and "of" makes an instrument of notes\. [A-Z][a-z ]+s(?:(?:, | and )[a-z ]+s)* are heard in it, and the library has it as a beat at 80 beats a minute by its name\. A kit of what seems to be struck by itself in it .*\{.*\}$/,
     )
     const [kit] = /\{.*\}$/.exec(said) ?? []
     const sent = JSON.parse(kit ?? '') as JsonObject

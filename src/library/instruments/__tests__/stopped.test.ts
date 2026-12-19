@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { hertz, laid, RATE, shaped, thump } from '../../__tests__/fixtures/made-audio'
+import { hertz, laid, RATE, shaped, thump, tone } from '../../__tests__/fixtures/made-audio'
 import { levelsOf } from '../../hear/level'
 import { stoppedIn } from '../stopped'
 import { pluck } from './made-plucks'
@@ -31,7 +31,8 @@ describe('where a hand stopped a note', () => {
   })
 
   it('is nowhere in what dies away by itself, however fast', () => {
-    for (const rings of [0.6, 1, 3, 9]) {
+    // In the last of them it is 10 dB softer every 50 ms, all the way down.
+    for (const rings of [9, 3, 1, 0.6, 0.3]) {
       for (const key of [40, 76]) {
         expect(stoppedAt(pluck({ key, rings }, 1.5), key), `${key}, ${rings} s`).toBeUndefined()
       }
@@ -46,6 +47,14 @@ describe('where a hand stopped a note', () => {
       [0, pluck({ key: 57, cents: 33, rings: 9, seed: 3 }, 2)],
     ])
     expect(stoppedAt(beating, 57)).toBeUndefined()
+    // Two bare tones that are as loud as each other are gone in the middle of each beat.
+    for (const apart of [2, 3.5, 5]) {
+      const gone = laid(2, [
+        [0, tone(2, 220)],
+        [0, tone(2, 220 + apart)],
+      ])
+      expect(stoppedAt(gone, 57), `${apart} Hz`).toBeUndefined()
+    }
   })
 
   it('is nowhere in one that has rung out by then', () => {

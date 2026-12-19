@@ -18,7 +18,7 @@ import { type FoundStroke, strokesIn } from '../strokes'
 import { centsHeard, pluck, type Pluck } from './made-plucks'
 
 // Much else can be going on at the machine.
-vi.setConfig({ testTimeout: 30_000 })
+vi.setConfig({ testTimeout: 120_000 })
 
 /** A pluck at its place, and when a finger damps it: as the next is struck, unless it is told to ring on. */
 interface Struck extends Pluck {
@@ -284,23 +284,33 @@ describe('a stroke with more in it than its note', () => {
       ]),
     )
     expect(strokes.map(({ kept, left }) => kept?.key ?? left)).toEqual([41, 'several', 38])
+    // The low one is all that was read there.
+    expect(strokes[1].read).toEqual([38])
   })
 
   it('is told as that, and not as one that others still sound in, where a chord has a note of the one before', () => {
     /** Chords one after another, each damped before the next. */
-    const lefts = (chords: readonly (readonly number[])[], db: number) => {
+    const strokesOf = (chords: readonly (readonly number[])[], db: number) => {
       const strokes = chords.flatMap((keys, i) =>
         keys.map((key, n) => [0.1 + 1.35 * i, damped(key, 1.2, n === 0 ? 0 : db)] as const),
       )
-      return found(laid(6, strokes)).strokes.map(({ left }) => left)
+      return found(laid(6, strokes)).strokes
     }
+    const lefts = (...those: Parameters<typeof strokesOf>) =>
+      strokesOf(...those).map(({ left }) => left)
     const triads = [
       [48, 52, 55],
       [48, 53, 57],
       [47, 50, 55],
       [48, 52, 55],
     ]
-    expect(lefts(triads, 0)).toEqual(['several', 'several', 'several', 'several'])
+    const even = strokesOf(triads, 0)
+    expect(even.map(({ left }) => left)).toEqual(['several', 'several', 'several', 'several'])
+    // Some of its notes are known all the same, and none that nobody played.
+    even.forEach(({ read = [] }, i) => {
+      expect(read).not.toEqual([])
+      expect(triads[i]).toEqual(expect.arrayContaining([...read]))
+    })
     // The softer ones are not read by themselves.
     expect(lefts(triads, -6)).toEqual(['beside', 'beside', 'beside', 'beside'])
     const pairs = [
@@ -315,6 +325,20 @@ describe('a stroke with more in it than its note', () => {
     for (const db of [0, -6]) {
       expect(lefts(low, db), `${db}`).toEqual([undefined, undefined, 'several', undefined])
     }
+  })
+
+  it('has no note that was read there where nobody can be sure of it', () => {
+    // The two are a half step short of an octave apart. The low one is read, and as likely as not it is there.
+    const { strokes } = found(
+      laid(4.6, [
+        [0.1, damped(60, 1.2)],
+        [1.6, damped(48, 1.2)],
+        [1.6, damped(59, 1.2)],
+        [3.1, damped(64, 1.2)],
+      ]),
+    )
+    expect(strokes.map(({ kept, left }) => kept?.key ?? left)).toEqual([60, 'beside', 64])
+    expect(strokes[1].read).toBeUndefined()
   })
 })
 
@@ -333,6 +357,8 @@ describe('what is left out', () => {
     )
     expect(keysOf(strokes)).toEqual([45, undefined, 57, 50])
     expect(strokes[1].left).toBe('short')
+    // Which note it was is known all the same.
+    expect(strokes.map(({ read }) => read)).toEqual([undefined, [52], undefined, undefined])
   })
 
   it('is what the next one cuts before it is softer: every longer note would stop dead with it', () => {

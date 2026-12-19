@@ -101,3 +101,46 @@ describe('a note that is held with a bow', () => {
     expect(Math.abs(strokes[1].atSec - 3.05)).toBeLessThan(0.07)
   })
 })
+
+describe('a note that is held and slides into its pitch', () => {
+  /** A voice that begins so many cents beside its note and has come to it after so many seconds, as loud from the first moment on. */
+  const sung = (key: number, seconds: number, [cents, sec]: readonly [number, number]) => {
+    const step = (2 * Math.PI * hertz(key)) / RATE
+    let phase = 0
+    return Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => {
+      const at = i / RATE
+      phase += step * 2 ** ((cents * Math.max(0, 1 - at / sec)) / 1200)
+      const speaks = Math.min(1, at / 0.01, (seconds - at) / 0.05)
+      return 0.1 * speaks * [1, 2, 3].reduce((sum, n) => sum + Math.sin(n * phase + n) / n, 0)
+    })
+  }
+  const kept = (isHeld: boolean) => {
+    const audio = laid(6, [
+      [0, noise(6, 0.0003)],
+      [0.5, sung(60, 2, [0, 1])],
+      [3, sung(64, 2, [-160, 0.08])],
+    ])
+    const heard = hearSound([audio], RATE)
+    const { strokes } = strokesIn({ channels: [audio], sampleRate: RATE }, heard, { isHeld })
+    return strokes.map(({ kept: one }) => ({
+      ...{ key: one?.key, beginsSec: (one?.stroke.from ?? 0) / RATE },
+      ...{ startsOff: one?.startsOff ?? NaN, fromMiddle: one?.stroke.fromMiddle ?? false },
+    }))
+  }
+
+  it('begins where it has come to it, and so in the middle of it', () => {
+    const [first, second] = kept(true)
+    expect(first).toMatchObject({ key: 60, fromMiddle: false })
+    expect(Math.abs(first.beginsSec - 0.5)).toBeLessThan(0.02)
+    expect(second).toMatchObject({ key: 64, fromMiddle: true })
+    // Of its 160 cents 20 are left after 70 ms.
+    expect(Math.abs(second.beginsSec - 3.07)).toBeLessThan(0.02)
+    expect(Math.abs(second.startsOff)).toBeLessThan(15)
+  })
+
+  it('begins where it begins where nobody knows that it is held, and is told as one that slides', () => {
+    const [, second] = kept(false)
+    expect(Math.abs(second.beginsSec - 3)).toBeLessThan(0.02)
+    expect(second.startsOff).toBeLessThan(-25)
+  })
+})

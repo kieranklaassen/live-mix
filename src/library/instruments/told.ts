@@ -83,7 +83,7 @@ export function told(
         ? alone(keys)
         : [
             ...stopDead(keys, ending),
-            ...letGo(keys, ending),
+            ...stopped(keys, ending),
             ...octavesAway(keys),
             ...ofAnotherNote(keys),
             ...ofNoNote(keys),
@@ -320,8 +320,11 @@ const ends = ({ take }: Measured): boolean => typeof take.loop !== 'object'
  * string ring on where it was cut, but not what can have been held. A bow that
  * came off its string ended the note itself, and only the room is cut after it.
  */
-function stopDead(keys: readonly MeasuredKey[], { isStruck = false, isHeld }: Ending): string[] {
+function stopDead(keys: readonly MeasuredKey[], ending: Ending): string[] {
+  const { isStruck = false, isHeld } = ending
   const those = keys.flatMap((own) => {
+    // What was stopped is told as that, with where it rings on from.
+    if (own.takes.some((one) => stoppedAt(one, ending) !== undefined)) return []
     const seconds = own.takes
       .filter(ends)
       .flatMap(({ stroke }) =>
@@ -344,21 +347,28 @@ function stopDead(keys: readonly MeasuredKey[], { isStruck = false, isHeld }: En
   ]
 }
 
-/** Keys with a recording that was let go while it rang. What a bow or a breath keeps going is let go in the end, and is to be over there. */
-function letGo(keys: readonly MeasuredKey[], { isStruck = false, isHeld }: Ending): string[] {
-  if (isHeld) return []
+/** The frame at which a recording was stopped while it rang. What a bow or a breath keeps going is let go in the end, and is to be over there. */
+const stoppedAt = (
+  { stroke }: Measured,
+  { isStruck = false, isHeld }: Ending,
+): number | undefined =>
+  !isHeld && stroke?.letGo && (isStruck || stroke.letGo.ringsOn) ? stroke.letGo.at : undefined
+
+/** Keys with a recording that a hand stopped while it rang, or the note after it. */
+function stopped(keys: readonly MeasuredKey[], ending: Ending): string[] {
   const those = keys.flatMap((own) => {
-    const its = own.takes.flatMap(({ stroke, sampleRate = 48_000 }) =>
-      stroke?.letGo && (isStruck || stroke.letGo.ringsOn)
-        ? [{ to: stroke.letGo.at / sampleRate, sec: (stroke.letGo.at - stroke.from) / sampleRate }]
-        : [],
-    )
+    const its = own.takes.flatMap((one) => {
+      const { stroke, sampleRate = 48_000 } = one
+      const at = stoppedAt(one, ending)
+      if (!stroke || at === undefined) return []
+      return [{ to: at / sampleRate, sec: (at - stroke.from) / sampleRate }]
+    })
     const [first] = its.sort((a, b) => a.sec - b.sec)
     return first ? [{ ...first, name: nameOf(own) }] : []
   })
   if (those.length === 0) return []
   const [it, there] = those.length === 1 ? ['it', 'It'] : ['them', 'Each']
-  const said = `On ${inWords(those.map(({ name, sec }) => `${name} (${hundredth(sec)} s)`))} the note was let go while it rang, and a longer one is over there.`
+  const said = `On ${inWords(those.map(({ name, sec }) => `${name} (${hundredth(sec)} s)`))} the note was stopped while it rang, and a longer one is over there.`
   const long = those.find(({ sec }) => sec >= LEAST_HELD_SEC)
   if (!long) return [`${said} Write ${it} short, or hold ${it} longer in another recording.`]
   const { name, to } = long

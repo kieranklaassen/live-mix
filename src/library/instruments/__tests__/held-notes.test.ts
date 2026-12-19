@@ -80,6 +80,36 @@ describe('where a held note begins', () => {
     expect(second.atSec).toBeLessThan(3.05)
   })
 
+  it('is not before that either where nobody read any note for a moment', () => {
+    // The first goes on until 3 s under the second, which begins at 2.9 s.
+    for (const read of [2.7, 2.8]) {
+      const [, second] = found(
+        [
+          [0.5, bowed(69, 2.5)],
+          [2.9, bowed(76, 3, comesOn(0.1))],
+        ],
+        [note(69, 0.5, read), note(76, 3.15, 5.9)],
+      )
+      expect(Math.abs(second.atSec - 3), `read until ${read} s`).toBeLessThan(0.03)
+    }
+  })
+
+  it('is no more than a tenth of a second late where the one before it rings on in the room', () => {
+    // That one is let go at 3 s and gets 20 dB softer in a second, and the next one is there at once.
+    const rings = (at: number): number => 10 ** -Math.max(0, at - 2.5)
+    for (const read of [3.05, 3.4]) {
+      const [, second] = found(
+        [
+          [0.5, bowed(69, 4.5, rings)],
+          [3, bowed(76, 3)],
+        ],
+        [note(69, 0.5, 3), note(76, read, 5.9)],
+      )
+      expect(second.atSec, `read at ${read} s`).toBeGreaterThan(2.97)
+      expect(second.atSec, `read at ${read} s`).toBeLessThan(3.12)
+    }
+  })
+
   it('is not in the quiet that it was read in', () => {
     const [only, ...others] = found([[3, bowed(60, 4)]], [note(60, 1, 7)])
     expect(others).toEqual([])
@@ -111,6 +141,22 @@ describe('a bow that turns', () => {
     }
   })
 
+  it('is none where the note only swells, with no stroke heard there', () => {
+    // It sinks by 9 dB and comes back, each over a fifth of a second.
+    const swells = (at: number): number =>
+      10 ** ((-9 * Math.max(0, 1 - Math.abs(at - 2.2) / 0.2)) / 20)
+    expect(secondsOf(found([[1, bowed(66, 5, swells)]], [note(66, 1, 6)]))).toEqual([1])
+    const heard = [struck(1, 66), struck(3.2, 66)]
+    expect(found([[1, bowed(66, 5, swells)]], [note(66, 1, 6)], heard)).toHaveLength(2)
+  })
+
+  it('is none where the note sinks far and comes back over more than two seconds', () => {
+    // 17 dB in 1.2 s, and as long back up, with the least of a vibrato over it.
+    const valley = (at: number): number =>
+      10 ** ((-14 * Math.max(0, 1.2 - Math.abs(at - 2.2)) + Math.sin(2 * Math.PI * 5.5 * at)) / 20)
+    expect(secondsOf(found([[1, bowed(66, 5, valley)]], [note(66, 1, 6)]))).toEqual([1])
+  })
+
   it('is none that a vibrato makes, nor a stroke that was heard where nothing gets softer', () => {
     const swings = (at: number): number => 10 ** ((3 * Math.sin(2 * Math.PI * 5.5 * at)) / 20)
     const moments = [struck(1, 66), struck(3.1, 66)]
@@ -127,7 +173,63 @@ describe('a bow that turns', () => {
   })
 })
 
+describe('a note that is struck again and again', () => {
+  it('is as many strokes, however fast they come', () => {
+    // Each comes up in 8 ms and is 16 dB down when the next one is struck, a fifth of a second later.
+    const again = (at: number): number => {
+      const into = (at + 1e-9) % 0.2
+      return Math.min(1, into / 0.008) * 10 ** ((-80 * into) / 20)
+    }
+    const strokes = found([[1, bowed(66, 3, again)]], [note(66, 1, 4)], [struck(1, 66)])
+    expect(strokes).toHaveLength(15)
+    strokes.forEach(({ atSec }, i) => {
+      expect(Math.abs(atSec - (1 + 0.2 * i)), `stroke ${i}`).toBeLessThan(0.025)
+    })
+  })
+
+  it('is told from one note with a vibrato that is nearly as deep', () => {
+    const swings = (at: number): number => 10 ** ((7 * Math.sin(2 * Math.PI * 5.5 * at)) / 20)
+    expect(secondsOf(found([[1, bowed(66, 5, swings)]], [note(66, 1, 6)]))).toEqual([1])
+  })
+})
+
 describe('a note that turns over into its octave and comes back', () => {
+  /** A breath over a long pipe: the first tone and the third so many dB under the second and the fourth, which stay as they are. */
+  const blown = (seconds: number, underAt: (sec: number) => number): Float32Array => {
+    const step = (2 * Math.PI * hertz(60)) / RATE
+    return Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => {
+      const at = i / RATE
+      const uneven = Math.sin(step * i) + 0.1 * Math.sin(3 * step * i + 1)
+      const even = Math.sin(2 * step * i + 2) + 0.2 * Math.sin(4 * step * i + 3)
+      const ends = Math.min(1, at / 0.03, (seconds - at) / 0.05)
+      return 0.1 * ends * (10 ** (-underAt(at) / 20) * uneven + even)
+    })
+  }
+
+  it('is over where the tones of the note itself sink far under those of its octave, though they are there still', () => {
+    // With a vibrato or without one.
+    for (const by of [0, 4]) {
+      const under = (at: number): number =>
+        at > 1.5 && at < 2.1 ? 14 + by * Math.sin(2 * Math.PI * 5.5 * at) : 4
+      const [first, second, ...others] = found([[1, blown(5, under)]], [note(60, 1, 6)])
+      expect(others).toEqual([])
+      expect(first.atSec).toBe(1)
+      expect(Math.abs((first.endSec ?? 0) - 2.5)).toBeLessThan(0.08)
+      expect(Math.abs((second?.atSec ?? 0) - 3.1)).toBeLessThan(0.08)
+    }
+  })
+
+  it('is one note as long as they only swing, sink for a moment, or lie so far under those all the time', () => {
+    const swings = (at: number): number => 8 + 9 * Math.sin(2 * Math.PI * 5.5 * at)
+    // One that begins with more of its own tone than it goes on with has not turned over either.
+    const settles = (at: number): number => (at < 0.5 ? 4 : 14)
+    const flickers = (at: number): number => (at > 1.5 && at < 1.65 ? 14 : 4)
+    for (const under of [swings, () => 14, settles, flickers]) {
+      const strokes = found([[1, blown(5, under)]], [note(60, 1, 6)])
+      expect(strokes.map(({ atSec, endSec }) => [atSec, endSec])).toEqual([[1, undefined]])
+    }
+  })
+
   it('is two strokes, and the first is over where it turns', () => {
     const [first, second, ...others] = found(
       [

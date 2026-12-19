@@ -7,7 +7,7 @@ import { type PlanarAudio } from '../../core/render/encode'
 import { noteName } from '../../library/entry'
 import { dieAway } from '../../library/instruments/dies-away'
 import { type MeasuredKey } from '../../library/instruments/even'
-import { leftOutSaid } from '../../library/instruments/left-out'
+import { farOffSaid, leftOutSaid } from '../../library/instruments/left-out'
 import { LEAST_HELD_SEC } from '../../library/instruments/let-go'
 import { partName } from '../../library/instruments/own'
 import { inWords } from '../../library/instruments/sentences'
@@ -126,6 +126,7 @@ export async function strokesTaken(
   const weak = [
     besideSaid(sound, found),
     leftOutSaid(sound.name, played),
+    farOffSaid(sound.name, played, [...keys.keys()]),
     ...noisesSaid({ asked, name, sound }, found, audio.sampleRate),
   ]
   return {
@@ -136,7 +137,7 @@ export async function strokesTaken(
       letGo.size === 0
         ? []
         : [
-            `On ${inWords([...letGo])} a note was let go while it rang, so it is played up to there and rings on from there.`,
+            `On ${inWords([...letGo])} a note was stopped while it rang, so it is played up to there and rings on from there.`,
           ],
     weak: weak.filter((said) => said !== undefined),
   }

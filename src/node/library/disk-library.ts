@@ -209,11 +209,11 @@ export class DiskLibrary {
   newlyOlder(among?: ReadonlySet<string>): readonly FolderState[] {
     const those: FolderState[] = []
     for (const folder of this.open.folders) {
-      const { id } = folder.kept
+      const { id, path } = folder.kept
       if (this.told.has(id) || among?.has(id) === false) continue
-      const state = this.stateOf(folder)
       // Of one that is not there, or is being read, nobody can tell yet.
-      if (!state.there || state.scanning) continue
+      if (folder.isScanned || !isThere(path)) continue
+      const state = this.stateOf(folder)
       this.told.add(id)
       if (state.older) those.push(state)
     }

@@ -39,6 +39,12 @@ describe('whether the notes of a take die away by themselves', () => {
     }
   })
 
+  it('is so where some of them ring on for long and most do not', () => {
+    // The two lowest get softer by no more than 6 dB a second.
+    const rings = (key: number): number => (key < 61 ? 10 : 2)
+    expect(areGone(take((key) => pluck({ key, rings: rings(key) }, 2)))).toBe(true)
+  })
+
   it('is not so for what a bow keeps going, however soon it is there and however it swells', () => {
     const held = (key: number): Float32Array => tone(1.8, hertz(key), harmonics(1, 5))
     expect(areGone(take(held))).toBe(false)

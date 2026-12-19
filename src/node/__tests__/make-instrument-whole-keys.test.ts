@@ -1,8 +1,9 @@
 // Keys out of a take in which somebody plays: notes that a hand stopped soon,
 // notes that another one still sounds in, and notes that slide into place. A
 // whole one near to such a key is played on it, and one that has none near to
-// it is told by its name. And keys out of a take of long notes that a bow holds,
-// one of which begins softly out of quiet while the bow turns in another.
+// it is told by its name, and so is a note that was only ever struck with others.
+// And keys out of a take of long notes that a bow holds, one of which begins softly
+// out of quiet while the bow turns in another.
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -43,6 +44,9 @@ const PLAYED = [
   { key: 76, held: 9 },
   { key: 83, held: 1.4 },
 ]
+
+/** Notes with a chord under them. No note of it is ever struck by itself, or near to one that is. */
+const TWO_HANDS = [[64], [67], [48, 52, 55], [74], [48, 52, 55], [79]]
 
 /** A string that a finger falls on after so many seconds. It is gone a tenth of a second later. */
 const string = ({ key, held, under = 0 }: (typeof PLAYED)[number]): Float32Array =>
@@ -88,6 +92,13 @@ beforeAll(async () => {
         // No stroke is found where this one turns, so slowly does it.
         [10, bowed(66, 5, turns)],
       ]),
+    'Takes/two hands.wav': () =>
+      laid(
+        EVERY * TWO_HANDS.length + 0.1,
+        TWO_HANDS.flatMap((keys, i) =>
+          keys.map((key) => [0.1 + EVERY * i, string({ key, held: 1.4 })] as const),
+        ),
+      ),
   })
   const said = await madeBy(attic, { name: 'evening guitar', of: 'evening take' })
   told = said.split('\n')
@@ -115,7 +126,7 @@ describe('a key of a take', () => {
 
   it('is told with how long it lasts where nothing near to it rings', () => {
     expect(weak('On C4')).toEqual([
-      '- weak: On C4 (0.2 s) the note was let go while it rang, and a longer one is over there. Write it short, or hold it longer in another recording.',
+      '- weak: On C4 (0.2 s) the note was stopped while it rang, and a longer one is over there. Write it short, or hold it longer in another recording.',
     ])
   })
 
@@ -131,28 +142,44 @@ describe('a key of a take', () => {
         /^- weak: A4 \(\d+ cents low\) slides into its note, each time that it is played\.$/,
       ),
     ])
-    // In the middle of its first tenth of a second it is still so far under its key, as its making has it. The stroke as a whole lies a little under that key too.
-    const under = 110 * Math.exp(-0.07 / 0.15)
+    // It is looked at from a hundredth of a second on, and for a tenth of a second. In the middle of that it is still so far under its key, as its making has it. The stroke as a whole lies a little under that key too.
+    const under = 110 * Math.exp(-0.06 / 0.15)
     const cents = Number(/\d+(?= cents)/.exec(weak('A4')[0]))
     expect(cents).toBeLessThan(under)
     expect(cents).toBeGreaterThan(under + centsHeard({ key: 69, rings: 8, glide: -110 }))
   })
 })
 
+describe('a note that no key is near to', () => {
+  it('is told as missing where it was only ever struck with others', async () => {
+    const said = await attic.said({ name: 'evening piano', of: 'two hands' })
+    const lines = said.split('\n')
+    expect(lines).toContain('- keys: E4, G4, D5, G5. It is played from E3 to G6')
+    // The one between the two has its tones in theirs, and nobody can tell it.
+    expect(lines.filter((line) => line.includes('away from every key'))).toEqual([
+      '- weak: C3 and G3 are played in "two hands" too, 5 half steps or more away from every key, and none of their strokes could be taken. Struck by itself in another recording, each would be a key.',
+    ])
+  })
+})
+
 describe('a key of a note that is held', () => {
-  it('begins where the note comes up, and has both strokes of a bow that turns', async () => {
+  it('begins where the note comes up, and is over where the bow turns', async () => {
     const said = await attic.said({ name: 'evening viola', of: 'long bows' })
     const lines = said.split('\n')
-    expect(lines).toContain('- keys: A3, D4, F#4 (2 in turn). It is played from A2 to F#5')
-    expect(lines.filter((line) => line.includes('left out'))).toEqual([])
+    expect(lines).toContain('- keys: A3, D4, F#4. It is played from A2 to F#5')
+    expect(lines.filter((line) => line.includes('left out'))).toEqual([
+      '- weak: 1 more is left out: it begins in the middle of its note, and what else there is of F#4 begins where its note does.',
+    ])
     const file = await readFile(join(attic.base, 'home/instruments/evening viola@1.sfz'), 'utf8')
     const begins = [...file.matchAll(/\/\/ long bows at ([\d.]+) s$/gm)].map(([, at]) => Number(at))
-    expect(begins).toHaveLength(4)
+    expect(begins).toHaveLength(3)
     // The second is 40 dB under its level until 6 hundredths of a second are over.
     begins.forEach((at, i) => {
-      expect(Math.abs(at - [0.5, 5, 10, 12.5][i]), `${at} s`).toBeLessThan(0.1)
+      expect(Math.abs(at - [0.5, 5, 10][i]), `${at} s`).toBeLessThan(0.1)
     })
-    // Each goes round for as long as somebody holds it.
-    expect(file.match(/loop_start=/g)).toHaveLength(4)
+    // Each goes round for as long as somebody holds it, the last one before its bow turns.
+    const ends = [...file.matchAll(/loop_end=(\d+)/g)].map(([, frame]) => Number(frame) / MADE_AT)
+    expect(ends).toHaveLength(3)
+    expect(ends[2]).toBeLessThan(12.5)
   })
 })

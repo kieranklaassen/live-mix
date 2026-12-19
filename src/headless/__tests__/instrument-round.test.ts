@@ -119,18 +119,37 @@ describe('takes that were chosen out of one recording', () => {
   })
 
   it('begin with their note where any of their key does that, before it counts how they end', async () => {
-    // From where a bow turned a note goes on, and does not begin. One that goes round is as good from there.
-    const keys = { 60: [-1.2, -1.5, 1.6], 64: [-1.3, 1.6, 1.4], 67: [3, 4], 69: [-1.2, 1.6, 1.7] }
+    // From where a bow turned a note goes on, and does not begin, also where it goes round from there.
+    const keys = {
+      ...{ 60: [-1.2, -1.5, 1.6], 64: [-1.3, 1.6, 1.4], 67: [3, 4], 69: [-1.2, 1.6, 1.7] },
+      // All that there is of these goes round from the middle, or does so where nothing else does.
+      ...{ 71: [4, 4], 72: [1.4, 4] },
+    }
     const made = await madeOf(keys, true, [1.6, 1.7, 4])
-    expect(countsOf(made)).toEqual([2, 1, 2, 1])
-    expect(made.keys.map(({ takes }) => takes[0].name)).toEqual(['60 0', '64 2', '67 0', '69 0'])
-    expect(made.weak.slice(1, 3)).toEqual([
-      '4 more are left out: they begin in the middle of their notes, and what else there is of C4, E4 and A4 begins where its note does.',
+    expect(countsOf(made)).toEqual([2, 1, 1, 1, 2, 1])
+    expect(made.keys.map(({ takes }) => takes[0].name)).toEqual([
+      ...['60 0', '64 2', '67 0', '69 0'],
+      ...['71 0', '72 1'],
+    ])
+    expect(made.weak.slice(2, 4)).toEqual([
+      '5 more are left out: they begin in the middle of their notes, and what else there is of C4, E4, G4 and A4 begins where its note does.',
       '1 more is left out: it is cut while it sounds, and what else there is of E4 is over by itself.',
+    ])
+  })
+
+  it('last nearly as long as the longest of their key where none goes round: every other long note would be over far sooner', async () => {
+    const keys = { 60: [1.9, 1.1, 1.2], 64: [1, 1.9, 0.8], 67: [0.7, 0.8], 69: [2.1, 4] }
+    const made = await madeOf(keys, true)
+    // Those of A4 go round, so each lasts for as long as it is held.
+    expect(countsOf(made)).toEqual([2, 1, 2, 2])
+    expect(made.keys.map(({ takes }) => takes[0].name)).toEqual(['60 0', '64 1', '67 0', '69 0'])
+    expect(made.weak.slice(1, 2)).toEqual([
+      '3 more are left out: they are over far sooner, and what else there is of C4 and E4 lasts for longer.',
     ])
   })
 
   it('are all there where somebody named them one by one', async () => {
     expect(countsOf(await madeOf({ 60: [3, 1.5, 4], 64: [1.2, -1.5] }, false))).toEqual([3, 2])
+    expect(countsOf(await madeOf({ 60: [1.9, 0.5] }, false))).toEqual([2])
   })
 })

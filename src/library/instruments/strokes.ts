@@ -4,13 +4,14 @@
 // each of its notes is cut out where it is struck and measured by itself.
 
 import { type PlanarAudio } from '../../core/render/encode'
+import { noteFrequency } from '../../dsp/note-frequency'
 import { type Levels, levelsOf } from '../hear/level'
 import { pitchOf } from '../hear/pitch'
 import { placesIn } from '../hear/places'
 import { type Playing, playingOf } from '../playing'
 import { mixOf } from '../playing/ground'
 import { type HeardSound } from '../types'
-import { goesOnBeside, isAnotherIn, shareOf } from './alone'
+import { goesOnBeside, isAnotherIn, isOctaveLow, shareOf } from './alone'
 import {
   areIn,
   comesUp,
@@ -27,7 +28,7 @@ import { ANOTHER_NOTE, SURE } from './even'
 import { heldIn, type HeldStroke } from './held-notes'
 import { withoutHum } from './hum'
 import { lineOf } from './one-line'
-import { startsOffIn } from './starts'
+import { comesToIn, startsOffIn } from './starts'
 import { stoppedIn } from './stopped'
 import { farUnder, isBareIn, noiseIn, type Played, type Sign } from './strays'
 import { letGoAfter, movedBy, overIn, type Stroke, strokeIn } from './stroke'
@@ -58,6 +59,8 @@ export type LeftOut =
 export interface FoundStroke {
   readonly atSec: number
   readonly left?: LeftOut
+  /** Of one that is left out for what was heard in it, the keys of the notes that were surely read there. */
+  readonly read?: readonly number[]
   /** What there is of one that is not left out: its key, and what was measured of it. */
   readonly kept?: KeptStroke
   /** Of one that is taken for a noise, the key that was read in it, what tells it, and its first and last frame. */
@@ -141,7 +144,10 @@ export function strokesIn(
       .find(({ isStruck, notes }) => isStruck || !areIn(notes, moment.notes))?.atSec
     const next = moment.endSec ?? after
     const before = moments.slice(0, i).filter(({ isStruck }) => isStruck)
-    return [judged(moment, next, before.slice(-RINGING), recorded, ending)]
+    const one = judged(moment, next, before.slice(-RINGING), recorded, ending)
+    const known = moment.notes.filter((each) => each.sure >= SURE)
+    if (!one.left || known.length === 0) return [one]
+    return [{ ...one, read: known.map(({ note }) => Math.round(note)) }]
   })
   return { ...its, strokes: chosen(withoutNoises(strokes, ending), sampleRate, ending) }
 }
@@ -153,20 +159,26 @@ function judged(
   { atSec, notes, fromMiddle }: HeldStroke,
   next: number | undefined,
   before: readonly Moment[],
-  { channels, bare, mix, sampleRate }: Recorded,
+  recorded: Recorded,
   { isHeld = false }: Ending,
 ): FoundStroke {
+  const { channels, bare, mix, sampleRate } = recorded
   const frames = mix.length
   const from = quietest(channels, Math.round((atSec - BEFORE_SEC) * sampleRate), sampleRate)
   const until =
     next === undefined ? frames : Math.min(frames, Math.round((next - APART_SEC) * sampleRate))
   const to = from + overIn(mix.subarray(from, until), sampleRate)
   if (to - from < LEAST_SEC * sampleRate) return { atSec, left: 'short' }
-  const stroke = strokeIn(channels, sampleRate, { from, to, bare })
-  if (stroke.ringsOn === false && to - from < LEAST_CUT_SEC * sampleRate) {
-    return { atSec, left: 'short' }
-  }
-  const note = noteIn(stroke, notes)
+  const whole = strokeIn(channels, sampleRate, { from, to, bare })
+  const stroke = isHeld ? fromItsPitchOn(whole, recorded) : whole
+  const leastSec = stroke.ringsOn === false ? LEAST_CUT_SEC : LEAST_SEC
+  if (stroke.to - stroke.from < leastSec * sampleRate) return { atSec, left: 'short' }
+  const own = mix.subarray(stroke.from, stroke.to)
+  const levels: Levels = levelsOf([own], own.length, sampleRate)
+  const all = placesIn(own, sampleRate, levels, ALONE_FROM, TUNED_TO, TUNED_PLACES)
+  const said = noteIn(stroke, notes)
+  const isLow = said !== undefined && isOctaveLow(all, said.value)
+  const note = isLow ? { value: said.value + 12, sure: said.sure } : said
   const ringing = before
     .filter((each) => atSec - each.atSec < RINGING_SEC)
     .flatMap((each) => each.notes.map(({ note: its }) => its))
@@ -176,9 +188,6 @@ function judged(
   /** Those of before that only ring on in a note. */
   const rangIn = (own: number): number[] =>
     ringing.filter((its) => Math.abs(its - own) > 0.5 && !isAgain(its, own))
-  const own = mix.subarray(stroke.from, stroke.to)
-  const levels: Levels = levelsOf([own], own.length, sampleRate)
-  const all = placesIn(own, sampleRate, levels, ALONE_FROM, TUNED_TO, TUNED_PLACES)
   if (note === undefined && notes.length > 1) return { atSec, left: 'several' }
   const read = notes.at(0)
   const { value = NaN, sure = 0 } = stroke.note ?? {}
@@ -219,7 +228,7 @@ function judged(
   if (sign) return strayAt(atSec, { key, stroke }, sign)
   const isSure = (stroke.note?.sure ?? 0) >= SURE
   const cut = Math.round(FADE_SEC * sampleRate)
-  const stopSec = isHeld ? undefined : stoppedIn(levels, 440 * 2 ** ((note.value - 69) / 12))
+  const stopSec = isHeld ? undefined : stoppedIn(levels, noteFrequency(note.value))
   const startsOff = startsOffIn(mix, sampleRate, part)
   return {
     atSec,
@@ -227,14 +236,23 @@ function judged(
       ...{ key, isSure, isBare: isBareIn(all, note.value) },
       stroke: {
         ...(stopSec === undefined ? stroke : letGoAfter(stroke, channels, sampleRate, stopSec)),
-        note: isSure ? stroke.note : { ...note, value: shareOf(all, note.value, rang).note },
+        note: isSure ? note : { ...note, value: shareOf(all, note.value, rang).note },
         ...(next !== undefined && { fade: cut }),
-        ...(fromMiddle && { fromMiddle }),
+        ...((fromMiddle === true || stroke !== whole) && { fromMiddle: true }),
       },
       ...{ rung: rest.all > ROOM_DB || comesBack, rest },
       ...(startsOff !== undefined && { startsOff }),
     },
   }
+}
+
+/** A note that is held without what comes before it is on its pitch: nothing is struck there that would be missed. */
+function fromItsPitchOn(stroke: Stroke, { channels, bare, mix, sampleRate }: Recorded): Stroke {
+  const { from, to, note } = stroke
+  const sec = note ? comesToIn(mix, sampleRate, { from, to, note: note.value }) : 0
+  if (sec === 0) return stroke
+  const at = quietest(channels, from + Math.round(sec * sampleRate), sampleRate)
+  return strokeIn(channels, sampleRate, { from: at, to, bare })
 }
 
 const strayAt = (

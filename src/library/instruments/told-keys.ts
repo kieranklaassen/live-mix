@@ -6,15 +6,14 @@
 import { noteName } from '../entry'
 import { type MeasuredKey } from './even'
 import { inWords, nameOf } from './sentences'
+import { SLIDES_CENTS } from './starts'
 
 /** All keys with a fault are named, up to so many: whoever writes for the instrument goes round them. */
 const NAMED = 12
-/** What is further off than this in its first moments is told, in cents. */
-const SLIDES_CENTS = 25
 /** Keys that lie further apart than this have notes between them that are far from both, in half steps. */
 const APART = 9
-/** Those are so many half steps away from the nearest of the two, or more. */
-const FAR = 5
+/** A note is far from a key that is so many half steps away, or more. */
+export const FAR = 5
 /** So many places between keys are told. */
 const PLACES = 3
 

@@ -3125,7 +3125,7 @@ The note of each is heard. Where you know it better, or have several of one note
 { "name": "evening piano", "of": "Evening take" }
 \`\`\`
 
-It answers with the keys: "C3 (soft and hard), Eb3 (soft and hard), F#3 (soft and hard). It is played from C2 to F#4". It takes the strokes that stand alone and long enough, and tells which it left out, with their times and why. So a stroke of 0.3 s that was cut in the middle of its sound is on no key.
+It answers with the keys: "C3 (soft and hard) … It is played from C2 to F#4". It takes the best strokes of each key, and tells what it left out, where and why. A key with no whole one is played by one near it that has. Else it stays, and \`weak\` says what is wrong: write around it, or have it played again.
 
 No name says how many keys a recording has: many give one, and some none. So find several with \`find_sounds\`, by the instrument and what it plays, as in "guitar melody": what it calls "slow" is slow to start. Send each with \`"check": true\`, which makes nothing, and take the one with the most keys. A drum loop is refused with the call for a kit of it, and chords as several notes at once.
 
@@ -3336,7 +3336,7 @@ All rounds of an instrument go into one file, for soft and hard are told apart b
 \`\`\`
 
 1. Add the folder, and send this. A take of 15 notes in three rounds came out as 15 keys. Eleven of them had a recording of each round, and the four highest had one softer and one harder.
-2. Compare the keys with what was played. What was left out stands under \`weak\`, with its time and the reason. Most often a note was let go too soon, or the one before it still rang. A step or a chair after the last note is told as a noise, with the call that takes it in all the same. One that rang for half a second before a finger came off it is no loss: it is played up to there, and rings on from there.
+2. Compare the keys with what was played. What was left out stands under \`weak\`, with its time and the reason, and so does a key that stays with something wrong: another note that still sounds in it, a slide into its note, an end that comes too soon. Most often a note was let go too soon, or the one before it still rang. A note that was struck more than once, and that no key is near to, is named. A step or a chair after the last note is told as a noise, with the call that takes it in all the same. One that rang for half a second before a finger came off it is no loss: it is played up to there, and rings on from there.
 3. The person plays such a note once more into a file of its own, and a change puts it on its key: \`{"notes": {"F#3": "F sharp once more"}}\`. Or \`null\` takes the key out, and the notes beside it play it as well.
 4. Play every key as it is said in topic "make-instruments-from-samples", and have the person listen.
 
@@ -3351,6 +3351,7 @@ A voice, a bow or a breath begins softly, and is found all the same: 26 notes of
 - A piece says it when a note is held for too long: "E5 at 16 s is over 4.6 s too soon". Write that one shorter, or have it recorded once more. One that swells, fades or slides all the way comes nowhere back to what it was.
 - \`{"from": "evening flute", "change": {"loop": false}}\` has none of them go round, and \`null\` in its place takes that back. On a key it does so for that one: \`{"sound": "Flute low", "loop": false}\`.
 - \`"loop": true\` in a change looks at an instrument that was made before notes went round, and at one whose name does not say whether it was held, such as "hundred pipes".
+- In a piece a long note of a bow, a breath or a voice grows to its middle and falls again by itself: one of twelve seconds by 7 dB and by 9. With \`"feel": {"shape": 0}\` on its part it stays level.
 - No number says how it is heard where a note goes round. Let the person hear the first long one.
 
 ## Drums and an old piano
