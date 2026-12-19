@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { cutLoop } from '../fit-cut'
-import { leveller } from '../fit-level'
-import { endOf, through } from '../fit-moments'
+import { endOf } from '../fit-moments'
 import { frameOf } from '../fit-partials'
 import { goneOn } from '../fit-tones'
 
@@ -374,12 +373,10 @@ describe('the end of a sound, and what is due where', () => {
     expect(before.at).toBeGreaterThan(framesOf(0.14))
     expect(after.at).toBeGreaterThan(framesOf(0.2))
     expect(after.at).toBeLessThan(framesOf(0.22))
-    const place = through([{ at: 0, place: 0 }, ...knots, { at: slice.end, place: slice.long }])
-    const falls = Array.from({ length: slice.long }, (_, i) => i).find(
-      (i) => place(i) >= framesOf(0.2),
-    )
-    expect(Math.abs((falls ?? 0) - framesOf(0.25))).toBeLessThan(framesOf(0.005))
-    expect(place(before.place + 100) - place(before.place)).toBe(100)
+    const later = before.place - before.at
+    expect(Math.abs(framesOf(0.2) + later - framesOf(0.25))).toBeLessThan(framesOf(0.005))
+    // It falls as fast as it did.
+    expect(after.place - after.at).toBe(later)
   })
 
   it.each([
@@ -398,18 +395,6 @@ describe('how loud what is laid after a stroke may be', () => {
       return level(i / RATE) * Math.sin((2 * Math.PI * 300 * i) / RATE)
     }),
   ]
-
-  it('is 3 dB more than is due where a piece brings along what came before a note was let go', () => {
-    // A tenth is left of the tone from 0.2 s on, and it was laid as if it all went on for 20 ms more.
-    const sound = sine((t) => (t < 0.2 ? 0.5 : 0.05), 0.4)
-    const made = sine((t) => (t < 0.22 ? 0.5 : 0.05), 0.4)
-    const evenly = (place: number): number => place
-    leveller(sound, RATE)(made, [framesOf(0.06), framesOf(0.4)], evenly, evenly)
-    const over = levelOf(made[0], 0.21, 0.217) - levelOf(sound[0], 0.21, 0.217)
-    expect(over).toBeCloseTo(toDb(2), 1)
-    const [from, to] = [framesOf(0.06), framesOf(0.19)]
-    expect(made[0].subarray(from, to)).toEqual(sound[0].subarray(from, to))
-  })
 
   it('goes on to fall under the next stroke as fast as it did before it', () => {
     const [seconds, falls, more] = [0.5, 0.15, 0.1]

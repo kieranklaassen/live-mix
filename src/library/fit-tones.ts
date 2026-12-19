@@ -1,10 +1,9 @@
-// The tones of what rings on after a stroke: which they are, what they sound
-// like without what is no tone, and how they would go on if no other stroke came.
+// The tones of what rings on after a stroke: whether there is anything else, how
+// high the strongest is, and how they would go on if no other stroke came.
 //
 // A partial is a tone or not by how far it stands above what lies about it.
-// What is no tone, noise and hiss, has no phase to keep, and turned piece by
-// piece it would be another noise. So a ring is split into the two where it has
-// some of both, and each is laid in its own way.
+// What is no tone, noise and hiss, has no phase to keep, and turned it would be
+// another noise.
 
 import {
   type Frame,
@@ -26,7 +25,7 @@ import { crossed } from './fit-round'
 const STANDS = 10 ** 1.2
 /** What lies about it: so many bins to each side, of a transform no longer than the piece. */
 const ABOUT = 12
-/** Of the tones and what is no tone, one that is 20 dB under the other goes along with it. */
+/** Of the tones and what is no tone, one that is 20 dB under the other does not count. */
 const LEAST = 1e-2
 /**
  * Two tones are told from one that glides or trembles by what lies between them,
@@ -34,16 +33,6 @@ const LEAST = 1e-2
  */
 const PARTED = 0.1
 const LOUD = 0.03
-/**
- * What lies as near to a tone as this goes along with it, in Hz and as a part of
- * the tone: a tone that glides or trembles is as wide as that, and split it
- * would sound twice.
- */
-const BESIDE_HZ = 140
-const BESIDE = 0.12
-/** A ring that goes on may be so much louder than it was, as a power: 3 dB, as two partials that beat are. */
-const LET_GO = 2
-
 export type Reader = ReturnType<typeof readerOf>
 
 /** Where a piece can lie in a slice, counted from its stroke, and hold nothing of either stroke. */
@@ -63,7 +52,7 @@ function louder({ re, im }: Spectra, gains: Float64Array): void {
   }
 }
 
-export function copyPiece({ re, im }: Spectra, into: Spectra): void {
+function copyPiece({ re, im }: Spectra, into: Spectra): void {
   re.forEach((part, pair) => into.re[pair].set(part))
   im.forEach((part, pair) => into.im[pair].set(part))
 }
@@ -100,27 +89,14 @@ export function layer({ fft, window, channels }: Reader, from: number, to: numbe
   }
 }
 
-/** The bins of the tones as ones among noughts, with what is beside each. */
-function withBeside(tones: Float64Array, hz: number): Float64Array {
-  const mask = tones.slice()
-  const beside = (from: number, to: number): boolean =>
-    Math.abs(from - to) * hz <= Math.max(BESIDE_HZ, BESIDE * from * hz)
-  for (const by of [1, -1]) {
-    let tone = -1
-    for (let k = by > 0 ? 0 : mask.length - 1; k >= 0 && k < mask.length; k += by) {
-      if (tones[k] > 0) tone = k
-      if (tone >= 0 && beside(tone, k)) mask[k] = 1
-    }
-  }
-  return mask
-}
-
 /** The tones of what rings on. */
 interface Tones {
-  /** Their bins, as ones among noughts: all of them where the rest is not worth it. */
-  readonly mask: Float64Array
+  /** Whether there is nothing else to speak of. */
+  readonly isAll: boolean
   /** How far the two that lie nearest are from each other, in Hz. */
   readonly apart: number
+  /** How high the lowest of the loud ones is, in Hz. */
+  readonly lowest: number
 }
 
 /** What is told of the tones of what rings on, and null where there are none to speak of. */
@@ -146,9 +122,9 @@ export function tonesOf(
   for (let k = 0; k < bins; k += 1) logs[k + 1] = logs[k] + Math.log(sum[k] + 1e-30)
   const wide = Math.round((ABOUT * size) / length)
   const { begins, peaks } = partialsOf(sum)
-  const mask = new Float64Array(bins)
   const loud = LOUD * sum.reduce((most, value) => Math.max(most, value), 0)
   let apart = Infinity
+  let low = Infinity
   let before = -1
   let tonal = 0
   let rest = 0
@@ -156,19 +132,17 @@ export function tonesOf(
     const to = p + 1 < begins.length ? begins[p + 1] : bins
     let its = 0
     for (let k = begins[p]; k < to; k += 1) its += sum[k]
-    const [low, high] = [Math.max(0, peak - wide), Math.min(bins, peak + wide + 1)]
-    if (sum[peak] >= STANDS * Math.exp((logs[high] - logs[low]) / (high - low))) {
-      mask.fill(1, begins[p], to)
+    const [from, end] = [Math.max(0, peak - wide), Math.min(bins, peak + wide + 1)]
+    if (sum[peak] >= STANDS * Math.exp((logs[end] - logs[from]) / (end - from))) {
       tonal += its
       if (sum[peak] < loud) return
+      low = Math.min(low, (peak * sampleRate) / size)
       const between = before < 0 ? 1 : sum[begins[p]] / Math.min(sum[before], sum[peak])
       if (between < PARTED) apart = Math.min(apart, ((peak - before) * sampleRate) / size)
       before = peak
     } else rest += its
   })
-  if (tonal <= LEAST * (tonal + rest)) return null
-  const isAll = rest <= LEAST * (tonal + rest)
-  return { mask: isAll ? mask.fill(1) : withBeside(mask, sampleRate / size), apart }
+  return tonal > LEAST * rest ? { isAll: rest <= LEAST * tonal, apart, lowest: low } : null
 }
 
 /** Where the strongest tone is looked for, in Hz, and how far from one it was at: some two semitones. */
@@ -214,23 +188,6 @@ export function toneAt(
   const turned = Math.atan2(d * a - c * b, c * a + d * b) / (2 * Math.PI)
   const waves = (bin * by) / size
   return ((turned - Math.round(turned - waves)) * sampleRate) / by
-}
-
-/** What a sound is with nothing but the bins of `mask`, up to frame `to`. */
-export function onlyTones(
-  reader: Reader,
-  mask: Float64Array,
-  { lowest, length }: Pick<Room, 'lowest' | 'length'>,
-  to: number,
-): readonly Float32Array[] {
-  const piece = reader.empty()
-  const { lay, made } = layer(reader, 0, to)
-  for (let at = lowest; at < to + length / 4; at += length / 2) {
-    reader.read(at, piece)
-    louder(piece, mask)
-    lay(at, piece)
-  }
-  return made()
 }
 
 /**
@@ -287,56 +244,15 @@ export function goneOn(
   return made()
 }
 
-/**
- * How long before the next stroke it is heard already, in steps of `step` frames
- * and no more than `most`: a hit is found a wave late at times, and that wave is
- * the stroke's. The sound is louder there than what would have gone on, and is
- * not that.
- */
-export function heardEarly(
-  sound: readonly Float32Array[],
-  on: readonly Float32Array[],
-  step: number,
-  most: number,
-): number {
-  const count = sound[0].length
-  let [is, goes, found] = [0, 0, 0]
-  for (let back = step; back <= most; back += step) {
-    let apart = 0
-    sound.forEach((x, c) => {
-      for (let i = count - back; i < count - back + step; i += 1) {
-        is += x[i] * x[i]
-        goes += on[c][i] * on[c][i]
-        apart += (x[i] - on[c][i]) ** 2
-      }
-    })
-    if (is > 1.5 * goes && apart > (0.5 * goes * step) / back) found = back
-  }
-  return found
-}
-
-/**
- * What rings on as it is in the file up to frame `at`, and as it would have gone
- * on from there, with a crossfade of `fade` frames before. A note that was let go
- * by then, over the last `back` frames, does not go on.
- */
+/** What rings on as it is in the file up to frame `at`, and as it would have gone on from there, with a crossfade of `fade` frames before. */
 export function joined(
   sound: readonly Float32Array[],
   on: readonly Float32Array[],
   at: number,
   fade: number,
-  back: number,
 ): readonly Float32Array[] {
-  let [is, goes] = [0, 0]
-  sound.forEach((x, c) => {
-    for (let i = at - back; i < at; i += 1) {
-      is += x[i] * x[i]
-      goes += on[c][i] * on[c][i]
-    }
-  })
-  const gain = goes > 0 ? Math.min(1, Math.sqrt((LET_GO * is) / goes)) : 1
   return sound.map((x, c) => {
-    const y = on[c].map((value) => gain * value)
+    const y = on[c].slice()
     y.set(x.subarray(0, at - fade))
     for (let i = at - fade; i < at; i += 1) {
       const w = crossed(i - at + fade, fade)

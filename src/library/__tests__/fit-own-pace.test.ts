@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { unmarked } from '../fit-cut'
-import { endOf, slides, swells } from '../fit-moments'
+import { endOf, slideOf, swells } from '../fit-moments'
+import { frameOf, readerOf } from '../fit-partials'
 import { atPitch } from '../fit-speed'
+import { tonesOf } from '../fit-tones'
 
 const RATE = 48000
 const framesOf = (seconds: number): number => Math.round(seconds * RATE)
@@ -119,6 +121,50 @@ describe('what follows a stroke', () => {
       })
     },
   )
+
+  it('does not dip before the next stroke where something is put in', () => {
+    const struck = [0.02, 0.52, 1.02, 1.52]
+    const dying = (): Sound =>
+      toneOf(
+        () => 262,
+        (t) => Math.exp(-t / 0.08),
+      )
+    const out = moved(
+      loopOf(
+        2,
+        struck.map((at) => ({ at, long: 0.5, sound: dying() })),
+      ),
+      struck,
+      0,
+      1.12,
+    )
+    // From 40 ms before it on nothing is softer than the last of it, which is as it was.
+    const before = (ms: number): number => levelOf(out, struck[1] * 1.12 - ms / 1000, 0.01)
+    const last = before(10.5)
+    for (const ms of [40, 35, 30, 25, 20, 15]) {
+      expect(before(ms), `${ms} ms before`).toBeGreaterThan(last - 0.4)
+    }
+  })
+
+  it('has two tones where two notes lie close, and one where a note glides or trembles', () => {
+    const length = 8160
+    const apartOf = (...sounds: Sound[]): number | undefined => {
+      const x = soundOf((t) => sounds.reduce((sum, sound) => sum + sound(t), 0), 0.5)
+      const room = { lowest: 600 + length / 2, highest: x[0].length - 400 - length / 2, length }
+      return tonesOf(readerOf(x, frameOf(8192, length)), RATE, room)?.apart
+    }
+    const steady = (): number => 1
+    expect(
+      apartOf(
+        toneOf(() => 196, steady),
+        toneOf(() => 216, steady),
+      ),
+    ).toBeLessThan(30)
+    // The partials of one note lie far from each other.
+    const gliding = toneOf((t) => 330 * up(600 * t), steady)
+    const trembling = toneOf((t) => 440 * up(100 * Math.sin(2 * Math.PI * 6 * t)), steady)
+    for (const sound of [gliding, trembling]) expect(apartOf(sound)).toBeGreaterThan(200)
+  })
 })
 
 describe('what is on its way to the next stroke', () => {
@@ -170,7 +216,7 @@ describe('what is on its way to the next stroke', () => {
   ])('is told where %s: it swells %s, it slides %s', (_, isSwell, isSlide, sound) => {
     const made = soundOf(sound, GAP)
     expect(swells(made, RATE, framesOf(0.06))).toBe(isSwell)
-    expect(slides(made, RATE, framesOf(0.06))).toBe(isSlide)
+    expect(slideOf(made, RATE, framesOf(0.06)) === 'whole').toBe(isSlide)
   })
 
   it.each([
@@ -232,6 +278,26 @@ describe('where a held note is let go', () => {
     }
   })
 
+  it('is told of a low note too, wherever its wave stands when it is let go', () => {
+    for (let hz = 41; hz <= 250; hz *= 2 ** (1 / 12)) {
+      for (const long of [0.3, 0.302, 0.304]) {
+        const letGo = (t: number): number => Math.min(1, Math.max(0, 1 - (t - long) / 0.008))
+        for (const ratio of [0.8, 1.2]) {
+          const ends = endsOf(
+            toneOf(() => hz, letGo),
+            ratio,
+          )
+          expect(ends, `${hz} Hz for ${long} s, ${ratio} as long`).toHaveLength(2)
+          for (const { at, place } of ends) {
+            expect(Math.abs(place - at - framesOf(long * (ratio - 1)))).toBeLessThan(
+              framesOf(0.004),
+            )
+          }
+        }
+      }
+    }
+  })
+
   const snare = noiseOf('snare', 0.05, 0.5)
 
   it.each<[string, Sound]>([
@@ -241,6 +307,33 @@ describe('where a held note is let go', () => {
     ['a drum that is cut off', (t) => snare(t) * Math.min(1, Math.max(0, 1 - (t - 0.12) / 0.02))],
   ])('is no moment of the beat after %s', (_, sound) => {
     for (const ratio of [0.8, 1.2]) expect(endsOf(sound, ratio)).toEqual([])
+  })
+
+  it.each([
+    ['a gap', 0.12],
+    ['the next stroke', 0.5],
+  ])('is let go before %s without a click, however much is left out there', (_, long) => {
+    const eased = (part: number): number =>
+      0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, part)))
+    const marks = [0.03, 0.53, 1.03, 1.53]
+    const note = (): Sound =>
+      toneOf(
+        () => 110,
+        (t) => eased(t / 0.008) * eased((long - t) / 0.03) * Math.exp(-t / 0.9),
+      )
+    const loop = loopOf(
+      2,
+      marks.map((at) => ({ at, long, sound: note() })),
+    )
+    for (const semitones of [-2, -3, -4, -5]) {
+      const out = moved(loop, marks, semitones, 1)
+      // A third difference leaves next to nothing of these partials, and all of a click.
+      const steep = out.map((x, i) =>
+        i < 3 ? 0 : x - 3 * out[i - 1] + 3 * out[i - 2] - out[i - 3],
+      )
+      const [click, peak] = [steep, out].map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0))
+      expect(toDb((click / peak) ** 2), `${semitones} semitones`).toBeLessThan(-75)
+    }
   })
 
   it.each([
@@ -301,12 +394,102 @@ describe('a soft stroke that nobody marked', () => {
     },
   )
 
-  it('is not made up where a drum dies away, and not where two notes under it beat', () => {
+  /** A soft low drum that comes up in 6 ms and has no highs. */
+  const low: Sound = (t) =>
+    0.15 * Math.min(1, t / 0.006) * Math.exp(-t / 0.03) * Math.sin(2 * Math.PI * 85 * t)
+
+  it.each([
+    [0, 1.25],
+    [0, 0.8],
+    [3, 1],
+    [-3, 1],
+  ])(
+    'moved by %i semitones and made %f as long is on the beat where it is low and has no highs',
+    (semitones, ratio) => {
+      const loop = loopOf(2, [
+        ...marks.map((at) => ({ at, long: 0.5, sound: kick })),
+        ...marks.map((at) => ({ at: at + 0.38, long: 0.12, sound: low })),
+      ])
+      const [file] = atPitch([loop], semitones)
+      const by = file.length / loop.length
+      const out = moved(loop, marks, semitones, ratio)
+      for (const mark of marks) {
+        const copied = copiedFor(file, (mark + 0.38) * by, out, (mark + 0.38) * ratio)
+        expect(copied, `after ${mark}`).toBeGreaterThan(0.05)
+      }
+    },
+  )
+
+  it.each([
+    [0, 1.25, 0.03],
+    [0, 0.8, 0.03],
+    [3, 1, 0.045],
+    [-3, 1, 0.045],
+    [0, 0.8, 0.06],
+  ])(
+    'moved by %i semitones and made %f as long: %f s before the next one it stays as long before that, and is as it was',
+    (semitones, ratio, before) => {
+      const grace = noiseOf('grace', 0.01, 0.1)
+      const loop = loopOf(2, [
+        ...marks.map((at) => ({ at, long: 0.5, sound: kick })),
+        ...marks.map((at) => ({ at: at + 0.5 - before, long: 0.1, sound: grace })),
+      ])
+      const [file] = atPitch([loop], semitones)
+      const by = file.length / loop.length
+      const out = moved(loop, marks, semitones, ratio)
+      for (const mark of marks.slice(1)) {
+        // From it on the loop goes on to the frame, through the stroke it leads to.
+        const copied = copiedFor(file, (mark - before) * by, out, mark * ratio - before * by)
+        expect(copied, `before ${mark}`).toBeGreaterThan(before * by + 0.055)
+      }
+    },
+  )
+
+  it('leaves half of the way to the stroke before, where all three come close', () => {
+    // 70 ms after one stroke and 60 before the next, which is 91 after that one in the end.
+    const grace = noiseOf('grace', 0.01, 0.1)
+    const first = [0.1, 1.1]
+    const loop = loopOf(2, [
+      ...first.flatMap((at) => [at, at + 0.13].map((it) => ({ at: it, long: 0.12, sound: kick }))),
+      ...first.map((at) => ({ at: at + 0.07, long: 0.06, sound: grace })),
+    ])
+    const out = moved(
+      loop,
+      first.flatMap((at) => [at, at + 0.13]),
+      0,
+      0.7,
+    )
+    for (const at of first) {
+      // The stroke is copied for two thirds of what is left to it.
+      const copied = copiedFor(loop, at, out, at * 0.7)
+      expect(copied, `after ${at}`).toBeGreaterThan(0.028)
+    }
+  })
+
+  it('is not made up where a drum dies away or a note comes up slowly, and not where two notes under it beat', () => {
     const snare = noiseOf('snare', 0.02, 0.3)
     // Half way between two strokes there is nothing of the two, and they come up again from there.
-    const beat: Sound = (t) =>
-      0.2 * (Math.sin(2 * Math.PI * 880 * t) - Math.sin(2 * Math.PI * 884 * t))
-    for (const sound of [kick, snare, (t: number) => snare(t) + beat(t)]) {
+    const beatOf =
+      (one: number, other: number): Sound =>
+      (t) =>
+        0.2 * (Math.sin(2 * Math.PI * one * t) - Math.sin(2 * Math.PI * other * t))
+    // 65 dB under a drum that has no highs, a step is all the highs there are.
+    const step: Sound = (t) => kick(t) + (t > 0.2 && t < 0.3 ? 0.0003 : 0)
+    const beats = [beatOf(880, 884), beatOf(55, 59), beatOf(110, 120)]
+    // What is blown or bowed comes up slowly, and most of it so long after it was heard to begin.
+    const slow = [0.065, 0.1].map(
+      (late): Sound =>
+        (t) =>
+          (0.02 + 0.3 * Math.min(1, Math.max(0, t - late) / 0.02)) *
+          Math.sin(2 * Math.PI * 220 * t),
+    )
+    for (const sound of [
+      kick,
+      snare,
+      step,
+      ...slow,
+      ...beats.map((beat) => (t: number) => snare(t) + beat(t)),
+    ]) {
       const loop = loopOf(
         2,
         [0, 0.5, 1, 1.5].map((at) => ({ at, long: 0.5, sound })),

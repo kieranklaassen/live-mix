@@ -11,9 +11,11 @@ const LEVEL_SECONDS = 0.01
 /** A crossfade from one stretch to the next: a whole wave of 50 Hz. */
 const FADE_SECONDS = 0.02
 /** No jump in what rings on is longer than this: more of them, and not further ones. */
-const JUMP_SECONDS = 0.04
+const JUMP_SECONDS = 0.02
 /** How far from its place a stretch may be taken to lie in phase: half a wave of 40 Hz. */
 export const REACH_SECONDS = 0.0125
+/** Of two such places the nearer is taken, unless the waves are this much more alike at the furthest. */
+const NEAR = 0.4
 /** What rings on is brought up to its level by no more than 12 dB: after a sound that breaks off there is only noise. */
 const MOST_GAIN = 4
 
@@ -136,11 +138,16 @@ export function bestOf(
   return best
 }
 
-/** What rings on in a slice, laid by jumps between places where the waves lie alike: from its stroke on, which is left out. */
+/**
+ * What rings on in a slice, laid by jumps between places where the waves lie alike: from its
+ * stroke on, which is left out. The last of it leads into the next stroke, or comes from up to
+ * `ahead` frames before that place where it is more alike there.
+ */
 export function byJumps(
   audio: readonly Float32Array[],
   sampleRate: number,
   slice: Slice,
+  ahead: number,
 ): Float32Array[] {
   const { start, end, long, kept } = slice
   const rings = end - start - kept
@@ -159,22 +166,17 @@ export function byJumps(
   const reach = Math.round(REACH_SECONDS * sampleRate)
 
   // Each piece is laid so many frames later than it was: none for the first, which goes on from
-  // the hit, and all of `longer` for the last, which runs into the next.
-  const later = new Array<number>(jumps + 1).fill(0)
-  later[jumps] = longer
-  const meet = (jump: number, a: number, b: number, step: number): number => {
-    const at = start + fadeAt(jump)
-    return alikeness(audio, at - a, audio, at - b, fade, step)
-  }
-  for (let piece = 1; piece < jumps; piece += 1) {
+  // the hit, and no less than `longer` for the last, for past the end of the slice is the next hit.
+  const later = [0]
+  for (let piece = 1; piece <= jumps; piece += 1) {
     const due = Math.round((longer * piece) / jumps)
-    const least = Math.max(due - reach, fadeAt(piece + 1) + fade - (end - start))
-    const most = Math.min(due + reach, fadeAt(piece) - kept)
-    // The two last jumps share what is over of a wave, and the worse of them counts: left to one
-    // of them, half a wave would cancel the note.
-    later[piece] = bestOf(Math.min(least, due), Math.max(most, due), (at, step) => {
-      const before = meet(piece, later[piece - 1], at, step)
-      return piece + 1 < jumps ? before : Math.min(before, meet(jumps, at, longer, step))
+    const isLast = piece === jumps
+    const least = isLast ? due : Math.max(due - reach, fadeAt(piece + 1) + fade - (end - start))
+    const most = Math.min(due + (isLast ? ahead : reach), fadeAt(piece) - kept)
+    const at = start + fadeAt(piece)
+    later[piece] = bestOf(Math.min(least, due), Math.max(most, due), (by, step) => {
+      const alike = alikeness(audio, at - later[piece - 1], audio, at - by, fade, step)
+      return alike - (NEAR * Math.abs(by - due)) / reach
     })
   }
   const stretches = later.map((frames, piece) => ({

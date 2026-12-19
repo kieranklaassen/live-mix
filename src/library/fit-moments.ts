@@ -1,11 +1,11 @@
 // The moments of a slice that have a place on the beat: its stroke, the next one,
-// and between the two the place where a held note is let go, if it is.
+// which may be heard a little before it was found, and between the two the place
+// where a held note is let go, if it is.
 //
 // What follows a stroke goes on at its own pace, for a drum falls and a string
-// dies away as fast in every tempo. Only shortly before the next of those places
-// is it made longer or shorter (ownUpTo). What is on its way to the next stroke
-// has to be there by then and goes the whole way evenly: a sound that swells up
-// to it, and a tone that slides to its pitch. Which is which is told here.
+// dies away as fast in every tempo. What is on its way to the next stroke has to
+// be there by then: a sound that swells up to it, and a tone that slides to its
+// pitch, all the way or only in the end. Which is which is told here.
 
 import type { Slice } from './fit-lay'
 import { stillToCome } from './fit-level'
@@ -70,9 +70,12 @@ export function endOf(
   // Back to the first step it falls from, on the same level as that.
   const level = still[from]
   while (from > first && still[from - 1] < RISES * level && isFalling(from - 1)) from -= 1
-  // And back to where the fall begins, for it is before that that it was held or was not.
+  // And back to where the fall begins, for it is before that that it was held or was not. A low note may be
+  // as loud in one step as in the next while it falls, so the step before that one is asked too.
   let begins = from
-  while (begins > first && still[begins - 1] >= RISES * still[begins]) begins -= 1
+  const isStillFalling = (k: number): boolean =>
+    still[k - 1] >= RISES * still[k] || (k > 1 && still[k - 2] >= RISES ** 2 * still[k])
+  while (begins > first && isStillFalling(begins)) begins -= 1
   if (still[Math.max(0, begins - falls)] > HELD * still[begins]) return []
   const under = (part: number, k: number): number => {
     let at = k
@@ -93,31 +96,31 @@ export function endOf(
   return [before, after].map((at) => ({ at, place: at + later }))
 }
 
-/** In so much of what lies before the next stroke it changes over to the file, which leads up to that one. */
-const GOES_OVER_SECONDS = 0.013
-/**
- * What is to be longer is made so from this long before there on, or from half as
- * long as what is put in: with less the last tones were read too slowly, and with
- * all of that, or 20 ms and no more, more strokes were off by 3 dB.
- */
-const LONGER_FROM_SECONDS = 0.02
-const LONGER_FROM_PART = 0.5
-/** What is to be shorter leaves something out in so much time. */
-const SHORTER_IN_SECONDS = 0.01
+/** A stroke may be found so much after it begins: a hit is found a wave late at times. */
+const EARLY_SECONDS = 0.014
+/** It is heard from the first step of 1 ms on that is twice as loud as any in the wave of 40 Hz before all of those. */
+const EARLY_STEP_SECONDS = 0.001
+const EARLY_RISES = 2
+const EARLY_AFTER_SECONDS = 0.025
 
-/** How far what follows a stroke goes on at its own pace, up to its end or to the next stroke: up to that frame it is copied. */
-export function ownUpTo(
-  sampleRate: number,
-  { start, end, long, kept }: Slice,
-  ends: readonly Knot[],
-): number {
-  const over = Math.round(GOES_OVER_SECONDS * sampleRate)
-  const { at, place } = ends[0] ?? { at: end - start - over, place: long - over }
-  const last =
-    place > at
-      ? at - Math.max(LONGER_FROM_SECONDS * sampleRate, LONGER_FROM_PART * (place - at))
-      : place - SHORTER_IN_SECONDS * sampleRate
-  return Math.max(kept, Math.round(last))
+/** How many frames before the end of a slice the next stroke is heard already. */
+export function heardEarly(sound: readonly Float32Array[], sampleRate: number): number {
+  const count = sound[0].length
+  const step = Math.round(EARLY_STEP_SECONDS * sampleRate)
+  const powerAt = (back: number): number => {
+    const from = count - back
+    return sound.reduce((all, x) => {
+      return x.subarray(from, from + step).reduce((sum, value) => sum + value * value, all)
+    }, 0)
+  }
+  const most = step * Math.round(EARLY_SECONDS / EARLY_STEP_SECONDS)
+  const furthest = Math.min(count, most + Math.round(EARLY_AFTER_SECONDS * sampleRate))
+  let loudest = 0
+  for (let back = furthest; back > most; back -= step) loudest = Math.max(loudest, powerAt(back))
+  for (let back = most; back > 0; back -= step) {
+    if (powerAt(back) > EARLY_RISES * loudest) return back
+  }
+  return 0
 }
 
 /** A swell is told by moments of this length, and by so many of them at least. */
@@ -158,21 +161,27 @@ const LOOK_SECONDS = 0.06
 const SLIDES = 12
 /** And by no less in the end than this part of the most: the fall of a drum is slower and slower, and is its own. */
 const STEADY = 0.8
+/** One that slides only late does so by this many times as much: where two tones beat, the strongest is a little higher and lower by turns. */
+const LATE = 3
 
 /**
- * Whether the strongest tone of what rings on after the first `kept` frames is
- * on its way to the next stroke's: it slides, up or down, as fast in the end as
- * before.
+ * How the strongest tone of what rings on after the first `kept` frames gets to the
+ * next stroke's: it slides the whole way, up or down and as fast in the end as before,
+ * or only late, or it does not.
  */
-export function slides(tones: readonly Float32Array[], sampleRate: number, kept: number): boolean {
+export function slideOf(
+  sound: readonly Float32Array[],
+  sampleRate: number,
+  kept: number,
+): 'whole' | 'late' | null {
   const length = Math.round(LOOK_SECONDS * sampleRate)
-  const count = tones[0].length - Math.round(LEADS_SECONDS * sampleRate)
+  const count = sound[0].length - Math.round(LEADS_SECONDS * sampleRate)
   const highest = count - length
   const widest = LOOKS_SECONDS * sampleRate
   const apart = Math.min(widest, (highest - kept) / (LOOKS - 1))
-  if (apart < widest / 2) return false
-  const mono = new Float32Array(tones[0].length)
-  for (const x of tones) for (let i = 0; i < mono.length; i += 1) mono[i] += x[i]
+  if (apart < widest / 2) return null
+  const mono = new Float32Array(sound[0].length)
+  for (const x of sound) for (let i = 0; i < mono.length; i += 1) mono[i] += x[i]
   const by = Math.round(length / 8)
   const looks = Array.from({ length: LOOKS }, (_, k) => Math.round(highest - k * apart) - by)
   const steps: number[] = []
@@ -183,25 +192,10 @@ export function slides(tones: readonly Float32Array[], sampleRate: number, kept:
     hz = is
   }
   const least = (SLIDES * apart) / widest
-  return (
-    steps.every((step) => step * steps[0] > 0 && Math.abs(step) >= least) &&
-    Math.abs(steps[0]) >= STEADY * Math.max(...steps.map(Math.abs))
-  )
-}
-
-/**
- * The frame of the file that belongs to each frame that is laid: evenly from one
- * of `knots` to the next, and as it lies in the file before the first and after
- * the last.
- */
-export function through(knots: readonly Knot[]): (place: number) => number {
-  const last = knots[knots.length - 1]
-  return (place) => {
-    if (place <= knots[0].place) return place - knots[0].place + knots[0].at
-    if (place >= last.place) return place - last.place + last.at
-    let k = 1
-    while (place > knots[k].place) k += 1
-    const [from, to] = [knots[k - 1], knots[k]]
-    return from.at + ((place - from.place) * (to.at - from.at)) / (to.place - from.place)
-  }
+  // As they go on from the last one, up or down.
+  const on = steps.map((step) => step * Math.sign(steps[0]))
+  if (!(on[0] >= least && on[0] >= STEADY * Math.max(...on) && Math.min(...on) > -least))
+    return null
+  if (Math.min(...on) >= least) return 'whole'
+  return on[0] >= LATE * least ? 'late' : null
 }
