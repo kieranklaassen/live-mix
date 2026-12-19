@@ -109,7 +109,9 @@ describe('a ring made longer or shorter', () => {
 
   it.each(cases)(
     '%s moved by %f semitones and made %f as long is the file from each stroke on and the file before the next one',
-    (_, semitones, ratio, gaps, sound) => {
+    (name, semitones, ratio, gaps, sound) => {
+      // Right before the next stroke a joint is short, but in a low tone, where it would knock.
+      const ends = name === 'a bass' ? 0.026 : 0.0145
       for (const { long, after, before } of ownFrames(
         moved(loopOf(gaps, sound), semitones, ratio),
       )) {
@@ -118,10 +120,85 @@ describe('a ring made longer or shorter', () => {
         const isLonger = semitones > 0 || ratio > 1
         // Made longer it leads into the stroke as it did, and made shorter it goes on up to there.
         if (isLonger) expect(before).toBeGreaterThan(Math.min(framesOf(0.058), long / 4 - 48))
-        else expect(after).toBeGreaterThan(long - framesOf(0.0145))
+        else expect(after).toBeGreaterThan(long - framesOf(ends))
       }
     },
   )
+})
+
+describe('what rings on with nothing else in it', () => {
+  const four = [0.4, 0.4, 0.4, 0.4]
+  const ringOf =
+    (...hz: readonly number[]): Sound =>
+    (t) =>
+      0.1 * hz.reduce((sum, one) => sum + wave(one, t), 0) * Math.exp(-t / 0.6)
+
+  it.each([
+    [0, 1.1],
+    [0, 1.25],
+    [3, 1],
+  ])(
+    'goes on in step up to 12 ms before the next stroke, a chord moved by %i semitones and made %f as long',
+    (semitones, ratio) => {
+      const ring = ringOf(220, 277, 330)
+      const { out, due } = moved(loopOf(four, ring), semitones, ratio)
+      due.slice(0, -1).forEach((at, i) => {
+        // As the stroke would have rung on, that may begin up to 1 ms beside its place.
+        const beside = Array.from({ length: 97 }, (_, k) => {
+          let [off, all] = [0, 0]
+          for (let j = due[i + 1] - framesOf(0.024); j < due[i + 1] - framesOf(0.012); j += 1) {
+            const its = ring(((j - at + k - 48) / RATE) * 2 ** (semitones / 12), 0, () => 0)
+            off += (out[j] - its) ** 2
+            all += its ** 2
+          }
+          return toDb(off / all)
+        })
+        expect(Math.min(...beside)).toBeLessThan(-12)
+      })
+    },
+  )
+
+  it.each([
+    [0, 0.9],
+    [0, 0.8],
+    [-3, 1],
+  ])(
+    'has no click before the next stroke, a chord moved by %i semitones and made %f as long',
+    (semitones, ratio) => {
+      const made = moved(loopOf(four, ringOf(392, 494, 587)), semitones, ratio)
+      /** How sharp its sharpest corner is from 12 ms before a stroke to 1 ms before it. */
+      const corner = (x: Float32Array, stroke: number): number => {
+        let most = 0
+        for (let k = stroke - framesOf(0.012); k < stroke - framesOf(0.001); k += 1) {
+          const bend = x[k - 2] - 4 * x[k - 1] + 6 * x[k] - 4 * x[k + 1] + x[k + 2]
+          most = Math.max(most, Math.abs(bend))
+        }
+        return most
+      }
+      made.due.slice(1).forEach((to, i) => {
+        expect(corner(made.out, to) / corner(made.file, made.was[i + 1])).toBeLessThan(5)
+      })
+    },
+  )
+
+  it.each<[string, number, number, Sound]>([
+    ['a note less than a quarter of a wave off', 0.8, 0.4, ringOf(252.5)],
+    ['a chord', 0.8, 0.4, ringOf(220, 277, 330)],
+    ['a low tone in short slices', 1.4, 0.125, ringOf(41)],
+    ['a drum that is soon over', 1.25, 0.4, (t) => 0.3 * wave(180, t) * Math.exp(-t / 0.02)],
+    ['noise that dies away', 1.4, 0.4, (t, _, noise) => 0.2 * noise() * Math.exp(-t / 0.08)],
+  ])('has one joint and no more, %s made %f as long', (_, ratio, gap, ring) => {
+    const loop = loopOf(new Array<number>(8).fill(gap), ring)
+    for (const { long, after, before } of ownFrames(moved(loop, 0, ratio))) {
+      if (ratio < 1) expect(after).toBeGreaterThan(long - framesOf(0.011))
+      else {
+        expect(after + before).toBeGreaterThan(long - framesOf(0.023))
+        // It goes back as late as it can: before its last 60 ms, or where the file ends.
+        const latest = Math.min(long - framesOf(0.06), framesOf(gap))
+        expect(after).toBeGreaterThan(latest - framesOf(0.023))
+      }
+    }
+  })
 })
 
 /** The power of `x` in 5 ms about frame `at`. */
@@ -232,6 +309,8 @@ describe('a tone that slides only in its last moment', () => {
     expect(slideIn(note)).toBe('late')
     expect(slideIn((t) => 0.3 * wave(330 * (1 + 0.1 * t), t))).toBe('whole')
     expect(slideIn((t) => 0.3 * wave(330, t + 0.002 * Math.exp(-t / 0.03)))).toBeNull()
+    // Where two tones beat the strongest is a little higher and lower by turns.
+    expect(slideIn((t) => 0.2 * wave(196, t) + 0.12 * wave(215.6, t))).toBeNull()
   })
 
   it.each([
@@ -243,6 +322,166 @@ describe('a tone that slides only in its last moment', () => {
     for (const { before } of ownFrames(made)) expect(before).toBeGreaterThan(framesOf(slides))
   })
 })
+
+describe('a note that is let go right before the next one', () => {
+  const [gap, notes] = [0.4, [262, 330, 294, 392]]
+  const on = (part: number): number => Math.sin((Math.PI / 2) * Math.min(1, Math.max(0, part)))
+  /** Each note goes in the 25 ms before the next, which comes up in `rise` seconds and is found `late` seconds after it begins. */
+  const lineOf = (rise: number, late: number): Loop =>
+    loopOf([gap, gap, gap, gap], (t, i) => {
+      const [is, next] = [notes[i], notes[(i + 1) % notes.length]]
+      const goes = 0.2 * on((t + late) / rise) * on((gap - late - t) / 0.025) * wave(is, t)
+      return goes + 0.2 * on((t - gap + late) / rise) * wave(next, t - gap)
+    })
+
+  /** How often it is 10 dB softer than a note from each to the next, and for how many ms in all. */
+  function gapsOf(x: Float32Array, strokes: readonly number[]): { often: number; long: number }[] {
+    return strokes.slice(0, -1).map((at, i) => {
+      const [from, to] = [at, strokes[i + 1]].map((one) => one + framesOf(0.15))
+      let [often, long, was] = [0, 0, false]
+      for (let k = from; k < to; k += framesOf(0.001)) {
+        const isSoft = powerAt(x, k) < 0.002
+        if (isSoft) long += 1
+        if (isSoft && !was) often += 1
+        was = isSoft
+      }
+      return { often, long }
+    })
+  }
+
+  const loops: readonly [string, Loop][] = [
+    ['struck', lineOf(0.003, 0)],
+    ['that comes up slowly and is found late', lineOf(0.03, 0.025)],
+  ]
+  const cases = loops.flatMap(([name, loop]) =>
+    (
+      [
+        [3, 1],
+        [0, 1 / 0.9],
+        [0, 1.25],
+        [0, 1 / 1.1],
+        [-5, 1],
+      ] as const
+    ).map(([semitones, ratio]) => [name, semitones, ratio, loop] as const),
+  )
+
+  it.each(cases)(
+    'goes once, and as fast as it did, before one %s, moved by %i semitones and made %f as long',
+    (_, semitones, ratio, loop) => {
+      const { out, file, was, due } = moved(loop, semitones, ratio)
+      const its = gapsOf(file, was)
+      gapsOf(out, due).forEach(({ often, long }, i) => {
+        expect(often).toBe(its[i].often)
+        expect(Math.abs(long - its[i].long)).toBeLessThanOrEqual(3)
+      })
+    },
+  )
+})
+
+describe('a held note that is over before the next one', () => {
+  const [HIGH, LOW] = [
+    [262, 330, 294, 392],
+    [110, 98, 131, 123],
+  ]
+  /** Notes `gap` seconds apart, each let go `quiet` seconds before the next, in a room with some noise. */
+  const lineOf = (hz: readonly number[], gap: number, quiet: number, room: number): Loop =>
+    loopOf([gap, gap, gap, gap], (t, i, noise) => {
+      const held = Math.max(0, Math.min(1, t / 0.005, (gap - quiet - t) / 0.006))
+      return 0.2 * held * wave(hz[i], t) + room * noise()
+    })
+
+  /** When each note but the last is over, how soft it is at most before that, and how loud it is again after it. */
+  function endsOf(x: Float32Array, strokes: readonly number[]) {
+    // A wave of the lowest.
+    const size = framesOf(1 / 98)
+    const level = (at: number): number => {
+      const power = x.subarray(at, at + size).reduce((sum, value) => sum + value ** 2, 0)
+      return toDb(power / size / 0.02)
+    }
+    const levels = (from: number, to: number): number[] =>
+      Array.from({ length: Math.ceil((to - from) / 48) }, (_, k) => level(from + 48 * k))
+    return strokes.slice(0, -1).map((at, i) => {
+      const from = at + framesOf(0.02)
+      const next = strokes[i + 1] - framesOf(0.003) - size
+      const long = levels(from, next).findIndex((is) => is < -6) * 48
+      return {
+        over: from + long - at,
+        softest: Math.min(...levels(from, from + long - framesOf(0.012))),
+        again: Math.max(...levels(from + long + framesOf(0.012), next)),
+      }
+    })
+  }
+
+  it.each([
+    // Told by where the beat has it: a note of some length, with little room behind it.
+    [0.4, 0.035, 0, 1.1, HIGH],
+    [0.4, 0.035, 5, 1, HIGH],
+    [0.25, 0.05, 5, 1, HIGH],
+    [0.4, 0.1, 3, 1, HIGH],
+    [0.4, 0.1, 3, 1, LOW],
+    [0.4, 0.1, 0, 1.25, LOW],
+    // With next to no silence behind it.
+    [0.5, 0.015, 3, 1, HIGH],
+    [0.25, 0.012, 0, 1.25, HIGH],
+    // And short ones, that stay as long as they were.
+    [0.2, 0.05, 3, 1, HIGH],
+    [0.2, 0.04, 5, 1, HIGH],
+    [0.2, 0.08, 5, 1, LOW],
+    [0.2, 0.1, 0, 1.25, HIGH],
+  ])(
+    '%f s later, and silent for %f s, moved by %i semitones and made %f as long is heard once and has no hole',
+    (gap, quiet, semitones, ratio, hz) => {
+      const { out, file, was, due } = moved(lineOf(hz, gap, quiet, 0), semitones, ratio)
+      const its = endsOf(file, was)
+      endsOf(out, due).forEach(({ over, softest, again }, i) => {
+        expect(softest).toBeGreaterThan(-1.5)
+        expect(again).toBeLessThan(-30)
+        // A short one is as long as it was. A longer one is as long as the beat says, or over as
+        // long before the next stroke as it was.
+        const [own, long, gone] = [its[i].over, due[i + 1] - due[i], was[i + 1] - was[i]]
+        const places = gap === 0.2 ? [own] : [(own * long) / gone, own + long - gone]
+        expect(over).toBeGreaterThan(Math.min(...places) - framesOf(0.006))
+        expect(over).toBeLessThan(Math.max(...places) + framesOf(0.006))
+      })
+    },
+  )
+
+  it.each([1.1, 1.25, 0.9, 0.8])(
+    'made %f as long has a last moment in the room behind it that is the file',
+    (ratio) => {
+      const made = moved(lineOf(HIGH, 0.4, 0.14, 0.004), 0, ratio)
+      for (const { before } of ownFrames(made)) expect(before).toBeGreaterThan(framesOf(0.058))
+    },
+  )
+})
+
+it.each([
+  [0, 1 / 1.1],
+  [0, 1 / 1.05],
+  [-5, 1],
+  [0, 1 / 0.9],
+])(
+  'a low tone under soft ticks does not knock, moved by %i semitones and made %f as long',
+  (semitones, ratio) => {
+    const gap = 0.13
+    const ticks = loopOf(new Array<number>(16).fill(gap), () => 0)
+    // It comes round in the loop a whole number of times, 53 Hz high.
+    const audio = [ticks.audio[0].map((x, i) => 0.4 * x + 0.3 * wave(110 / (16 * gap), i / RATE))]
+    const { out, file, was, due } = moved({ ...ticks, audio }, semitones, ratio)
+    /** How sharply the tone bends at most within a millisecond, from 25 ms after a tick to the next. */
+    const bends = (x: Float32Array, strokes: readonly number[]): number => {
+      const half = framesOf(0.0005)
+      let most = 0
+      strokes.slice(1).forEach((to, i) => {
+        for (let k = strokes[i] + framesOf(0.025); k < to - 3 * half; k += 1) {
+          most = Math.max(most, Math.abs(x[k - half] - 2 * x[k] + x[k + half]))
+        }
+      })
+      return most
+    }
+    expect(bends(out, due) / bends(file, was)).toBeLessThan(2.5)
+  },
+)
 
 it('hears a stroke that begins before it was found', () => {
   const noise = seededRandom(3, 'early')

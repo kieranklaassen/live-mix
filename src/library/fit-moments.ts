@@ -1,13 +1,13 @@
 // The moments of a slice that have a place on the beat: its stroke, the next one,
-// which may be heard a little before it was found, and between the two the place
-// where a held note is let go, if it is.
+// which may be heard a little before it was found, or longer before that where it
+// comes up slowly, and between the two the place where a held note is let go, if it is.
 //
 // What follows a stroke goes on at its own pace, for a drum falls and a string
 // dies away as fast in every tempo. What is on its way to the next stroke has to
 // be there by then: a sound that swells up to it, and a tone that slides to its
 // pitch, all the way or only in the end. Which is which is told here.
 
-import type { Slice } from './fit-lay'
+import { alikeness, bestOf, type Slice } from './fit-lay'
 import { stillToCome } from './fit-level'
 import { toneAt } from './fit-tones'
 
@@ -102,9 +102,49 @@ const EARLY_SECONDS = 0.014
 const EARLY_STEP_SECONDS = 0.001
 const EARLY_RISES = 2
 const EARLY_AFTER_SECONDS = 0.025
+/** One that comes up slowly is found later still, when it is loud. It is looked for so far back, by the level in half a wave of 40 Hz. */
+const SLOW_SECONDS = 0.06
+const SLOW_STEP_SECONDS = 0.0025
+const SLOW_STEPS = 5
+/** One that is there no more than so many steps before the end of the slice is a quick one. */
+const SLOW_LATE = 4
+/** From the softest of those on it comes up by 4 dB at least, and what makes room for it falls by 0.6 dB a step before that. */
+const SLOW_RISES = 2.5
+const SLOW_FALLS = 1.14
+/** What comes up is no stroke where it was there before: two tones that beat are as alike as this to themselves in the 60 ms before. */
+const SLOW_ALIKE = 0.75
+
+/** How many frames before the end of a slice a stroke begins that comes up slowly, or what was there before to make room for it. */
+function comesUp(sound: readonly Float32Array[], sampleRate: number): number {
+  const count = sound[0].length
+  const step = Math.round(SLOW_STEP_SECONDS * sampleRate)
+  const near = Math.round(SLOW_SECONDS / SLOW_STEP_SECONDS)
+  const powers: number[] = []
+  for (let back = 0; back <= near && (back + SLOW_STEPS) * step <= count; back += 1) {
+    const to = count - back * step
+    let power = 0
+    for (const x of sound) for (let i = to - SLOW_STEPS * step; i < to; i += 1) power += x[i] ** 2
+    powers.push(power)
+  }
+  const least = Math.min(...powers.slice(0, near - SLOW_STEPS + 1))
+  let at = powers.findIndex((power) => power <= 1.5 * least)
+  if (!powers.slice(0, at + 1).some((power) => power > SLOW_RISES * least)) return 0
+  if (at < SLOW_LATE) return 0
+  const up = at * step
+  while (powers[at + 1] < powers[at]) at += 1
+  // Where it is softest it may be as soft in one step as in the next.
+  const fell = (steps: number): boolean => powers[at + steps] > SLOW_FALLS ** steps * powers[at]
+  while (at < near && (fell(1) || fell(2) || fell(3))) at += 1
+  const goes = at * step
+  const furthest = Math.min(count - up, goes + near * step)
+  const alike = (later: number, by: number): number =>
+    alikeness(sound, count - up, sound, count - up - later, up, by)
+  return alike(bestOf(goes, furthest, alike), 1) > SLOW_ALIKE ? 0 : goes
+}
 
 /** How many frames before the end of a slice the next stroke is heard already. */
 export function heardEarly(sound: readonly Float32Array[], sampleRate: number): number {
+  const slowly = comesUp(sound, sampleRate)
   const count = sound[0].length
   const step = Math.round(EARLY_STEP_SECONDS * sampleRate)
   const powerAt = (back: number): number => {
@@ -118,9 +158,11 @@ export function heardEarly(sound: readonly Float32Array[], sampleRate: number): 
   let loudest = 0
   for (let back = furthest; back > most; back -= step) loudest = Math.max(loudest, powerAt(back))
   for (let back = most; back > 0; back -= step) {
-    if (powerAt(back) > EARLY_RISES * loudest) return back
+    if (powerAt(back) <= EARLY_RISES * loudest) continue
+    // The level in half a wave tells it no nearer than that.
+    return slowly > back + SLOW_STEPS * SLOW_STEP_SECONDS * sampleRate ? slowly : back
   }
-  return 0
+  return slowly
 }
 
 /** A swell is told by moments of this length, and by so many of them at least. */

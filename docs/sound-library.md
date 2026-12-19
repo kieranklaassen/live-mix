@@ -1091,11 +1091,11 @@ tempo of the piece either way:
   its last 60 ms lead up to the next hit as they did in the loop. Where hits are less than 240 ms
   apart that is the last quarter. The tones of one note, and those of a chord that is made longer,
   are turned where they would stand against themselves, unless other sound hides that. A held
-  note that is let go before the next hit is let go at its place in the beat. What swells or
-  slides all the way to the next hit is made longer or shorter evenly. A soft hit that was not
-  heard as one is moved as well where it stands out, and one that leads up to the next hit, as a
-  grace note does, stays as long before it as it was. What is bowed, blown, sung or held is
-  stretched whole.
+  note that is let go before the next hit is let go at its place in the beat, and a short one
+  stays as long as it was. What swells or slides all the way to the next hit is made longer or
+  shorter evenly. A soft hit that was not heard as one is moved as well where it stands out. If
+  it leads up to the next hit, as a grace note does, it stays as long before that as it was.
+  What is bowed, blown, sung or held is stretched whole.
 - **Its key** is brought to that of the piece the shortest way, by six semitones at most.
   A minor and C major have the same notes and count as one. Drums stay as they are. Where
   the key of a loop is not known, or was only heard and is told with `perhaps`, its pitch is
@@ -1111,20 +1111,22 @@ measured on 60 made loops, 20 of them drums, percussion and noise and 40 of note
 They are made by formula or put together out of single recordings.
 
 What follows a hit was held against the loop on the same 60, each moved in three or four ways.
-After half of the hits it is the loop, frame for frame, for 75 percent of the way to the next
-one or more, and after nine in ten for 63 percent or more. From 60 ms after a hit to 60 ms
+After half of the hits it is the loop, frame for frame, for 76 percent of the way to the next
+one or more, and after nine in ten for 64 percent or more. From 60 ms after a hit to 60 ms
 before the next one its level was measured below 120 Hz, from there to 400 Hz and above that,
 wherever it is less than 30 dB under its loudest. All three stay within 3 dB of the loop at the
-same time after the hit in 97 cases of 100 with drums, percussion and noise and in 99 with notes
-and chords, where nothing swells or is let go before the next hit and no soft hit lies between.
+same time after the hit in 97 cases of 100, with drums, percussion and noise as with notes and
+chords, where nothing swells or is let go before the next hit and no soft hit lies between.
 A loop that is moved up is played faster for it, so what follows a hit falls faster too: in
 three quarters of the time at five semitones up.
 
 Between two hits nine notes in ten lie within 1.8 cents of the same notes played in the new
-key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets, and 7 in
-100 are more than 3 cents off. Of 13 chords with 19 to 31 Hz from note to note, each moved in
-four ways, 50 of the 52 stayed within 22 cents. The other two, with a note under 90 Hz in them,
-were more than 200 cents off for a moment.
+key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets whose hits were
+told, and 7 in 100 are more than 3 cents off. With their hits as they are heard 12 of the 25 are
+cut, and nine notes in ten of those lie within 1.6 cents. The other 13 are stretched whole, and
+theirs lie within 4. Of 13 chords with 19 to 31 Hz from note to note, each moved in four ways, 51
+of the 52 stayed within 22 cents. The other one, with a note of 82 Hz in it, was more than 200
+cents off for a moment where it was made longer.
 
 Some things are not held:
 
@@ -1137,6 +1139,10 @@ Some things are not held:
 - A soft hit that does not stand out, such as an open hat in the tail of another, is not moved
   as one. Of 120 soft hats between the hits of five drum sets, each moved to two other tempos,
   one in ten came 25 ms or more off its place, and none more than 50.
+- A soft note right before a hit that was not heard as a hit and does not stand out may be cut off
+  where the loop is made shorter, and be there twice where it is made longer. Of 100 such notes,
+  10 dB softer than the note that rings under them and 25 to 90 ms before a hit, each moved in
+  four ways, 140 of the 400 were there as often as in the loop.
 
 What cannot go round is refused with the tempos that would fit, and with a way to play it
 all the same. No other loop is named: `find_sounds` with the `tempo` of the piece has
