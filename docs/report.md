@@ -609,11 +609,13 @@ its rooms are does not say that by itself, since what comes back at once belongs
 by then:
 
 ```
-its rooms ring on into what comes next: half a second after something is played they are still 24.8 dB under what is played by then, and 27.5 dB under it leaves the next note alone. It is most in "B". Most of it is "guitar" in "plate": {"spaces":{"plate":{"params":{"decay":0.54}}}} makes that room as much shorter as it takes
+its rooms ring on into the next note: half a second after one they are still 24 dB under what is played by then, and 27.5 dB under leaves it alone. It is most in "B". Most of it is "guitar" in "plate": {"spaces":{"plate":{"params":{"decay":0.54}}}} is short enough
 ```
 
 It is the other side of `dry`. A long room can be meant, so it is a remark and no problem, and a no
-to it holds until the rooms are more than 3 dB louder than they were then.
+to it holds until the rooms are more than 3 dB louder than they were then. A piece that drowns is
+heard to do so from its first bars on, so it is told ahead of the other remarks, right behind [what
+is heard at once](#what-is-heard-at-once).
 
 - **How it is counted.** Each part is [tried in each of its spaces](./pieces.md#spaces) before a
   piece is rendered, which says how much of it comes back. When it comes back is asked with a knock:

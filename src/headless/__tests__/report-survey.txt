@@ -53,7 +53,7 @@ glasshouse | silenced | bells | x hidden_part | x hidden_part | x silent_part | 
 glasshouse | silenced | rain | x silent_part | x silent_part | x silent_part | x silent_part
 glasshouse | one_bar |  | o clash wet | - | x one_bar | -
 glasshouse | thrown_rhythm |  | - | - | - | -
-glasshouse | emptied | A | o sudden_end | o sudden_end wet | x empty_section sudden_end wet | x empty_section silence_before sudden_end
+glasshouse | emptied | A | o sudden_end | o wet sudden_end | x empty_section wet sudden_end | x empty_section silence_before sudden_end
 glasshouse | emptied | B | . | . | x empty_section wet | x empty_section
 glasshouse | too_loud |  | . | x limited | x limited | x loudness_missed limited
 glasshouse | filtered |  | = | = | = | =
@@ -68,14 +68,14 @@ glasshouse | no_rooms |  | . | . | . | x dry
 glasshouse | loud_rooms |  | = | = | = | =
 glasshouse | long_rooms |  | = | = | = | =
 glasshouse | short_fade |  | . | . | . | x sudden_end
-station | turned_down | drums | o dark wet | o dark wet | o dark wet | o dark wet
+station | turned_down | drums | o wet dark | o wet dark | o wet dark | o wet dark
 station | turned_down | bass | . | o wet | o wet | o wet
 station | turned_down | stabs | . | x hidden_part | x hidden_part | x hidden_part
 station | turned_down | lead | . | o wet | x hidden_part wet | x hidden_part wet
 station | turned_down | air | x hidden_part | x hidden_part | x hidden_part | x silent_part
 station | turned_up | drums | o limited | o limited | o limited | o limited
 station | turned_up | bass | . | . | x hidden_part dark narrow | x hidden_part dark narrow
-station | turned_up | stabs | o wet | x hidden_part wet | x hidden_part wet | x hidden_part dark wet
+station | turned_up | stabs | o wet | x hidden_part wet | x hidden_part wet | x hidden_part wet dark
 station | turned_up | lead | . | . | x hidden_part dark | x hidden_part lopsided dark
 station | turned_up | air | . | . | . | .
 station | wrong_note |  | x wrong_notes | x wrong_notes | x wrong_notes | x clash
@@ -83,7 +83,7 @@ station | second_bass |  | o hidden_part one_touch | x crowded_low_end one_touch
 station | late |  | . | . | . | .
 station | low_thirds |  | x low_thirds | x low_thirds | - | -
 station | rest |  | . | . | . | .
-station | silenced | drums | x hidden_part dark wet | x hidden_part dark wet | x silent_part dark wet | x silent_part dark wet
+station | silenced | drums | x hidden_part wet dark | x hidden_part wet dark | x silent_part wet dark | x silent_part wet dark
 station | silenced | bass | x hidden_part wet | x silent_part wet | x silent_part wet | x silent_part wet
 station | silenced | stabs | x hidden_part | x silent_part | x silent_part | x silent_part
 station | silenced | lead | x hidden_part wet | x hidden_part wet | x silent_part wet | x silent_part wet
@@ -95,14 +95,14 @@ station | emptied | B | o sudden_end | o sudden_end | o sudden_end | o silent_pa
 station | too_loud |  | x limited | x limited | x loudness_missed limited | x loudness_missed limited
 station | filtered |  | x dark | x dark | x dark | x dark
 station | tilt | bass | . | . | o dark | o dark narrow
-station | tilt | low mids | . | o wet | o dark wet | x lopsided dark wet
+station | tilt | low mids | . | o wet | o wet dark | x wet lopsided dark
 station | tilt | mids | . | . | o dark | x lopsided dark
 station | tilt | upper mids | . | . | . | .
 station | tilt | highs | . | . | . | .
 station | tilt | sub | . | . | o narrow | o dark narrow
 station | to_the_middle |  | x narrow | x narrow | x narrow | x narrow
 station | no_rooms |  | . | . | . | x dry
-station | loud_rooms |  | x wet | x wet | x hidden_part wet | x hidden_part dark wet
+station | loud_rooms |  | x wet | x wet | x hidden_part wet | x hidden_part wet dark
 station | long_rooms |  | x wet | x wet | x wet | x wet
 station | short_fade |  | . | . | x sudden_end | x sudden_end
 waltz | turned_down | tune | o close_tones | o close_tones | x hidden_part | x hidden_part
@@ -143,7 +143,7 @@ bedroom | turned_down | bass | . | . | . | .
 bedroom | turned_down | drums | o dark | o dark | o dark | o dark
 bedroom | turned_down | guitar | o wet close_tones | o wet | o wet | o wet
 bedroom | turned_down | dust | . | . | . | x silent_part
-bedroom | turned_up | keys | o close_tones | o wet close_tones | o wet close_tones | o dark wet close_tones
+bedroom | turned_up | keys | o close_tones | o wet close_tones | o wet close_tones | o wet dark close_tones
 bedroom | turned_up | bass | . | . | o dark | o dark
 bedroom | turned_up | drums | . | . | . | .
 bedroom | turned_up | guitar | . | . | . | o dark
@@ -161,10 +161,10 @@ bedroom | silenced | dust | x silent_part | x silent_part | x silent_part | x si
 bedroom | one_bar |  | = | - | - | x one_bar all_play
 bedroom | thrown_rhythm |  | . | o bare struck_at_once one_touch | x no_figure bare struck_at_once one_touch | x no_figure bare struck_at_once one_touch close_tones
 bedroom | emptied | A | . | . | x empty_section | x empty_section silence_before
-bedroom | emptied | B | o sudden_end | o sudden_end | x empty_section sudden_end wet | x silent_part empty_section sudden_end wet
+bedroom | emptied | B | o sudden_end | o sudden_end | x empty_section wet sudden_end | x silent_part empty_section wet sudden_end
 bedroom | too_loud |  | = | = | x loudness_missed | x loudness_missed
-bedroom | filtered |  | x dark | x dark | x dark | x dark wet
-bedroom | tilt | bass | . | . | . | o dark wet
+bedroom | filtered |  | x dark | x dark | x dark | x wet dark
+bedroom | tilt | bass | . | . | . | o wet dark
 bedroom | tilt | low mids | . | . | . | x lopsided dark
 bedroom | tilt | mids | . | . | . | .
 bedroom | tilt | upper mids | . | . | . | .
@@ -265,7 +265,7 @@ chapel | tilt | highs | . | . | . | .
 chapel | tilt | sub | . | . | . | .
 chapel | to_the_middle |  | x narrow | x narrow | x narrow | x narrow
 chapel | no_rooms |  | . | . | . | x dry
-chapel | loud_rooms |  | . | . | x wet | x hidden_part lopsided wet
+chapel | loud_rooms |  | . | . | x wet | x hidden_part wet lopsided
 chapel | long_rooms |  | - | - | - | -
 chapel | short_fade |  | . | . | . | x sudden_end
 four | turned_down | kick | . | . | x hidden_part | x hidden_part
