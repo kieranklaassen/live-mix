@@ -15,7 +15,7 @@ import { pedalled } from './ringing'
 import { onEachBeat, SHORTEST_SEC, slurred, slursOf } from './slurs'
 import { stopped } from './stopping'
 import { linesOf, type Strike, strikesOf, type StruckIn } from './strikes'
-import { type Stroke, swellOf } from './swell'
+import { secondsIn, type Stroke, swellOf } from './swell'
 import { type PlacedSection, type Timeline } from './timeline'
 
 /** How much harder than its notes say a phrase is played where it is fullest at most, and the first beat of a bar. */
@@ -25,6 +25,8 @@ const HEAVIER = 0.16
 const SOFTEST = 1 / 127
 /** How long a drum is given to ring out, in seconds. */
 const DRUM_RINGS = 8
+/** More than two times that are the same come to lie apart where one of them was worked out from another. */
+const HAIR_SEC = 1e-6
 
 export interface PlayedNote {
   /** When it is struck, in seconds from the start of the piece. */
@@ -49,6 +51,8 @@ export interface PlayedNote {
   readonly slurred?: boolean
   /** Another goes on from it. */
   readonly goesOn?: boolean
+  /** It goes over into the next chord: once that begins it is held on under it, for longer than it is written. */
+  readonly carried?: boolean
   /** How long it sounds, where a pedal has it ring on after it is let go. */
   readonly ringsSec?: number
   /** How long it takes to go once it ends, for a drum that others stop: no longer than those leave it. */
@@ -56,6 +60,17 @@ export interface PlayedNote {
   /** It is no note but a piece of a recording, as it was recorded there. */
   readonly cut?: PlayedCut
 }
+
+/**
+ * How long a note is one of its own chord, in seconds. One that goes over into the next
+ * is held on under that until it has come up, and is none of its notes.
+ */
+export const ownSec = ({
+  durSec,
+  carried,
+  writtenSec = durSec,
+}: Pick<PlayedNote, 'durSec' | 'carried' | 'writtenSec'>): number =>
+  carried ? Math.min(durSec, writtenSec) : durSec
 
 /** A note or a recording that is held, through one section or several in a row. */
 export interface HeldNote {
@@ -135,11 +150,12 @@ function stillOf(
   lapSec = Infinity,
 ): Stroke[] {
   const marked = { base: 1, points: dynamics }
-  const turns = dynamics.flatMap(({ timeSec }) => [timeSec, timeSec + lapSec])
+  const turns = dynamics.flatMap(({ timeSec }) => [timeSec, timeSec + lapSec]).sort((a, b) => a - b)
+  const turnsIn: Stroke['turnsIn'] = (from, to) => secondsIn(turns, from, to)
   return all.map(({ atSec, durSec }) => {
     const endSec = atSec + durSec
     return {
-      ...{ atSec, endSec, turns, still: true },
+      ...{ atSec, endSec, turnsIn, still: true },
       // What comes after its end is nothing to it. Over the end of a piece that loops it is at its start.
       fullAt: (sec) => valueAt(marked, Math.min(sec, endSec - JUMP_SEC) % lapSec),
     }
@@ -247,7 +263,7 @@ function notesOf(
         if (swells === undefined) return fullAt(own)
         if (swells === 'whole') return 1
         if (isOver) return middle
-        const inside = turns.filter((sec) => sec > own && sec < ends - off)
+        const inside = secondsIn(turns, own, ends - off).filter((sec) => sec > own)
         return Math.max(fullAt(own), mostOf([...inside, ends - off].map(fullAt)) / FURTHEST)
       }
       const full = strike()
@@ -261,19 +277,21 @@ function notesOf(
       }
       strokes.push({
         ...{ atSec, endSec: ends, fullAt: goes },
-        // Worked out for one after the other: a part can have thousands of strokes and of turns.
-        get turns() {
-          return turns.map((sec) => sec + off)
-        },
+        // A part can have thousands of strokes and of turns, so each is asked only for those that it is under way at.
+        turnsIn: (from, to) =>
+          secondsIn(turns, from - off - HAIR_SEC, to - off + HAIR_SEC)
+            .map((sec) => sec + off)
+            .filter((sec) => sec >= from && sec < to),
         still: beside !== undefined || isOver || !swells,
       })
       const weight = 1 + shape * HEAVIER * weightOf(beat, section.beatsPerBar)
-      for (const { note, of, ring, writtenSec } of its) {
+      for (const { note, of, ring, carried, writtenSec } of its) {
         const gain =
           byHand > 0 ? pressed(note.gain, full * weight) : struckAt(note.gain * full * weight)
         const played = {
           ...{ ...note, gain },
           ...(of.beat < 0 && { leadsInto: place.index }),
+          ...(carried && { carried }),
           // What another goes on from is over there, and what rings is not let go at all.
           ...(writtenSec !== undefined &&
             !note.goesOn &&

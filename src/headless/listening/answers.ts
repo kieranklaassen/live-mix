@@ -2,8 +2,14 @@
 
 import { listed, plainName } from '../names'
 import { type Moment, PROBLEMS } from '../report'
-import { type Claim, claimAt } from './claims'
-import { type ReelPlace, type ReelTruth, type TrialDocument, type TrialSound } from './kept'
+import { type Claim, claimAt, isOtherBand } from './claims'
+import {
+  numberedIn,
+  type ReelPlace,
+  type ReelTruth,
+  type TrialDocument,
+  type TrialSound,
+} from './kept'
 import { namesIn } from './reading'
 import { type BlindAnswer, type Choice, type Label } from './verdicts'
 
@@ -154,15 +160,23 @@ export function blindLabels(
   const found = answers.flatMap(({ number, heard, truth, aside }) => {
     const claim = truth && claimAt(claims, truth.code, truth.at, truth.said)
     return truth?.what === 'found' && claim && !aside
-      ? [{ number, heard, truth, ...aboutOf(claim), along: claim.along ?? [], told: claim.told }]
+      ? [
+          {
+            ...{ claim, number, heard, truth },
+            ...aboutOf(claim),
+            along: claim.along ?? [],
+            told: claim.told,
+          },
+        ]
       : []
   })
   const read = labels.map((label) => ({
     label,
     there: found.filter(
-      ({ heard, about, along, truth: { code, at } }) =>
+      ({ claim, heard, about, along, truth: { code, at } }) =>
         label.code === code &&
         label.heard === heard &&
+        !isOtherBand(claim, label.about) &&
         [undefined, at.section ?? label.section].includes(label.section) &&
         // Where the report says it of nobody, or of several, it is in the place whoever they name.
         (about === undefined || [about, ...along].some((name) => name === label.about)),
@@ -219,8 +233,8 @@ function namedIn(
 ): { readonly number?: number; readonly its: readonly TrialSound[]; readonly words?: string } {
   const [, written, behind] = NUMBERED.exec(text) ?? []
   if (written !== undefined) {
-    const number = Number(written)
-    return { number, its: sounds.filter((each) => each.number === number), words: behind }
+    const its = numberedIn(sounds, written)
+    return { number: its.at(0)?.number ?? Number(written), its, words: behind }
   }
   function called(asked: string): readonly TrialSound[] {
     const isIt = (its: string): boolean => plainName(its) === plainName(asked)
@@ -230,6 +244,13 @@ function namedIn(
   const [, name = '', words] = NAMED.exec(text) ?? []
   const whole = called(text)
   return whole.length > 0 || name === '' ? { its: whole } : { its: called(name), words }
+}
+
+/** What they said of a sound that they liked and that something is wrong with, as it stands behind its number in "liked". */
+function likedBut(liked = '', wrong = ''): string {
+  if (liked.includes(wrong)) return liked
+  const but = /\bbut\b/iu.test(`${liked} ${wrong}`) ? wrong : `but ${wrong}`
+  return liked === '' ? but : `${liked}, ${but}`
 }
 
 /** Reads what a person chose in a trial against the sounds that it has. */
@@ -245,14 +266,26 @@ export function choicesIn(
     all.flatMap(({ its }) => (its.length === 1 ? [its[0].number] : []))
   const chosen = (all: ReturnType<typeof read>, isLiked: boolean): Choice[] =>
     all.flatMap(({ its, words }) =>
-      its.map(({ number, id, preset, name: called }) => ({
-        ...{ number, id, ...(preset !== undefined && { preset }), name: called, liked: isLiked },
-        ...(words !== undefined && { words }),
+      its.map(({ number, id, preset, content, digest, name: called }) => ({
+        ...{ number, id, ...(preset !== undefined && { preset }) },
+        ...(content !== undefined && { content }),
+        ...(digest !== undefined && { digest }),
+        ...{ name: called, liked: isLiked, ...(words !== undefined && { words }) },
       })),
     )
   const others = (all: ReturnType<typeof read>): string[] =>
     all.flatMap(({ its, text }) => (its.length === 0 ? [text] : []))
   const asked = [...yes, ...no]
+  const both = inBoth(['liked', numbersIn(yes)], ['wrong', numbersIn(no)])
+  const buts = yes.flatMap(({ its: [sound, ...more], words }) => {
+    const bad = no.find(({ its }) => its.length === 1 && more.length === 0 && its[0] === sound)
+    const said = bad ? likedBut(words, bad.words) : ''
+    return said === '' ? [] : [`${sound.number}: ${said}`]
+  })
+  const how =
+    buts.length === 0
+      ? ''
+      : ` One that is fine but for something goes into "liked" with their words behind the number: "liked":${JSON.stringify(buts)}.`
   return {
     sounds: [...chosen(yes, true), ...chosen(no, false)],
     other: { liked: others(yes), wrong: others(no) },
@@ -270,7 +303,7 @@ export function choicesIn(
           ({ its }) =>
             `${listed(its.map(({ number }) => String(number)))} of ${name} go by one name. Send the one they mean by its number.`,
         ),
-      ...inBoth(['liked', numbersIn(yes)], ['wrong', numbersIn(no)]),
+      ...both.map((line, n) => (n < both.length - 1 ? line : `${line}${how}`)),
       ...inBoth(['liked', numbersIn(yes)], ['reject', numbersIn(never)]),
     ],
   }

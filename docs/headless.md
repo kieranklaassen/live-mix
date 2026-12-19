@@ -148,10 +148,10 @@ A | 4 | bar 1 (0:00) | -15.6 | 4.0 | tune and bass
 B | 4 | bar 5 (0:13) | -13.1 | 16 | all
 
 part | sound | role | LUFS | heard | notes | what | bars
-tune | felt-piano | lead | -17.8 | clear | 24 | E4 to F#5 | 8, 4 different
-keys | tine-piano | chords | -22.2 | clear | 16 | E3 to C5 | 4, 4 different
-bass | string-bass | bass | -17.5 | clear | 8 | E1 to D2 | 8, 4 different
-drums | drum-kit | drums | -14.9 | clear | 32 | kick, brush and closed hat | 4, all alike
+tune | felt-piano: Felt | lead | -17.9 | clear | 24 | E4 to F#5 | 8, 4 different
+keys | tine-piano: Soft suitcase | chords | -22.5 | clear | 16 | E3 to C5 | 4, 4 different
+bass | string-bass: Warm fingers | bass | -18.1 | clear | 8 | E1 to D2 | 8, 4 different
+drums | drum-kit: Brushed | drums | -15.0 | clear | 32 | kick, brush and closed hat | 4, all alike
 
 each part in each section, in dB beside the whole of it:
 part | A | B
@@ -162,9 +162,10 @@ drums | . | -2
 
 notes heard, in % of the time: C 24, D 34, E 49, F# 20, G 52, A 21, B 32
 
-worth a look, by taste (narrow):
+worth a look (narrow):
 - the sides lie 17.7 dB under the middle, where they are hardly heard: "pan" moves parts aside, and a space opens it
 
+Nobody looked at its timing, its sound in mono or the tuning of its drums and hits.
 This was measured, and nobody has heard it. Ask the person to listen before you change more.
 A change to it is sent as {"from": "first-light@1", "change": {…}}.
 ```
@@ -188,7 +189,7 @@ first-light@2 is made.
 whole: -14.0 LUFS (asked -14), peak -1.4 dBTP, peaks held down: none, range 4.9 LU, sides 15.6 dB under the middle
 mix: the chain "Breaks with strings", with stereo-widener.width at 0.56 (0.5 in the chain)
 
-since first-light@1: moves now: "mix.stereo-widener.width" (over the whole piece); its sides +2.1 dB; no longer worth a look: narrow; no other figure moved by much
+since first-light@1: moves now: "mix.stereo-widener.width" (over the whole piece); also changed: "tune" (pan) and "keys" (pan); its sides +2.1 dB; no longer worth a look: narrow; no other figure moved by much
 ```
 
 `first-light@1` is still there. Listen to both: that is the part no report does.
@@ -260,8 +261,8 @@ WAV file and the MIDI file it writes hold the same bytes as those of the command
 | `changePiece(document, change)`                   | `{ document, issues }`: a document with a change merged into it, by names, and what went because of that. `null` takes a field away. The new `document` goes to `checkPiece`                                                                                                                                                                                                                    |
 | `renderPiece(piece, options?)`                    | The sound: `audio` (planar samples, `sampleRate`), `loudness`, `peak`, `gainDb` (what it was turned up by), `heldDb` (how far peaks were held), `liftLostDb` (how much lift that took), `up` (its gain into the effects of its mix: 1 unless that says `into`), and what it was made of in `prepared` and `parts`                                                                               |
 | `reportPiece(rendered, document, options?)`       | `{ report, picture }`. The report is JSON, and `picture()` draws a PNG file                                                                                                                                                                                                                                                                                                                     |
-| `reportText(report, options?)`                    | A report as the text above. With `since` or `beside`, `{ name, changes }`, it says what is different from another one                                                                                                                                                                                                                                                                           |
-| `compareReports(before, after, how?, documents?)` | Those `changes`, in words. `how` is `'beside'` where `after` was not made from `before`: then it tells what is there alone and here alone, and not what came and went. With `documents`, `[before, after]`, it tells of the pedals, the ranges and the moves of two pieces as well, which no figure does                                                                                        |
+| `reportText(report, options?)`                    | A report as the text above. With `since` or `beside`, `{ name, changes }`, it says what is different from another one. With `kept` it says that what it only names stands whole in the `.json` beside the file. With `allUnseen` it names all that nobody looked at, as it does by itself of a piece without `since`. `cutFrom` is the report on all of a piece, for one on a stretch of it     |
+| `compareReports(before, after, how?, documents?)` | Those `changes`, in words. `how` is `'beside'` where `after` was not made from `before`: then it tells what is there alone and here alone. With `documents`, `[before, after]`, it names all that is another in what was written, and says where nothing is. Without them it goes by the two reports. After them, `{ said, parts }` tells of what plays another recording under the same name   |
 | `sheetOf(piece, options?)`                        | The notes of a piece, with nothing rendered: what is written, what a part makes of the chords it follows, and what was read in each recording, each with its beat, its second, its pitch and how sure it is. A few keys of each instrument are struck and heard for it. `workers`, `held` and `signal` are those of `renderPiece`                                                               |
 | `sheetOfRecording(recording, options?)`           | `{ sheet, playing, grid }`: the same of one recording, `{ id, title, audio }`, with `loop` where its length in beats is known                                                                                                                                                                                                                                                                   |
 | `sheetText(sheet, options?)`, `midiOf(sheet)`     | A sheet as text, of one `part` or one `section` where it is told so, and as the bytes of a MIDI file                                                                                                                                                                                                                                                                                            |
@@ -278,6 +279,7 @@ The options of `renderPiece`:
 | `onProgress` | none                | Hears `{ done, parts, of }`: 0 to 1, and how many of the parts are made                                                                                                                                                               |
 | `signal`     | none                | An `AbortSignal` that ends it                                                                                                                                                                                                         |
 | `sliceMs`    | 12                  | How often a thread that renders is given back, in ms. 0 renders in one go                                                                                                                                                             |
+| `onlySound`  | `false`             | Set for a piece of which nobody asks a report. What its effects over the whole give back is not tried then, which can take longer than those effects do. `reportPiece` raises an error for one made so that has such effects          |
 
 `new Pool({ threads, idleMs, script })` starts a thread when there is work for
 one, up to one for each core (`threads`), and ends one that had nothing to do for
@@ -508,9 +510,17 @@ where a later live-mix wrote it, `broken` where it was cut off or is no record, 
 where the program may not open it. `where` can be left out. It gives the path of a record by
 its kind and its name. With it an answer knows which record it is that cannot be read, and
 says nothing of one that counts all the same, such as a rejection that the library has too.
-`bake_game_audio` writes files, so it needs `games`, of the type `Games`: a folder for each
-game, and what packs sound. Without it that tool answers that nothing is written to a disk
-there. A rehearsal goes without.
+Where other programs keep theirs there too, give it `alone`: it does what it is handed while
+no other program is at the same, so that nothing is lost of a record that is read, changed
+and kept again.
+
+A `library` of your own is of the type `ToolLibrary`. It can do without `roots`, which
+gives its folders with no count of what is in them, without `rejected`, which tells what
+it keeps as turned down, and without `allowed`, which tells what a person said can be
+used and keeps that from going with an instrument that a model turns down.
+`bake_game_audio` writes files, so it needs `games`, of the type `Games`: a folder for
+each game, and what packs sound. Without it that tool answers that nothing is written to
+a disk there. A rehearsal goes without.
 
 ## Three ways in, one list of tools
 
@@ -532,7 +542,7 @@ underscores in code and over the protocol. In a terminal dashes do as well.
 | `try_sounds`          | Plays up to six sounds through one passage, in one file   | Reads files that the call names. Writes to the output folder                                                                     |
 | `add_sounds`          | Takes a folder of sounds into the library                 | Reads the folder that the call names. Writes the library's own files                                                             |
 | `fetch_sounds`        | Gets a sound or a library from a link                     | Goes to the network. Writes what it fetched under the output folder, and the library's own files                                 |
-| `label_sound`         | Says what a sound is, where the library has it wrong      | Writes the library's own files. Where a sound is offered again, takes its rejection out of the records                           |
+| `label_sound`         | Says what a sound is, where the library has it wrong      | Writes the library's own files, and to the records where an instrument is turned down or something is offered again              |
 | `make_instrument`     | Makes an instrument or a kit of recordings                | Reads recordings of the library. Writes files of the library's own                                                               |
 | `make_music`          | Makes a piece                                             | Reads files that the piece names. Writes to the output folder, and to the records which recordings it goes by                    |
 | `make_sound`          | Makes a sound effect                                      | Reads files that the recipe names. Writes to the output folder                                                                   |
@@ -551,6 +561,13 @@ the network). No tool changes or deletes a file that it did not make. The record
 
 Arguments that a tool does not have are refused, with the nearest one it does
 have. `live-mix help make-music` prints what a tool does and takes.
+
+What a person calls something that was made for them is often not its name: they
+speak of "the foggy one". No tool takes that for the thing itself. The answer says that
+there is nothing of that name, and names three things at most that were made here and
+have a word of it in their title, a piece before its reels and trials, and each with its
+newest version where it has several: `foggy-pier@12`, `reel-of-foggy-pier`. What is
+only spelled like it comes behind them.
 
 ### `music_guide`
 
@@ -615,7 +632,8 @@ What `sound` in a part names is looked for in this order:
 1. An instrument or a preset that ships, by its name: `felt-piano`.
 2. A file by its place: `~/…`, `/…`, `./…` or `C:\…`.
 3. A piece or a sound effect that was made here. A piece needs its version, as in
-   `first-light@1`, since a piece is often called after what is in it.
+   `first-light@1`, since a piece is often called after what is in it. The title alone,
+   `First light`, is that of the newest sound effect that has it.
 4. A recipe that ships, by its id: `door-creak`.
 5. An instrument that was made with `make_instrument`, by its name, or by that of a
    version: `attic machine@1`. One drum of such a kit is no sound of its own but a row
@@ -637,6 +655,11 @@ What `sound` in a part names is looked for in this order:
 What was taken is written into the kept document, and the answer says it wherever
 the name was not that of one thing.
 
+In a layer of a sound effect that is `recorded` a name is a name: `lab-hooves` is refused where
+nothing is called so, with the names that are spelled most like it, and words such as
+`hooves on gravel` find the nearest. The bank of a game takes names alone, and words are
+answered with the nearest names.
+
 ### `measure_audio`
 
 | Input of `measure_audio` | What it is                                                                                                                                                                                                 |
@@ -649,9 +672,12 @@ the name was not that of one thing.
 
 What was made here is answered with the report it was kept with, unless a
 stretch or one variation is asked for. Where another version of the program wrote that,
-the answer says which, and what makes it anew. Of a file with more than two channels the
-first two are measured. Where they are silent, the answer says in which channel its
-sound is.
+the answer says which, and what makes it anew. Beside recordings a stretch is told where
+it lies [and no more](./report.md#what-a-piece-goes-by). Of a file with more than two
+channels the first two are measured. Where they are silent, the answer says in which
+channel its sound is. A folder is no sound, and the answer says what is done with one:
+`make_profile` measures the recordings in it, for a piece to be read beside them, and
+`add_sounds` is for what a piece is to play.
 
 ### `read_notes`
 
@@ -692,10 +718,10 @@ drums closed hat: ..x. ..x. ..x. ..x.
 drums brush: .... x... .... x...
 ```
 
-Of a piece it tells what each part sounds: what is written, what a part makes of the
-chords it follows, and what was read in a recording, cut, stretched and moved as the
-piece has it. Bars that are like others are named and not told again. The names of notes
-and beats are what it gives, and not how strong each is. A piece has to be made before it
+Of a piece it tells what each part sounds: what is written, what a part makes of the chords
+it follows, and what was read in a recording, cut, stretched and moved as the piece has it.
+Bars that are like others are named and not told again. The names of notes and beats are
+what it gives, and, but for drums, not how strong each is. A piece has to be made before it
 can be read: a draft is refused. So is a
 [blind reel](./report.md#one-place-that-was-spoilt-on-purpose), whose notes would say what
 is wrong in it.
@@ -709,14 +735,21 @@ chords it finds the lowest note (84 of 84) and seldom the highest (14 of 91). In
 with a singer, with several instruments or with noise more of it is wrong, and nobody has
 counted how much.
 
-The MIDI file has a track for each part, and one with the tempo, the meter, the key and
-the sections. It begins where the sound begins, so the two lie one under the other where
-both are put at the same place. A note lasts for as long as its key is down, and a pedal
-lies beside the notes as controller 64, with how far down it is. Where a hand plays the
-piece the tempo of the file gives and takes as that does, and the notes come a little
-before or after the beat, as they are heard. Drums are on the channel for drums. Notes lie
-on whole keys, however a part is tuned. What an instrument is, and how a part is mixed, is
-not in it.
+A recording that is known to be of a cymbal, by how it was made or by what it is called, has
+no notes, and each of its strokes is told as `cymbal`. One that is only called so has them
+where chords, or three different notes or more, are surely read in it. Those of a hat are
+told as `hat` or `open hat`. By their sound alone the strokes of `crash-cymbal`,
+`splash-cymbal` and `ride-bell` are taken for those of a snare.
+
+The MIDI file has a track for each part, and one with the tempo, the meter, the key and the
+sections. It begins where the sound begins, so the two lie one under the other where both
+are put at the same place. Where more than fifteen parts have notes, some of them share a
+channel, and one with a pedal keeps a channel of its own. A note lasts for as long as its
+key is down, and a pedal lies beside the notes as controller 64, with how far down it is.
+Where a hand plays the piece the tempo of the file gives and takes as that does, and the
+notes come a little before or after the beat, as they are heard. Drums are on the channel
+for drums. Notes lie on whole keys, however a part is tuned. What an instrument is, and how
+a part is mixed, is not in it.
 
 ### `find_sounds`
 
@@ -737,6 +770,10 @@ for the person's own sounds, so they do not go with `effect`, `recipe` or
 `built-in`. With `from=made` only `text` and `limit` go, and anything else beside it
 is refused. How a search reads words is on
 [sound-library.md](./sound-library.md#search-in-plain-words).
+
+A search lists the sounds that were made here before, and no piece: that is nothing for
+another one to play. Where a call has words alone, and what was made here that is no
+sound has all of them in its title, one line names it and says that `from=made` finds it.
 
 The first line tells what is not there of what was asked for: `There is no "harp" in the
 library.`, or `No "piano" in the library is called "felt" or anything like it.` Such a word
@@ -765,14 +802,15 @@ rest.
 
 ### `describe_sounds`
 
-| Input of `describe_sounds` | What it is                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sounds`                   | Needed. A list of one to six, each by its id or its name. A preset stands after its device: `tape: Hot glue`. In a terminal one name is a list as well: `sounds='["owl"]'` |
-| `tempo`                    | Of the piece they are for, 20 to 300. It tells how a loop comes to it                                                                                                      |
-| `key`                      | Of the piece they are for                                                                                                                                                  |
+| Input of `describe_sounds` | What it is                                                                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sounds`                   | Needed. A list of one to six, each by its id or its name. A preset stands after its device: `tape: Hot glue`. In a terminal one name can stand by itself: `live-mix describe-sounds owl` |
+| `tempo`                    | Of the piece they are for, 20 to 300. It tells how a loop comes to it                                                                                                                    |
+| `key`                      | Of the piece they are for                                                                                                                                                                |
 
 Of an instrument or an effect it tells every control with its range, where it stands
-unless it is set and what it does, and every preset:
+unless it is set and what it does, and every preset. Where the keys of an instrument are not
+equally loud, it tells how far apart they are, and which:
 
 ```sh
 live-mix describe-sounds sounds='["felt-piano","delay"]'
@@ -782,9 +820,8 @@ Of a recipe it tells the whole of it, and of a
 [ready chain](./pieces.md#a-chain-by-name) for a mix where it stands and what it
 stands for. Of something that was made, its versions and its document. Of an
 instrument that `make_instrument` made, what that told when it made it. Of a sound of
-the person's own, all that is known of it and who says so, but for a word that it is
-not to be used. `find_sounds` says that one, and so does `sound_folders` of a folder
-with few sounds in it.
+the person's own, all that is known of it and who says so. Of whatever was turned down
+it says that as well, with [what was said against it](./report.md#left-out-of-every-search).
 
 ### The two for a game
 
@@ -801,7 +838,7 @@ back, and [report.md](./report.md) has them in full.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `try_sounds`   | `sounds` (needed): one to six, each named as a part of a piece names its sound. `as`: the role they are heard in, that of the first unless given. `tempo` and `key`: what loops are fitted to. `title`: what it is kept under                                                                                                                                                                                                                                                                                            |
 | `make_profile` | `name`: what the person calls that music. `of`: the recordings, each named as in `measure_audio`, or a folder for those that lie in it. `add: true` adds them to what is kept under that name. `forget: true` takes out what `of` names, and without `of` it deletes all of it. With nothing in it a call lists all there are                                                                                                                                                                                            |
-| `make_reel`    | `of` (needed): named as in `measure_audio`. `only`: a list of codes of its report to ask about, each with a part or a section after it or with none, and all but what they said no to before unless given. With a section it is asked about in there alone, also where they said no to it there: `low_thirds A`. `seconds`: how long the file is, about, 25 unless given. `blind`: whether one place in it is spoilt on purpose, which every fourth has unless given                                                     |
+| `make_reel`    | `of` (needed): named as in `measure_audio`. `only`: a list of codes of its report to ask about, each with a part or a section after it or with none, and all but what they have answered unless given. With a section it is asked about in there alone, also where they have: `low_thirds A`. `seconds`: how long the file is, about, 25 unless given. `blind`: whether one place in it is spoilt on purpose, which every fourth has unless given                                                                        |
 | `keep_verdict` | `of`: what they heard. `said`: their own words. `liked`, `wrong` and `fine`: what they liked, what was wrong and what was not, each a list. `yes`, `no` and `unsure`: the places of a reel by their numbers, the last for those they cannot tell. `reject`: sounds that no search is to offer again, with `whole` for all of a `series`, a `folder` or an `instrument`, and `allow` to take that back. With `of` alone a call tells all that was said of that one, and with nothing in it how often the report was right |
 
 Sounds are chosen like this:
@@ -816,6 +853,13 @@ numbers, and what was heard third is offered by no search again:
 
 ```sh
 live-mix keep-verdict of=trial-of-chords@1 said="the second, and never that organ" liked='["2"]' reject='["3"]'
+```
+
+On another day the name of something with no version in it tells all that they said of
+each of its versions, and of a piece first what they called wrong and stand by:
+
+```sh
+live-mix keep-verdict of=rainy-window
 ```
 
 ### The five for a person's own sounds
@@ -889,7 +933,9 @@ live-mix/
   many. All chance is drawn from the `seed` in the document.
 - **To throw something away**, delete its files. While the JSON file is there the
   version is there, and a change to it makes its sound anew. A piece from before there
-  were MIDI files gets one in `Notes read` when its notes are read.
+  were MIDI files gets one in `Notes read` when its notes are read. A sound effect whose WAV
+  file is gone is made again from its document wherever a sound, a piece or a game plays it,
+  and that is told. A piece is not: what plays one is refused until its file is back.
 
 The instruments that `make_instrument` makes do not lie here but
 [beside the library](./sound-library.md#where-it-is-kept-and-how-to-throw-it-away), so that a
@@ -914,7 +960,11 @@ not in the output folder, since that can be one that others read:
 | `reels`      | What each place of a reel is, which a blind one does not tell                                                       |
 
 Each record is a JSON file of its own, which can be read, carried to another computer or
-deleted. A folder is there from the first record in it on.
+deleted. What was said is carried to a home that has none of it yet: two homes are not put
+together, since each counts for itself which word came after which. A folder is there from
+the first record in it on. Several programs can keep something there at once. While one of
+them changes a profile or a rejection it holds the file `records.lock` beside these
+folders, and the others wait. One that was ended meanwhile keeps nobody waiting.
 
 A record that cannot be read does not count, and nothing stops for it. A piece is made, a
 sound is found and a report is told all the same. The answer says in one line how much of
@@ -936,7 +986,10 @@ folder should be. Not tried: other systems.
 
 A picture shows, from the top, the sections with their bars, the notes of every
 part (darker is harder), with a grey line under them where its pedal is down, the
-wave and the spectrum over time.
+wave and the spectrum over time. A kit has a row for each of its drums, and a cut
+recording one for each of its pieces. Where there is no room for so many, those played
+most have a name, and every other one has a thin row under them, with how many those
+are: `12 more`.
 
 ## The report
 
@@ -945,7 +998,7 @@ What it rests on, how far it can be believed and how often it misses something i
 
 | Line                              | What it says                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `whole`                           | Loudness in LUFS, the highest peak between the samples in dBTP, how far peaks were held down to get there or `none`, how far the soft stretches lie under the loud ones (range), and how strong the sides are beside the middle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `whole`                           | Loudness in LUFS, of a sound, a take and a game its loudest moment too, over 50 ms and over 400 ms, the highest peak between the samples in dBTP, how far peaks were held down to get there or `none`, how far the soft stretches lie under the loud ones (range), and how strong the sides are beside the middle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `lift`                            | How much less the loudest two seconds of a piece stand over the rest of it since its peaks were held down, `liftLost` in the report, where that is [1.5 dB and more](./report.md#what-being-loud-takes-from-a-big-section), and what gives it back                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `mix`                             | What the whole goes through: a [ready chain](./pieces.md#a-chain-by-name) by its name, or the effects one by one, and each setting that is turned in them, over the whole or by sections, with an `into` that is not that of the chain. Where that is nothing there is no such line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `balance`                         | How far each band lies over or under an even mix that is as loud. An even one falls 4.5 dB with each octave. The bands begin at 20, 60, 250, 500, 2,000, 4,000 and 10,000 Hz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -960,15 +1013,18 @@ What it rests on, how far it can be believed and how often it misses something i
 | `since`                           | What is different from the version it was changed from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `to be said wherever it is heard` | The credits of the recordings in it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+An instrument is named with the preset it plays, as in `ladder-bass: Sequence bass`, also
+where that is the one it comes with: by that name [a person's no](./report.md#left-out-of-every-search)
+turns down that one alone, and by `ladder-bass` all of its presets.
+
 `bars` of a part ends with `2-bar figure` where its rhythm goes round, whatever its notes
 are ([what counts as one](./report.md#whether-the-chords-go-round)).
 
-`since` tells each figure that moved by more than a little, the parts that have another
-sound or play something else, a pedal, a range and a move that came, went or is another
-one, and the problems and remarks that came or went. Of a note it tells where it is heard for more
-or less of the time, and of a problem between notes that is still there how much of it is
-left. It leaves out what is small and ends
-with `no other figure moved by much`
+`since` names whatever is another in what was written: the parts that have another sound or
+play something else, a pedal, a range and a move, and every other field by its key. It tells
+each figure that moved by more than a little, and the problems and remarks that came or went.
+Of a note it tells where it is heard for more or less of the time, and of a problem between
+notes that is still there how much of it is left. It ends with `no other figure moved by much`
 ([from how much on each is told](./report.md#what-is-different-since-the-version-before)).
 
 A problem has a code, what was measured, [when it is heard](./report.md#when-it-is-heard),
@@ -998,8 +1054,8 @@ The last eight are of a piece, and of a sound that `try_sounds` plays in one. Of
 are told [before it is rendered and after](./report.md#whether-the-notes-go-together). They
 name the two notes, the bar and the beat, and what would answer it.
 
-A remark is a matter of taste and no fault: `wrong_notes` (outside the chord and the key),
-`rubbing_notes`, `low_thirds`, `drum_off_key` (a drum that [rings at notes of its
+A remark is no problem, since it can be meant: `wrong_notes` (outside the chord and the
+key), `rubbing_notes`, `low_thirds`, `drum_off_key` (a drum that [rings at notes of its
 own](./report.md#a-drum-that-rings-at-notes-of-its-own) does so outside the key),
 `muddy_pedal` (notes under C3 that a pedal lets ring on into another harmony), `close_tones`
 (two notes a half step apart that are likely meant so, with the reason), `struck_at_once`
@@ -1017,17 +1073,24 @@ less than half a second, as it also does at the end of a fade in a straight line
 shorter than five seconds) and `over_full_scale`. Five more are of what is [heard at
 once](./report.md#what-is-heard-at-once): `ringing_stroke` (a tick at one pitch),
 `held_noise` (rain or a hiss that never stops), `off_the_beat` (a take that stumbles over
-the beat of a drum), `hollow` (between the strokes of a groove [the middle falls
+the beat of a drum, or [two parts](./report.md#two-parts-that-do-not-come-together) that do
+not come together), `hollow` (between the strokes of a groove [the middle falls
 away](./report.md#how-much-is-left-between-the-strokes)) and `bare_tone` (a tune from C5 up
 [with next to no overtones](./report.md#whether-a-tune-has-overtones)). A report that has no
 problem and one of these, `no_figure` or `bare` says so in its first line, and asks for an
 answer to it in its last. The codes of those that are told stand in the line over them, so
 that a person's answer can name them.
 
+Three problems and three remarks are told in full, and eight remarks of a game: of the
+remarks one of each code before a second one of any. The others are only named. All of
+them stand under `report` in the `.json` beside the file, and where any are only named the
+text says so.
+
 An empty list of problems means that nothing this looks for was found. It does
 not mean that the piece is good. What nothing looked at is in `unseen` of the
-report ([what that can be](./report.md#what-was-not-looked-at)), and faults that were
-planted on purpose show [how often it stays silent](./report.md#how-often-it-stays-silent).
+report, and the text of a first version names it in one sentence
+([what that can be](./report.md#what-was-not-looked-at)). Faults that were planted on
+purpose show [how often it stays silent](./report.md#how-often-it-stays-silent).
 
 Five more codes are [of a rehearsal](./game-audio.md#bake-and-rehearse) alone.
 

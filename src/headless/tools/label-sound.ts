@@ -17,9 +17,10 @@ import {
 import { catalogueEntries } from '../catalogue'
 import { packedPreset } from '../catalogue/packs'
 import { listed, plainName } from '../names'
-import { counted, quoted } from '../say'
+import { counted, idAndName, messageOf, quoted } from '../say'
 import { type ToolHost } from './host'
 import {
+  DRUMS,
   type Field,
   FIELDS,
   inWords,
@@ -31,14 +32,18 @@ import {
   sourceOf,
   wordsOf,
 } from './label-fields'
-import { type ToolLibrary } from './library'
+import { askedFor, keepLabelled, NOTHING_ASKED, type SaidOfUse, withKeptNo } from './labelled'
+import { namedFolders, type ToolLibrary } from './library'
+import { WELL } from './look'
 import { entriesNamed, entryNamed, isFileName, isPlace } from './named'
 import { sentenceOf } from './own-named'
 import { placeNamed } from './packs'
-import { isSame, keptRejections, ofWhat, rejectedIn, type Unit } from './rejected'
+import { isSame, rejectedIn, type Unit } from './rejected'
+import { type WhatIsOut } from './rejections'
 import { entryLine } from './say-entry'
 import { noFolders, scanSaid } from './say-folders'
-import { stillOutSaid } from './say-rejected'
+import { backSaid, inARow, rejectCall, stillOutSaid, unitSaid } from './say-rejected'
+import { withoutItsName } from './sound-names'
 import { type HeadlessTool, refused, type ToolAnswer } from './tool'
 import { untilReadSaid } from './unread'
 import { MAKERS } from './works'
@@ -51,19 +56,33 @@ interface Asked extends SaidOf {
 /** How many are told of those that have one name, and of those that are near to one that nothing has. */
 const ALIKE = 8
 const NEAREST = 3
-/** From here on a sound is what some words say. */
-const WELL = 0.5
+/** Whose word it is that stands over all others. */
+const THEIRS = 'the word of the person'
 
 // --- Which sound is meant -------------------------------------------------------------------------
 
 const ONLY_OWN = "Only the person's own sounds can be labelled."
 
+/** Where a call turns down what has no label, or takes that back: the tool that does so. */
+function whoRejects(
+  name: string,
+  { rejected, person = false }: Omit<Asked, 'sound'>,
+  isFolder = false,
+): string {
+  if (rejected === undefined) return ''
+  if (rejected === null) return ` ${backSaid(name, person)}`
+  const call = rejectCall(name, isFolder, person ? rejected : undefined)
+  return ` What the person never wants to hear again is kept by ${call}.`
+}
+
 /** The entry that a call names, or why there is none to say something of. */
 async function entryMeant(
-  asked: string,
+  written: string,
+  said: Omit<Asked, 'sound'>,
   library: ToolLibrary,
   { works }: ToolHost,
 ): Promise<LibraryEntry | string> {
+  const asked = await withoutItsName(written)
   if (asked === '')
     return '"sound" is empty. It is the id or the name of one, as find_sounds gives it.'
   const own = await entryNamed(library, asked)
@@ -82,14 +101,15 @@ async function entryMeant(
   if (!('wrong' in made)) {
     const { kind, name } = 'work' in made ? made.work : made.draft
     const [tool, what] = MAKERS[kind]
-    return `${name} is ${what} that was made here, and ${tool} changes it. ${ONLY_OWN}`
+    const rejects = 'work' in made ? whoRejects(name, said) : ''
+    return `${name} is ${what} that was made here, and ${tool} changes it. ${ONLY_OWN}${rejects}`
   }
   if (!isPlace(asked) && (await isInPackage(asked))) {
-    return `${quoted(asked)} comes with Live Mix. ${ONLY_OWN}`
+    return `${quoted(asked)} comes with Live Mix. ${ONLY_OWN}${whoRejects(asked, said)}`
   }
   const place = await placeNamed(library, asked)
   if ('within' in place && (place.within.whole || place.within.path === '')) {
-    return `${quoted(asked)} is a folder, and one sound is labelled at a time. sound_folders with ${JSON.stringify({ in: asked })} tells what lies in it.`
+    return `${quoted(asked)} is a folder, and one sound is labelled at a time.${whoRejects(asked, said, true)} sound_folders with ${JSON.stringify({ in: asked })} tells what lies in it.`
   }
   // All of them, since a part of an instrument that is called otherwise comes after what is nothing of the kind.
   const { hits, scan } = await library.search({ text: asked, limit: Infinity })
@@ -100,7 +120,7 @@ async function entryMeant(
   const near = hits
     .filter(({ meets }) => meets >= WELL)
     .slice(0, NEAREST)
-    .map(({ entry: { id, name } }) => `${id} (${quoted(name)})`)
+    .map(({ entry }) => idAndName(entry))
   const nearest = near.length === 0 ? '' : ` Nearest: ${near.join(', ')}.`
   return `None of the person's sounds is called ${quoted(asked)}.${nearest} find_sounds looks for one by what it is.${later}`
 }
@@ -133,8 +153,12 @@ interface Outcome extends Pick<ReadLabel, 'said' | 'notes'> {
   readonly after: LibraryEntry
   /** The instrument that it makes with others, where that is another one now. */
   readonly whole: readonly string[]
-  /** That it is left out all the same, where somebody said that it can be used. */
+  /** That it is left out all the same, where somebody said that it can be used. And that a no may not last. */
   readonly still: readonly string[]
+  /** Whether a model turned down what the person had asked for, which does not count. */
+  readonly isWanted: boolean
+  /** The instrument that they had asked for, where it is a recording of that. */
+  readonly playedIn?: WhatIsOut
 }
 
 /** What is something else in an entry than was said of it. */
@@ -146,8 +170,10 @@ function otherIn(entry: LibraryEntry, said: Kept): Field[] {
 const isTime = (field: string): boolean => field === 'tempo' || field === 'beats'
 
 /** What a model says without what a person has said otherwise. Its tempo and its beats count together or not at all. */
-function withoutTheirs(said: Kept, entry: LibraryEntry): Kept {
-  const theirs = otherIn(entry, said).filter((field) => sourceOf(entry, field) === 'person')
+function withoutTheirs(said: Kept, entry: LibraryEntry, isWanted: boolean): Kept {
+  const theirs = otherIn(entry, said).filter(
+    (field) => sourceOf(entry, field) === 'person' || (isWanted && field === 'rejected'),
+  )
   const isOut = (field: string): boolean =>
     theirs.some((each) => each === field || (isTime(each) && isTime(field)))
   return Object.fromEntries(Object.entries(said).filter(([field]) => !isOut(field)))
@@ -206,7 +232,8 @@ function soBefore({ asked, said, before, after, still }: Outcome): string[] {
     ...untag.filter((each) => !before.tags.includes(each)).map((each) => `${quoted(each)} is not`),
   ]
   // It says of itself that it can be used, and is left out with what is wider.
-  const isOut = (field: Field): boolean => field === 'rejected' && still.length > 0
+  const isOut = (field: Field): boolean =>
+    field === 'rejected' && asked.rejected === null && still.length > 0
   const same = [
     ...FIELDS.filter(
       (field) => asked[field] !== undefined && !other.includes(field) && !isOut(field),
@@ -222,7 +249,7 @@ function soBefore({ asked, said, before, after, still }: Outcome): string[] {
  * who gave a name or a tag. So it is read off the entry afterwards: nothing but
  * the word of a person keeps that of a model from counting.
  */
-function overruled({ asked, said, after }: Outcome): {
+function overruled({ asked, said, after, isWanted }: Outcome): {
   readonly fields: readonly string[]
   readonly told: readonly string[]
 } {
@@ -238,9 +265,13 @@ function overruled({ asked, said, after }: Outcome): {
       .filter((each) => after.tags.includes(each))
       .map((each) => `${quoted(each)} is a tag of it`),
   ]
-  // Whoever said a tempo has said no beats, and where there are some they follow from it.
+  // Whoever said a tempo has said no beats, and where there are some they follow from it. That they
+  // asked for it is told by itself.
   const isTold = (field: Field): boolean =>
-    field !== 'beats' || (isAsked(field) && (is.beats !== undefined || !other.includes('tempo')))
+    field === 'rejected'
+      ? !isWanted
+      : field !== 'beats' ||
+        (isAsked(field) && (is.beats !== undefined || !other.includes('tempo')))
   return {
     fields: [...other.filter(isAsked), ...(tags.length === 0 ? [] : ['tags'])],
     told: [...other.filter(isTold).map((field) => clauseOf(field, is[field])), ...tags],
@@ -269,9 +300,17 @@ async function wholesOf({ id }: LibraryEntry, library: ToolLibrary): Promise<Lib
 
 /**
  * Files that are named by note make an instrument, whose id comes of those
- * notes. With another one it is another instrument. A piece is kept with the id
- * of what it plays, and would be told no more than that nothing has that.
+ * notes. With another one it has another id, to which the library leads the one
+ * before. That is kept with what was said, for every program that opens it.
  */
+async function keepHeirs(was: readonly LibraryInstrument[], library: ToolLibrary): Promise<void> {
+  for (const { id } of was) {
+    const heir = library.get(id)
+    if (heir && heir.id !== id) await library.correct(heir.id, { by: 'model', was: [id] })
+  }
+}
+
+/** What a label has made of the instruments that a recording is a part of, which a piece can have by the ids of before. */
 function wholeSaid(
   was: readonly LibraryInstrument[],
   is: readonly LibraryInstrument[],
@@ -282,7 +321,11 @@ function wholeSaid(
   if (gone.length + come.length === 0) return []
   const now = listed(come.map((each) => entryLine(library, each)))
   const before = listed(gone.map(({ id, name }) => `${id} ${quoted(name)}`))
-  const next = now && before && '. A piece that was made with that one needs the new id'
+  const isLed = gone.every(({ id }) => come.some((each) => each.id === library.get(id)?.id))
+  const led =
+    '. The id before leads to it, so a piece that was made with that one finds it, and what was said of that one holds for it'
+  const next =
+    now && before && (isLed ? led : '. A piece that was made with that one needs the new id')
   return [`- the instrument it is a part of: ${now || 'none'} (before: ${before || 'none'})${next}`]
 }
 
@@ -341,10 +384,10 @@ async function label(
   const { library } = host
   if (!library) return refused("There is no library of a person's own sounds here.")
   await library.refresh()
-  if (library.folders().length === 0) return refused(noFolders(host))
-  const meant = await entryMeant(sound.trim(), library, host)
+  if (namedFolders(library).length === 0) return refused(noFolders(host))
+  const meant = await entryMeant(sound.trim(), { ...asked, person }, library, host)
   if (typeof meant === 'string') return refused(meant)
-  const before = asked.rejected === undefined ? meant : await withTheirNo(meant, library, host)
+  const before = asked.rejected === undefined ? meant : await withKeptNo(meant, library, host)
 
   const { said, notes, wrong } = readLabel(asked, before)
   if (wrong.length > 0) {
@@ -352,16 +395,22 @@ async function label(
   }
   if (Object.keys(said).length === 0) return refused(nothingSaid(before, library))
 
-  const counts = person ? said : withoutTheirs(said, before)
+  const isNo = typeof said.rejected === 'string'
+  const { isIt, playedIn, parts } = isNo ? await askedFor(before, host) : NOTHING_ASKED
+  const isWanted = !person && isIt
+  const counts = person ? said : withoutTheirs(said, before, isWanted)
   const isKept = Object.keys(counts).length > 0
   // Nothing but its note says where it belongs among others.
   const hasNote = counts.note !== undefined
   const was = hasNote ? await wholesOf(before, library) : []
-  const after = isKept
-    ? await library.correct(before.id, { by: person ? 'person' : 'model', ...counts })
-    : before
-  // What was said of it elsewhere is taken back with it.
-  const inTheWay = counts.rejected === null ? await takenBack(before, host) : []
+  const by = person ? 'person' : 'model'
+  const after = isKept ? await library.correct(before.id, { by, ...counts }) : before
+  const { rejected } = counts
+  // What is kept of it elsewhere is kept, or taken back, with it. A no of a model stands nowhere
+  // where the person has said of it that it can be used, or has said the same no.
+  const isOver = rejected !== null && !person && after?.rejected?.from !== 'model'
+  const isBeside = rejected !== undefined && !isOver
+  const inTheWay = isBeside ? await besideIt(before, { by, rejected }, parts, host) : []
   if (!after) {
     return refused(
       [
@@ -370,29 +419,60 @@ async function label(
       ].join(' '),
     )
   }
+  await keepHeirs(was, library)
   const whole = wholeSaid(was, hasNote ? await wholesOf(after, library) : [], library)
-  const still = counts.rejected === null ? await stillSaid(after, inTheWay, host, person) : []
-  return outcomeSaid({ asked, said, notes, before, after, whole, still }, library, {
+  const still =
+    rejected === null
+      ? await stillSaid(after, inTheWay, host, person)
+      : isBeside
+        ? leftInSaid(after, parts, inTheWay, person)
+        : []
+  const outcome = { asked, said, notes, before, after, whole, still, isWanted, playedIn }
+  return outcomeSaid(outcome, library, {
     isKept,
-    whose: person ? 'the word of the person' : 'your word',
+    whose: person ? THEIRS : 'your word',
   })
 }
 
 /**
- * Takes back what is kept against a sound beside the library, and answers with
- * what is in the way of that. The label is changed by then, so it is only told.
+ * Has what is kept beside the library say the same as the label does, and
+ * answers with what is in the way of that. The label is changed by then, so it
+ * is only told.
  */
-async function takenBack(
-  { type, id }: LibraryEntry,
-  { records }: ToolHost,
+async function besideIt(
+  entry: LibraryEntry,
+  said: SaidOfUse,
+  asked: readonly WhatIsOut[],
+  host: ToolHost,
 ): Promise<readonly string[]> {
   try {
-    await records?.drop('rejections', ofWhat({ what: type, id }))
+    await keepLabelled(entry, said, asked, host)
     return []
   } catch (error) {
-    return [error instanceof Error ? error.message : String(error)]
+    return [messageOf(error)]
   }
 }
+
+/** What they asked for by itself of something that is turned down, and how the person takes that back too. */
+function leftInSaid(
+  { id, rejected }: LibraryEntry,
+  left: readonly WhatIsOut[],
+  inTheWay: readonly string[],
+  isPerson: boolean,
+): readonly string[] {
+  if (inTheWay.length > 0) return inTheWay.map((why) => notBesideSaid(why, left))
+  if (left.length === 0) return []
+  const call = JSON.stringify({ reject: [id], said: rejected?.value })
+  return [
+    `What they allowed of it is still offered: ${inARow(left)}.${isPerson ? ` keep_verdict ${call} rejects that too.` : ''}`,
+  ]
+}
+
+/** That a no to an instrument is known by its id alone, which changes with what lies in its folder. And that it takes all of it. */
+const notBesideSaid = (why: string, asked: readonly WhatIsOut[]): string =>
+  asked.length > 0
+    ? `It could not be kept beside the library that they asked for ${inARow(asked)}, so that is left out with it: ${why}`
+    : `It could not be kept beside the library, so once the instrument has another recording it is offered again: ${why}`
 
 /** Why it can be left out all the same. What could not be taken away counts still, or does again once somebody can read it. */
 async function stillSaid(
@@ -413,25 +493,6 @@ async function stillSaid(
   ]
 }
 
-/**
- * The entry as it is once the library has heard what the person said against
- * it. That can be kept beside a library that could not be told, or that was
- * made anew since. Whose word stands is read off the entry.
- */
-async function withTheirNo(
-  entry: LibraryEntry,
-  library: ToolLibrary,
-  host: ToolHost,
-): Promise<LibraryEntry> {
-  if (entry.rejected?.from === 'person') return entry
-  const its = { what: entry.type, id: entry.id }
-  const kept = await keptRejections(host)
-  const no = kept.find(({ rejection }) => rejection.by === undefined && isSame(rejection, its))
-  if (!no) return entry
-  const { why } = no.rejection
-  return (await library.correct(entry.id, { by: 'person', rejected: why })) ?? entry
-}
-
 function outcomeSaid(
   outcome: Outcome,
   library: ToolLibrary,
@@ -440,13 +501,24 @@ function outcomeSaid(
   const changes = changesIn(outcome)
   const same = soBefore(outcome)
   const { fields, told } = overruled(outcome)
+  const { still, isWanted, playedIn } = outcome
+  const wanted = playedIn ? `${unitSaid(playedIn)}, which plays this one` : 'this one'
+  const over = [
+    ...(isWanted ? [`The person asked for ${wanted}, so it stays on offer.`] : []),
+    ...(told.length === 0
+      ? []
+      : [`The person has said that ${listed(told)}, and their word stands over yours.`]),
+  ]
   const theirs =
-    told.length === 0
+    over.length === 0
+      ? []
+      : [[...over, 'If they say otherwise now, send it again with "person": true.'].join(' ')]
+  const how =
+    whose === THEIRS || !isKept || over.length > 0
       ? []
       : [
-          `The person has said that ${listed(told)}, and their word stands over yours. If they say otherwise now, send it again with "person": true.`,
+          'If the person said so, send it again with "person": true. Nothing that you say later changes it then.',
         ]
-  const { still } = outcome
   if (changes.told.length + same.length + still.length === 0) {
     return refused(['Nothing was changed.', ...theirs].join(' '))
   }
@@ -461,6 +533,7 @@ function outcomeSaid(
       ...still,
       ...outcome.notes,
       ...theirs,
+      ...how,
       `In the library it is${changes.told.length > 0 ? ' now' : ''} ${entryLine(library, outcome.after)}`,
       ...fittedSaid(outcome),
     ].join('\n'),
@@ -500,7 +573,7 @@ export const labelSound: HeadlessTool = {
       name: { type: 'string', description: 'What to call it from now on. No file is renamed.' },
       family: {
         type: 'string',
-        enum: Object.keys(SOUND_FAMILIES),
+        enum: [...Object.keys(SOUND_FAMILIES), DRUMS],
         description:
           'What it is. A "beat" is several drums that play together, a "stab" a chord that is struck once.',
       },
@@ -510,7 +583,7 @@ export const labelSound: HeadlessTool = {
       },
       tempo: {
         type: ['number', 'null'],
-        description: 'In BPM, 20 to 400. null when it has none.',
+        description: 'In BPM, 20 to 300. null when it has none.',
       },
       beats: {
         type: 'integer',

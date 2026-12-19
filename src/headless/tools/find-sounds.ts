@@ -7,6 +7,7 @@ import { type JsonObject } from '../../core/json'
 import { type SearchHit } from '../../library/search'
 import { type CatalogueEntry, catalogueEntries } from '../catalogue'
 import { listed } from '../names'
+import { listedShort } from '../report/say'
 import { quoted } from '../say'
 import {
   type Asked,
@@ -14,6 +15,7 @@ import {
   lookOf,
   type Named,
   namedIn,
+  NOT_OF_MADE,
   ofLibrary,
   type Sent,
   wrongWith,
@@ -26,6 +28,7 @@ import {
   listedLines,
   madeLeftOut,
   madeSounds,
+  madeTitled,
   newestOf,
 } from './find-made'
 import { type ToolHost } from './host'
@@ -45,6 +48,7 @@ import {
   takesSaid,
   unmet,
 } from './say-found'
+import { behindMark, insideMark, recordingsMark } from './say-inside'
 import { missingIn, noneNear, ownHeading } from './say-missing'
 import { leftOutSaid } from './say-rejected'
 import { type HeadlessTool, refused, type ToolAnswer, type ToolRun } from './tool'
@@ -131,11 +135,17 @@ const bankOf = ({ kind, seconds }: Asked): readonly CatalogueEntry[] =>
     return !(seconds && facts && (facts.seconds < seconds[0] || facts.seconds > seconds[1]))
   })
 
-/** The same by its family, without what was rejected. */
+/**
+ * The same by its family, without what was rejected. As it comes an instrument
+ * is one of its presets, and with that one alone rejected it still has others.
+ * A sound effect is out with a preset only where nothing else plays in it.
+ */
 function bankListed(all: readonly CatalogueEntry[], { kind }: Asked, rejected: Rejected): string {
+  const isOut = (entry: CatalogueEntry): boolean =>
+    rejected.all(entry).some(({ what }) => what !== 'preset' || entry.kind === 'recipe')
   const families = new Map<string, string[]>()
   for (const entry of all) {
-    if (rejected.by(entry)) continue
+    if (isOut(entry)) continue
     families.set(entry.family, [...(families.get(entry.family) ?? []), entry.id])
   }
   if (families.size === 0) {
@@ -187,13 +197,25 @@ async function usage(
   ].join(' ')
 }
 
-/** The sounds that were made here before, and what was rejected of them. */
+/** The sounds that were made here before, what else is called so, and what was rejected of them. */
 async function madeHere(asked: Asked, { works }: ToolHost, rejected: Rejected) {
   const { left, out } = await leftOfMade(works, rejected)
   const among = (its: readonly ListedWork[], most?: number): Promise<ListedWork[]> =>
     madeSounds({ all: () => Promise.resolve(its) }, asked, most)
-  return { made: await among(left), out: madeLeftOut(await among(out, Infinity), rejected) }
+  // Who says more than the words looks for a sound to play, which a piece is not.
+  const isByWords = NOT_OF_MADE.every((name) => asked[name] === undefined)
+  const titled = (its: readonly ListedWork[]): readonly ListedWork[] =>
+    isByWords ? madeTitled(its, asked.text) : []
+  const its = [...(await among(out, Infinity)), ...titled(out)]
+  return {
+    ...{ made: await among(left), titled: titled(left) },
+    out: await madeLeftOut(its, rejected, works),
+  }
 }
+
+/** That something which is no sound was made here under these words. */
+const titledSaid = (titled: readonly ListedWork[]): string =>
+  `"from":"made" finds what was made here with these words in its title: ${listedShort(titled.map(newestOf))}.`
 
 /** What is told of: no more of any than was asked for. */
 interface Told {
@@ -243,16 +265,23 @@ async function findSounds(
 
   const isAnywhere = asked.from === undefined && ofLibrary(asked).length === 0
   const ofMade = isAnywhere ? await madeHere(asked, host, rejected) : undefined
-  const made = ofMade?.made ?? []
+  const { made = [], titled = [] } = ofMade ?? {}
   const outs: LeftOut[] = [own, ofMade, bank].flatMap((its) => its?.out ?? [])
   const told = toldOf(found, made, look.limit)
   const folderIn = library && foldersOf(library)
   const lineOf = ({ entry, why }: SearchHit): string =>
     library && folderIn
-      ? entryLine(library, entry, { piece: named.piece, why, folder: folderIn(entry) })
+      ? `${entryLine(library, entry, { piece: named.piece, why, folder: folderIn(entry) })}${recordingsMark(entry, rejected)}`
       : ''
   const ownLine = (hit: SearchHit): string =>
     `${lineOf(hit)}${takesSaid(own?.takes.get(hit.entry.id), look.limit)}`
+  const shippedLines = (entries: readonly CatalogueEntry[] = []): Promise<readonly string[]> =>
+    Promise.all(
+      entries.map(
+        async (entry) =>
+          `${bankLine(entry)}${insideMark(entry, rejected)}${await behindMark(entry, rejected)}`,
+      ),
+    )
   // Without words all of a kind is to be listed, and nothing is only near to that.
   const isList = look.text === undefined && look.like === undefined
   const missing = missingIn(found, told.own, look)
@@ -267,8 +296,12 @@ async function findSounds(
   if (own && !isList && said.length > 0) {
     said.push(...(await leftByFields(asked, named, host, run, rejected, own)))
   }
-  if (made.length > 0) said.push(headed('Made here before:', await listedLines(told.made, host)))
-  if (told.bank.length > 0) said.push(headed('What comes with Live Mix:', told.bank.map(bankLine)))
+  if (made.length > 0) {
+    said.push(headed('Made here before:', await listedLines(told.made, host, rejected)))
+  }
+  if (told.bank.length > 0) {
+    said.push(headed('What comes with Live Mix:', await shippedLines(told.bank)))
+  }
   let without: readonly string[] = []
   if (isList) {
     // What a person has of a kind is there to choose from, but hardly every kind of instrument.
@@ -283,7 +316,7 @@ async function findSounds(
       lines.length === 0 ? [] : [headed(heading, lines)]
     const nearest = [
       ...near('The nearest in the library:', own?.nearest.map(ownLine)),
-      ...near('The nearest of what comes with Live Mix:', bank?.nearest.map(bankLine)),
+      ...near('The nearest of what comes with Live Mix:', await shippedLines(bank?.nearest)),
     ]
     without = await inTheWay(asked, named, host, run, rejected)
     const next = without.length + nearest.length === 0 ? [...noneNear(found), askNext(found)] : []
@@ -297,8 +330,9 @@ async function findSounds(
   const isAnyNamed = said.some((part) => part.includes('\n- '))
   const isMissingSaid = told.own.length > 0 || look.where === 'library'
   said.push(
+    ...(titled.length > 0 ? [titledSaid(titled)] : []),
     ...leftOutSaid(new Map(outs.flatMap((out) => [...out]))),
-    ...(without.length + made.length === 0
+    ...(without.length + made.length + titled.length === 0
       ? unmet(found, look.text, isMissingSaid ? missing.words : [])
       : []),
     ...(own?.scan ? [scanSaid(own.scan)] : []),

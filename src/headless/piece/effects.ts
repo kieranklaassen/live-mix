@@ -6,8 +6,10 @@ import { type JsonValue, sameJson } from '../../core/json'
 import { FACTORY_CHAINS } from '../../dsp/factory'
 import { deviceNamed, idsOf, type KnownDevices, readEffect } from '../devices'
 import { FieldReader, type Fields, inside } from '../fields'
+import { whichEffect } from '../general-effects'
 import { nearestNames, plainName } from '../names'
 import { quoted } from '../say'
+import { tellWideKnee } from './knee'
 import { MIX_PRESETS, type MixPreset, mixPresetNamed, placeOfChain } from './mix-presets'
 
 const MOST_EFFECTS = 16
@@ -34,8 +36,14 @@ export function readEffectOrChain(
     const chain = chainNamed(name)
     const at = map ? inside(path, 'device') : path
     const ofMix = mixPresetNamed(name)
+    const other = known.otherEffect?.(name)
+    const kinds = whichEffect(name, known)
     if (!chain && ofMix) {
       reader.wrong(at, placeOfChain(ofMix))
+    } else if (!chain && other) {
+      reader.wrong(at, other.said, other.near)
+    } else if (!chain && kinds) {
+      reader.wrong(at, kinds)
     } else if (!chain) {
       const names = () => [...idsOf('effect', known), ...FACTORY_CHAINS.map((each) => each.name)]
       reader.wrong(at, `there is no effect ${quoted(name)}`, () => nearestNames(name, names()))
@@ -46,7 +54,9 @@ export function readEffectOrChain(
     return chain ?? []
   }
   const effect = readEffect(value, path, known, reader)
-  return effect ? [effect] : []
+  if (!effect) return []
+  tellWideKnee(effect, path, reader)
+  return [effect]
 }
 
 /** A list of effects, in the order the sound goes through them. */
@@ -74,24 +84,38 @@ export function chainThatIs(
   })
 }
 
+/** The devices of every chain of the bank. What one of them lets through is the chain's to say, and not a document's. */
+const OF_CHAINS: ReadonlySet<PatchDevice> = new Set(
+  FACTORY_CHAINS.flatMap(({ effects }) => effects),
+)
+
+/** Whether a document says itself how much a device lets through as it came. */
+const saysMix = (device: PatchDevice): boolean =>
+  device.params?.mix !== undefined && !OF_CHAINS.has(device)
+
 /**
  * The devices of a space with nothing of what is sent to it let through as it
- * came, since that is heard already. `asked` is whether the document sets how
- * much of it is let through itself.
+ * came, since that is heard already. The last room or echo of them gives back
+ * nothing else, of those that the document does not set itself. Where it sets
+ * the first of all, that is the space, and all of it stays as it is written.
  */
 export function allWet(
   devices: readonly PatchDevice[],
-  asked: boolean,
   known: KnownDevices,
 ): readonly PatchDevice[] {
-  if (asked) return devices
+  if (devices.slice(0, 1).some(saysMix)) return devices
   const mixes = devices.map(({ deviceId }) => known.describe(deviceId)?.params.mix?.max)
-  const spaces = devices.map(({ deviceId }, index) => {
+  const rooms = devices.map(({ deviceId }, index) => {
     const category = known.describe(deviceId)?.category
     return mixes[index] !== undefined && (category === 'reverb' || category === 'delay')
   })
-  const last = spaces.lastIndexOf(true)
-  const wet = last >= 0 ? last : mixes.findIndex((most) => most !== undefined)
+  const first = mixes.findIndex((most) => most !== undefined)
+  const wet = devices
+    .map(
+      (device, index) =>
+        (rooms.includes(true) ? rooms[index] : index === first) && !saysMix(device),
+    )
+    .lastIndexOf(true)
   return devices.map((device, index) =>
     index === wet ? { ...device, params: { ...device.params, mix: mixes[index] ?? 1 } } : device,
   )

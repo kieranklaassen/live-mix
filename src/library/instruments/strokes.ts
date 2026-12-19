@@ -12,15 +12,8 @@ import { type Playing, playingOf } from '../playing'
 import { mixOf } from '../playing/ground'
 import { type HeardSound } from '../types'
 import { goesOnBeside, isAnotherIn, isOctaveLow, shareOf } from './alone'
-import {
-  areIn,
-  comesUp,
-  LEAST_SEC,
-  type Moment,
-  momentsOf,
-  type Recorded,
-  RINGING_SEC,
-} from './begins'
+import { areIn, comesUp, LEAST_SEC, momentsOf, type Recorded, RINGING_SEC } from './begins'
+import { bassAloneIn } from './bass-alone'
 import { chosen } from './chosen'
 import { type Rest, restIn, ROOM_DB } from './clear'
 import { type DrumCount, drumsAlone, drumsCounted, type FoundDrum } from './drums-heard'
@@ -33,6 +26,8 @@ import { stoppedIn } from './stopped'
 import { farUnder, isBareIn, noiseIn, type Played, type Sign } from './strays'
 import { letGoAfter, movedBy, overIn, type Stroke, strokeIn } from './stroke'
 import { type Ending } from './struck'
+import { type Strike, strikesIn } from './struck-again'
+import { surelyPlayed, withoutRumble } from './surely-played'
 
 /** Why a stroke is left out of an instrument. */
 export type LeftOut =
@@ -59,7 +54,7 @@ export type LeftOut =
 export interface FoundStroke {
   readonly atSec: number
   readonly left?: LeftOut
-  /** Of one that is left out for what was heard in it, the keys of the notes that were surely read there. */
+  /** Of one that is left out for what was heard in it, the keys of the notes that are surely struck there. */
   readonly read?: readonly number[]
   /** What there is of one that is not left out: its key, and what was measured of it. */
   readonly kept?: KeptStroke
@@ -80,6 +75,8 @@ export interface KeptStroke extends Played {
   readonly rest: Rest
   /** How many cents it begins over its note, where that can be told. */
   readonly startsOff?: number
+  /** Whether its note is struck again and again in it, too soon each time for a stroke of its own. */
+  readonly isRolled?: true
 }
 
 export interface FoundStrokes {
@@ -127,38 +124,68 @@ export function strokesIn(
   ending: Ending = {},
 ): FoundStrokes {
   const bare = channels.map((channel) => withoutHum(channel, sampleRate))
-  const playing = playingOf(bare, sampleRate, heard)
-  const { kind: plays, sure } = playing
   const mix = mixOf(bare)
+  const heardAs = playingOf(bare, sampleRate, heard)
+  const isDrums = heardAs.kind === 'strokes'
+  const playing = (isDrums ? bassAloneIn(heardAs, mix, sampleRate) : undefined) ?? heardAs
+  const { kind: plays, sure } = playing
   const drums = drumsAlone(playing, { mix, sampleRate })
   const its = { plays, sure, struck: drumsCounted(playing), drums }
   if (plays === 'strokes') return { ...its, strokes: [] }
   const recorded = { channels, bare, mix, sampleRate }
   const read = momentsOf(playing, heard, recorded)
   const line = ending.isHeld === true ? lineOf(playing) : undefined
-  const moments: readonly HeldStroke[] = line ? heldIn(line, read, recorded) : read
-  const strokes = moments.flatMap((moment, i) => {
-    if (!moment.isStruck) return []
+  const held = line ? heldIn(line, read, recorded) : read
+  const moments: readonly Cut[] = ending.isHeld === true ? held : strikesIn(read, recorded)
+  /** A stroke up to the next one, or as a whole with those in it that strike its own note again. */
+  const cut = (at: number, isWhole = false): FoundStroke => {
+    const moment = moments[at]
     const after = moments
-      .slice(i + 1)
+      .slice(at + 1)
+      .filter(({ firstSec }) => !isWhole || firstSec === undefined)
       .find(({ isStruck, notes }) => isStruck || !areIn(notes, moment.notes))?.atSec
     const next = moment.endSec ?? after
-    const before = moments.slice(0, i).filter(({ isStruck }) => isStruck)
+    const before = moments
+      .slice(0, at)
+      .filter(({ isStruck, firstSec }) => isStruck && firstSec === undefined)
     const one = judged(moment, next, before.slice(-RINGING), recorded, ending)
-    const known = moment.notes.filter((each) => each.sure >= SURE)
-    if (!one.left || known.length === 0) return [one]
-    return [{ ...one, read: known.map(({ note }) => Math.round(note)) }]
+    if (!one.left) return one
+    const struck = surelyPlayed(recorded, moment, next ?? mix.length / sampleRate)
+    return struck.length > 0 ? { ...one, read: struck } : one
+  }
+  const strokes = moments.flatMap(({ isStruck, firstSec }, i) => {
+    if (!isStruck || firstSec !== undefined) return []
+    const parts = [cut(i)]
+    for (let at = i + 1; at < moments.length; at += 1) {
+      if (moments[at].firstSec !== undefined) parts.push(cut(at))
+      else if (moments[at].isStruck) break
+    }
+    if (parts.length === 1 || parts.some(({ left }) => left !== 'short')) return parts
+    const { kept, ...whole } = cut(i, true)
+    return [{ ...whole, ...(kept && { kept: { ...kept, isRolled: true as const } }) }]
   })
-  return { ...its, strokes: chosen(withoutNoises(strokes, ending), sampleRate, ending) }
+  const played = withoutRumble(withoutNoises(strokes, ending), recorded)
+  return { ...its, strokes: chosen(played, sampleRate, ending) }
 }
+
+/** A moment that a stroke is cut at: of what is held it can say where that ends, and of what is struck that it strikes the same note again. */
+type Cut = HeldStroke & Strike
 
 // --- One stroke ---------------------------------------------------------------------------
 
+/** Since when a note is struck again and again, each time too soon for the stroke before to be of use, in seconds. */
+function rowFrom(note: number, atSec: number, before: readonly Strike[]): number | undefined {
+  const last = before.at(-1)
+  if (!last || atSec - last.atSec > LEAST_CUT_SEC) return undefined
+  const isIt = last.notes.length === 1 && Math.abs(last.notes[0].note - note) < 0.5
+  return isIt ? (rowFrom(note, last.atSec, before.slice(0, -1)) ?? last.atSec) : undefined
+}
+
 /** A stroke as it is by itself, with what is wrong with it. */
 function judged(
-  { atSec, notes, fromMiddle }: HeldStroke,
+  { atSec, notes, fromMiddle, firstSec }: Cut,
   next: number | undefined,
-  before: readonly Moment[],
+  before: readonly Strike[],
   recorded: Recorded,
   { isHeld = false }: Ending,
 ): FoundStroke {
@@ -207,7 +234,10 @@ function judged(
   const others = notes.map((each) => each.note).filter((its) => Math.abs(its - note.value) > 0.5)
   const share = shareOf(first, note.value, rang, others)
   const part = { from: stroke.from, to: stroke.to, note: note.value }
-  const rest = restIn(mix, sampleRate, { ...part, levels }, rang)
+  // What sounds from where its note was struck first is that note, whatever its tones are.
+  const rowSec = firstSec ?? rowFrom(note.value, atSec, before)
+  const began = rowSec && Math.round((rowSec - BEFORE_SEC) * sampleRate)
+  const rest = restIn(mix, sampleRate, { ...part, began, levels }, rang)
   if (Math.max(share.before, rest.before) > USABLE_DB) return { atSec, left: 'rung' }
   // One far over it, or one that is over soon, can be there though it was not read.
   const isAnother = first.some((place) => isAnotherIn(place, note.value, rang))

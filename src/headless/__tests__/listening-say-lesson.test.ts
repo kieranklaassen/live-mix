@@ -38,6 +38,17 @@ describe('what is said of one lesson', () => {
     )
   })
 
+  it('says which version before that one had it right, for whoever makes the next', () => {
+    const said = `"${SHORT}" of pad, last said of harbour@2`
+    expect(makerLine(lesson({ fineIn: 'harbour@1' }))).toBe(
+      `${said}, in harbour@1 they called it fine`,
+    )
+    const elsewhere = { fineIn: 'harbour@1', heard: [{ of: 'harbour@2', isElsewhere: true }] }
+    expect(makerLine(lesson({ ...elsewhere, unsaidOf: 'harbour@3' } as Partial<Lesson>))).toBe(
+      `${said} in another folder, not said again of harbour@3 there, in harbour@1 there they called it fine`,
+    )
+  })
+
   it('counts the material it stands on, and says how wide it has grown', () => {
     const wide = lesson({ ...TWO, scope: { of: 'role', role: 'pad' } })
     expect(lessonLine(wide)).toContain('of any pad, said of 2 pieces')
@@ -77,6 +88,23 @@ describe('what is said of one lesson', () => {
     expect(lessonLine(coded({ ...TWO, isAsked: true }))).toContain(
       'hidden_part of pad, said of 2 pieces, last in a reel. If',
     )
+  })
+
+  it('has the place that a yes was to, and of more than two of them how many others there are', () => {
+    const places = [12, 23, 41, 60].map((seconds, n) => ({ seconds, section: 'B', bar: 5 + n }))
+    const said = (count: number): string =>
+      makerLine(coded({ isAsked: true, places: places.slice(0, count) }))
+    const of = 'hidden_part of pad, last said of harbour@2 in a reel'
+    expect([0, 1, 2, 3, 4].map(said)).toEqual([
+      of,
+      `${of}, at 0:12 (B, bar 5)`,
+      `${of}, at 0:12 (B, bar 5) and 0:23 (B, bar 6)`,
+      `${of}, at 0:12 (B, bar 5), 0:23 (B, bar 6) and 1 more`,
+      `${of}, at 0:12 (B, bar 5), 0:23 (B, bar 6) and 2 more`,
+    ])
+    // A sound has no sections, and one without bars has its seconds alone.
+    const at = [{ seconds: 0.5 }]
+    expect(makerLine(coded({ isAsked: true, places: at }))).toBe(`${of}, at 0.5 s`)
   })
 
   it('cuts words too long for a line, and writes no call that would take nothing off', () => {
@@ -127,6 +155,10 @@ describe('what is said of one lesson', () => {
     )
     expect(gone(coded({ words: 'hidden_part: the pad' }))).toBe(
       `"hidden_part: the pad" of pad, said once. ${call('hidden_part: the pad')} ${byItsCode}`,
+    )
+    // A word on a thing of another kind takes nothing off.
+    expect(gone(lesson({ kind: 'sound' }))).toContain(
+      ' the same words in "fine" of another sound take it off.',
     )
     // Of several versions it is the one that they said it of last, and not one variation of that.
     expect(gone(lesson({ versions: ['footstep@1-3', 'footstep@2-3'] }))).toContain(
@@ -203,6 +235,32 @@ describe('how the lessons stand', () => {
       '2 matters they spoke of again and no longer call wrong.',
       '1 lesson with no later word at all.',
     ])
+  })
+
+  it('names what stopped coming back, three at most, and counts the others', () => {
+    const settled = [
+      lesson(),
+      coded({ lately: 'hidden_part: the pad' }),
+      coded({ isAsked: true, versions: ['low-tide@4'] }),
+      lesson({ words: 'it drags', heard: [{ of: 'harbour@7', isElsewhere: true }] }),
+      lesson({ words: 'the end is odd' }),
+    ]
+    const those = [
+      `"${SHORT}" (harbour@2)`,
+      '"hidden_part: the pad" (harbour@2)',
+      'hidden_part of pad (low-tide@4)',
+    ]
+    const lineOf = (all: readonly Lesson[]): string | undefined =>
+      lessonStanding([], { stopped: all.length, unspoken: 0, settled: all }).at(-1)
+    expect(lineOf(settled)).toBe(
+      `5 matters they spoke of again and no longer call wrong: ${those.join(', ')} and 2 more.`,
+    )
+    expect(lineOf(settled.slice(0, 3))).toBe(
+      `3 matters they spoke of again and no longer call wrong: ${those[0]}, ${those[1]} and ${those[2]}.`,
+    )
+    expect(lineOf(settled.slice(3, 4))).toBe(
+      '1 matter they spoke of again and no longer call wrong: "it drags" (harbour@7 in another folder).',
+    )
   })
 
   it('writes the calls by what is still here', () => {

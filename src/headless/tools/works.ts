@@ -145,6 +145,13 @@ export interface Works {
   audio(name: string): Promise<readonly PlanarAudio[]>
   /** Its picture, as a PNG file. Undefined where it has none, or none any more. */
   picture(name: string): Promise<Uint8Array | undefined>
+  /**
+   * What tells the folder it is all kept in from any other, in a few signs that
+   * do not say where that is. What a person says is kept apart from what is
+   * made, and two folders can each have a piece of one title. Absent where there
+   * is no folder.
+   */
+  mark?(): Promise<string>
 }
 
 // --- Names ------------------------------------------------------------------------
@@ -201,6 +208,27 @@ export function readWorkName(text: string, kind: WorkKind = 'piece'): WorkName {
   }
 }
 
+/**
+ * The sound that a text names among what was made here. A name without a version
+ * is that of the newest sound of this title, also where a piece had it first and
+ * the sound has a number after its name. What is written as a name is before
+ * that of whatever has it here: `gate-2` can be the second thing called "Gate",
+ * where another sound is called "Gate 2".
+ */
+export async function soundMade(
+  asked: string,
+  works: Pick<Works, 'open' | 'newest'>,
+): Promise<KeptWork | undefined> {
+  const { name, version } = readWorkName(asked, 'sound')
+  const byName = async (): Promise<KeptWork | undefined> => {
+    const found = await works.open(asked)
+    return 'work' in found && found.work.kind === 'sound' ? found.work : undefined
+  }
+  if (version !== undefined) return byName()
+  const byTitle = (): Promise<KeptWork | undefined> => works.newest({ kind: 'sound', title: asked })
+  return asked.trim() === name ? ((await byName()) ?? byTitle()) : ((await byTitle()) ?? byName())
+}
+
 /** Which one of a series a work is, for whoever numbers versions in the titles. */
 export interface InSeries {
   /** What every one of them is called: `slow-tide` for `slow-tide-3`. */
@@ -228,3 +256,9 @@ export const isAsLate = (one: InSeries, other: InSeries): boolean =>
 
 /** A name as it is written: `harbour-at-six@2`. */
 export const versionName = (name: string, version: number | 'draft'): string => `${name}@${version}`
+
+/** The version that one variation of a sound is in: all of them are in one document. */
+export const wholeOf = (of: string): string => {
+  const { name, version } = readWorkName(of)
+  return version === undefined ? of : versionName(name, version)
+}

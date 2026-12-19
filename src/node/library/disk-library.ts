@@ -111,6 +111,9 @@ class Asked {
   }
 }
 
+/** What a folder is called. The top of a disk has no name but its path. */
+const nameOf = (path: string): string => basename(path) || path
+
 /** A person's sounds on disk. `DiskLibrary.open` gives them. */
 export class DiskLibrary {
   /** The scans that were asked for, in that order. It is the turn of the first. */
@@ -171,8 +174,9 @@ export class DiskLibrary {
 
   /**
    * Takes in what other programs have written since. `search`, `missing` and
-   * `audio` do it by themselves. `folders`, `get` and `credit` answer at once,
-   * by what was known the last time: a program that is open for long asks this first.
+   * `audio` do it by themselves. `folders`, `roots`, `get` and `credit` answer at
+   * once, by what was known the last time: a program that is open for long asks
+   * this first.
    */
   refresh(): Promise<void> {
     return this.open.refresh()
@@ -183,19 +187,22 @@ export class DiskLibrary {
     return this.open.folders.map((folder) => this.stateOf(folder))
   }
 
+  /** How much of it an older version has read. Of one that is being read just now nobody can tell. */
+  private olderOf({ kept, instrumentFiles, isScanned }: HeldFolder): OlderHearing | undefined {
+    if (isScanned) return undefined
+    return olderIn(this.open.library, { id: kept.id, instrumentFiles }, this.workers.width)
+  }
+
   private stateOf(folder: HeldFolder): FolderState {
     const { library } = this.open
     const { id, path, lookedMs } = folder.kept
-    const { instrumentFiles, isScanned } = folder
     const there = isThere(path)
     folder.mark(library, there)
     const { done = 0, total = 0 } = folder.waiting ?? {}
-    const older = isScanned
-      ? undefined
-      : olderIn(library, { id, instrumentFiles }, this.workers.width)
+    const older = this.olderOf(folder)
     return {
-      ...{ id, path, name: basename(path) || path, there, lookedMs },
-      ...{ scanning: isScanned, waiting: total - done },
+      ...{ id, path, name: nameOf(path), there, lookedMs },
+      ...{ scanning: folder.isScanned, waiting: total - done },
       ...countsIn(library, id),
       ...(older && { older }),
     }
@@ -213,11 +220,16 @@ export class DiskLibrary {
       if (this.told.has(id) || among?.has(id) === false) continue
       // Of one that is not there, or is being read, nobody can tell yet.
       if (folder.isScanned || !isThere(path)) continue
-      const state = this.stateOf(folder)
       this.told.add(id)
-      if (state.older) those.push(state)
+      // Mostly there is nothing to tell. What is in a folder is not counted for that.
+      if (this.olderOf(folder)) those.push(this.stateOf(folder))
     }
     return those
+  }
+
+  /** The same folders by where they are alone, which takes no look at them or at what is in them. */
+  roots(): readonly Pick<FolderState, 'id' | 'path' | 'name'>[] {
+    return this.open.folders.map(({ kept: { id, path } }) => ({ id, path, name: nameOf(path) }))
   }
 
   /** Takes a folder out with all that is in it alone. Its files stay, and so does what was said of them. */
@@ -265,6 +277,11 @@ export class DiskLibrary {
   /** What is not to be used again, as somebody said. */
   rejected(): readonly LibraryEntry[] {
     return this.open.library.rejected()
+  }
+
+  /** What can be used, as a person said. */
+  allowed(): readonly LibraryEntry[] {
+    return this.open.library.allowed()
   }
 
   /** Why an entry cannot be played now, in a sentence, with others like it that can. Null when it can. */

@@ -3,7 +3,7 @@
 // version for each that is made, and a call that does not wait for ever. What
 // is made here is a tune of one number, so that nothing is rendered.
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type JsonObject } from '../../core/json'
 import { applyChange } from '../change'
@@ -282,6 +282,30 @@ describe('a whole document', () => {
     expect((await makeWith(telling, wrong, host, {})).text).toContain(
       '\ntitle and number and about\nIt is kept as rain@draft.',
     )
+  })
+
+  it('says where the rest of its report is, which is beside its file where it has one', async () => {
+    const codes = ['dry', 'clean', 'narrow', 'dark'] as const
+    const looked: Craft<number> = {
+      ...tunes,
+      make: async (...its) => {
+        const { report, ...made } = await tunes.make(...its)
+        const remarks = codes.map((code) => ({ code, said: `it is ${code}` }))
+        return { ...made, report: { ...report, remarks } }
+      },
+    }
+    const said = async (args: JsonObject): Promise<string | undefined> =>
+      /^- and 1 more.*/m.exec((await makeWith(looked, args, host, {})).text)?.[0]
+    const [first, again] = [{ tune: RAIN }, { from: 'rain' }]
+    for (const args of [first, again]) {
+      expect(await said(args)).toBe('- and 1 more in the report: dark')
+    }
+    host = hostOf(withFiles({ audio: ['/rain/1.wav'], document: '/rain/1.json' }))
+    for (const args of [first, again]) {
+      expect(await said(args)).toBe(
+        '- and 1 more, whole under "report" in the .json beside its file: dark',
+      )
+    }
   })
 
   it('is told of by its files, as many as a person can use', async () => {
@@ -984,18 +1008,105 @@ describe('a making that outlasts the call', () => {
     expect(await host.works.open('rain')).toMatchObject({ draft: { document: RAIN } })
   })
 
-  it('tells the next call why it failed, and is begun anew after that', async () => {
-    const failing: Craft<number> = {
-      ...tunes,
-      make: async () => {
-        await gate
-        throw new Error('the disk is full')
+  it('is not ended by "stop" once it is there, which says what it is called', async () => {
+    await call({ tune: RAIN })
+    open()
+    await vi.waitFor(async () => expect(await host.making.madeAs('piece rain')).toBeDefined())
+    const isThere =
+      'rain@1 is made already, so there is nothing to stop. {"from":"rain"} answers with its report.'
+    expect(await done({ from: 'rain', stop: true })).toBe(isThere)
+    // Nobody has had its report by that.
+    expect(await done({ from: 'rain', stop: true })).toBe(isThere)
+    expect(await done({ from: 'rain' })).toMatch(/^rain@1 is made/)
+    expect(await refusal({ from: 'rain', stop: true })).toBe(
+      'Nothing is being made under the name rain.',
+    )
+  })
+
+  it('is ended by "stop" also where another one of its name is there by then', async () => {
+    await call({ tune: RAIN })
+    open()
+    await vi.waitFor(async () => expect(await host.making.madeAs('piece rain')).toBeDefined())
+    gate = new Promise((resolve) => {
+      open = resolve
+    })
+    await call({ tune: { ...RAIN, number: 5 } })
+    expect(await done({ from: 'rain', stop: true })).toBe(
+      'The making of rain was ended. What was made of it before is as it was, and rain@draft is there to go on from.',
+    )
+    open()
+    await gate
+    const [{ versions }] = await host.works.all()
+    expect(versions).toEqual([1])
+  })
+
+  /** The version is written for as long as the test says, from the call of this on. */
+  function slowlyWritten(): {
+    readonly begun: () => boolean
+    readonly end: (error?: Error) => void
+  } {
+    const { keep } = host.works
+    let hasBegun = false
+    let end = (_?: Error): void => undefined
+    const written = new Promise<void>((resolve, reject) => {
+      end = (error) => (error ? reject(error) : resolve())
+    })
+    const works: ToolHost['works'] = {
+      ...host.works,
+      keep: async (...its) => {
+        hasBegun = true
+        await written
+        return keep(...its)
       },
     }
+    host = { ...host, works }
+    return { begun: () => hasBegun, end: (error) => end(error) }
+  }
+
+  it('is not ended by "stop" either while its version is written, which waits for that', async () => {
+    const { begun, end } = slowlyWritten()
+    await call({ tune: RAIN })
+    open()
+    await vi.waitFor(() => expect(begun()).toBe(true))
+    const stop = done({ from: 'rain', stop: true })
+    end()
+    expect(await stop).toMatch(/^rain@1 is made already, so there is nothing to stop\./)
+    expect(await done({ from: 'rain' })).toMatch(/^rain@1 is made/)
+  })
+
+  const failing: Craft<number> = {
+    ...tunes,
+    make: async () => {
+      await gate
+      throw new Error('the disk is full')
+    },
+  }
+
+  it('tells the next call why it failed, and is begun anew after that', async () => {
     await makeWith(failing, { tune: RAIN }, host, {})
     open()
     await expect(makeWith(failing, { from: 'rain' }, host, {})).rejects.toThrow('the disk is full')
     expect(await done({ tune: RAIN })).toMatch(/^rain@1 is made/)
+  })
+
+  it('tells "stop" that it had failed, and why, where nobody has heard of that', async () => {
+    const said =
+      'The making of rain had failed already: the disk is full\nWhat was made of it before is as it was, and rain@draft is there to go on from.'
+    await makeWith(failing, { tune: RAIN }, host, {})
+    open()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(await done({ from: 'rain', stop: true })).toBe(said)
+    // It is heard by that.
+    expect(await refusal({ from: 'rain', stop: true })).toBe(
+      'Nothing is being made under the name rain.',
+    )
+    // So it is where all was made and could not be written.
+    const { begun, end } = slowlyWritten()
+    await call({ tune: RAIN })
+    await vi.waitFor(() => expect(begun()).toBe(true))
+    const stop = done({ from: 'rain', stop: true })
+    end(new Error('the disk is full'))
+    expect(await stop).toBe(said)
   })
 })
 

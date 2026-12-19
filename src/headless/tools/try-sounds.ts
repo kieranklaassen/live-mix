@@ -19,7 +19,14 @@ import {
   type TrialHeard,
   withItsPreset,
 } from '../listening/kept'
-import { type FitTo, inPlainWords, isFitted, passageFor, type Range } from '../listening/passages'
+import {
+  alongSaid,
+  type FitTo,
+  inPlainWords,
+  isFitted,
+  passageFor,
+  type Range,
+} from '../listening/passages'
 import { type ReadPassage, renderTrial } from '../listening/trial'
 import { keyName, readKey } from '../music'
 import { listed } from '../names'
@@ -38,12 +45,14 @@ import { counted, quoted } from '../say'
 import { soundFinder } from './finder'
 import { type ToolHost } from './host'
 import { dataOf, fileLines, isWhole } from './make'
+import { digestHere } from './made-here'
 import { type HowFar, type Order } from './making'
 import { saidWhole } from './memory-works'
 import { isPlace, liesIn } from './named'
 import { inSentences } from './named-audio'
 import { isRight, isWrong, type Wrong } from './named-units'
-import { pathOf, type Rejected, rejectedIn, rootsOf } from './rejected'
+import { type Rejected, rejectedIn } from './rejected'
+import { pathOf, rootsOf } from './roots'
 import { bankName, calledBy } from './say-bank'
 import { pieceNamed, secondsSaid } from './say-entry'
 import { playedAnyway } from './say-rejected'
@@ -306,12 +315,20 @@ function nextSaid({ work: { name }, trial: { sounds } }: Kept): string {
     : `${nobody} Give the person the file with the names by their numbers, and ask which they like and which they never want to hear again. Their words go to keep_verdict, with the numbers: ${call({ liked: ['…'], reject: ['…'] })}.`
 }
 
-/** A trial for the call that asked for it. `anyway` says what was rejected and is heard all the same. */
+/** What there is to say of all of a trial, a line each. */
+interface Around {
+  /** What was rejected, and is heard all the same. */
+  readonly anyway: readonly string[]
+  /** Who plays along with them. */
+  readonly along: readonly string[]
+}
+
+/** A trial for the call that asked for it. */
 function answered(
   { kept, isNew }: Made,
   asked: Asked,
   { all, left }: Once,
-  anyway: readonly string[],
+  { anyway, along }: Around,
 ): ToolAnswer {
   const { work, trial, heard } = kept
   const { report, name, files } = work
@@ -336,6 +353,7 @@ function answered(
       '',
       ...(anyway.length === 0 ? [] : [...anyway, '']),
       loudSaid(heard),
+      ...along,
       ...(unused.length === 0
         ? []
         : [`${listed(unused)} changed nothing, since none of these is a loop with a beat.`]),
@@ -349,7 +367,7 @@ function answered(
     ].join('\n'),
     data: {
       ...dataOf(work),
-      sounds: trial.sounds.map((sound, index) => {
+      sounds: trial.sounds.map(({ digest: _, ...sound }, index) => {
         const { from, to } = heard.sounds[index]
         return { ...sound, from, to }
       }),
@@ -393,19 +411,23 @@ async function tryOut(asked: Asked, host: ToolHost, run: ToolRun): Promise<ToolA
     ...passages.filter(isWrong).map((its) => its.wrong),
   ])
   if (as === undefined || wrong.size > 0) return notMade([...wrong])
+  const right = passages.filter(isRight)
 
   const given = asked.title?.trim() ?? ''
   const title = given === '' ? titleOf(as) : given
+  const digests = await Promise.all(all.map(({ sound }) => digestHere(sound.id, works)))
   const trial: TrialDocument = {
     ...{ title, as, ...fit },
-    sounds: all.map(({ sound: { id, name }, preset, content }, index) =>
-      withItsPreset({
+    sounds: all.map(({ sound: { id, name }, preset, content }, index) => {
+      const digest = digests[index]
+      return withItsPreset({
         ...{ number: index + 1, id },
         ...(preset !== undefined && { preset }),
         ...(content !== undefined && { content }),
+        ...(digest !== undefined && { digest }),
         name: preset === undefined ? name : `${name}: ${preset}`,
-      }),
-    ),
+      })
+    }),
   }
   const order: Order<Made> = {
     name: `trial ${nameOfTitle(title, 'trial')}`,
@@ -413,7 +435,7 @@ async function tryOut(asked: Asked, host: ToolHost, run: ToolRun): Promise<ToolA
     make: async ({ signal, onProgress }) => {
       const kept = await madeOf(trial, works)
       if (kept) return { kept, isNew: false }
-      const { audio, heard, report } = await renderTrial(title, passages.filter(isRight), {
+      const { audio, heard, report } = await renderTrial(title, right, {
         ...{ workers, held, signal },
         onProgress: (done, mixed) =>
           onProgress(done, `${mixed} of ${counted(all.length, 'sound')} ready`),
@@ -427,16 +449,19 @@ async function tryOut(asked: Asked, host: ToolHost, run: ToolRun): Promise<ToolA
   const outcome = await making.order(order, run)
   if ('howFar' in outcome) return stillMaking(nameOfTitle(title, 'trial'), outcome.howFar)
   const played = trial.sounds.map((sound) => ({ ...sound, path: `number ${sound.number}` }))
-  return answered(outcome.made, asked, once, await playedAnyway(played, host))
+  return answered(outcome.made, asked, once, {
+    anyway: await playedAnyway(played, host),
+    along: alongSaid(right.map(({ piece }) => piece)),
+  })
 }
 
 export const trySounds: HeadlessTool = {
   name: 'try_sounds',
   title: 'Hear sounds side by side',
   description: [
-    'Plays up to six sounds through one and the same passage, one after another in one file, so that a person can choose by ear. Each begins with as many ticks as its number, and all are equally loud:',
+    'Plays up to six sounds through one passage, alone and then with the same few others, one after another in one file, for a person to choose by ear. Each begins with as many ticks as its number, and all are equally loud:',
     '{"sounds":["felt-piano","tine-piano","lib:abcdefghijkl"],"as":"chords"}',
-    'The passage follows the role in "as", or the one of the first sound. A loop is played as it is, or fitted to "tempo" and "key" with a few parts under it. Give the file to the person with the names by number, and send what they say to keep_verdict: {"of":"trial-of-chords@1","liked":["2"],"reject":["3"]}.',
+    'The passage follows the role in "as", or the one of the first sound. A loop is played as it is, or fitted to "tempo" and "key". Give the person the file, the names by number and who plays along, and send what they say to keep_verdict: {"of":"trial-of-chords@1","liked":["2"],"reject":["3"]}.',
   ].join('\n'),
   input: {
     type: 'object',

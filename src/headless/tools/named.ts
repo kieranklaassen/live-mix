@@ -9,7 +9,7 @@ import { upFrom, type Within } from '../../library/search-within'
 import { type LibraryEntry, type SoundPlace } from '../../library/types'
 import { plainName } from '../names'
 import { counted, quoted } from '../say'
-import { type LibraryFolder, type OwnVersion, type ToolLibrary } from './library'
+import { type LibraryRoot, namedFolders, type OwnVersion, type ToolLibrary } from './library'
 import {
   AS_SAID,
   composed,
@@ -37,10 +37,11 @@ const PLACE = /^(?:~|\.{0,2}[\\/]|[a-z]:[\\/])/i
 /** How many others of one name are told of. */
 const OTHERS = 3
 
-const withNoEnding = (text: string): string => text.replace(ENDING, '')
+/** The name of a file without what says which kind of file it is. */
+export const withNoEnding = (text: string): string => text.replace(ENDING, '')
 
 /** A folder that was named to a library. */
-type Root = Pick<LibraryFolder, 'id' | 'path'>
+type Root = Pick<LibraryRoot, 'id' | 'path'>
 
 /** The names on the way to a place from the top of its disk: the folders, and the file. */
 const wayTo = (roots: readonly Root[], { folder, path }: SoundPlace): readonly string[] =>
@@ -64,8 +65,7 @@ export async function entriesNamed(
   const text = asked.trim()
   const [, path, name] = WRITTEN.exec(withNoEnding(text)) ?? []
   if (name === undefined) return []
-  // Each is looked for on its disk whenever it is asked which there are.
-  const roots = path ? library.folders() : []
+  const roots = path ? namedFolders(library) : []
   // Folders are written as they lie in the one that was named, or with the way to that before them.
   const places = path ? [{ path }, ...inNamed(roots, namesIn(path))] : [undefined]
   async function lyingThere(named?: string): Promise<readonly LibraryEntry[]> {
@@ -165,9 +165,16 @@ export async function recordingNamed(
   return entries.length === 0 ? undefined : takenOf(library, text, entries, isOut)
 }
 
-const withId = (library: ToolLibrary, id: string): NamedEntry => {
+function withId(library: ToolLibrary, id: string): NamedEntry {
   const entry = library.get(id)
-  return entry ? { entry } : { wrong: `the library has nothing with the id ${id}`, near: [] }
+  if (!entry) return { wrong: `the library has nothing with the id ${id}`, near: [] }
+  // One that files named by note make has another id as soon as its recordings change.
+  return entry.id === id
+    ? { entry }
+    : {
+        entry,
+        said: `${id} is ${entry.id} ${quoted(entry.name)} now, since its recordings or their notes have changed`,
+      }
 }
 
 /** What is called by a text that can have folders before it. */
@@ -233,7 +240,7 @@ function withFile(
   text: string,
   called: readonly LibraryEntry[],
 ): readonly LibraryEntry[] {
-  const roots = library.folders()
+  const roots = namedFolders(library)
   const isCalled = likenessTo(stepsIn(withNoEnding(text)), AS_SAID, WITH_GAPS)
   return surest(called, ({ places }) =>
     Math.max(
@@ -348,7 +355,7 @@ export function foldersOf(library: ToolLibrary): (entry: LibraryEntry) => string
     if (!place) return ''
     const over = upFrom(place.path)
     if (over !== '') return over
-    named ??= new Map(library.folders().map(({ id, name }) => [id, name]))
+    named ??= new Map(namedFolders(library).map(({ id, name }) => [id, name]))
     return named.get(place.folder) ?? ''
   }
 }

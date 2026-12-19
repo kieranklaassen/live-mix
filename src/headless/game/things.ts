@@ -8,6 +8,7 @@ import { inside } from '../fields'
 import { type Issue, stops } from '../issues'
 import { type JobRun } from '../jobs'
 import { type RenderedPiece, renderPiece } from '../piece'
+import { timelineOf } from '../piece/clock'
 import { type ToolHost } from '../tools/host'
 import { sideBySide } from '../tools/make-sound'
 import { lineThing } from './line'
@@ -101,7 +102,7 @@ async function soundThing(
   const { source, kept } = found
   if (!source || stops(issues)) return { issues }
 
-  const { variations, uses } = source
+  const { variations, uses, lasts } = source
   if (wanted !== undefined && wanted > 1 && (kind === 'bed' || variations === undefined)) {
     const why =
       kind === 'bed' ? 'a game plays one of a bed and no other' : 'it is always the same sound'
@@ -114,7 +115,7 @@ async function soundThing(
   return {
     issues,
     thing: {
-      ...{ ...about, uses, kept, content: { sound: source.content, count, goesOn } },
+      ...{ ...about, uses, kept, lasts, content: { sound: source.content, count, goesOn } },
       foretold: source.end ? endSaid(source.end) : [],
       make: async ({ signal = new AbortController().signal, ...run } = {}) => {
         const { variation, ...end } = await source.open()
@@ -176,7 +177,7 @@ async function stingThing(name: string, sting: BankSting, host: ToolHost): Promi
   const piece = { ...found.piece, loop: false }
   const make = async (run?: JobRun): Promise<MadeThing> => {
     const { workers, held } = host
-    const rendered = await renderPiece(piece, { workers, held, ...run })
+    const rendered = await renderPiece(piece, { workers, held, onlySound: true, ...run })
     return {
       sounds: [{ audio: rendered.audio, round: false, end: '' }],
       baked: (files) => ({ files: [...files] }),
@@ -186,6 +187,7 @@ async function stingThing(name: string, sting: BankSting, host: ToolHost): Promi
   const thing: Thing = {
     ...{ path, kind: 'sting', names: [name], goesOn: false, uses: usedIn(piece), make },
     ...{ kept, content: { piece: contentOf(piece) } },
+    lasts: timelineOf(piece).seconds,
   }
   return { issues, thing }
 }

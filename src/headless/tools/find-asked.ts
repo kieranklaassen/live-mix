@@ -3,7 +3,7 @@
 
 import { readWords } from '../../library/names'
 import { listed } from '../names'
-import { quoted } from '../say'
+import { idAndName, quoted } from '../say'
 import { LIMITS } from './find-limits'
 import { type ToolLibrary } from './library'
 import { canBeOwn, type Look, type SoundKind, WELL } from './look'
@@ -11,6 +11,7 @@ import { entryNamed } from './named'
 import { noPlace, placeNamed } from './packs'
 import { type Rejected } from './rejected'
 import { pieceNamed } from './say-entry'
+import { withoutItsName } from './sound-names'
 
 /** What a call asks for. */
 export interface Asked {
@@ -83,7 +84,7 @@ export const lookOf = (asked: Asked, { piece, within, like }: Named): Look => ({
 })
 
 /** What says nothing of something that was made here. */
-const NOT_OF_MADE = ['in', 'like', 'kind', 'seconds', 'tempo', 'key'] as const
+export const NOT_OF_MADE = ['in', 'like', 'kind', 'seconds', 'tempo', 'key'] as const
 
 /** What stands in the way of looking at all. */
 export function wrongWith(asked: Asked, library: ToolLibrary | undefined): string | undefined {
@@ -126,13 +127,13 @@ export async function namedIn(
   const place = asked.in === undefined ? undefined : await placeNamed(library, asked.in)
   if (place && 'near' in place) return noPlace(asked.in ?? '', place.near)
   if (asked.like === undefined) return { piece, within: place?.within }
-  const like = await entryNamed(library, asked.like)
+  const like = await entryNamed(library, await withoutItsName(asked.like))
   if (like && 'entry' in like) return { piece, within: place?.within, like: like.entry }
   const { hits } = await library.search({ text: asked.like, limit: Infinity })
   const near = hits
     .filter(({ entry, meets }) => meets >= WELL && !rejected.by(entry))
     .slice(0, NEAREST)
-    .map(({ entry }) => `${entry.id} (${quoted(entry.name)})`)
+    .map(({ entry }) => idAndName(entry))
   const what =
     near.length > 0
       ? `Was ${listed(near, 'or')} meant?`

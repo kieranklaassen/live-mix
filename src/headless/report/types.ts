@@ -15,7 +15,7 @@ import { type Unseen } from './unseen'
  * What form a report is in. It goes up by one when a report can say something that
  * it could not, or says it in more cases, and `SAID_FROM` in compare.ts has what.
  */
-export const REPORT_FORMAT = 6
+export const REPORT_FORMAT = 8
 
 /**
  * What can be wrong, and what each of them means. Nothing else is called a
@@ -45,6 +45,8 @@ export const PROBLEMS = {
   never_heard:
     'Something that a game asks for was dropped every time, since too much else was heard or it had waited too long.',
   covered_line: 'What plays under a spoken line is too near to it.',
+  held_down:
+    'What a game plays at once is so loud that its end holds the peaks far down, and all else with them.',
   cut_music: 'Music was left in the middle of a phrase, since none of its phrases ended in time.',
 } as const
 
@@ -82,7 +84,7 @@ export interface Problem {
   readonly how?: string
 }
 
-/** Something that may be meant. It is worth a look, by taste, and nothing is wrong when it stays. */
+/** Something that may be meant. It is worth a look, and nothing is wrong where it was. */
 export interface Remark {
   readonly code: RemarkCode
   readonly said: string
@@ -128,7 +130,8 @@ export const REMARKS = {
   over_full_scale: 'Its peaks go over full scale between the samples.',
   held_noise: 'A noise stands still under most of it.',
   ringing_stroke: 'A stroke up high that is one short tone comes back all through it, as a tick.',
-  off_the_beat: 'The strokes of a recording stray from the beat that a drum keeps.',
+  off_the_beat:
+    'The strokes of a recording stray from the beat that a drum keeps, or from those of another part.',
   low_note_stops: 'The low note of the last chord stops while the rest of it rings on.',
   as_made:
     'Something in the bank or the script of a game came out otherwise than it is written there.',
@@ -145,6 +148,8 @@ export interface WholeReport {
   readonly loudness: number | null
   /** How loud its loudest 50 ms are, which a short sound has too. */
   readonly loudest: number | null
+  /** How loud its loudest 400 ms are: a meter calls that momentary. Null under 400 ms, absent in a report from before this was kept. */
+  readonly momentary?: number | null
   /** The highest peak between the samples, in dBTP. */
   readonly peak: number | null
   /** How far the soft stretches lie under the loud ones, in LU. */
@@ -336,12 +341,12 @@ export interface PedalOutline {
 }
 
 export interface PartReport extends PartOutline {
-  /** How loud it is in the finished piece. */
+  /** How loud it is in the finished piece, but for what its last limiter holds down. */
   readonly loudness: number | null
   /**
    * How clear it is beside everything else, together with the parts that go
-   * along with it: 1 is as little as is heard among so many, and from about
-   * 4 on it is clear.
+   * along with it: 1 is as little as is heard among so many, and from 3.5 on
+   * it is clear.
    */
   readonly heard: number
   /**

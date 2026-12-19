@@ -5,7 +5,8 @@
 import { type SearchHit } from '../../library/search'
 import { type ToolLibrary } from './library'
 import { foldersOf } from './named'
-import { type Beside, type Rejected, seriesOf } from './rejected'
+import { type Beside, type Rejected } from './rejected'
+import { seriesOf } from './series'
 import { Takes, takesOf } from './takes'
 
 /** What meets a request over this is the very thing. Under it is what only goes for that. */

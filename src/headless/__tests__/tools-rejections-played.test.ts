@@ -188,7 +188,7 @@ describe('a part that names a preset with its instrument', () => {
     await say(host, { reject: [written], said: 'no' })
     for (const sound of [written, called]) {
       const text = await toldOfPiece(host, pieceOf({ low: 'sub-bass', keys: { sound } }))
-      expect(text).toContain(`\nkeys | ${device} |`)
+      expect(text).toContain(`\nkeys | ${written} |`)
       expect(toldIn(text).split('\n')).toEqual([
         ONE,
         `- parts.keys.sound: ${called} was rejected ("no")`,
@@ -778,8 +778,10 @@ describe('all that is known of a sound', () => {
     expect(await known(keys)).toEqual([
       `${NEVER} with the folder "Bright Keys" ("horrible"), on 2031-04-05. ${again(keys)}`,
     ])
-    // And of none that is offered all the same.
+    // And of one that is offered all the same no more than what in it is not.
     await say(host, { allow: [keys] })
+    expect(await known(keys)).toEqual([`- rejected of it: ${id} "Bright Keys C4" ("it clicks")`])
+    await say(host, { allow: [id] })
     expect(await known(keys)).toEqual([undefined])
   })
 

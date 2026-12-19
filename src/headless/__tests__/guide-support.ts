@@ -52,7 +52,7 @@ import { at, type Issue, issueLine } from '../issues'
 import { readPhrase } from '../music'
 import { listed } from '../names'
 import { checkPiece } from '../piece'
-import { outlinePiece, PROBLEMS, REMARKS, type Report } from '../report'
+import { outlinePiece, PROBLEMS, REMARKS, type Report, UNSEEN } from '../report'
 import { quoted } from '../say'
 import { soundFinder } from '../tools/finder'
 import { type ToolHost } from '../tools/host'
@@ -183,7 +183,7 @@ const NOTHING_FOUND = /^Nothing (?:is really that|that comes with)/m
 const MENDED = /^filled in or mended:\n((?:- .*\n)+)/m
 /** What is told of how something is played, and is as it should be. */
 const TOLD =
-  /: (?:as .+? has it, )?\d+ bars?(?: of .+?)? repeats? to fill |^- what is shorter than its section repeats to fill it, | is a loop: | is in the library, as |mix\.preset: the chain "[^"]+" is on, |: "[^"]+" is .+@\d+$|seconds: is missing, so it is \d|^As its file says, /
+  /: (?:as .+? has it, )?\d+ bars?(?: of .+?)? repeats? to fill |^- what is shorter than its section repeats to fill it, | is a loop: | is laid on the beat by | is in the library, as |mix\.preset: the chain "[^"]+" is on, |: "[^"]+" is .+@\d+$|seconds: is missing, so it is \d|^As its file says, /
 const DRAFT = /^It is kept as (\S+),/m
 /** What is told of a piece that is only checked, where two of its notes rub. */
 const RUBS = 'It can be made, but not all of its notes go together.'
@@ -418,7 +418,7 @@ export async function problemsIn(page: string, before = ''): Promise<string[]> {
   }
   const known = new Set([
     ...['live-mix', ...OF_SPLICE, ...desk.names],
-    ...Object.keys({ ...PROBLEMS, ...REMARKS }),
+    ...Object.keys({ ...PROBLEMS, ...REMARKS, ...UNSEEN }),
     ...catalogueEntries().map(({ id }) => id),
     ...namesIn(JSON.stringify([...TOOLS.values()])),
     ...writtenPages().flatMap(([path]) => namesIn(path)),

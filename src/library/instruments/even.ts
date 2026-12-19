@@ -26,6 +26,8 @@ export interface Measured {
   /** Of a stroke that somebody played among others, how loud all else in it is beside its note, in dB, and how many cents it begins over that, where this can be told. */
   readonly restDb?: number
   readonly startsOff?: number
+  /** And whether its note is struck again and again in it. */
+  readonly isRolled?: boolean
 }
 
 export interface MeasuredKey extends Pick<OwnKey, 'key' | 'drum'> {

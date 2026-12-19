@@ -147,6 +147,7 @@ export {
   type KnownSounds,
   type LibraryFolder,
   type LibraryFound,
+  type LibraryRoot,
   type LibraryScan,
   type OwnInstruments,
   type OwnVersion,
@@ -164,6 +165,7 @@ export {
 } from './tools/records'
 export {
   callTool,
+  type CallRun,
   type HeadlessTool,
   type ToolAnswer,
   type ToolReach,

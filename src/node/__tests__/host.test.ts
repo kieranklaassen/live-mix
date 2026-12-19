@@ -42,8 +42,10 @@ import {
 
 import { encodeWav, type PlanarAudio } from '../../core/render/encode'
 import { readAsset, setAssetReader } from '../../dsp/assets'
+import { answerOf, say, searched } from '../../headless/__tests__/rejections-support'
 import { findSoundsTool } from '../../headless/tools/find-sounds'
 import { soundFinder } from '../../headless/tools/finder'
+import { labelSound } from '../../headless/tools/label-sound'
 import { makeMusic } from '../../headless/tools/make-music'
 import { type Order } from '../../headless/tools/making'
 import { callTool, type ToolAnswer } from '../../headless/tools/tool'
@@ -219,11 +221,8 @@ it('starts no thread, makes no folder and opens nothing for a call that only loo
   const host = await hostIn()
   const { library } = host
   await library.refresh()
-  expect([library.folders(), library.get(ID), library.credit(ID)]).toEqual([
-    [],
-    undefined,
-    undefined,
-  ])
+  expect([library.folders(), library.roots?.()]).toEqual([[], []])
+  expect([library.get(ID), library.credit(ID)]).toEqual([undefined, undefined])
   expect(await library.search({ text: 'a warm kick' })).toEqual({
     hits: [],
     unused: expect.arrayContaining(['kick']),
@@ -312,6 +311,7 @@ describe('the library', () => {
       sound: { id: ID, name: 'Quellbrunn' },
     })
     expect(other.library.folders()).toMatchObject([{ path: folder, sounds: 1 }])
+    expect(other.library.roots?.()).toMatchObject([{ path: folder, name: 'sounds' }])
     expect(await other.library.audio(ID)).toEqual(NOTE)
     expect(await other.library.missing(ID)).toBeNull()
     expect(await other.library.missing('lib:elsewhere')).not.toBeNull()
@@ -321,6 +321,53 @@ describe('the library', () => {
     await one.library.forget(folder)
     await other.library.refresh()
     expect(other.library.folders()).toEqual([])
+  })
+
+  it('knows what the person said can be used, which no model turns down with what plays it', async () => {
+    for (const [note, pitch] of Object.entries({ C3: 48, E3: 52, G3: 55 })) {
+      const channels = [tone(1 / 3, hertz(pitch), harmonics(1, 3))]
+      await put(`sounds/Piano ${note}.wav`, encoded({ ...NOTE, channels }))
+    }
+    const one = await hostIn()
+    await one.library.add(join(base, 'sounds'))
+    await say(one, { reject: ['Piano C3'], said: 'it squeaks' })
+    await say(one, { allow: ['Piano C3'] })
+    // A server is started anew each time, and has nothing but what is kept.
+    const other = await hostIn()
+    const piano = { text: 'piano', from: 'library' }
+    const { own } = await searched(other, { ...piano, kind: 'instrument' })
+    await answerOf(labelSound, { sound: own[0], rejected: 'it is thin' }, other)
+    const left = await searched(other, piano)
+    expect(left.own.map((id) => other.library.get(id)?.name)).toEqual(['Piano C3'])
+  })
+
+  it('tells what is not to be used, and what a person said can be', async () => {
+    await put('sounds/Quellbrunn.wav')
+    const { library } = await hostIn()
+    const told = () => [library.rejected?.().length, library.allowed?.().length]
+    expect(told()).toEqual([0, 0])
+    await library.add(join(base, 'sounds'))
+    await library.correct(ID, { by: 'person', rejected: 'it hums' })
+    expect(told()).toEqual([1, 0])
+    await library.correct(ID, { by: 'person', rejected: null })
+    expect(told()).toEqual([0, 1])
+  })
+
+  it('tells a search once which folders an older version has read', async () => {
+    await put('sounds/Quellbrunn.wav')
+    const folder = join(base, 'sounds')
+    const one = await hostIn()
+    await one.library.add(folder)
+    await one.close()
+    const file = join(base, 'home/library/index.json')
+    const index = JSON.parse(await readFile(file, 'utf8')) as LibraryIndex
+    const sounds = index.sounds.map((each) => ({ ...each, heard: { ...each.heard, version: 0 } }))
+    await writeFile(file, JSON.stringify({ ...index, sounds }))
+
+    const other = await hostIn()
+    const found = async () => (await callTool(findSoundsTool, { text: 'quellbrunn' }, other)).text
+    expect(await found()).toContain(`An older live-mix has read "${folder}"`)
+    expect(await found()).not.toContain('older live-mix')
   })
 
   it('has nothing in it any more once its own folder was deleted, also where it is open', async () => {
@@ -635,25 +682,32 @@ describe('a sound file', () => {
 })
 
 describe('a folder', () => {
-  it('is told with the sound files and the folders in it by name, and nothing of it is opened', async () => {
+  it('is told with the sound files in it and the folders in it that have some, and nothing of it is opened', async () => {
     const files = ['two.wav', 'One.FLAC', 'packed.mp3', 'notes.txt', 'Harp.sfz', '.hidden.wav']
-    for (const name of [...files, 'deep/three.wav', '.git/four.wav']) {
+    for (const name of [...files, 'deep/three.wav', 'Letters/one.txt', '.git/four.wav']) {
       await put(`Evening takes/${name}`, 'Not a sound, whatever its name says.')
     }
-    const { openFolder } = await hostIn()
+    const { openFolder, wholePlace } = await hostIn()
     const places = [
       'Evening takes',
       './Evening takes/',
       '~/Evening takes',
       join(base, 'Evening takes'),
     ]
+    // However its place is written, it is known for the same.
+    expect(places.map((place) => wholePlace(place))).toEqual(
+      places.map(() => join(base, 'Evening takes')),
+    )
     for (const place of places) {
       expect(await openFolder(place), place).toEqual({
         sounds: ['One.FLAC', 'packed.mp3', 'two.wav'],
-        folders: ['deep'],
+        // What a person calls the other one is told to nobody.
+        ...{ folders: ['deep'], others: 1, unseen: 0 },
       })
     }
-    expect(await openFolder('Evening takes/deep')).toEqual({ sounds: ['three.wav'], folders: [] })
+    expect(await openFolder('Evening takes/deep')).toEqual({
+      ...{ sounds: ['three.wav'], folders: [], others: 0, unseen: 0 },
+    })
   })
 
   it('with no sound file is told with those in it in which one lies not far down, how many have none, and how many of those go on further down', async () => {

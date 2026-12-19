@@ -5,17 +5,19 @@
 // of it is in the report itself.
 
 import { listed } from '../names'
+import { STOCK_DEVICES } from '../piece/sounds'
 import { counted } from '../say'
 import { atOnceIn } from './at-once'
-import { type Compared, problemNamed } from './compare'
-import { gameLines } from './game-words'
+import { type Compared, NOTHING, problemNamed } from './compare'
+import { type GameReport } from './game'
+import { clockOf, gameLines, stretchLine } from './game-words'
 import { toldInFull, twelveLine } from './harmony-words'
 import { leftLines } from './left-words'
 import { whenSaid } from './moments'
 import { throughSaid } from './on-mix'
 import { type Outline } from './outline'
 import { pedalSaid } from './pedals'
-import { besideEvenMix, otherRemarks } from './profile'
+import { besideEvenMix, canComeDown, otherRemarks } from './profile'
 import { type BesideThem, besideWhat, leftBeside, profileTold } from './profile-words'
 import { clock, isHeard, listedShort, short, signed } from './say'
 import { fineSaid, fineWhen, inTurn, isFine, type SaidBefore, seldomSaid } from './score'
@@ -51,6 +53,8 @@ const AS_LOUD = 1.5
 const HAS_TIME = /\(\d+:\d\d\)/
 /** From how much on the lift of a piece that its last step took is told, in dB. */
 const LIFT_LOST = 1.5
+/** Where all of what is only named stands, of something that was made here and is kept in a folder. */
+const KEPT_WHOLE = ', whole under "report" in the .json beside its file'
 
 /**
  * What is said last of a sound that was not made here. A finished mix in which
@@ -73,6 +77,15 @@ export interface WordsOptions extends SaidBefore, HeardOf {
   readonly beside?: Against
   /** It was not made here, so nobody is asked to change it. */
   readonly found?: boolean
+  /** The report is kept whole beside its file, where what this leaves out can be read. */
+  readonly kept?: boolean
+  /**
+   * Whether it names all that nobody looked at, and not the notes in recordings
+   * alone. Unless that is said, it does for a piece that is changed from no other.
+   */
+  readonly allUnseen?: boolean
+  /** The report on all of a piece, where this one can be on a stretch of it: what nobody looked at is known from there. */
+  readonly cutFrom?: Report
 }
 
 /** A report as text. Of the recordings it is read beside it says as much as there is room for. */
@@ -88,16 +101,17 @@ export function reportText(report: Report, options: WordsOptions = {}): string {
   return texts.find((text) => text.length <= most) ?? texts[texts.length - 1]
 }
 
-function textOf(
-  report: Report,
-  { since, beside, found: foundHere = false, heard, saidOfNotes, ...before }: WordsOptions,
-  besideThem?: BesideThem,
-): string {
+function textOf(report: Report, options: WordsOptions, besideThem?: BesideThem): string {
+  const { since, beside, found: foundHere = false, kept = false, heard, ...before } = options
   const { title, problems, piece, game, credits } = report
+  const { allUnseen = piece !== undefined && !since, cutFrom = report } = options
   const found =
     problems.length === 0 ? 'no problem found' : `${counted(problems.length, 'problem')}`
   const atOnce = atOnceIn(report, before)
   const first = atOnce ? `, ${besideThem?.found ? 'and' : 'but'} look at ${atOnce} first` : ''
+  // Where the rest of the problems has said where that is, it need not be said again.
+  const isCut = toldInFull(problems, IN_FULL).length < problems.length
+  const restOf = isCut ? ' there' : KEPT_WHOLE
   const figures = [
     ...wholeLines(report, besideThem?.line),
     ...(piece
@@ -107,26 +121,26 @@ function textOf(
           ...levelLines(piece),
           ...twelveLine(piece),
         ]
-      : stretchLine(report)),
+      : [...(game ? stretchLine(game) : []), ...overTime(report)]),
     ...(game ? gameLines(game) : []),
     ...remarkLines(
       otherRemarks(report),
-      ' in the report',
+      kept ? restOf : ' in the report',
       before,
       game ? OF_A_GAME : besideThem?.others,
     ),
   ]
   return [
     `${title}: ${found}${besideThem?.found ?? ''}${first}. ${aboutIt(report)}`,
-    ...problemLines(problems, before),
+    ...problemLines(problems, before, { where: kept ? KEPT_WHOLE : '', game }),
     // One that is silent has none.
     ...(figures.length > 0 ? ['', ...figures] : []),
     ...(since ? ['', againstLine('since', since)] : []),
     ...(beside ? ['', againstLine('beside', beside)] : []),
     ...(credits ? ['', `to be said wherever it is heard: ${credits.join('; ')}`] : []),
     '',
-    ...unseenLines(report, { heard, saidOfNotes }),
-    heard ?? (foundHere ? NOT_HEARD_HERE : askedOf(report, before)),
+    ...(foundHere ? [] : unseenLines(cutFrom, options, allUnseen)),
+    heard ?? (foundHere ? NOT_HEARD_HERE : askedOf(report, before, besideThem?.nearer)),
   ].join('\n')
 }
 
@@ -148,10 +162,14 @@ export function outlineText({ title, seconds, piece, remarks }: Outline): string
   ].join('\n')
 }
 
-/** What is asked last. Nobody listens before what is wrong is put right, but for what is fine by them, and before it is nearer to recordings that it lies outside of. */
-function askedOf(report: Report, before: SaidBefore): string {
+/**
+ * What is asked last. Nobody listens before what is wrong is put right, but for
+ * what is fine by them, and before it is nearer to recordings that it lies
+ * outside of, where the text says what brings it `nearer`.
+ */
+function askedOf(report: Report, before: SaidBefore, nearer = false): string {
   const { problems } = report
-  const isOutside = (leftBeside(report, before)?.outside.length ?? 0) > 0
+  const isOutside = nearer && (leftBeside(report, before)?.outside.length ?? 0) > 0
   const atOnce = atOnceIn(report, before)
   const measured = 'This was measured, and nobody has heard it.'
   const left = problems.filter((its) => !isFine(its, before))
@@ -167,13 +185,13 @@ function askedOf(report: Report, before: SaidBefore): string {
   return `${measured} ${first}, in three rounds at most, then ask the person to listen.`
 }
 
-/** What is fine by them comes after all else, so that what is told in full is what is left. */
-const fineLast = <T extends Problem | Remark>(
+/** What is left, and then what is fine by them: that comes after all else, so that what is told in full is what is left. */
+const leftAndFine = <T extends Problem | Remark>(
   all: readonly T[],
   before: SaidBefore,
-): readonly T[] => [
-  ...all.filter((its) => !isFine(its, before)),
-  ...all.filter((its) => isFine(its, before)),
+): readonly (readonly T[])[] => [
+  all.filter((its) => !isFine(its, before)),
+  all.filter((its) => isFine(its, before)),
 ]
 
 function lengthOf(seconds: number): string {
@@ -192,13 +210,28 @@ function aboutPiece({ bars, tempo: [from, to], key, loop }: PieceOutline): strin
   ].join(', ')
 }
 
-/** What is wrong, each with what answers it. */
-export function problemLines(problems: readonly Problem[], before: SaidBefore = {}): string[] {
-  const all = fineLast(problems, before)
-  const told = fineLast(toldInFull(all, IN_FULL), before)
+/** When a problem is heard worst. Its times are those of its file, and a stretch of a game is told by its script. */
+function heardAt({ code, at = [] }: Problem, game: GameReport | undefined): string {
+  if (at.length === 0 || !game?.stretch) return whenSaid({ code, at })
+  const [from] = game.stretch
+  const inScript = at.map((each) => ({ ...each, seconds: each.seconds + from }))
+  return `${whenSaid({ code, at: inScript })}${clockOf(game)}`
+}
+
+/**
+ * What is wrong, each with what answers it. `where` is where the rest of it can
+ * be read, where that is known, and `game` the game that they are of.
+ */
+export function problemLines(
+  problems: readonly Problem[],
+  before: SaidBefore = {},
+  { where = '', game }: { readonly where?: string; readonly game?: GameReport } = {},
+): string[] {
+  const all = leftAndFine(problems, before).flat()
+  const told = leftAndFine(toldInFull(all, IN_FULL), before).flat()
   const lines = told.flatMap((problem, index) => {
     const { code, said, try: change, how } = problem
-    const when = HAS_TIME.test(said) ? '' : whenSaid(problem)
+    const when = HAS_TIME.test(said) ? '' : heardAt(problem, game)
     const line = `${index + 1}. ${code}: ${said}${when}${fineWhen(problem, before)}`
     // What is fine by them stays as it is, so no change to it is told.
     if (isFine(problem, before)) return [line]
@@ -213,12 +246,12 @@ export function problemLines(problems: readonly Problem[], before: SaidBefore = 
   const rest = all
     .filter((each) => !told.includes(each))
     .map((its) => `${problemNamed(its)}${fineSaid(its, before)}`)
-  return rest.length > 0 ? [...lines, `and: ${listedShort(rest, 8)}`] : lines
+  return rest.length > 0 ? [...lines, `and${where}: ${listedShort(rest, 8)}`] : lines
 }
 
 function wholeLines(report: Report, besideThem: string | undefined): string[] {
   const { whole, piece } = report
-  const { loudness, loudest, peak, range, width } = whole
+  const { loudness, loudest, momentary = null, peak, range, width } = whole
   const { balance } = report.profile ?? whole
   const of = (value: number | null, said: (value: string) => string): string[] =>
     value === null ? [] : [said(value.toFixed(1))]
@@ -227,7 +260,8 @@ function wholeLines(report: Report, besideThem: string | undefined): string[] {
   )
   const figures = [
     ...of(loudness, (lufs) => `${lufs} LUFS${piece ? ` (asked ${piece.asked.loudness})` : ''}`),
-    ...(piece ? [] : of(loudest, (lufs) => `loudest moment ${lufs} LUFS`)),
+    ...(piece ? [] : of(loudest, (lufs) => `loudest moment ${lufs} LUFS over 50 ms`)),
+    ...(piece ? [] : of(momentary, (lufs) => `${lufs} over 400 ms`)),
     ...of(peak, (db) => `peak ${db} dBTP`),
     ...(piece && peak !== null ? [heldDownSaid(piece.limited)] : []),
     ...of(range, (lu) => `range ${lu} LU`),
@@ -237,7 +271,7 @@ function wholeLines(report: Report, besideThem: string | undefined): string[] {
   ]
   return [
     ...(figures.length > 0 ? [`whole: ${figures.join(', ')}`] : []),
-    ...liftLine(piece?.liftLost),
+    ...liftLine(report),
     ...(piece?.through ? [`mix: ${throughSaid(piece.through)}`] : []),
     ...(besideThem === undefined ? [] : [besideThem]),
     ...(known.length > 1
@@ -251,21 +285,23 @@ const heldDownSaid = (limited: number): string =>
   limited > 0 ? `peaks held down ${limited.toFixed(1)} dB` : 'peaks held down: none'
 
 /** What the last step took from its big sections, where that is much, and what gives it back. */
-const liftLine = (lost = 0): string[] =>
-  lost < LIFT_LOST
-    ? []
-    : [
-        `lift: holding its peaks down took ${lost.toFixed(1)} dB from how far its loudest two seconds stand over the rest: ask for a lower "mix.loudness", or hold them down in the parts they come from`,
-      ]
+function liftLine(report: Report): string[] {
+  const { liftLost: lost = 0 } = report.piece ?? {}
+  if (lost < LIFT_LOST) return []
+  const less = canComeDown(report) ? 'ask for a lower "mix.loudness", or ' : ''
+  return [
+    `lift: holding its peaks down took ${lost.toFixed(1)} dB from how far its loudest two seconds stand over the rest: ${less}hold them down in the parts they come from`,
+  ]
+}
 
-const stretchLine = ({ stretches = [] }: Report): string[] =>
-  stretches.length === 0
-    ? []
-    : [
-        `over time, in LUFS: ${stretches
-          .map(({ startSec, loudness }) => `${clock(startSec)} ${loudness?.toFixed(1) ?? 'silent'}`)
-          .join(', ')}`,
-      ]
+/** How loud it is as it goes on, by its own seconds, or by those of the script that it is a stretch of. */
+const overTime = ({ stretches = [], game }: Report): string[] => {
+  const [from] = game?.stretch ?? [0]
+  const each = stretches.map(
+    ({ startSec, loudness }) => `${clock(from + startSec)} ${loudness?.toFixed(1) ?? 'silent'}`,
+  )
+  return each.length === 0 ? [] : [`over time, in LUFS: ${each.join(', ')}`]
+}
 
 /** Whether a piece was made into sound: the tables of one that was not lack what is measured. */
 const isMeasured = (piece: PieceOutline | PieceReport): piece is PieceReport => 'limited' in piece
@@ -342,7 +378,7 @@ function partLines(piece: PieceOutline | PieceReport, whole: number | null): str
     ...measured: readonly string[]
   ): string[] => [
     row(
-      ...[short(part.name), short(part.sound), part.role, ...measured],
+      ...[short(part.name), soundSaid(part), part.role, ...measured],
       ...[strikes(part), playsFrom(part)],
       barsOf(part),
     ),
@@ -374,6 +410,15 @@ function kickSaid(kick: NonNullable<PartReport['kick']>): string {
 /** How loud a part is, and where its ticks stand out of all else, which that does not say. */
 const loudAs = ({ loudness, peaks }: PartReport): string =>
   `${lufs(loudness)}${peaks ? `, peaks ${peaks.over} dB over the rest in ${short(peaks.section)}` : ''}`
+
+/**
+ * What a part plays, by the name under which that alone is turned down and
+ * tried: an instrument with its preset, also where it is the one it comes with,
+ * for its own name is that of all its presets. A name that is cut short leads
+ * nowhere, so this one never is.
+ */
+const soundSaid = ({ sound, preset }: PartOutline): string =>
+  preset && STOCK_DEVICES.describe(sound)?.category === 'instrument' ? `${sound}: ${preset}` : sound
 
 /** How clear a part is beside the others. */
 function heardAs({ loudness, heard }: PartReport, whole: number | null): string {
@@ -444,14 +489,14 @@ function remarkLines(
 ): string[] {
   if (remarks.length === 0) return []
   const { score } = before
-  const told = fineLast(inTurn(remarks, score), before)
+  const told = leftAndFine(remarks, before).flatMap((some) => inTurn(some, score))
   const more = told
     .slice(most)
     .map((its) => `${its.code}${seldomSaid(its.code, score)}${fineSaid(its, before)}`)
   const codes = listed([...new Set(told.slice(0, most).map(({ code }) => code))])
   const rest = most > 0 ? `and ${more.length} more` : String(more.length)
   return [
-    ...['', `worth a look, by taste${where === '' || most === 0 ? '' : ` (${codes})`}:`],
+    ...['', `worth a look${where === '' || most === 0 ? '' : ` (${codes})`}:`],
     ...told
       .slice(0, most)
       .map((its) => `- ${its.said}${seldomSaid(its.code, score)}${fineWhen(its, before)}`),
@@ -463,5 +508,7 @@ function remarkLines(
 const againstLine = (how: Compared, { name, changes }: Against): string => {
   const figure = changes.length === 0 ? 'no figure' : 'no other figure'
   const alike = how === 'since' ? 'moved by much' : 'is much different'
-  return `${how} ${name}: ${[...changes, `${figure} ${alike}`].join('; ')}`
+  // Where nothing is another, no figure is.
+  const rest = changes[0]?.startsWith(NOTHING) ? [] : [`${figure} ${alike}`]
+  return `${how} ${name}: ${[...changes, ...rest].join('; ')}`
 }

@@ -43,7 +43,7 @@ What you do write is where the hand sets out from. A phrase that you write to gr
 
 ## When it strikes
 
-The line comes first, by 1.12 ms for each unit it is struck harder. The rest follows within 18 to 35 ms, rolled low to high. A note is held into the next, but not where held keys slide, and the last of a phrase is let go up to half a second early (by a bow 0.7): after three quarters by a bow, four fifths by a hand, and just over half where a full `pedal` holds it. `"length": 0` holds both as written.
+The line comes first, by 1.12 ms for each unit it is struck harder. The rest follows within 18 to 35 ms, rolled low to high. A note is held into the next, unless held keys slide or its `hold` is under 1, and the last of a phrase is let go up to half a second early (by a bow 0.7): after three quarters by a bow, four fifths by a hand, and 0.55 with a full `pedal`. `"length": 0` holds both as written.
 
 One clock is bent for all parts. The tune leads, and where it rests for more than a bar whoever plays on. The tempo pulls forward to the fullest note, the last beat of a phrase takes a fifth longer, and the next phrase is in tempo at once. Over the last six beats the piece slows to 0.43 of its tempo, unless its own `tempo` falls there. A chord held all through hides it.
 
@@ -76,12 +76,12 @@ With `depth` at 0 both are as the instrument has them, and so they are where a p
 Leave out `roll` and how hard each note is struck: the hand adds its own. Write:
 
 - **Rests.** Phrases are found by them.
-- **Holes.** Eighths that run on evenly are a machine whoever plays them. Leave out two or three of eight, and not the same ones in the next bar. But over a drum machine one figure of one or two bars repeats to the end ([grooves](grooves.md)), and what changes is the layers ([layers](layers.md)), the filter and the hook.
+- **Holes.** Eighths that run on evenly are a machine whoever plays them. Leave out two or three of eight, and not the same ones in the next bar. But over a drum machine one figure of one or two bars repeats to the end ([grooves](grooves.md)), and other things change ([arranging](arranging.md)).
 - **A note held on purpose**, past the next chord, and the last chord until it has died away.
-- **An accent or an echo**, with `@` on that note. Keep every other step small: from note to note pianists move by 4 of 127, nine times in ten by less than 13. Only a pattern may jump, in the same place of every bar, and over drums that go round `one_touch` asks for that.
+- **An accent or an echo**, with `@` on that note. Keep every other step small: from note to note pianists move by 4 of 127, nine times in ten by less than 13. Only a pattern may jump, in the same place of every bar.
 - **Where a section goes**: `"keys.dynamics": ["p", "ff"]`.
 - **What is different when a tune comes back.** The same notes are played nearly the same way.
 
-The report says `one_touch` of a part that strikes all of its notes about as hard: with a hand on it a tune that stays where it is, and never a bass.
+The report says `one_touch` of a part that strikes all of its notes about as hard: with a hand on it a tune that stays where it is, and never a bass. Over drums it asks only whether the strokes of a figure are alike within 1.5 dB.
 
 It writes no music and no [pedal](pedal.md), and leaves nothing to chance.

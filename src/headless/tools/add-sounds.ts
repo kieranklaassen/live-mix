@@ -8,10 +8,14 @@ import { type JsonObject } from '../../core/json'
 import { listed } from '../names'
 import { messageOf, quoted } from '../say'
 import { type ToolHost } from './host'
-import { type LibraryFound, type ToolLibrary } from './library'
+import { type LibraryFound, namedFolders, type ToolLibrary } from './library'
 import { type HowFar, type Making } from './making'
+import { lyingIn, placeNamed } from './packs'
+import { namingFolder, takingFolderOut } from './rejections-follow'
+import { nameOfFolder, rootsOf } from './roots'
 import { farSaid, foundSaid, hasSounds, howFar, nextSaid, WAITS } from './say-added'
 import { knownSaid, pathSaid } from './say-folders'
+import { rejectCall } from './say-rejected'
 import { type HeadlessTool, refused, type ToolAnswer, type ToolRun } from './tool'
 
 interface Asked {
@@ -25,6 +29,8 @@ interface Asked {
 const QUOTED = /^(?:"(.*)"|'(.*)'|`(.*)`|“(.*)”|‘(.*)’)$/s
 /** What leads somewhere by itself: from the top of a disk, or from the home folder. */
 const WHOLE = /^(?:[\\/]|[a-z]:|~(?=$|[\\/]))/i
+/** What leads to another computer, in quotes or not. */
+const LINK = /^\W*(?!file:)[a-z][a-z\d+.-]+:\/\//i
 
 /** The folder a person means, without the quotes round it and the slash behind it. */
 function folderNamed(written: string): string {
@@ -124,14 +130,16 @@ async function added(
   const make = async ({ signal, onProgress }: Required<ToolRun>): Promise<LibraryFound> => {
     onProgress(0, hasToWait ? WAITS : 'its files are looked for')
     try {
-      const found = await library.add(folder, {
-        signal,
-        onProgress(scan) {
-          reading.folder = scan.folder
-          reading.isBegun = true
-          onProgress(...howFar(scan))
-        },
-      })
+      const found = await namingFolder(host, () =>
+        library.add(folder, {
+          signal,
+          onProgress(scan) {
+            reading.folder = scan.folder
+            reading.isBegun = true
+            onProgress(...howFar(scan))
+          },
+        }),
+      )
       reading.found = before?.found ? together(before.found, found) : found
       return reading.found
     } finally {
@@ -248,15 +256,18 @@ async function takenOut(folder: string, library: ToolLibrary, host: ToolHost): P
     letGo(reading, host)
   }
   const stopped = isGoing ? ['Its reading was stopped, and add_sounds goes on with it.'] : []
-  const pathsNow = (): string[] => library.folders().map((each) => each.path)
+  const pathsNow = (): string[] => namedFolders(library).map((each) => each.path)
   try {
-    await library.forget(path)
+    await takingFolderOut(host, () => library.forget(path))
   } catch (error) {
     const isThere = pathsNow().includes(path)
     // One whose files were not all found yet never was in the library, and now it does not get there.
     if (!isGoing || isThere) {
       const said = messageOf(error)
-      return refused([said, ...stopped, ...ledFrom(folder), ...thoseIn(library, said)].join(' '))
+      const inside = isThere ? undefined : await insideSaid(library, folder)
+      return refused(
+        inside ?? [said, ...stopped, ...ledFrom(folder), ...thoseIn(library, said)].join(' '),
+      )
     }
   }
   const left = pathsNow()
@@ -276,9 +287,40 @@ async function takenOut(folder: string, library: ToolLibrary, host: ToolHost): P
   }
 }
 
+/** The one folder that a name or a path leads to inside those of the library, and which of those it lies in. */
+async function insideOf(
+  library: ToolLibrary,
+  asked: string,
+): Promise<{ readonly path: string; readonly over: string } | undefined> {
+  const place = await placeNamed(library, asked)
+  if (!('within' in place) || !place.within.whole) return undefined
+  const all = await lyingIn(library, place.within)
+  const first = all.at(0)
+  if (!first || all.some(({ at }) => at !== first.at)) return undefined
+  return { path: first.at, over: rootsOf(library).get(first.place.folder) ?? first.at }
+}
+
+/**
+ * What is said of a folder that lies in one of the library, such as a pack.
+ * Whoever would have that out is told first how nothing in it is offered: with
+ * the folder that was named to the library all that lies beside it goes too.
+ */
+async function insideSaid(library: ToolLibrary, asked: string): Promise<string | undefined> {
+  const its = await insideOf(library, asked)
+  if (!its) return undefined
+  const { path, over } = its
+  const name = nameOfFolder(path)
+  const isKnownByName = (await insideOf(library, name))?.path === path
+  return [
+    `${pathSaid(asked)} lies inside a folder of the library, and cannot be taken out by itself.`,
+    `So that nothing in it is offered any more: ${rejectCall(isKnownByName ? name : path, true)}.`,
+    `Only ${pathSaid(over)} as a whole can be taken out.`,
+  ].join(' ')
+}
+
 /** The folders that the library has, where they were not told already. */
 function thoseIn(library: ToolLibrary, said: string): string[] {
-  const paths = library.folders().map((each) => pathSaid(each.path))
+  const paths = namedFolders(library).map((each) => pathSaid(each.path))
   return paths.every((path) => said.includes(path)) ? [] : [`In the library: ${listed(paths)}.`]
 }
 
@@ -291,6 +333,11 @@ async function addFolder(
 ): Promise<ToolAnswer> {
   const { library } = host
   if (!library) return refused("There is no library of a person's own sounds here.")
+  if (LINK.test(written)) {
+    return refused(
+      `${quoted(written)} is a link, and a folder is on this computer. fetch_sounds gets what a link leads to, and adds that.`,
+    )
+  }
   await library.refresh()
   const folder = folderNamed(written)
   return forget ? takenOut(folder, library, host) : added(folder, library, host, run)

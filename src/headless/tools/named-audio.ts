@@ -5,20 +5,22 @@
 import { type PlanarAudio } from '../../core/render/encode'
 import { isId, noteName } from '../../library/entry'
 import { readName } from '../../library/names'
-import { listed, nearestNamed, nearestNames } from '../names'
+import { listed, nearestNamed } from '../names'
 import { type PartSound, shelfSound } from '../piece'
 import { type RecordedSound } from '../piece/format'
 import { bankSound } from '../piece/sounds'
-import { messageOf, quoted } from '../say'
+import { idAndName, messageOf, quoted } from '../say'
 import { recipeNamed } from '../sound'
 import { soundFinder } from './finder'
 import { type FileAudio, type FileRun, type ToolHost } from './host'
 import { type ToolLibrary } from './library'
 import { noSound, type Nowhere } from './memory-works'
 import { entryNamed, isFileName, isPlace, type NamedEntry } from './named'
+import { namesMeant, withMeant } from './names-meant'
 import { openLeft, type Rejected, rejectedIn } from './rejected'
+import { withoutItsName } from './sound-names'
 import { blindReelIn } from './unmeasured'
-import { type KeptWork, readWorkName, type WorkKind } from './works'
+import { type KeptWork, readWorkName, soundMade, type WorkKind, type Works } from './works'
 
 // --- A recording -----------------------------------------------------------------------------
 
@@ -62,12 +64,14 @@ const takesOf = ({ takes, struck }: RecordedSound): Recording['takes'] =>
  * newest, or the sound that has the same title, unless something else that
  * sounds is called so.
  */
-export async function madeCalled(asked: string, host: ToolHost): Promise<KeptWork | undefined> {
-  const { works, library } = host
+export async function madeCalled(
+  asked: string,
+  { works, library }: Pick<ToolHost, 'works' | 'library'>,
+): Promise<KeptWork | undefined> {
   const found = await works.open(asked)
   const isNewest = readWorkName(asked).version === undefined
   if (!isNewest || !('work' in found)) return undefined
-  const sound = await works.newest({ kind: 'sound', title: asked })
+  const sound = await soundMade(asked, works)
   if (sound) return sound
   const other = recipeNamed(asked.trim()) ?? (library && (await ownNamed(library, asked)))
   return other ? undefined : found.work
@@ -126,7 +130,7 @@ export async function audioNamed(
   host: ToolHost,
   stretch?: Stretch,
 ): Promise<NamedAudio | Nowhere> {
-  const name = asked.trim()
+  const name = await withoutItsName(asked)
   if (isPlace(name)) return ofFile(name, host, stretch)
   const { library, works } = host
   const found = await openLeft(name, host)
@@ -148,7 +152,10 @@ export async function audioNamed(
   }
   const instrument = bankSound(name)
   if (instrument) return unplayed(quoted(name), instrument, library)
-  return library ? nowhere(name, found, library, await rejectedIn(host)) : found
+  const rejected = await rejectedIn(host)
+  return library
+    ? nowhere(name, found, library, works, rejected)
+    : withMeant(name, found, works, rejected)
 }
 
 /** One that was made. Of several variations it is the first, where nothing says which. */
@@ -269,7 +276,7 @@ function unplayed(
     wrong: [
       `${asked} is an instrument, and has no sound of its own until it is played.`,
       `make_music plays it, and answers with what that measures: ${JSON.stringify({ piece })}.`,
-      ...(one ? [`One of its recordings is ${one.id} (${quoted(one.name)}).`] : []),
+      ...(one ? [`One of its recordings is ${idAndName(one)}.`] : []),
     ].join(' '),
     near: [],
   }
@@ -280,15 +287,13 @@ async function nowhere(
   asked: string,
   found: Nowhere,
   library: ToolLibrary,
+  works: Works,
   rejected: Rejected,
 ): Promise<Nowhere> {
   const { hits } = await library.search({ type: 'sound', limit: Infinity })
   const there = hits.flatMap(({ entry, away }) => (away || rejected.by(entry) ? [] : [entry]))
   const own = nearestNamed(asked, there).slice(0, 3)
-  const near = [
-    ...nearestNames(asked, found.near),
-    ...own.map(({ id, name }) => `${id} (${quoted(name)})`),
-  ]
+  const near = [...(await namesMeant(asked, found.near, works, rejected)), ...own.map(idAndName)]
   return {
     wrong: `${found.wrong} No sound of the library is called so either, and find_sounds finds one by words.`,
     // What was made is told of in any case, where nothing is like it.

@@ -9,11 +9,23 @@ import { type LibraryEntry, type SoundPlace } from '../../library/types'
 import { catalogueEntries, type CatalogueEntry, searchCatalogue } from '../catalogue'
 import { entryOfPreset } from '../catalogue/entries'
 import { packedPreset } from '../catalogue/packs'
-import { readTrial, type TrialSound } from '../listening/kept'
+import { numberedIn, readTrial, type TrialSound } from '../listening/kept'
 import { apartFrom, listed, nearestNamed, plainName } from '../names'
 import { drumNamed, kitDrums, kitsWith } from '../piece/drums'
-import { counted, quoted } from '../say'
+import { counted, idAndName, quoted } from '../say'
 import { writtenOf } from './bank-names'
+import {
+  calledInside,
+  calledThere,
+  drumsThere,
+  type FoundThere,
+  type Heard,
+  type HeardThere,
+  kitsThere,
+  madeThere,
+  nearThere,
+  spelledThere,
+} from './heard-there'
 import { type ToolHost } from './host'
 import { type ToolLibrary } from './library'
 import { JUST_SO, likenessTo, stepsIn, surest } from './likeness'
@@ -30,18 +42,13 @@ import {
   upFrom,
 } from './named'
 import { inSentences } from './named-audio'
-import {
-  folderAt,
-  isMadeHere,
-  lazily,
-  nameOfFolder,
-  pathOf,
-  playedBy,
-  rootsOf,
-  seriesOf,
-} from './rejected'
+import { type MadeThere, type PlayedAt } from './played'
+import { isMadeHere, lazily, ofWhat, playedBy } from './rejected'
 import { type SaidOfSounds, type WhatIsOut } from './rejections'
+import { folderAt, nameOfFolder, pathOf, rootsOf } from './roots'
 import { calledBy } from './say-bank'
+import { handleOf } from './say-rejected'
+import { namedAt, seriesOf } from './series'
 import {
   bankNamed,
   hasPresets,
@@ -53,7 +60,7 @@ import {
   soundOf,
   withoutItsName,
 } from './sound-names'
-import { isAnswered, type KeptWork, MAKERS, readWorkName, type Works } from './works'
+import { isAnswered, type KeptWork, MAKERS, readWorkName, soundMade, type Works } from './works'
 
 /** A sound that is meant, and what a rejection of it alone is of. */
 export interface Thing {
@@ -61,6 +68,8 @@ export interface Thing {
   readonly alone: WhatIsOut
   /** What was said of it beside its number. */
   readonly why?: string
+  /** Where it stands in what they heard, for what is called so there. */
+  readonly there?: PlayedAt
 }
 
 /** Why a name leads nowhere, in sentences that say what to send instead. */
@@ -68,6 +77,8 @@ export interface Wrong {
   readonly wrong: string
   /** What to send for a sound that "whole" can mean nothing of. By itself it can be rejected all the same. */
   readonly instead?: string
+  /** Whether the name is known in what they heard. It is not that of nothing then. */
+  readonly isThere?: true
 }
 
 export const isWrong = (its: object): its is Wrong => 'wrong' in its
@@ -76,8 +87,10 @@ export const isRight = <T extends object>(its: T | Wrong): its is T => !isWrong(
 /** What the names in a call are read against. */
 export interface Known {
   readonly host: ToolHost
-  /** What the numbers in it are of. */
+  /** What they speak of: the numbers in it are of that, and a name is first of what they heard there. */
   readonly of?: KeptWork
+  /** What that was. It comes to undefined where nobody knows it any more. */
+  readonly heard?: () => Promise<Heard | undefined>
   /** All that the library has. */
   readonly entries: readonly LibraryEntry[]
   /** Whether something is rejected already. A name that two of a library have is that of the other then, as it is for a piece. */
@@ -97,9 +110,12 @@ const NUMBER = /^#?(\d+)\.?(?:\s*:\s*(.+))?$/s
 /** The number that a text is of a trial, with nothing that is said of it. Undefined for a name. */
 export const numberIn = (asked: string): string | undefined => NUMBER.exec(asked.trim())?.[1]
 export const isNumber = (asked: string): boolean => numberIn(asked) !== undefined
+/** Whether a text is a number that any trial can have: there are a few sounds in one. "808" and "01" are what a sound is called. */
+export const isFew = (asked: string): boolean => /^\d$/.test(asked)
 
-/** What stands under a number, or why nothing does. */
-function numbered(number: number, of: KeptWork | undefined): TrialSound | Wrong {
+/** What some digits mean in a trial, or why that is nothing. */
+function numbered(digits: string, of: KeptWork | undefined): TrialSound | Wrong {
+  const number = Number(digits)
   const start = `"${number}" is a number, and`
   if (!of) {
     return {
@@ -113,17 +129,18 @@ function numbered(number: number, of: KeptWork | undefined): TrialSound | Wrong 
   if (!trial) return { wrong: `${of.name} does not say any more what its numbers are. ${BY_NAME}` }
   const { sounds } = trial
   const many = `${counted(sounds.length, 'sound')}${sounds.length > 1 ? `, 1 to ${sounds.length}` : ''}`
-  return (
-    sounds.find((each) => each.number === number) ?? {
-      wrong: `${of.name} has no number ${number}. It has ${many}.`,
-    }
-  )
+  const [heard, ...others] = numberedIn(sounds, digits)
+  if (others.length > 0) {
+    const numbers = [heard, ...others].map((each) => String(each.number))
+    return severalThere(digits, numbers, of)
+  }
+  return heard ?? { wrong: `${of.name} has no number ${number}. It has ${many}.` }
 }
 
 /** Whether a text is a number that a trial has. One that it has not can be what a sound is called. */
 export function isHeardAs(asked: string, of: KeptWork | undefined): boolean {
   const number = numberIn(asked)
-  return number !== undefined && !('wrong' in numbered(Number(number), of))
+  return number !== undefined && !('wrong' in numbered(number, of))
 }
 
 /** What begins with a number and is written as a list or a person can write it: "3) too bright", "number 3", "3 and 4". */
@@ -142,11 +159,139 @@ export function otherwiseNumbered(asked: string, of: KeptWork | undefined): Wron
   }
 }
 
-/** What was heard under a number. An instrument that was heard as it comes is no more than one of its presets. */
-async function asHeard(sound: TrialSound, host: ToolHost): Promise<Thing> {
-  const { its, alone } = thingOf(await soundOf(sound, host))
+/** What was heard. An instrument that was heard as it comes is no more than one of its presets. */
+function asHeard({ its, at }: FoundThere): Thing {
+  const { alone } = thingOf(its)
   const isAsItComes = !its.entry && alone.what === 'instrument'
-  return { its, alone: isAsItComes ? { ...alone, what: 'preset' } : alone }
+  return { its, alone: isAsItComes ? { ...alone, what: 'preset' } : alone, there: at }
+}
+
+// --- A name in what they heard ---------------------------------------------------------------------
+
+/**
+ * What is called so in what they heard, each once: what has a place there, a
+ * drum that a kit of their own has a recording for, and then what only plays
+ * inside of one of those. Where nothing has just that name, it is what the name
+ * finds there as it does elsewhere: that would lead to something wider, or to
+ * another of its title or of the name of its file. None where the name is that
+ * of what is made there, or of a drum of a kit of the package. A path and an id
+ * are of one thing, whatever they heard.
+ */
+export async function thingsThere(name: string, known: Known): Promise<readonly Thing[]> {
+  const heard = isPath(name) || isId(name) ? undefined : await known.heard?.()
+  if (!heard) return []
+  const called = calledThere(name, heard)
+  if (called.length > 0) return onceEach(called.map(asHeard))
+  const { drum, kits } = drumIn(name, heard, known)
+  if (madeThere(name, heard) || kitsThere(drum, kits).length > 0) return []
+  const drums = drumsThere(drum, kits, known.host.library)
+  if (drums.length > 0) return onceEach(drums.map(asHeard))
+  const within = await calledInside(name, heard)
+  if (within.length > 0) return onceEach(within.map(asHeard))
+  const spelled = await spelledThere(name, heard)
+  return (await isOwnName(name, spelled, known)) ? [] : onceEach(spelled.map(asHeard))
+}
+
+/** Whether a sound of the library is called just so, sign for sign, and nothing that is only spelled like that is meant. */
+async function isOwnName(
+  name: string,
+  spelled: readonly FoundThere[],
+  { host: { library } }: Known,
+): Promise<boolean> {
+  if (spelled.length === 0 || isFileName(name) || !library) return false
+  return (await entriesNamed(library, name, JUST_SO)).length > 0
+}
+
+const onceEach = (things: readonly Thing[]): readonly Thing[] => [
+  ...new Map(things.map((each) => [ofWhat(each.alone), each])).values(),
+]
+
+/**
+ * The drum that a name can be of, and all they heard that can have it: what is
+ * written before it, where something is. "Kick #" is what a series is called.
+ */
+function drumIn(
+  asked: string,
+  heard: Heard,
+  known: Known,
+): { readonly drum: string; readonly kits: readonly HeardThere[] } {
+  const [drum, before] = beforeDrum(asked)
+  const all = before.length > 0 ? calledThere(before.join(': '), heard) : heard.all
+  return { drum, kits: seriesCalled(asked, known).length > 0 ? [] : all }
+}
+
+/** What a person says before the name of what they heard. */
+const THE = /^the\s+/i
+
+/**
+ * What a text names: a sound without what it is called after its id. Beside what
+ * they heard "the kick" is what is called "kick" there, unless something has all
+ * of that for its name.
+ */
+export async function nameIn(asked: string, known: Known): Promise<string> {
+  const name = await withoutItsName(asked)
+  const bare = name.replace(THE, '')
+  if (bare === name || (await thingsThere(name, known)).length > 0) return name
+  const heard = await known.heard?.()
+  const isMade = heard !== undefined && madeThere(bare, heard) !== undefined
+  return isMade || (await thingsThere(bare, known)).length > 0 ? bare : name
+}
+
+/**
+ * Whether a name is that of all of these: a piece can play one instrument with
+ * several presets. In a trial each was heard by itself, and all of them are meant
+ * only where the instrument is.
+ */
+export const isOfAll = (
+  things: readonly Thing[],
+  of: KeptWork | undefined,
+  whole?: Whole,
+): boolean =>
+  things.length === 1 ||
+  ((of?.kind !== 'trial' || whole === 'instrument') &&
+    things.every(({ alone }) => alone.what === 'preset' && alone.id === things[0].alone.id))
+
+/** That a name is of several sounds there, with what each goes by. */
+const severalThere = (name: string, handles: readonly string[], of: KeptWork): Wrong => ({
+  wrong: `${quoted(name)} is the name of ${handles.length} sounds in ${of.name}. Send the one that is meant: ${listed(handles.map(quoted), 'or')}.`,
+  isThere: true,
+})
+
+/** Why what is made there cannot be rejected by itself, and what can be instead. */
+function madeSaid(name: string, { work }: Heard, { holds }: MadeThere): Wrong {
+  const plays = holds?.map(quoted) ?? []
+  const instead =
+    plays.length > 0
+      ? `, or reject what plays in it: ${listed(plays, 'or')}`
+      : work.kind === 'sound'
+        ? `, or reject all of it: ${quoted(work.name)}`
+        : ''
+  return {
+    wrong: `${quoted(name)} is made in ${work.name} itself, and no search offers it. ${KEEP_WORDS}${instead}.`,
+    isThere: true,
+  }
+}
+
+/** Where their words go for what cannot be rejected. */
+const KEEP_WORDS = 'Keep their words with what they heard, in "wrong"'
+
+/** What they heard that has all the words of a name, where that is nobody's. What only others have is not told: they did not hear it. */
+async function nearSaid(name: string, heard: Heard, known: Known): Promise<Wrong | undefined> {
+  const { of, host } = known
+  const isAnothers =
+    isPath(name) ||
+    isFileName(name) ||
+    isId(name) ||
+    otherwiseNumbered(name, of) !== undefined ||
+    seriesCalled(name, known).length + foldersCalled(name, known).length > 0
+  const all = isAnothers ? [] : await nearThere(name, heard, host.library)
+  const near = onceEach(all.map(asHeard)).slice(0, NEAREST)
+  if (!of || near.length === 0) return undefined
+  const none = {
+    wrong: `${quoted(name)} is the name of nothing in ${of.name}.`,
+    near: near.map(({ its, alone }) => (its.entry ? idAndName(its) : handleOf(alone))),
+  }
+  return { wrong: saidWhole(none) }
 }
 
 // --- A name ----------------------------------------------------------------------------------------
@@ -156,14 +301,23 @@ export const thingOf = (its: Meant): Thing => ({ its, alone: aloneOf(its) })
 /** An entry of a library, by what it is known again by. */
 const unitOf = (entry: LibraryEntry): WhatIsOut => ({
   ...{ what: entry.type, id: entry.id },
-  ...(entry.type === 'instrument' && entry.made === 'names' && { plays: playedBy(entry) }),
+  ...(entry.type === 'instrument' &&
+    !isMadeHere(entry) && {
+      plays: playedBy(entry),
+      ...(entry.made !== 'names' && { made: entry.made }),
+    }),
   name: entry.name,
 })
 
-function aloneOf({ id, kind, preset, instrument, name, entry }: Meant): WhatIsOut {
+function aloneOf({ id, kind, preset, instrument, plays, digest, name, entry }: Meant): WhatIsOut {
   if (entry) return unitOf(entry)
-  if (kind !== 'sound' && kind !== 'effect') return { what: 'sound', id, name }
-  if (instrument !== undefined) return { what: 'preset', id: instrument, preset: id, name }
+  if (kind !== 'sound' && kind !== 'effect') {
+    return { what: 'sound', id, ...(digest !== undefined && { digest }), name }
+  }
+  if (instrument !== undefined) {
+    const dry = plays?.preset
+    return { what: 'preset', id: instrument, preset: id, ...(dry !== undefined && { dry }), name }
+  }
   return {
     ...(preset === undefined ? { what: 'instrument' } : { what: 'preset', preset }),
     id,
@@ -173,12 +327,18 @@ function aloneOf({ id, kind, preset, instrument, name, entry }: Meant): WhatIsOu
 
 /**
  * What a name in a call means: what the trial has under it, where it is a
- * number of that, and else what is called so. That is two things where
- * something was made here under the name of one that comes with the package.
+ * number of that, then what is called so in what they heard, and else what is
+ * called so anywhere. That is two things where something was made here under the
+ * name of one that comes with the package. A name that what they heard has for
+ * no sound is that of nothing else.
  */
-export async function meantBy(asked: string, known: Known): Promise<readonly Thing[] | Wrong> {
+export async function meantBy(
+  asked: string,
+  known: Known,
+  whole?: Whole,
+): Promise<readonly Thing[] | Wrong> {
   const { host, of } = known
-  const name = await withoutItsName(asked)
+  const name = await nameIn(asked, known)
   if (name === '') {
     return {
       wrong:
@@ -186,20 +346,34 @@ export async function meantBy(asked: string, known: Known): Promise<readonly Thi
     }
   }
   const [, number, why] = NUMBER.exec(name) ?? []
-  const heard = number === undefined ? undefined : numbered(Number(number), of)
-  if (heard && isRight(heard)) return [{ ...(await asHeard(heard, host)), why }]
+  const heard = number === undefined ? undefined : numbered(number, of)
+  if (heard && isRight(heard)) {
+    const at = { ...heard, path: String(heard.number) }
+    return [{ ...asHeard({ its: await soundOf(heard, host), at }), why }]
+  }
+  const there = await thingsThere(name, known)
+  if (of && there.length > 0) {
+    if (isOfAll(there, of, whole)) return there
+    const handles = there.map(({ alone, there: at }) =>
+      of.kind === 'trial' && at ? at.path : handleOf(alone),
+    )
+    return severalThere(name, handles, of)
+  }
+  const around = await known.heard?.()
+  const made = around && madeThere(name, around)
+  if (made) return madeSaid(name, around, made)
   const called = await calledSo(name, known)
   const found = isSeries(name, called, known) ? undefined : called
   const things = found && !('wrong' in found) ? found.map(thingOf) : undefined
+  const drum = around && drumThere(name, around, known, things)
+  if (drum) return drum
   // Where no trial was named, that was forgotten more often than a sound is called by a number.
-  if (heard && !of && things) {
-    const handles = things.map(({ its }) => calledBy(its))
-    return { wrong: `${heard.wrong} What is called so goes by its id: ${listed(handles)}.` }
-  }
+  if (heard && !of && things) return { wrong: `${heard.wrong} ${byTheirIds(things)}` }
   if (things) return things
   if (heard) return heard
   const none = found && 'wrong' in found ? found : undefined
   return (
+    (around && (await nearSaid(name, around, known))) ??
     (await drumOf(name, known, none)) ?? { wrong: saidWhole(none ?? (await nowhere(name, known))) }
   )
 }
@@ -275,8 +449,8 @@ async function alsoCalled(
   { works }: ToolHost,
 ): Promise<readonly Meant[]> {
   if (kind === undefined) return bankNamed(name).slice(0, 1)
-  const made = await works.open(name)
-  return 'work' in made && made.work.kind === 'sound' ? [ofWork(made.work, name)] : []
+  const made = await soundMade(name, works)
+  return made ? [ofWork(made, name)] : []
 }
 
 /** The kit that is written before one of its drums: as it comes, with a preset, by that alone, or with effects behind it. */
@@ -296,32 +470,75 @@ function kitSaid(kit: CatalogueEntry | undefined, device: string): string {
   return `the kit with the preset that they heard, such as ${quoted(writtenOf(example))}`
 }
 
+/** The name of a drum, with those that stand before it. */
+function beforeDrum(asked: string): readonly [drum: string, before: readonly string[]] {
+  const names = asked.split(':').map((each) => each.trim())
+  return [names.slice(-1)[0].replace(THE, ''), names.slice(0, -1)]
+}
+
+/** Why a drum cannot be rejected, and what to do instead. It has no sound of its own to be left out of a search: a kit is one, with its preset. */
+const drumSaid = (drum: string, kit: string, isNear = false): string =>
+  [
+    `${quoted(drum)} is ${isNear ? 'also ' : ''}one drum of a kit, and a kit is rejected whole.`,
+    `${KEEP_WORDS}, and leave ${quoted(drum)} out of "steps".`,
+    `Or reject ${kit}.`,
+  ].join(' ')
+
 /**
- * Why the drum of a kit cannot be rejected, and what to do instead. It has no
- * sound of its own to be left out of a search: a kit is one, with its preset.
- * What else is called so but for a sign is told before that, since whoever
- * writes no kit can mean it.
+ * The same for one of a kit that they heard. A kit of their own that has it too
+ * has a sound for it. What else is called so they did not hear, and it goes by
+ * its id.
+ */
+function drumThere(
+  asked: string,
+  heard: Heard,
+  known: Known,
+  others: readonly Thing[] = [],
+): Wrong | undefined {
+  const { of, host } = known
+  const { drum, kits: there } = drumIn(asked, heard, known)
+  const kits = kitsThere(drum, there).map((each) => quoted(handleOf(asHeard(each).alone)))
+  if (!of || kits.length === 0) return undefined
+  const own = drumsThere(drum, there, host.library).map(({ its }) => calledBy(its))
+  const orOf = (names: readonly string[]): string => listed([...new Set(names)], 'or')
+  return {
+    wrong: [
+      drumSaid(drum, `the kit. In ${of.name} that is ${orOf(kits)}`),
+      ...(own.length > 0
+        ? [`In a kit of their own it is a sound by itself: ${orOf(own)}.`]
+        : others.length > 0
+          ? [byTheirIds(others)]
+          : []),
+    ].join(' '),
+    isThere: true,
+  }
+}
+
+/** What goes by its id, where the name alone is taken for something else. */
+const byTheirIds = (things: readonly Thing[]): string =>
+  `What is called so goes by its id: ${listed(things.map(({ its }) => calledBy(its)))}.`
+
+/**
+ * The same for a drum of any kit there is. What else is called so but for a
+ * sign is told before that, since whoever writes no kit can mean it.
  */
 async function drumOf(
   asked: string,
   known: Known,
   none: Nowhere | undefined,
 ): Promise<Wrong | undefined> {
-  const names = asked.split(':').map((each) => each.trim())
-  const drum = names.slice(-1)[0].replace(/^the\s+/i, '')
-  const kit = kitNamed(names.slice(0, -1))
-  const kits = names.length === 1 ? kitsWith(drum) : kit ? [kit.instrument ?? kit.id] : []
+  const [drum, before] = beforeDrum(asked)
+  const kit = kitNamed(before)
+  const kits = before.length === 0 ? kitsWith(drum) : kit ? [kit.instrument ?? kit.id] : []
   const [device] = kits.filter((each) => drumNamed(drum, kitDrums(each) ?? {}) !== undefined)
   // "Kick #" is what a series is called.
   if (device === undefined || seriesCalled(asked, known).length > 0) return undefined
-  const near = names.length > 1 ? [] : (none?.near ?? (await ownLike(drum, known)))
+  const near = before.length > 0 ? [] : (none?.near ?? (await ownLike(drum, known)))
   const isNear = near.length > 0
   return {
     wrong: [
       ...(isNear ? [saidWhole(notCalled(asked, near))] : []),
-      `${quoted(drum)} is ${isNear ? 'also ' : ''}one drum of a kit, and a kit is rejected whole.`,
-      `Keep their words with what they heard, in "wrong", and leave ${quoted(drum)} out of "steps".`,
-      `Or reject ${kitSaid(kit, device)}.`,
+      drumSaid(drum, kitSaid(kit, device), isNear),
       ...(foldersCalled(asked, known).length > 0
         ? [`There is a folder ${quoted(asked)} too: "whole":"folder" rejects that.`]
         : []),
@@ -359,10 +576,6 @@ async function madeNamed(asked: string, works: Works): Promise<Meant | Nowhere> 
   return ofWork(found.work, asked)
 }
 
-/** A sound of the library, as it is told where another name was sent. */
-const nearSaid = ({ id, name }: Pick<LibraryEntry, 'id' | 'name'>): string =>
-  `${id} (${quoted(name)})`
-
 /** A name that is that of no sound, and what is called much like it. */
 const notCalled = (name: string, near: readonly string[]): Nowhere => ({
   wrong: `${quoted(name)} is the name of no sound.`,
@@ -372,7 +585,7 @@ const notCalled = (name: string, near: readonly string[]): Nowhere => ({
 /** What a piece takes for a sound of the library by this name. */
 async function ownLike(name: string, { host: { library } }: Known): Promise<readonly string[]> {
   const all = library ? await entriesNamed(library, name) : []
-  return all.slice(0, NEAREST).map(nearSaid)
+  return all.slice(0, NEAREST).map(idAndName)
 }
 
 /** Why a text is the name of no sound, with what is called much like it. */
@@ -415,7 +628,7 @@ async function nearTo(asked: string, { host, entries }: Known): Promise<string[]
   const own = [...written, ...hits.filter(({ meets }) => meets >= WELL).map(({ entry }) => entry)]
   const { hits: shipped } = searchCatalogue(catalogueEntries(), query)
   return [
-    ...own.map(nearSaid),
+    ...own.map(idAndName),
     ...shipped.filter(({ meets }) => meets >= WELL).map(({ entry }) => writtenOf(entry)),
   ]
 }
@@ -424,13 +637,10 @@ async function nearTo(asked: string, { host, entries }: Known): Promise<string[]
 
 type Whole = NonNullable<SaidOfSounds['whole']>
 
-/** How many of the sounds in a folder are kept with it. Some of them can be taken out of it later. */
-const HELD = 8
-
-/** A folder of a library: the one that was named to it, by its id and its path, the way from there, and some of what lies in it. */
-const folderUnit = (folder: string, within: string, way: string, holds: string[]) =>
+/** A folder of a library: the one that was named to it, by its id and its path, and the way from there. */
+const folderUnit = (folder: string, within: string, way: string) =>
   ({
-    ...{ what: 'folder', id: way, within, folder, holds },
+    ...{ what: 'folder', id: way, within, folder },
     name: nameOfFolder(pathOf(within, way)),
   }) satisfies WhatIsOut
 
@@ -449,22 +659,20 @@ function foldersIn(known: Known): ReadonlyMap<string, WhatIsOut> {
 
 function findFolders({ host: { library }, entries }: Known): ReadonlyMap<string, WhatIsOut> {
   const roots = rootsOf(library)
-  const folders = new Map<string, ReturnType<typeof folderUnit>>()
-  /** Takes in a folder by the way from the one that was named, with those over it, and a sound that lies there. */
-  function add(folder: string, way: string, ...sounds: readonly string[]): void {
+  const folders = new Map<string, WhatIsOut>()
+  /** Takes in a folder by the way from the one that was named, with those over it. */
+  function add(folder: string, way: string): void {
     const within = roots.get(folder) ?? folder
     const path = pathOf(within, way)
-    const known = folders.get(path)
-    if (known && known.holds.length >= HELD) return
-    if (known) known.holds.push(...sounds)
-    else folders.set(path, folderUnit(folder, within, way, [...sounds]))
-    if (way !== '') add(folder, upFrom(way), ...sounds)
+    if (folders.has(path)) return
+    folders.set(path, folderUnit(folder, within, way))
+    if (way !== '') add(folder, upFrom(way))
   }
   for (const folder of roots.keys()) add(folder, '')
   for (const entry of entries) {
     // The files of those that are made here lie in a folder of the library's own.
     if (isMadeHere(entry)) continue
-    for (const { folder, path } of liesIn(entry.places)) add(folder, upFrom(path), entry.id)
+    for (const { folder, path } of liesIn(entry.places)) add(folder, upFrom(path))
   }
   return folders
 }
@@ -496,10 +704,10 @@ export const foldersCalled = (asked: string, known: Known): readonly WhatIsOut[]
 const placesIn = (entry: LibraryEntry, { library }: ToolHost): readonly SoundPlace[] =>
   liesIn(library ? placesOf(library, entry) : entry.places)
 
-/** The series in this folder. */
+/** The series of the files in this folder that have this name. */
 const seriesAt = (lies: WhatIsOut, series: string): WhatIsOut => ({
   ...lies,
-  ...{ what: 'series', series, name: series },
+  ...{ what: 'series', series, files: true, name: series },
 })
 
 /** Whether something is called what a path ends with, whatever stands before that. */
@@ -517,9 +725,9 @@ function seriesIn(asked: string, known: Known): readonly WhatIsOut[] {
   const isIt = isItsName(asked)
   const lying = new Map<string, Set<string>>()
   for (const entry of entries) {
-    const series = seriesOf(entry.name)
-    if (!isIt(series)) continue
     for (const place of placesIn(entry, host)) {
+      const series = seriesOf(namedAt(entry, place))
+      if (!isIt(series)) continue
       const path = folderAt(roots, place)
       lying.set(path, new Set([...(lying.get(path) ?? []), series]))
     }
@@ -645,15 +853,17 @@ export function wholeOf(
   }
   if (isMadeHere(entry))
     return { wrong: `${called} was made here and lies in no folder.`, ...ALONE }
-  const [{ folder, path }] = placesIn(entry, host)
-  const [within, way] = [rootsOf(host.library).get(folder) ?? folder, upFrom(path)]
-  const lies =
-    foldersIn(known).get(pathOf(within, way)) ?? folderUnit(folder, within, way, [entry.id])
+  const [place] = placesIn(entry, host)
+  const { folder } = place
+  const [within, way] = [rootsOf(host.library).get(folder) ?? folder, upFrom(place.path)]
+  const lies = folderUnit(folder, within, way)
   if (whole === 'folder') return [lies]
-  const series = seriesOf(entry.name)
-  return series === entry.name
-    ? { wrong: `${called} has no number in its name, so it is of no series.`, instead }
-    : [seriesAt(lies, series)]
+  const name = namedAt(entry, place)
+  const series = seriesOf(name)
+  if (series !== name) return [seriesAt(lies, series)]
+  // A label can have given it one.
+  const where = seriesOf(entry.name) === entry.name ? 'its name' : 'the name of its file'
+  return { wrong: `${called} has no number in ${where}, so it is of no series.`, instead }
 }
 
 /** What to send for something that nothing else goes with. */

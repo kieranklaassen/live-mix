@@ -3,7 +3,7 @@
 // Whether two tones would rub is asked of the rules that tell of those that do,
 // so that a change is not told of itself.
 
-import { areMud } from '../music/rubs'
+import { areMud, NEAR_HALF } from '../music/rubs'
 import { type Place } from './harmony-groups'
 import { judged } from './harmony-reasons'
 import { meetingsOf, TENSE } from './harmony-rubs'
@@ -49,6 +49,10 @@ export function fittingAll(scene: Scene, strokes: readonly PlacedTone[]): number
   const [best] = [...heights].sort(([, a], [, b]) => b.count - a.count || a.off - b.off)
   return best && best[1].count >= MOST * strokes.length ? best[0] : undefined
 }
+
+/** Whether a wrong tone would rub with nothing on another key, the one that it is wrong beside among what sounds there. */
+export const isFreeAt = (scene: Scene, { mine, beside }: Place, key: number): boolean =>
+  freeOf(scene, mine, beside)(key)
 
 /** Whether nothing that sounds beside a tone would be told of if that lay on another key. */
 function freeOf(scene: Scene, mine: PlacedTone, beside?: PlacedTone): (at: number) => boolean {
@@ -112,10 +116,10 @@ const rubs = (scene: Scene, one: PlacedTone, other: PlacedTone): boolean =>
 function isTaken(scene: Scene, moved: PlacedTone, tone: PlacedTone, isBeside: boolean): boolean {
   const since = Math.max(moved.from, tone.from)
   const until = Math.min(Math.max(moved.from + 1, moved.letGo), tone.letGo)
-  if (until - since < 0.4 * scene.beatFrom(moved.from) && !isBeside) return false
+  if (until - since < TENSE * scene.beatFrom(moved.from) && !isBeside) return false
   if (Math.round(tone.note) === moved.note) return tone.part === moved.part
   const apart = around(moved.note - tone.note)
-  if (Math.min(Math.abs(apart - 1), Math.abs(apart - 11)) > 0.4) return false
+  if (Math.min(Math.abs(apart - 1), Math.abs(apart - 11)) > NEAR_HALF) return false
   if (areMud(moved.note, tone.note)) return true
   const halfway = Math.trunc((since + until) / 2)
   return !(scene.isInChord(halfway, moved.pitchClass) && scene.isInChord(halfway, tone.pitchClass))

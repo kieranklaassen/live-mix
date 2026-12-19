@@ -1,7 +1,7 @@
 // What is weak in single keys of an instrument that somebody's playing was made
-// into: which ones other notes sound in, which slide into their note, and which
-// notes are played far from where any of them was recorded, with the one more
-// recording that would help the most. The rest is said in ./told.ts.
+// into: which ones other notes sound in, which slide into their note, which are a
+// roll, and which notes are played far from where any of them was recorded, with
+// the one more recording that would help the most. The rest is said in ./told.ts.
 
 import { noteName } from '../entry'
 import { type MeasuredKey } from './even'
@@ -59,6 +59,16 @@ export function slideIn(keys: readonly MeasuredKey[]): string[] {
     those.length === 1
       ? `${those[0]} slides into its note, each time that it is played.`
       : `${inWords(those, NAMED)} slide into their notes, each time that they are played.`,
+  ]
+}
+
+/** Keys whose note is struck again and again in each of their strokes. */
+export function rolled(keys: readonly MeasuredKey[]): string[] {
+  const those = keys.filter(({ takes }) => takes.every(({ isRolled }) => isRolled))
+  if (those.length === 0) return []
+  const [there, that] = those.length === 1 ? ['on it', 'it'] : ['there', 'each']
+  return [
+    `On ${inWords(those.map(nameOf), NAMED)} the note is struck again and again, so one note that is played ${there} is a roll. Struck once and left to ring in another recording, ${that} would be a single note.`,
   ]
 }
 

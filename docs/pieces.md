@@ -43,7 +43,8 @@ live-mix make-music piece=two-dusty-bars.json
 ```
 
 `piece=` takes a file that holds the piece alone. A file that is named by itself holds
-the whole call, `{"piece": {…}}` ([how arguments are written](./mcp.md#arguments)).
+the whole call, `{"piece": {…}}` ([how arguments are written](./mcp.md#arguments)). Where it
+holds a piece and no call, that is read as the piece, and the answer says so.
 
 The answer names a WAV file of 5.1 s that goes round, a MIDI file of what plays in it
 and a picture, and reports what was measured
@@ -184,7 +185,8 @@ These hold everywhere:
 - **A number, `true` or `false` in quotes** is read as if it had none. A percent is not:
   `"pan": 30` is 0.3, and `"pan": "30"` is 1.
 - **A control from 0 to 1 that has no unit** takes percent as well, in `params` and in a
-  move: over 1 and up to 100 it is divided by 100. So 60 is 0.6, and 2 is 0.02.
+  move: over 2 and up to 100 it is divided by 100, so 60 is 0.6. What lies over 1 and up to
+  2 is brought to 1, and that is told: 1.2 percent is written 0.012.
 - **One thing alone** is read as a list of it where a list is meant:
   `"effects": "tape"`.
 - **The engine's own words**, which are its devices, presets, controls and roles,
@@ -227,7 +229,7 @@ brought in stays there as you wrote it, so each later version tells it again.
 | `spaces`     | names, up to 8                                                   | none                                             | refused      | Rooms and echoes that parts are sent to ([spaces](#spaces))                                                                                           |
 | `motifs`     | names, up to 64                                                  | none                                             | refused      | Short tunes that sections play by name ([motifs](#motifs))                                                                                            |
 | `sections`   | names, up to 64                                                  | needed                                           | refused      | What is played ([sections](#sections))                                                                                                                |
-| `form`       | text, or a list, up to 400                                       | each section once, in the order they are written | refused      | The order of the sections ([form](#form))                                                                                                             |
+| `form`       | text, or a list, up to 400                                       | each once: numbers first, then others as written | refused      | The order of the sections ([form](#form))                                                                                                             |
 | `loop`       | `true` or `false`                                                | `false`                                          | refused      | Whether it goes round. What still rings at its end is then heard over its start, a pickup before its start over its end, and fades are left out       |
 | `mix`        | fields of its own ([the mix](#the-mix))                          | the values there                                 |              | How loud the whole is, what it goes through and how it fades                                                                                          |
 | `seed`       | a whole number, 0 to 4,294,967,295                               | `1`                                              | refused      | Where chance is drawn from: the small shifts of `feel`, an arpeggio in random order, the walk of a bass. The same document sounds the same every time |
@@ -247,7 +249,7 @@ A part that is a text is its sound and nothing else: `"bass": "string-bass"` is
 | `params`     | controls of the instrument, by name                                                                           | as the preset has them              | brought in   | What is set apart from the preset. A control is named by its key or as its panel prints it, and one with named settings by word |
 | `role`       | a word ([roles](#roles))                                                                                      | what its name says, or its sound is | refused      | What it is in the mix                                                                                                           |
 | `level`      | -40 to 12                                                                                                     | `0`                                 | brought in   | In dB from where its role puts it                                                                                               |
-| `pan`        | -1 to 1                                                                                                       | `0`                                 | brought in   | From left to right. Past 1, up to 100 to either side, it is read as percent                                                     |
+| `pan`        | -1 to 1                                                                                                       | `0`                                 | brought in   | From left to right. Past 2, up to 100 to either side, it is read as percent, and from 1 to 2 it is all the way to that side     |
 | `effects`    | a list, up to 16 ([effects](#effects))                                                                        | none                                | refused      | What it goes through, after the effects its preset has                                                                          |
 | `send`       | -80 to 12 for each space, as in `{"room": -14}`                                                               | none                                | brought in   | How much of it goes to a space, in dB ([spaces](#spaces)). A name alone or a list of names is sent at -12                       |
 | `duck`       | the name of a part, a list of names, or fields of its own ([duck](#duck))                                     | none                                | refused      | What it steps back for                                                                                                          |
@@ -358,6 +360,16 @@ Each part is measured by itself first, over the whole piece and where it sounds.
 So what a preset puts out, how hard it is played and what its effects do to it
 change nothing about its depth. Only `level` does.
 
+A sound that is all peak has next to no loudness: the tick of a clock, a click, a snap
+of the fingers. By its loudness alone it would be brought up until it stands far over
+everything else. So no part is brought further up than its peaks allow. They come to 12
+dB over the mix at most for `percussion`, `hats` and an `effect`, and to 16 dB for
+everything else, counted from where the depths in the table are counted from. That holds
+wherever the part is panned to. The `level` of such a part counts from where it has come
+to. A groove is left as its kit has it: where two drums of a kit or more are struck, in
+one part or in several, none of them is held back. A tick that is only meant to be in
+the room is still played like a drum there, and takes a lower `level`.
+
 ### Feel
 
 What a hand adds to what is written. A part takes over each field it leaves out
@@ -391,12 +403,45 @@ and the other marks lie in between.
 - It moves the loudness and not the tone: each note plays what it played before.
 - How a phrase grows, and how far notes stray by `touch`, goes as much further. Where 28 dB are
   asked for, half the `touch` leaves notes of one mark about as even as they were.
-- A hand that [performs](#performing) the part goes by it, and its own `depth` is not used.
+- A hand that [performs](#performing) the part goes by it, and its own `depth` is not used. Nor
+  does it make up then for keys that are louder than others, as some of the `felt-piano` are by
+  13 to 24 dB. `describe_sounds` says so of an instrument of which it is true, and the check of a
+  piece says it where a part leads on one and nothing makes up for its keys.
 - A kit has none. How hard each drum is struck is said in its steps.
 - `describe_sounds` tells how far the recordings of an instrument went from soft to hard before
   each was brought to one level, and what to write for that.
 - What other programs call it is understood: a `dynamicRange` in dB, and an `amp_veltrack` or a
   `velocitySensitivity` in percent.
+
+### A stroke of the felt piano
+
+`felt-piano` is worked out and not recorded. By its preset and by the key a note of it comes at
+once or swells up. Thirteen keys from C4 to C6 were struck alone at five strengths from 25 to
+100, and each was timed until 10 ms of it were within 3 dB of its loudest 10 ms:
+
+| Preset                                                 | The key in the middle | The slowest key                 |
+| ------------------------------------------------------ | --------------------- | ------------------------------- |
+| "Close and creaky", "Worn mono", "Old upright", "Lean" | 10 ms                 | 25 ms                           |
+| "Intimate"                                             | 10 ms                 | 40 ms                           |
+| "Felt", "Driven grand", "Hall"                         | 10 to 12 ms           | 196 to 222 ms, E4 played softly |
+| "Half pedal", "Pedal down"                             | 10 to 37 ms           | 91 and 218 ms, E4 played softly |
+| "Bare"                                                 | 20 to 22 ms           | 34 ms                           |
+| "Glass upright"                                        | 18 to 21 ms           | 219 ms, E4 played softly        |
+| "Still strings"                                        | 26 to 36 ms           | 44 ms                           |
+
+Two of its `params` give a stroke where one is meant. They were tried on "Felt" and "Bare":
+
+- **`"thump": 1`** is all of the knock of the hammer. No key of "Felt" took longer than 12 ms
+  with it, and none of "Bare" longer than 20.
+- **`"reverbMix": 0`** takes away the room of the piano itself, which swells under a soft note:
+  E4 of "Felt" took 14 ms with it in place of 199. A `send` to a space of the piece gives the
+  part a room again.
+
+How much lies over the first partial of a note is up to `felt` and `hardness`. In "Bare" with
+0.15 and 0.35 the octave over C5 was 37 dB under it at a strength of 40, which leaves little
+more than a pure tone. With 0.06 and 0.55 it was 14 dB under it, and the note as loud. From key
+to key that octave jumps, whatever is set: in "Bare" at the same strength it was 6 dB over D4
+and 17 dB under E4.
 
 ### The sustain pedal
 
@@ -411,7 +456,7 @@ end of the bars, or for 8 seconds where that is longer. `"pedal": "chords"` is e
 | Field    | Takes                                                                             | Left out   | Out of range | What it is                                                                                                                               |
 | -------- | --------------------------------------------------------------------------------- | ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `change` | `"chords"`, `"bars"`, `"beats"`, `"down"`, `"off"`, 0.5 to 32, or a list of beats | `"chords"` | refused      | When it is changed: with the harmony, once a bar, once a beat, every so many beats, or on the beats of the list. `"down"` never comes up |
-| `depth`  | 0 to 1                                                                            | `1`        | brought in   | How far down it goes. Half of the way, low strings ring on and high ones die soon. Past 1, up to 100, it is read as percent              |
+| `depth`  | 0 to 1                                                                            | `1`        | brought in   | How far down it goes. Half of the way, low strings ring on and high ones die soon. From 2 up to 100 it is read as percent                |
 
 The beats of a list count from the start of the section, and each is a change. One can say how
 far down the pedal is from there on, as in `[[0, 1], [3, 0]]`: down from the first beat, up from
@@ -458,6 +503,9 @@ hands of one player are one part, as two texts of its list. A left hand in a
 part of its own is another player. Give that one a `late`, which is as late
 under a hand as without one.
 
+No share goes under 0. Notes that are to be shorter than they are written take a `hold`
+under 1 where they are played, with a hand or without one: `{"notes": "C4 E4", "hold": 0.5}`.
+
 A piece whose beat gives and takes comes out longer than it is written, by
 seconds where it is slow. For an exact length, or beside a recorded take that
 nothing stretches, write `"bend": 0` and `"close": 0`.
@@ -468,7 +516,9 @@ A part can step back each time another one strikes, as a bass does for a kick.
 `"duck": "kick"` is enough. A drum of a kit is named after its part, as in
 `"drums.snare"`, or alone where only one kit of the piece has it. A kit named
 alone means its kick. Each note, stroke and piece of a cut counts. A loop that is held
-never strikes, which is told.
+never strikes, which is told. A part that plays for this alone, and that nobody is to hear,
+has a `level` of -30 or less, with that of its group added: the report calls it neither silent
+nor hidden. A kit that strikes other drums too plays for more than this.
 
 Several stand in a list, at most eight: with `"duck": ["keys", "kick"]` held strings
 make room for the hand that plays the figure and for the kick, as far for one as for
@@ -620,11 +670,13 @@ its spaces first, on the 12 s that have the most in them, and turned up or down
 there by up to 24 dB. A part sent at -12 dB then has its room 12 dB under itself,
 whichever room it is.
 
-**A room** is a reverb: `hall-reverb`, `plate-reverb`, `spring-reverb`. No two have the
-same controls, and `describe-sounds` prints those of each, [as of any effect](#effects). The
+**A room** is a reverb: `expanse`, `plate-reverb`, `hall-reverb`, `spring-reverb`. No two have
+the same controls, and `describe-sounds` prints those of each, [as of any effect](#effects). The
 hall has no `decay` and rings for as long as its `lowDecay` and its `midDecay` say, 1 s at
 the least, and it begins at least 20 ms after the sound (`preDelay`). For a small room take
-another one, such as the plate with its preset `Tight room`.
+another one, such as the plate with its preset `Tight room`. A word such as "reverb", "echo",
+"EQ" or "distortion" names no effect: it is answered with some that there are, each with two
+words on what it is.
 
 **An echo** is a delay: `delay`, `tape-echo`. None follows the tempo of the piece. Its time is
 written in the unit of the control, `timeSec` of the one in seconds and `time` of the other in
@@ -668,7 +720,10 @@ list its parts.
 Three things follow from that order:
 
 - An effect changes how a part sounds, and not how loud it is. A compressor works
-  as hard on a soft part as on a loud one, and only `level` moves a part.
+  as hard on a soft part as on a loud one, and only `level` moves a part. One with no
+  `knee` written has one of 30 dB and comes in so slowly that a gentle one takes next to
+  nothing: with a `threshold` of -18 and a `ratio` of 1.5 it takes 0.2 dB off a peak at -6 dB,
+  and 3 dB with `"knee": 6`. Where that is so, the check tells it.
 - What a group's effects cut is still heard in the spaces, since a part is sent
   there before it comes to its group.
 - Where the effects of a group hold it back more than usual, as when a filter shuts,
@@ -776,6 +831,7 @@ stands right after it, with no space.
 | `C4@80` `C4@mf`                  | How hard, for this note alone: a whole number from 1 to 127, or a mark                                                                            |
 | `C4:2@80` `C4@80:2`              | Both, in either order                                                                                                                             |
 | `[C4 E4 G4]:2@80`                | Notes struck together. What is said of them stands after the bracket                                                                              |
+| `[C4@50 E4 G4@100]:2@80`         | One of them can say for itself how hard it is struck. How long they are is said of all. A number by itself in a chord is a note, 60 for C4        |
 | `r` `r:2`                        | A rest                                                                                                                                            |
 | `C4:4 \| D4:2 E4`                | A bar line. It holds each bar to its beats: one with too few gets a rest at its end and is told, and one with too many is refused                 |
 | `C4:4~ \| C4:1 D4 E4 F4`         | `~` ties a note to the same note after it, so that a note goes on over a bar line. It stands last. In a chord it ties what the next chord has too |
@@ -826,7 +882,8 @@ the beat of the section, and `velocity` can be left out: `[1.5, 0.5, "E4", 90]`.
 A list is exact. It is played once and never repeated, bars are not counted, and a
 note may ring on past the end of the section. The velocities go from 1 to 127. When
 one of them lies between 0 and 1, each that is not over 1 is read as a share of full, and
-that is told: `1` is then the hardest and `90` is still 90.
+that is told: `1` is then the hardest and `90` is still 90. Where none does, `1` is the softest
+there is, and that is told as well: full is 127.
 
 ## Steps
 
@@ -846,7 +903,9 @@ needs no name.
 Spaces in a row do not count, and bar lines hold each bar to its steps as they do in
 notes. Without them a row that goes evenly into a bar repeats in it: `x...` strikes on
 every beat. One or several whole bars come again until the section is full, which is told.
-So is a row that falls short of a bar, and is filled with rests.
+So is a row that falls short of a bar, and is filled with rests. A group is written as in notes
+too, with how often it is played behind it: `(x...)*4` is `x... x... x... x...`, in a `rhythm`
+as well.
 
 <!-- fields: steps -->
 
@@ -877,6 +936,22 @@ if its range has one ([what is low](./report.md#what-has-a-reason)). With fewer 
 the chord has, a plain fifth goes first, then the root, then what lies over the octave, and
 the third stays the longest. With more, the root comes twice, and then the fifth.
 
+`chords` of what is bowed, blown or sung go over into each other: those of
+`chamber-strings`, `bowed-string`, `flute`, `clarinet`, `horns`, `hand-horn` and
+`choir`. A voice that keeps its note goes on for as long as the chords of the section
+have it. What is left is held under the next chord until that has come up, which is
+three quarters of the `attack` of the instrument, and a quarter of that chord at most.
+So little falls away between two chords: `chamber-strings` with a new chord every 3 s
+fell by 1 to 7 dB from one to the next, and by 8 to 14 dB with each of them struck
+anew. What is held on so is no note of the next chord. Nothing is told of it where it rubs
+with one, and `read_notes` and the MIDI file have it end where that chord begins. A hand
+that [performs](#performing) the part still lets go at the end of a phrase. With a
+`rhythm`, an `every` or a `hold` each chord is struck anew, and `"hold": 1` alone has it so.
+Every other instrument strikes each chord anew. Where its notes take long to
+come up, it is softer for a moment at every change: a shorter `attack` or a longer
+`release` in its `params` helps, and so does what stays the same as one long note in a
+list of its own.
+
 <!-- fields: follow -->
 
 | Field      | Takes                                  | Left out                                                     | Out of range | What it is                                                                                                                                                 |
@@ -887,7 +962,7 @@ the third stays the longest. With more, the root comes twice, and then the fifth
 | `rhythm`   | text, up to 4,000 characters           | none                                                         | refused      | A row of [steps](#steps) to play the chords in, such as `"x..x..x."`. A chord under which no stroke falls is not heard, and nothing says so                |
 | `step`     | 1/32 to 4                              | `0.25`                                                       | brought in   | The beats of one sign of `rhythm`                                                                                                                          |
 | `every`    | 1/16 to 64                             | 0.5 for `arp`, 1 for a bass that moves, else once each chord | brought in   | The beats from one stroke to the next, counted from where a chord begins. A `rhythm` is taken before it                                                    |
-| `hold`     | 0.05 to 1.5                            | `1`                                                          | brought in   | The share of the time to the next stroke that a note lasts                                                                                                 |
+| `hold`     | 0.05 to 1.5                            | `1`                                                          | brought in   | The share of the time to the next stroke that a note lasts. Written, it has every chord struck anew                                                        |
 | `order`    | `up`, `down`, `up-down` or `random`    | `"up"`                                                       | refused      | The order of an `arp`                                                                                                                                      |
 | `spread`   | 0 to 1                                 | `0.04`                                                       | brought in   | The beats from one string of a `strum` to the next, and half of its time for all of them at most                                                           |
 | `line`     | `roots`, `octaves`, `fifths` or `walk` | `"roots"`                                                    | refused      | What a `bass` plays: one note, that note and its octave or its fifth in turn, or a walk that arrives at the next chord                                     |
@@ -1018,6 +1093,7 @@ make.
 | `semitones` | -7 to 7                                     | `0`                                      | refused      | How far it is moved in pitch beside that. A loop is brought to the key of the piece as well, and with that it is 7 at most         |
 | `at`        | a beat of the section, or a list, up to 256 | `0`, and again until the section is full | refused      | Where the whole row begins, each time. With it the row does not repeat, and its last piece may ring on past the end of the section |
 | `velocity`  | 0.01 to 127                                 | `0.72`                                   | brought in   | How hard the pieces are played that say nothing of it                                                                              |
+| `tight`     | 0 to 100                                    | `0`                                      | refused      | How near each stroke goes to the beat: at 1 all the way, at 0.5 half of it, and over 1 it may stay that many ms away               |
 
 **The beats of a cut are beats of the piece**, as the loop sounds in it. A loop of
 eight beats at the tempo of the piece holds eight. At `"speed": 0.5` it holds sixteen,
@@ -1029,6 +1105,42 @@ moves there. What a hit lets ring goes on for up to 30 ms after a cut, and up to
 a recording with no beat, so that nothing clicks. It stops where the recording's next hit
 begins. So a piece that is shorter than its place leaves silence there, unless it is written
 to end more than 25 ms after the next one begins.
+
+**What a row of cuts leaves silent is told**, once for each part: how many of its pieces
+end before the next one begins, for how long nothing is heard after the longest of them,
+and where that is. Nothing is said of less than 10 ms, of a silence as long as a beat, or of
+a rest that is written, as in `2.1s-3s:1.5 r:.5`. Nor is it said of a piece that fills less
+than half of its place, which is a hit, of a piece of a loop that is a half, a third or a
+quarter of a beat too short, of one after which the row goes back in the recording, or where
+another row of the part plays on. What begins 25 to 60 ms before a stroke that the piece
+before it has played already is told as well: that stroke is heard twice, the second time late.
+
+**A take that keeps a beat of its own is laid on the beat with `"tight": 1`.** Each of its
+strokes goes to the nearest sixteenth of the beat it keeps, or to the nearest triplet where
+it goes in those, and what rings after a stroke goes with it up to the next one. Where the
+next one comes later than it was played, the last of what rings is heard once more, so
+nothing falls silent. In a part with `swing` in its `feel` the strokes go to the places that
+swing, and at each place in `at` the row is laid anew. At 0.5 a stroke goes half of the way.
+Over 1 the number is how many ms it may stay away: `"tight": 15` moves only what is further
+off. The answer says how many strokes were moved, how far the furthest went, and which one
+that is. A loop is laid by the beats it has, and any other recording by the beat that
+[`describe_sounds`](./sound-library.md#what-is-worked-out-about-a-sound) tells of it: with fewer
+than eight strokes, or with no beat of its own, that one is refused. A piece that is played
+backwards is left as it is.
+
+**A loop is brought to the tempo and the key of the piece**, and no field of a cut turns that
+off. `label_sound` with `"loop": false` plays it as it was recorded, and it is then cut in
+seconds. A take that is to go further than seven `semitones` goes there with its `speed`, an
+octave higher at 2 and twice as fast. Where `label_sound` has been told which `note` the
+recording plays, notes in place of the cut go up to 24 each way, and each of them starts the
+whole recording.
+
+**Notes over a loop, or over a recording of three strokes or more, start all of it each time.**
+The answer says so once for each part, with what plays it otherwise: `"hold": true`, a cut,
+`make_instrument`, which makes an instrument of its strokes, or `label_sound` with
+`"loop": false`, which says that it is one note. Nothing is said where the loop has gone round
+before the next note, or where the last stroke of a recording that goes on for more than two
+seconds has.
 
 ## Chords
 
@@ -1135,12 +1247,21 @@ piece](#over-the-whole-piece). In a section it is named by whose it is and what 
 | `tune.breath`    | 0 to 1                      | as it is set     | brought in   | A control of the instrument, by its key, in its own unit and range                                                           |
 | `mix.tape.drive` | 0 to 1                      | as it is set     | brought in   | A control of an effect of a part, a group, a space or `mix`                                                                  |
 
+Twice as hard makes a recording 6 dB louder where notes strike it. Where it is held or cut it is
+9 dB, and 13 in the highs.
+
 A second effect of one kind has a number after its id: `"keys.auto-filter 2.cutoffHz"`.
 The effect can be left out, as in `mix.drive`. What is meant is then the first device that is
 there, which for a part is its instrument, and where that has no such control, the only effect
 that has one. Name the effect wherever more than one has the control: the first device would be
 taken, and nothing said. Where a section moves one control under both of its names, the first
-one written stands, and that is told. A send does not move. The `level` of its space does.
+one written stands, and that is told.
+
+A send does not move. The `level` of its space does. It counts from the `level` that the space
+has, so a space that a move is to open has its own at 0, which it has where none is written.
+Where a control of a part has the name of a space, as Room of `felt-piano` has where a space is
+called `room`, `"keys.room"` is the control, and that is told. A value under 0 is meant for the
+send there, and is refused.
 
 What it goes through is one of these:
 
@@ -1156,12 +1277,18 @@ What it goes through is one of these:
 | `[[0, -20, "ease-in"], [8, 0], [12, -3]]`          | A curve behind a value is for the way from it to the next                                                    |
 | `{"lfo": "sine", "every": 2, "from": -9, "to": 0}` | [To and fro](#to-and-fro), once in two beats                                                                 |
 
-A setting that is a choice between names changes halfway between two beats. So write the beat
-twice where it changes: `[[8, "Play"], [8, "Stop"]]`.
+A setting that is a choice between names changes halfway from one to the next, and the check
+says on which beat. So write the beat twice where it is to change, `[[8, "Play"], [8, "Stop"]]`,
+or let each name stand until the beat of the next:
+`{"values": [[0, "Play"], [8, "Stop"]], "curve": "steps"}`. No wave and no bent curve goes from
+one name to another. The type of the plain `filter` is one from the start of a render to its
+end, the one that it comes to last. The type of `auto-filter` changes on its beat.
 
 A move in a section holds for that section. In the next one, what moved is back where it
 stood, or where [its move over the whole piece](#over-the-whole-piece) is by then, unless
-that section moves it too.
+that section moves it too. Where a part plays on over the bar line and its level is back there
+at once by more than 6 dB, the check says at which bar, from what to what, and what carries it
+over.
 
 ### Curves
 
@@ -1231,7 +1358,7 @@ of the piece to its last then, and is named by the control alone:
 In a section that moves the same control, what the section says stands instead. After it the
 long one goes on where it would have been by then, and not where it left off: a filter is as
 far open as if nothing had come between, and an LFO keeps its phase. A control with named
-settings, such as the shape of a wave, has none over the whole piece.
+settings, such as the shape of a wave, goes from name to name there as it does in a section.
 
 In a piece that goes round, an LFO begins again at the seam where its round does not go into
 the length of the piece. A `drift` comes back to where it began by itself. An effect with a
@@ -1373,12 +1500,12 @@ in the change it becomes the first version of a piece of its own.
 
 - **An object is gone into** by its names, and what the change does not name stays.
 - **A text, a number and a list are replaced whole.** So `"tune": "flute"` for a part
-  drops its level, its sends and its effects, and nothing says so. Write
-  `"tune": {"sound": "flute"}`.
+  drops its level, its sends and its effects, and `"room": "expanse"` for a space what that one
+  had. The answer says what went, and what keeps it: `"tune": {"sound": "flute"}`.
 - **`null` takes away** what is under that name. For a part in a section it takes back
   what the section said of it. Where the section said nothing itself, and only the one it
-  is `like` does, the part rests. A move that only that one has goes on, and that is told:
-  write where it is to stand, as one value.
+  is `like` does, the part rests. All else that only that one says goes on, such as a move, a
+  pedal or a tempo, and that is told: write what is meant, for a move one value.
 - **Another `sound`, another `device` or another way to play** drops what belonged to the
   one before: the `preset` and the `params`, or the fields of the way before. That is told.
 - **Another chain on the mix** drops what the one before stood for
@@ -1543,7 +1670,7 @@ as how far a level is turned up on its way through the mix, were read in the cod
 All four were rendered whole in Node 22 on a Linux container with 4 processors. `two-dusty-bars`
 came to 5.1 s and -14.4 LUFS, with its peaks held down by 3.6 dB, `kettle-on-the-stove` to 47.2 s
 and -18.0 LUFS, its change to 47.4 s and -20.0 LUFS, and `dusty-bars-cut-up` to 21.0 s and -14.4
-LUFS, with 4.7 dB held down. The report found no problem in any of them. The first and the last
+LUFS, with 4.4 dB held down. The report found no problem in any of them. The first and the last
 say nothing of a mix: with the [chain](#a-chain-by-name) `Breaks with strings` on theirs, nothing
 was held down in either. What the engine does with a document is held by the `piece-*` and
 `music-*` tests in `src/headless/__tests__`.

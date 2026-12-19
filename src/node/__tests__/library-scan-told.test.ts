@@ -22,9 +22,11 @@ import { joinBytes } from '../../library/__tests__/fixtures/byte-writer'
 import { harmonics, hertz, RATE, tone } from '../../library/__tests__/fixtures/made-audio'
 import { HEARING_VERSION } from '../../library/hear/index'
 import { DiskLibrary } from '../library/disk-library'
+import { countsIn } from '../library/scan-report'
 import { type InstrumentFile, READERS } from '../library/store'
 import { kitFile, oneAfterAnother, wavHead, wavOf } from './library-kit'
 
+vi.mock('../library/scan-report', { spy: true })
 // Much else can be going on at the machine.
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -62,8 +64,8 @@ const note = (key: number): Uint8Array => wavOf(tone(SECONDS, hertz(key), harmon
 
 const kept = (name: string): string => join(base, 'home/library', name)
 
-/** Has what is kept be as the version before this one left it. */
-async function leftByOlder(): Promise<void> {
+/** Has what is kept be as the version before this one left it, or no more of it than the files of instruments. */
+async function leftByOlder(isAll = true): Promise<void> {
   const text = await readFile(kept('index.json'), 'utf8')
   const index = JSON.parse(text) as LibraryIndex & { instrumentFiles: InstrumentFile[] }
   const readers = READERS - 1
@@ -73,7 +75,7 @@ async function leftByOlder(): Promise<void> {
       ...{ ...index, readers },
       sounds: index.sounds.map((each) => ({
         ...each,
-        heard: { ...each.heard, version: HEARING_VERSION - 1 },
+        heard: { ...each.heard, version: HEARING_VERSION - (isAll ? 1 : 0) },
       })),
       instrumentFiles: index.instrumentFiles.map((file) => ({ ...file, readers })),
     }),
@@ -162,5 +164,19 @@ describe('a library that the version before has read', () => {
     await rename(join(base, 'Away'), samples)
     expect(newly(library)).toEqual([samples])
     expect(newly(library)).toEqual([])
+  })
+
+  it('counts nothing for a search where none of it is older, and tells of an instrument where that alone is', async () => {
+    await put('48.wav', note(48), other)
+    await put('Keys.sfz', new TextEncoder().encode('<region> sample=48.wav key=48'), other)
+    const library = await opening()
+    for (const folder of [samples, other]) await library.add(folder)
+    vi.mocked(countsIn).mockClear()
+    expect(library.newlyOlder()).toEqual([])
+    expect(countsIn).not.toHaveBeenCalled()
+
+    await leftByOlder(false)
+    const told = (await opening()).newlyOlder()
+    expect(told).toMatchObject([{ path: other, older: { files: 1 } }])
   })
 })

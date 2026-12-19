@@ -24,6 +24,8 @@ const LONG_SEC = 2
 export const EVEN = 0.6
 /** With all else so far under it, in dB, a stroke goes before one that has more of the room in it. */
 const CLEAR_DB = -20
+/** But one that has so little of it, in dB, is clean as well. It stays where the clearer one lasts for less than this share of it. */
+const [CLEAN_DB, NEARLY] = [-17, 0.8]
 /** What rang before is about as loud as the note where it is no further under it than this, in dB: such a stroke is heard as two notes. */
 const TWO_NOTES_DB = -8
 /** What is wrong with a key, by how many half steps a whole one may be away and still be better. */
@@ -96,13 +98,16 @@ const standsIn = (other: Key, own: Key): boolean =>
 function keyOf(key: number, its: readonly Of[], ending: Ending): Key {
   const clean = its.filter(({ kept }) => !kept.rung)
   const isClean = clean.length > 0
-  let best = isClean ? clean : [cleanestOf(its)]
+  // One in which the note is struck again and again plays it so on the key, however long it is.
+  const single = clean.filter(({ kept }) => !kept.isRolled)
+  let best = single.length > 0 ? single : isClean ? clean : [cleanestOf(its)]
   const strokes: FoundStroke[] = its
     .filter((one) => !best.includes(one))
-    .map(({ atSec, kept }) => ({ atSec, left: othersIn(kept.rest) }))
-  for (const { isSo, left } of BETTER) {
-    const better = best.filter(isSo)
-    if (longestOf(better) < EVEN * longestOf(best)) continue
+    .map(({ atSec, kept }) => ({ atSec, left: kept.rung ? othersIn(kept.rest) : 'more' }))
+  for (const { isSo, isToo, left } of BETTER) {
+    const sec = longestOf(best.filter(isSo))
+    if (sec < EVEN * longestOf(best)) continue
+    const better = best.filter((one) => isSo(one) || isToo?.(one, sec))
     for (const one of best) {
       if (!better.includes(one)) strokes.push({ atSec: one.atSec, left: left(one) })
     }
@@ -144,13 +149,18 @@ const slides = ({ kept: { startsOff = 0 } }: Of): boolean => Math.abs(startsOff)
 /** Why one is left out that others are too loud in. */
 const othersIn = ({ before, beside }: Rest): LeftOut => (beside > before ? 'beside' : 'rung')
 
-/** Which strokes of a key go before the others, if they last nearly as long, and why the others are left out then. */
+/** Which strokes of a key go before the others, if they last nearly as long, which others are as good where those last for so many seconds, and why the rest is left out then. */
 const BETTER: readonly {
   readonly isSo: (one: Of) => boolean
+  readonly isToo?: (one: Of, sec: number) => boolean
   readonly left: (one: Of) => LeftOut
 }[] = [
   { isSo: (one) => !slides(one), left: () => 'slides' },
-  { isSo: ({ kept }) => kept.rest.all <= CLEAR_DB, left: ({ kept }) => othersIn(kept.rest) },
+  {
+    isSo: ({ kept }) => kept.rest.all <= CLEAR_DB,
+    isToo: (one, sec) => one.kept.rest.all <= CLEAN_DB && NEARLY * longestOf([one]) > sec,
+    left: ({ kept }) => othersIn(kept.rest),
+  },
 ]
 
 /**

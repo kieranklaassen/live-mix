@@ -6,6 +6,7 @@
 import { type PlanarAudio } from '../../core/render/encode'
 import { ZONE_SAMPLER_PARAMS } from '../../dsp/devices/zone-sampler.gen'
 import { idOfText } from '../../library/entry'
+import { isTold } from '../../library/judge-claims'
 import { isDrum, isHeld, loopOf } from '../../library/loop'
 import {
   type InstrumentZone,
@@ -14,8 +15,8 @@ import {
   type LibrarySound,
 } from '../../library/types'
 import { inline, type Workers } from '../jobs'
-import { quoted } from '../say'
-import { type InstrumentSound, type PartSound } from './format'
+import { idAndName } from '../say'
+import { type InstrumentSound, type PartSound, type RecordedSound } from './format'
 import { FAMILY_ROLES } from './roles'
 import { drumsOf } from './shelf-kit'
 import { readied } from './shelf-ready'
@@ -58,7 +59,8 @@ export async function shelfSound(
   if (missing) return { wrong: missing.said, near: entriesSaid(shelf, missing.near) }
   return {
     sound: {
-      ...{ id, name: entry.name, content: id, credit: shelf.credit(id) },
+      // An id can lead to what took the place of what had it.
+      ...{ id, name: entry.name, content: entry.id, credit: shelf.credit(id) },
       role: FAMILY_ROLES[entry.family.value],
       hand: handOfRecording(entry),
       ...(entry.type === 'sound' ? ofSound(shelf, entry) : ofInstrument(shelf, entry, workers)),
@@ -70,7 +72,7 @@ export async function shelfSound(
 export const entriesSaid = (shelf: Pick<Shelf, 'get'>, ids: readonly string[]): string[] =>
   ids.flatMap((id) => {
     const entry = shelf.get(id)
-    return entry ? [`${id} (${quoted(entry.name)})`] : []
+    return entry ? [idAndName({ id, name: entry.name })] : []
   })
 
 /** What an entry is played by, and what that says of the rest. */
@@ -166,5 +168,10 @@ const recordingOf = (
 ): PartSound['plays'] => ({
   ...{ kind: 'recording', note, loop: loopOf(sound) },
   ...{ seconds: sound.heard.seconds, onsetsSec: sound.heard.onsetsSec },
+  ...(!sound.loop.value && isTold(sound.loop.from) && ONE_NOTE),
   takes: async () => [await shelf.audio(sound.id)],
 })
+
+/** What a recording has of which somebody said that it is no loop: it is struck as it is, whatever was heard in it. */
+const ONE_NOTE = { isOneNote: true } as const
+export const isOneNote = (plays: RecordedSound): boolean => 'isOneNote' in plays

@@ -17,7 +17,7 @@ import {
 } from '../../__tests__/fixtures/made-audio'
 import { type DrumHeard } from '../../playing'
 import { isDrum, KIT_DRUMS, partOf } from '../drum-parts'
-import { hat, kick, muffled, open, snare, sticks, tom } from './made-drums'
+import { clap, hat, kick, muffled, open, snare, sticks, tom } from './made-drums'
 
 /** Where the part begins in every sound here, in seconds, and how long it is. */
 const [AT, LONG] = [0.5, 0.25]
@@ -101,6 +101,13 @@ describe('a part of a loop', () => {
     expect(drumsIn(['kick', 'hat'], [AT, kick(), 0.5], [AT, hat(), 0.7])).toEqual([])
   })
 
+  it('is no kick under hands that are clapped much louder, and one where they are softer', () => {
+    // Under the hands it is told as a snare.
+    expect(drumsIn(['snare'], [AT, kick()], [AT, clap(), 4])).toEqual([])
+    expect(drumsIn(['kick'], [AT, kick()], [AT, clap(), 0.5])).toEqual(['kick'])
+    expect(drumsIn(['snare'], [AT, kick()], [AT, clap(), 0.5])).toEqual(['kick'])
+  })
+
   it('is no kick where a low note begins, and one where a kick rings on for as long', () => {
     const low = tone(1, 55, [
       [1, 0.4],
@@ -121,6 +128,14 @@ describe('a part of a loop', () => {
 
   it('is no hat where two sticks are struck, which are told as one for how high they are', () => {
     expect(drumsIn(['hat'], [AT, sticks()])).toEqual([])
+  })
+
+  it('is no hat where a hiss comes up and nothing is struck, and one where a cymbal blooms a little', () => {
+    const backwards = hat(0.25).reverse()
+    expect(drumsIn(['hat'], [AT, backwards])).toEqual([])
+    expect(drumsIn(['open hat'], [AT, backwards])).toEqual([])
+    const blooms = shaped(open(0.25), (at) => Math.min(1, 0.7 + 3 * at))
+    expect(drumsIn(['cymbal'], [AT, blooms])).toEqual(['cymbal'])
   })
 
   it('is a shut hat where it is told as an open one and is over at once', () => {

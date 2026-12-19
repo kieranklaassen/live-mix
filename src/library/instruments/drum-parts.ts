@@ -56,6 +56,7 @@ const UNDER_250: Stretch = [0, 3]
 const FROM_150_TO_500: Stretch = [2, 4]
 const FROM_500_TO_2000: Stretch = [4, 5]
 const FROM_250_TO_2000: Stretch = [3, 5]
+const OVER_250: Stretch = [3, 7]
 /** Where a snare rattles and a stick clicks. */
 const FROM_2000_TO_6000: Stretch = [5, 6]
 /** Where a hat is. */
@@ -197,6 +198,8 @@ const [TOLD, UNTOLD] = [
   { under150: -9, under90: -11 },
   { under150: 2, under90: -6 },
 ]
+/** Told as another drum, it lies under that one where its lows are softer than all the rest by more than this, as they are heard. */
+const UNDER_ANOTHER = -9
 
 /** What has become softer by less than this a tenth of a second later goes on, in dB. */
 const GOES_ON = 2
@@ -211,6 +214,12 @@ const isLowNote = (part: DrumPart): boolean =>
     over({ begins: part.later }, FROM_150_TO_500, UNDER_150) <
     GOES_ON
 
+/** Whether something else is heard far louder in a part than its lows. */
+function isUnderAnother({ begins }: DrumPart): boolean {
+  const heard = asHeard(begins)
+  return dbOf(heard, UNDER_250) - dbOf(heard, OVER_250) < UNDER_ANOTHER
+}
+
 function isKick(part: DrumPart): boolean {
   const bright = brightOf(part)
   const isDark = bright <= DARK_KICK
@@ -221,6 +230,7 @@ function isKick(part: DrumPart): boolean {
   return (
     bright <= (isClick ? BEATER.bright : KICK.bright) &&
     newIn(part, UNDER_250) >= KICK.lows &&
+    (isCalled || !isUnderAnother(part)) &&
     !isLowNote(part) &&
     (isDark || part.falls >= KICK.falls) &&
     over(part, UNDER_150, FROM_150_TO_500) >= least.under150 &&
@@ -262,12 +272,13 @@ function isSnare(part: DrumPart): boolean {
 const HISS = { bright: 6.2, top: -6 } as const
 /** It is louder by so much than what hissed before, such as a ride that rings through a loop, and by more where a snare is told in it. */
 const [NEW_HISS, NEW_OVER_SNARE] = [16.5, 25]
-/** A hat that is softer by more than this after a tenth of a second is shut. */
-const RINGS = 4.5
+/** A hat that is softer by more than this after a tenth of a second is shut, and where the hiss is louder by more than this then, nothing is struck: it comes up. */
+const [RINGS, COMES_UP_BY] = [4.5, 5]
 
 const isHiss = (part: DrumPart): boolean =>
   brightOf(part) >= HISS.bright &&
   over(part, OVER_6000, FROM_2000_TO_6000) >= HISS.top &&
+  part.falls >= -COMES_UP_BY &&
   newIn(part, OVER_6000) >= (part.told.has('snare') ? NEW_OVER_SNARE : NEW_HISS)
 
 /** Whether a part is a drum, and that drum by itself. */

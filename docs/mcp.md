@@ -23,7 +23,7 @@ layers: call (voiced), answer (voiced), air (blown)
 
 Owl: no problem found. 2.3 s, 2 channels, 48 kHz
 
-whole: -14.5 LUFS, loudest moment -9.6 LUFS, peak -6.0 dBTP, sides 16.7 dB under the middle
+whole: -14.5 LUFS, loudest moment -9.6 LUFS over 50 ms, -11.5 over 400 ms, peak -6.0 dBTP, sides 16.7 dB under the middle
 balance, in dB beside an even mix that is as loud: sub -41.1, bass -23.7, low mids +9.2, mids -5.4, upper mids -31.4, highs -41.7, air -58.2
 over time, in LUFS: 0:00 -15.4, 0:01 -16.2
 
@@ -65,21 +65,28 @@ They can be written in four ways, all of which make the same call here:
 | The object over the standard input        | `cat longer.json \| live-mix make-sound -`                    |
 
 The four are not mixed. An object, a file or `-` holds all the arguments, and only
-options can stand beside it.
+options can stand beside it. Where it is a piece, a sound recipe or a bank by itself, that is
+read as the `piece`, the `sound` or the `bank` of the call, and the answer says so.
+
+Where a tool asks for one text, or for a list of texts, that can stand in front by itself, as
+what the tool is asked about: `live-mix measure-audio kick.wav`, `live-mix music-guide movement`,
+`live-mix describe-sounds owl`. Others can follow it by their names:
+`live-mix measure-audio kick.wav to=4`. A name that ends in `.json`, and a file that begins as
+JSON does, are read as the arguments all the same.
 
 With `name=value` the tool says what a value is read as:
 
 - A text stays as it is. Between quotes it can have spaces: `text="soft kick"`.
 - A number, `true` and `false` are read where the tool takes one.
 - An object or a list is JSON, or the path of a file with nothing but that in it:
-  `change=shorter.json`, where the file has `{"seconds":1.5}`. A list of one is a list
-  as well: `sounds='["owl"]'`.
+  `change=shorter.json`, where the file has `{"seconds":1.5}`. One word is a list of one:
+  `sounds=owl`. Several are written as a list: `sounds='["owl","kick"]'`.
 - A name alone is `true`: `live-mix make-sound from=owl change='{"seconds":3}' check`.
-- `null` can only be sent inside JSON, since by itself it would be a text of four
-  letters. `live-mix label-sound '{"sound":"Closed hat","rejected":null,"person":true}'`
-  says for you that a sound called "Closed hat" can be used again after it was turned
-  down. It has to be a sound of [your own library](./sound-library.md), and a new library
-  has none.
+- `null` is null: `live-mix label-sound "Closed hat" rejected=null person` says for you
+  that a sound called "Closed hat" can be used again after it was turned down. It has to be
+  a sound of [your own library](./sound-library.md), and a new library has none.
+
+In a message a link ends at its question mark: what follows is often what opens it.
 
 A path starts from the folder you are in, and `~` is your home folder.
 
@@ -311,11 +318,12 @@ person's, which no later word of a model changes.
 What a tool answers can have the names of your files and folders in it. The server
 sends that to the client and to nobody else. What the client does with it, such as
 handing it to a model that runs somewhere else, is up to the client. Where `make_profile`
-is given a folder with no sound file in it, it names those folders in it that have one, in
-themselves or up to two levels further in. Of the others it says how many there are, and
-not what they are called. It looks into 400 folders at most, and into none that the system
-does not let it open. How many of the others were not looked into to the end it says too,
-since there can be sound files in those all the same.
+is given a folder, it names those folders in it that have a sound file, in themselves or up
+to two levels further in, since it measures only what lies in the folder itself. Where
+nothing does, it also says how many others there are, and not what they are called. It looks
+into 400 folders at most, and into none that the system does not let it open. How many of the
+others were not looked into to the end it says then too, since there can be sound files in
+those all the same.
 
 ### How far a call is
 
@@ -375,8 +383,11 @@ A rehearsal and a bake are waited for and ended by the name of the game, as a pi
 its own: `{"from": "mountain-hut"}` to `bake_game_audio` waits for the bake. Its answer still
 asks for the same call again: where the server was ended in between, the call as it was sent
 makes the rest. Of a bank that was sent whole the name alone only tells then that its bake was
-ended before it was done. What a bake had made when it was ended stays. What `make_profile`
-did for a call, and what was undone since, it does once more when that call is sent again.
+ended before it was done. What a bake had made when it was ended stays. What is done by the
+time that `"stop"` comes is not ended: the answer says so, and `from` alone has what came of
+it. What had failed by then is told as failed, with the reason, except of a download, where that
+can have the link in it. What `make_profile` did for a call, and what was undone since, it does
+once more when that call is sent again.
 
 Other tools can be called meanwhile, and so can the same tool for something else.
 When the client closes the server, what is being made ends with it. The draft of a

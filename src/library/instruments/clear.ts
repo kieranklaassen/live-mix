@@ -37,11 +37,12 @@ const PARTIALS = 8
 /** What is not there at all, in dB. */
 const NONE = -90
 
-/** The part of a recording that a stroke is, with its note. */
+/** The part of a recording that a stroke is, with its note, and where that was struck first, if it is struck there once more. */
 export interface Its {
   readonly from: number
   readonly to: number
   readonly note: number
+  readonly began?: number
 }
 
 /**
@@ -72,7 +73,10 @@ export function restIn(
   // In one that is hardly longer than a place, that is all there is to look at.
   const since = Math.max(0, Math.min(STRUCK_SEC, own.length / sampleRate - BEFORE_SEC))
   const later = placesIn(own, sampleRate, levels, since, FIRST_SEC, PLACES)
-  const rung = Math.max(tailIn(mix, sampleRate, its), shareOf(first, its.note, before).before)
+  // What rang before its note was struck first has to sound right before the stroke as well.
+  const starts = Array.from(new Set([its.from, its.began ?? its.from]))
+  const tail = Math.min(...starts.map((began) => tailIn(mix, sampleRate, { ...its, began })))
+  const rung = Math.max(tail, shareOf(first, its.note, before).before)
   const beside = besideIn(later, its.note, before)
   return { before: rung, beside, all: 10 * Math.log10(10 ** (rung / 10) + 10 ** (beside / 10)) }
 }
@@ -89,11 +93,15 @@ function besideIn(places: readonly Place[], note: number, before: readonly numbe
 }
 
 /** How loud what sounded right before a stroke is in its first half second, beside its own note, in dB. */
-function tailIn(mix: Float32Array, sampleRate: number, { from, to, note }: Its): number {
+function tailIn(
+  mix: Float32Array,
+  sampleRate: number,
+  { from, to, note, began = from }: Its,
+): number {
   const tone = noteFrequency(note)
   const windowSec = Math.min(LONG_SEC, Math.max(SHORT_SEC, WAVES / tone))
   const window = Math.round(windowSec * sampleRate)
-  const end = from - Math.round(APART_SEC * sampleRate)
+  const end = began - Math.round(APART_SEC * sampleRate)
   const start = Math.max(0, end - Math.round(BEFORE_SEC * sampleRate))
   if (end - start < window) return NONE
   const before = mix.subarray(start, end)

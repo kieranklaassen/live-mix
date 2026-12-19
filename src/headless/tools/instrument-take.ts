@@ -112,14 +112,14 @@ export async function strokesTaken(
   const keys = new Map<number, MeasuredKey['takes'][number][]>()
   const letGo = new Set<string>()
   for (const one of kept) {
-    const { key, stroke, rest, startsOff } = one
+    const { key, stroke, rest, startsOff, isRolled } = one
     const at = letGoAt(stroke, audio.sampleRate, ending)
     if (at !== undefined) letGo.add(noteName(key))
     const isOver = ending.isHeld === true || isLetGoSoon(stroke, audio.sampleRate)
     const whole = isOver ? untilGone(stroke, audio.sampleRate) : stroke
     const its = at === undefined ? whole : await upTo(at, stroke, audio, { workers, signal })
     const take = takeIn({ ...one, stroke: its })
-    const heardIn = { restDb: rest.all, startsOff }
+    const heardIn = { restDb: rest.all, startsOff, isRolled }
     keys.set(key, [...(keys.get(key) ?? []), { take, stroke: its, ...measuredIn, ...heardIn }])
   }
   const played = strokes.filter(({ stray }) => stray === undefined)

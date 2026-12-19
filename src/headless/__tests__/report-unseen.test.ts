@@ -1,5 +1,6 @@
 // What a report says it did not look at: only what is true of that very piece,
-// and in its text no more than one line.
+// and in its text no more than one line: all of it the first time, and in the
+// versions after that the notes in recordings alone, which a person can be asked.
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -8,10 +9,14 @@ import { setAssetReader } from '../../dsp/assets'
 import { type LoopFacts } from '../../library/fit'
 import { type Made, type PartSound } from '../piece/format'
 import {
+  type ProblemCode,
+  type RemarkCode,
   type Report,
   reportSound,
   reportText,
   type Unseen,
+  UNSEEN,
+  UNSEEN_SHORT,
   type UnseenCode,
   type WordsOptions,
 } from '../report'
@@ -67,6 +72,8 @@ const piece = (play: Readonly<Record<string, readonly [sound: string, line: unkn
   }) as unknown as JsonObject
 
 const HELD = { hold: true }
+/** The version that a piece was changed from. */
+const BEFORE = { name: 'a-test@1', changes: [] }
 
 const unseenIn = async (document: JsonObject): Promise<readonly Unseen[]> =>
   (await reporter.of(document)).report.unseen ?? []
@@ -99,7 +106,7 @@ describe('what was not looked at in a piece', () => {
     expect(partsOf('material', report.unseen ?? [])).toEqual([
       ...['singer', 'keys', 'horn', 'beat', 'roof', 'breath', 'sand', 'pluck', 'clap'],
     ])
-    expect(reportText(report)).toContain(
+    expect(reportText(report, { since: BEFORE })).toContain(
       '\nnot made out: the notes in "beat", "roof", "breath" and "sand", which are recordings. Ask the person whether they fit.\n',
     )
   })
@@ -120,7 +127,8 @@ describe('what was not looked at in a piece', () => {
       const { report } = await its.of(
         piece({ keys: ['felt-piano', 'C4:4'], ...Object.fromEntries(lines) }),
       )
-      const line = /^not made out: the notes in (.*)$/m.exec(reportText(report))?.[1]
+      const text = reportText(report, { since: BEFORE })
+      const line = /^not made out: the notes in (.*)$/m.exec(text)?.[1]
       return { line, unseen: report.unseen ?? [] }
     }
     const alone = await unseenBeside('switch')
@@ -157,11 +165,26 @@ describe('what was not looked at in a piece', () => {
     }
   })
 
+  it('is no note of one that goes round, or is cut into pieces, either', async () => {
+    const hats = recorded('hats', 'hats', 4, hiss(0.2), { loop: { ...LOOP, key: null } })
+    const its = new Reporter(
+      { ...hats, name: 'Hat Loop' },
+      { ...recorded('ride', 'hats', 4, hiss(0.2)), name: 'Ride 3' },
+    )
+    const unread = async (sound: string, line: unknown) => {
+      const { report } = await its.of(piece({ keys: ['felt-piano', 'C4:4'], it: [sound, line] }))
+      return partsOf('recorded_notes', report.unseen ?? [])
+    }
+    expect(await unread('hats', HELD)).toBeUndefined()
+    expect(await unread('ride', { cut: '0s-2s 2s-4s' })).toBeUndefined()
+  })
+
   it('has no notes and no recordings in it where all of it is written for instruments', async () => {
     const { report } = await reporter.of(CLEAN_PIECES.waltz)
     const codes = (report.unseen ?? []).map(({ code }) => code)
     expect(codes).toEqual(['timing', 'one_speaker'])
-    expect(reportText(report)).not.toContain('not made out')
+    expect(reportText(report, { since: BEFORE })).not.toMatch(/looked at|not made out/)
+    expect(reportText(report)).toContain('\nNobody looked at its timing or its sound in mono.\n')
   })
 
   it('is the time things come in, where anything is struck', async () => {
@@ -241,11 +264,16 @@ describe('what was not looked at in a piece', () => {
   it('is said of a piece alone: nobody can say it of a file', async () => {
     const { report } = await reportSound('A file', { audio: take(1, tone(440, 0.3)) })
     expect(report.unseen).toBeUndefined()
-    expect(reportText(report, { found: true })).not.toContain('not made out')
+    const text = reportText(report, { found: true, allUnseen: true })
+    expect(text.match(/looked at/g)).toEqual(['looked at'])
+    expect(text).toMatch(
+      / Nobody looked at its notes, at its timing, or for noise and clicks in it\.$/,
+    )
   })
 })
 
 describe('the line a report has for it', () => {
+  const ALL = Object.keys(UNSEEN) as UnseenCode[]
   const WHOLE: Report['whole'] = {
     ...{ seconds: 8, sampleRate: 48_000, channels: 2, loudness: -16, loudest: -12, peak: -1 },
     ...{ range: 3, width: -9, balance: [], silence: [0, 0] },
@@ -254,10 +282,134 @@ describe('the line a report has for it', () => {
     ...{ format: 1, title: 'A test', problems: [], remarks: [], whole: WHOLE },
     ...(unseen && { unseen }),
   })
+  const ofPiece = (unseen?: readonly Unseen[]): Report => ({
+    ...report(unseen),
+    piece: {
+      ...{ bars: 4, tempo: [96, 96], key: 'D minor', loop: false },
+      asked: { loudness: -16, peak: -1 },
+      ...{ limited: 0, sections: [], parts: [], outside: [], rubbing: [] },
+    },
+  })
+  const lineIn = (its: Report, options?: WordsOptions): string | undefined =>
+    /^(?:not made out|Nobody looked at).*/m.exec(reportText(its, options))?.[0]
   const lineOf = (...parts: readonly string[]): string | undefined =>
-    reportText(report([{ code: 'timing' }, { code: 'recorded_notes', parts }]))
-      .split('\n')
-      .find((line) => line.startsWith('not made out'))
+    lineIn(report([{ code: 'timing' }, { code: 'recorded_notes', parts }]), { since: BEFORE })
+
+  it('says the first time all that is true of the piece, in one sentence', () => {
+    const said = (...codes: readonly UnseenCode[]): string | undefined =>
+      lineIn(ofPiece(codes.map((code) => ({ code, parts: ['loop'] }))))
+    expect(said('timing')).toBe('Nobody looked at its timing.')
+    expect(said('timing', 'one_speaker')).toBe('Nobody looked at its timing or its sound in mono.')
+    expect(said('recorded_notes', 'timing', 'one_speaker')).toBe(
+      'Nobody looked at its timing, its sound in mono or whether the notes in "loop" fit.',
+    )
+    expect(said('timing', 'one_speaker', 'hit_pitch')).toBe(
+      'Nobody looked at its timing, its sound in mono or the tuning of its drums and hits.',
+    )
+    expect(said(...ALL)).toBe(
+      'Nobody looked at its timing, its sound in mono, how the rooms of its recordings go together, the tuning of its drums and hits, how clean its recordings are or whether the notes in "loop" fit.',
+    )
+    // One in which nothing is heard has more to answer, and nothing is known of one from before it.
+    for (const none of [ofPiece([]), ofPiece()]) expect(lineIn(none)).toBeUndefined()
+  })
+
+  it('has short words for each, which begin after "nobody looked at"', () => {
+    expect(Object.keys(UNSEEN_SHORT)).toEqual(ALL)
+    for (const code of ALL) {
+      const said = lineIn(ofPiece([{ code, parts: ['loop'] }]))
+      const short =
+        code === 'recorded_notes' ? 'whether the notes in "loop" fit' : UNSEEN_SHORT[code]
+      expect(said).toBe(`Nobody looked at ${short}.`)
+    }
+  })
+
+  it('says all of it of what is measured, and of a sound what can be known of one', () => {
+    const sound = report()
+    const mono = { ...sound, whole: { ...WHOLE, width: null } }
+    // One that was only just made is told of as it was.
+    expect(lineIn(sound)).toBeUndefined()
+    const said = 'Nobody looked at its sound in mono.'
+    expect(lineIn(sound, { allUnseen: true })).toBe(said)
+    expect(lineIn(mono, { allUnseen: true })).toBeUndefined()
+    const its = ofPiece([{ code: 'timing' }, { code: 'one_speaker' }])
+    expect(lineIn(its, { since: BEFORE })).toBeUndefined()
+    expect(lineIn(its, { since: BEFORE, allUnseen: true })).toBe(lineIn(its))
+  })
+
+  it('says of a stretch of a piece what is true of all of it, and of the same parts', () => {
+    const its = {
+      ...ofPiece([{ code: 'timing' }, { code: 'recorded_notes', parts: ['singer', 'roof'] }]),
+      problems: [{ code: 'silent_part', said: '"roof" is not heard', parts: ['roof'] } as const],
+    }
+    const stretch: WordsOptions = { allUnseen: true, cutFrom: its }
+    expect(lineIn(report(), stretch)).toBe(
+      'Nobody looked at its timing or whether the notes in "singer" fit.',
+    )
+    expect(lineIn(report(), { ...stretch, codesSaid: ['timing'] })).toBe(
+      'Nobody looked at whether the notes in "singer" fit.',
+    )
+    // A report from before this was kept says nothing of it.
+    expect(lineIn(report(), { ...stretch, cutFrom: ofPiece() })).toBeUndefined()
+  })
+
+  it('leaves room in it for what the report says of one of them all the same', () => {
+    const unseen: readonly Unseen[] = [
+      ...([{ code: 'timing' }, { code: 'one_speaker' }] as const),
+      { code: 'hit_pitch', parts: ['kick', 'clap'] },
+      { code: 'material', parts: ['singer'] },
+    ]
+    const endOf = (
+      found: Partial<Pick<Report, 'problems' | 'remarks'>>,
+      codesSaid?: readonly string[],
+      of = unseen,
+    ): string | undefined => {
+      const line = lineIn({ ...ofPiece(of), ...found }, { codesSaid })
+      expect(line).toMatch(/^Nobody looked at its [^.]*\.$/)
+      return /, but .*/.exec(line ?? '')?.[0]
+    }
+    const said = 'what it is'
+    const problem = (code: ProblemCode, ...parts: readonly string[]) => ({
+      problems: [{ code, said, parts }],
+    })
+    const remark = (code: RemarkCode, ...parts: readonly string[]) => ({
+      remarks: [{ code, said, parts }],
+    })
+    const spoken = [
+      ...[remark('off_the_beat', 'singer'), problem('gone_in_mono', 'keys')],
+      ...[remark('drum_off_key', 'kick'), problem('clash', 'bass', 'kick')],
+      ...[problem('tone_outside', 'clap'), remark('close_tones', 'keys', 'clap')],
+      problem('overtone_clash', 'bass', 'clap'),
+      ...[remark('held_noise', 'singer'), remark('ringing_stroke', 'keys', 'singer')],
+    ]
+    for (const found of spoken)
+      expect(endOf(found), JSON.stringify(found)).toBe(', but for what the report says of them.')
+    // What is said of other parts, or of something else, is nothing of these.
+    const other = [
+      ...[{}, remark('too_peaky'), problem('hidden_part', 'kick'), problem('clash', 'bass')],
+      ...[remark('close_tones', 'keys', 'bass'), remark('held_noise', 'organ')],
+    ]
+    for (const found of other) expect(endOf(found), JSON.stringify(found)).toBeUndefined()
+    // Nor is it of the ones that they spoke of, which are not in it.
+    const strays = remark('off_the_beat', 'singer')
+    expect(endOf(strays, ['timing'])).toBeUndefined()
+    expect(endOf(strays, ['one_speaker'])).toBe(', but for what the report says of them.')
+    expect(endOf(strays, [], [{ code: 'timing' }])).toBe(', but for what the report says of it.')
+    const notes = { code: 'recorded_notes', parts: ['singer'] } as const
+    expect(endOf(strays, [], [notes, { code: 'timing' }])).toMatch(/ says of them\.$/)
+    // Of a stretch that is known from the report on all of the piece.
+    const whole = { ...ofPiece(unseen), ...strays }
+    expect(lineIn(report(), { allUnseen: true, cutFrom: whole })).toMatch(/ says of them\.$/)
+  })
+
+  it('names in it no part that is not heard or of whose notes they spoke', () => {
+    const its = ofPiece([{ code: 'timing' }, { code: 'recorded_notes', parts: ['singer', 'roof'] }])
+    const silent = { code: 'silent_part', said: '"roof" is not heard', parts: ['roof'] } as const
+    const one = 'Nobody looked at its timing or whether the notes in "singer" fit.'
+    expect(lineIn({ ...its, problems: [silent] })).toBe(one)
+    const heard = 'They heard it.'
+    expect(lineIn(its, { heard, saidOfNotes: ['roof'] })).toBe(one)
+    expect(lineIn(its, { heard, saidOfNotes: [undefined] })).toBe('Nobody looked at its timing.')
+  })
 
   it('names the parts, one or several', () => {
     expect(lineOf('singer')).toBe(
@@ -272,9 +424,14 @@ describe('the line a report has for it', () => {
     const long = (n: number): string =>
       `${n} is as long as the name of a part can be in here`.slice(0, 48)
     for (const count of [1, 2, 3, 4, 5, 24, 200]) {
-      const line = lineOf(...Array.from({ length: count }, (_, n) => long(n + 1)))
+      const parts = Array.from({ length: count }, (_, n) => long(n + 1))
+      const line = lineOf(...parts)
       expect(line).toContain('"1 is as long as the n..."')
       expect(line?.length).toBeLessThan(200)
+      // The sentence of the first time has that and five more in it.
+      const all = lineIn(ofPiece(ALL.map((code) => ({ code, parts }))))
+      expect(all).toContain('"1 is as long as the n..."')
+      expect(all?.length).toBeLessThan(345)
     }
   })
 
@@ -298,7 +455,7 @@ describe('the line a report has for it', () => {
         }),
       )),
     ]
-    const asked = [both, one, none].map((its) => /not made out: .+/.exec(reportText(its))?.[0])
+    const asked = [both, one, none].map((its) => lineIn(its, { since: BEFORE }))
     expect(asked).toEqual([
       'not made out: the notes in "beat" and "roof", which are recordings. Ask the person whether they fit.',
       'not made out: the notes in "beat", which is a recording. Ask the person whether they fit.',
@@ -307,7 +464,7 @@ describe('the line a report has for it', () => {
     // One that is covered is heard, and somebody can say it of that.
     const covered = { code: 'hidden_part', said: '"beat" is covered', parts: ['beat'] } as const
     const its = report([{ code: 'recorded_notes', parts: ['beat'] }])
-    expect(reportText({ ...its, problems: [covered] })).toContain(asked[1])
+    expect(lineIn({ ...its, problems: [covered] })).toBe(asked[1])
     // They were not made out all the same, and the report has both.
     expect(partsOf('recorded_notes', none.unseen ?? [])).toEqual(['beat', 'roof'])
     expect(none.problems.map(({ code }) => code)).toEqual(['silent_part', 'silent_part'])
@@ -316,7 +473,7 @@ describe('the line a report has for it', () => {
   it('asks nobody who heard it already, and names no part of whose notes they spoke', () => {
     const its = report([{ code: 'recorded_notes', parts: ['singer', 'roof', 'keys'] }])
     const lineWith = (saidOfNotes?: WordsOptions['saidOfNotes']): string | undefined =>
-      /^not made out: .+/m.exec(reportText(its, { heard: 'They heard it.', saidOfNotes }))?.[0]
+      lineIn(its, { heard: 'They heard it.', saidOfNotes })
     expect(lineWith()).toBe(
       'not made out: the notes in "singer", "roof" and "keys", which are recordings.',
     )
@@ -327,11 +484,12 @@ describe('the line a report has for it', () => {
     for (const about of [undefined, 'bass']) expect(lineWith(['roof', about])).toBeUndefined()
   })
 
-  it('is not there where all that is left is true of every piece, and in a report from before it', () => {
-    expect(reportText(report([{ code: 'timing' }, { code: 'one_speaker' }]))).not.toContain(
-      'not made out',
-    )
-    expect(reportText(report())).not.toContain('not made out')
-    expect(reportText(report())).not.toMatch(/undefined|\n\n\n/)
+  it('is not there in later versions where the rest is true of every piece, and in a report from before it', () => {
+    const its = ofPiece([{ code: 'timing' }, { code: 'one_speaker' }])
+    expect(lineIn(its, { since: BEFORE })).toBeUndefined()
+    expect(lineIn(ofPiece(), { since: BEFORE })).toBeUndefined()
+    for (const none of [ofPiece(), report()]) {
+      expect(reportText(none)).not.toMatch(/undefined|\n\n\n/)
+    }
   })
 })

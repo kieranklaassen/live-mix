@@ -20,13 +20,15 @@ interface Played {
   readonly cut?: boolean
   readonly held?: boolean
   readonly db?: number
+  /** Whether its note is struck again and again in it. */
+  readonly rolled?: boolean
 }
 
 /** A stroke for each, a second apart. */
 const strokesOf = (played: readonly Played[]): FoundStroke[] =>
   played.map((one, atSec) => {
     const { key, rings = 2, stopped, rest = -40, beside = -90, off } = one
-    const { cut = false, held, db = -20 } = one
+    const { cut = false, held, db = -20, rolled } = one
     const all = Math.max(rest, beside)
     const from = atSec * RATE
     const at = from + (stopped ?? 0) * RATE
@@ -42,6 +44,7 @@ const strokesOf = (played: readonly Played[]): FoundStroke[] =>
         ...{ key, isSure: true, isBare: false, stroke, rung: all > -15 },
         rest: { before: rest, beside, all },
         ...(off !== undefined && { startsOff: off }),
+        ...(rolled && { isRolled: true as const }),
       },
     }
   })
@@ -77,6 +80,15 @@ describe('a stroke that a hand stopped soon after it was struck', () => {
   })
 })
 
+describe('a stroke in which its note is struck again and again', () => {
+  const roll = { key: 60, rings: 3, rolled: true }
+
+  it('gives way to one that is struck once, though that is far shorter, and stays where none is', () => {
+    expect(takenOf([roll, { key: 60, rings: 0.9 }])).toEqual(['more', 60])
+    expect(takenOf([roll])).toEqual([60])
+  })
+})
+
 describe('a stroke that another note sounds in', () => {
   /** What becomes of a key that another one is so many half steps away from. */
   const besideIt = (its: Omit<Played, 'key'>, away: number, more = {}): string | number =>
@@ -103,6 +115,18 @@ describe('a stroke that another note sounds in', () => {
     expect(goesTo(-21, 1.3)).toEqual(['rung', 60])
     expect(goesTo(-21, 1.1)).toEqual([60, 'short'])
     expect(goesTo(-19, 1.3)).toEqual([60, 60])
+  })
+
+  it('stays where it is clean itself and the clearer one is a good deal shorter', () => {
+    const goesTo = (rest: number, rings: number): string | number =>
+      takenOf([
+        { key: 60, rings: 0.8, rest },
+        { key: 60, rings, rest: -30 },
+      ])[0]
+    expect(goesTo(-18, 0.5)).toBe(60)
+    expect(goesTo(-17, 0.5)).toBe(60)
+    expect(goesTo(-16, 0.5)).toBe('rung')
+    expect(goesTo(-18, 0.7)).toBe('rung')
   })
 
   it('gives way to one of its key that is alone, however much longer it seems to be itself', () => {

@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { type JsonObject } from '../../core/json'
+import { type JsonObject, type JsonValue } from '../../core/json'
 import { type PlanarAudio } from '../../core/render/encode'
 import { setAssetReader } from '../../dsp/assets'
 import { BUDGET } from '../../game/loader'
@@ -17,7 +17,7 @@ import { HeldRenders } from '../piece/held'
 import { mixOf } from '../piece/mix'
 import { renderPiece } from '../piece/render'
 import { dbOf, gainOf, hear, loudnessOf } from '../piece/series'
-import { apart, around, inARow, RATE, SOUNDS, summed } from './game-support'
+import { apart, around, inARow, RATE, SOUNDS, summed, watched } from './game-support'
 import { barOf, kitOf, pieceWith } from './kit-support'
 import { pieceOf, STRICT } from './piece-support'
 import { readAssetsFromSource } from './support'
@@ -274,6 +274,40 @@ describe('the phrases of a piece', () => {
     expect(Math.abs(loud - -12)).toBeLessThan(1)
   })
 
+  it('are held to the piece as nobody slows down for its end, since a game goes on there', async () => {
+    const heldTo = async (performing: JsonValue): Promise<JsonObject> => {
+      const { fileDb, levelDb, partsDb, phrases } = await madeOf(
+        {
+          ...{ feel: STRICT, performing, parts: { keys: CLEAN, bell: 'bell' }, form: 'a b' },
+          // Two layers go through it, so what each part is set to is found without it.
+          mix: { effects: ['compressor'] },
+          sections: {
+            a: { bars: 2, play: { keys: 'C5:1 E5 G5 E5 | F5 A5 G5 E5', bell: 'C4:4 | F4:4' } },
+            b: {
+              bars: 2,
+              play: { keys: 'C5:1 E5 G5 E5 | D5 F5 r [C4 C5]@120', bell: 'C4:4 | G4:4' },
+            },
+          },
+        },
+        { tune: { parts: ['bell'] } },
+      )
+      const louderDb = phrases.map((phrase) => phrase.louderDb)
+      return { fileDb, levelDb, louderDb, partsDb: Object.fromEntries(partsDb) }
+    }
+    // `close` is how far a hand slows down there.
+    expect(await heldTo(true)).toEqual(await heldTo({ close: 0 }))
+  })
+
+  it('are held to each time of a section as the piece has it', async () => {
+    const { phrases } = await madeOf({
+      ...{ feel: { loose: 0, touch: 2, shape: 0 }, parts: { bell: 'bell' }, form: 'a a a' },
+      sections: { a: { bars: 1, play: { bell: 'C4:4' } } },
+    })
+    // It is struck otherwise each time there, and a game has one sound for all three.
+    const louder = phrases.map(({ louderDb }) => louderDb)
+    expect(Math.max(...louder) - Math.min(...louder)).toBeGreaterThan(1)
+  })
+
   it('tell where they are louder than the piece was, for what held it down is gone', async () => {
     const document = {
       parts: { air: 'air', bell: 'bell' },
@@ -315,6 +349,19 @@ describe('the phrases of a piece', () => {
     expect(rest?.channels.map((each) => each.length > 0 && each.every((x) => x === 0))).toEqual([
       ...[true, true],
     ])
+  })
+})
+
+describe('music for a game', () => {
+  it('asks for nothing that only a report would', async () => {
+    const { workers, jobs } = watched()
+    const run = { ...RUN, held: new HeldRenders(), workers }
+    const piece = await pieceOf({ ...EVENING, mix: { effects: ['compressor'] } }, ...SOUNDS)
+    await renderMusic(piece, run)
+    const made = jobs.length
+    await renderPiece(piece, run)
+    // What the compressor gives back is tried only now.
+    expect(jobs.slice(made)).toEqual(['stretch'])
   })
 })
 
@@ -361,8 +408,9 @@ describe('what is said of music in layers', () => {
   })
 
   it('is each section that stands otherwise to most of the others than it did, and why where that is known', async () => {
-    const bar = { bars: 1, play: { bell: 'C5:4' } }
-    const document = one({ form: 'a b c', sections: { a: bar, b: bar, c: bar } })
+    const bar = (note: string): JsonObject => ({ bars: 1, play: { bell: `${note}:4` } })
+    const sections = { a: bar('C5'), b: bar('D5'), c: bar('E5') }
+    const document = one({ form: 'a b c', sections })
     const made = await madeOf(document)
     /** The same with its sections so much louder than they were, and so far under the strongest of them. */
     const saidAt = (louder: readonly number[], under: readonly number[], held: number) => {
@@ -373,7 +421,7 @@ describe('what is said of music in layers', () => {
     }
     // Two of them are as they were beside each other, so it is the third that stands out.
     expect(await saidAt([-1.4, 0.1, -1.4], [3, 0, 3], 2)).toBe(
-      'Beside the rest of the music, "b" is 1.5 dB louder than in the piece as it was written: nothing holds the mix any more.',
+      'Beside the rest of the music, "b" is 1.5 dB louder than in the piece as it was written: nothing holds the mix any more. At "loudness" -22 in its "mix" the piece is not held down either, and is as the game has it.',
     )
     expect(await saidAt([-1.4, 0.1, -1.4], [3, 0, 3], 0)).toMatch(
       / than in the piece as it was written\.$/,
@@ -381,6 +429,45 @@ describe('what is said of music in layers', () => {
     expect(await saidAt([-0.9, 0, 0.9], [0, 0, 0], 2)).toBe('')
     // Nobody hears how loud something is that is hardly heard.
     expect(await saidAt([0, 9, 0], [0, 50, 0], 2)).toBe('')
+  })
+
+  it('names how loud a piece can be asked that its limiter has nothing to do in, as a game has none', async () => {
+    const saidAt = async (loudness: number): Promise<string> => {
+      const document = one({
+        ...{ form: 'calm wild', loop: true, mix: { loudness } },
+        sections: {
+          calm: { bars: 2, play: { bell: 'C4:8' } },
+          wild: { bars: 2, play: { bell: 'C4:8', thud: 'xxxxxxxxxxxxxxxx' } },
+        },
+      })
+      return saidOf(document, await madeOf(document, layers))
+    }
+    const said = await saidAt(-6)
+    expect(said).toContain('nothing holds the mix any more. At "loudness" -')
+    expect(await saidAt(Number(/At "loudness" (-\d+) in/.exec(said)?.[1]))).toBe('')
+  })
+
+  it('is nothing of a section that comes again and is as loud as one of its times was', async () => {
+    const document = one({
+      form: 'a a a b',
+      sections: {
+        a: { bars: 1, play: { bell: 'C5:4' } },
+        b: { bars: 4, play: { bell: 'E5:16' } },
+      },
+    })
+    const made = await madeOf(document)
+    const [first, second, third] = made.phrases.map(({ layers }) => layers.get('main'))
+    expect([second, third]).toEqual([first, first])
+    const saidAt = (...louder: readonly number[]) => {
+      const phrases = made.phrases.map((each, i) => ({ ...each, louderDb: louder[i], underDb: 0 }))
+      return saidOf(document, { ...made, phrases, heldDb: 0 })
+    }
+    // As the piece plays it, it was 3 dB softer the third time, and a game has the first for all of them.
+    expect(await saidAt(0.1, 1.1, 3.1, 0)).toBe('')
+    // It lies between two of them, and both are far from it.
+    expect(await saidAt(-2, 2, 2, 0)).toBe('')
+    // None of them was as this one is, and the nearest says how far that is.
+    expect(await saidAt(-2.4, -3, -5, 0)).toContain('"a" is 2.4 dB softer than')
   })
 
   it('is each part that an instrument plays another way in the piece, for what it has in it there', async () => {

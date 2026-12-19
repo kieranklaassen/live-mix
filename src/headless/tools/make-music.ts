@@ -15,21 +15,32 @@ import { type Craft, makeWith } from './make'
 import { playedInPiece } from './played'
 import { saidBefore } from './said-before'
 import { olderSaid } from './say-folders'
+import { unevenIn } from './say-uneven'
 import { type HeadlessTool } from './tool'
 
 /** How much of the way the render is. The rest of it goes by while the piece is measured and drawn. */
 const RENDERED = 0.9
 const MEASURED = 0.97
 
+/** What a piece has in it, with what is told of its notes, and which part leads on keys that are not equally loud. */
+const outlineOf = (piece: Piece, told?: Parameters<typeof outlinePiece>[1]): string =>
+  [outlineText(outlinePiece(piece, told)), ...unevenIn(piece)].join('\n')
+
 const PIECES: Craft<Piece> = {
   kind: 'piece',
   field: 'piece',
-  async read(written, host) {
+  async read(written, host, from) {
     const { piece, document, issues } = await checkPiece(written, { finder: soundFinder(host) })
+    const plays = new Map(
+      piece?.parts.flatMap((part) => knownBy(part).map((its) => [part.name, its] as const)),
+    )
     return {
-      ...{ thing: piece, document, recordings: piece?.parts.flatMap(knownBy) },
+      ...{ thing: piece, document, recordings: [...plays.values()], plays },
       issues,
-      before: piece ? [...(await saidBefore(piece, host)), ...olderPlayed(piece, host)] : [],
+      before:
+        piece && document
+          ? [...(await saidBefore(piece, document, host, from)), ...olderPlayed(piece, host)]
+          : [],
     }
   },
   change: changePiece,
@@ -37,14 +48,14 @@ const PIECES: Craft<Piece> = {
     const lacking = ['parts', 'sections'].filter((field) => document[field] === undefined)
     return lacking.length === 0 ? undefined : listed(lacking.map(quoted))
   },
-  outline: (piece) => outlineText(outlinePiece(piece)),
+  outline: outlineOf,
   plays: playedInPiece,
   async before(piece, document, { workers, held }, { signal }) {
     const sheet = await sheetOf(piece, { workers, held, signal })
     const before = await harmonyBefore(piece, document, sheet, { workers, held, signal })
     const wrong = 'not all of its notes go together'
     return {
-      ...{ lines: beforeLines(before), outline: outlineText(outlinePiece(piece, before)) },
+      ...{ lines: beforeLines(before), outline: outlineOf(piece, before) },
       ...(before.problems.length > 0 && { wrong }),
     }
   },

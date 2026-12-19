@@ -19,6 +19,7 @@ import { type InstrumentZone } from '../../library/types'
 import { inline, type Workers } from '../jobs'
 import { type Report } from '../report'
 import { type ToolHost } from '../tools/host'
+import { keepVerdict } from '../tools/keep-verdict'
 import { makeMusic } from '../tools/make-music'
 import { makeSound } from '../tools/make-sound'
 import { Making } from '../tools/making'
@@ -125,6 +126,32 @@ describe('make_music', () => {
     expect(jobs).not.toContain('measure')
   })
 
+  it.each([
+    ['with no hand', {}, true],
+    ['with a range and no hand', { range: 24 }, true],
+    ['with a range, by which its hand goes', { range: 24, performing: true }, true],
+    ['with a hand that hears its instrument', { performing: true }, false],
+    ['beside what leads', { role: 'chords' }, false],
+    ['on an instrument whose keys lie nearer', { sound: 'tine-piano' }, false],
+  ])('says that the keys it leads on are not equally loud: %s', async (_, how, isSaid) => {
+    const parts = { tune: { sound: 'felt-piano', ...how } }
+    const sections = { A: { bars: 1, play: { tune: 'D4:1 E4:1 F4:1 A4:1' } } }
+    const piece = { title: 'A tune', tempo: 240, parts, sections }
+    const { text } = await call({ piece, check: true })
+    const line =
+      'tune leads on felt-piano, whose keys are not equally loud: struck alike and with nothing set ' +
+      'of it, D4 is 13 dB softer than E4 and C6 is 24 dB softer than A#3. With "performing": true ' +
+      'and no "range" a hand strikes each for how loud it is meant to be.'
+    expect(text.split('\n').includes(line)).toBe(isSaid)
+    expect(text).toContain('It was only checked, and nothing was made.')
+  })
+
+  it('takes a piece that was sent by itself, and says that it did', async () => {
+    const { text } = await call({ ...SHORT, check: true })
+    expect(text).toContain('- piece: was sent by itself, and was read as {"piece": {…}}')
+    expect(text).toContain('Short: 1.0 s, 1 bar, 240 BPM')
+  })
+
   it('says what no figure does of the version before: a pedal, a range and what moves', async () => {
     await call({ piece: SHORT })
     const wave = { lfo: 'sine', every: 1, from: -6, to: 0 }
@@ -192,7 +219,10 @@ describe('make_music', () => {
     expect(await ask()).toMatch(/^door@1 is made\./)
     expect(await ask()).toMatch(/^It is the same as door@1, so nothing was made\./)
     door = hit(3)
-    expect(await ask()).toMatch(/^door@2 is made\./)
+    const replaced = await ask()
+    expect(replaced).toMatch(/^door@2 is made\./)
+    // The document names the same file, and says nothing of it.
+    expect(replaced).toContain('\nsince door@1: another recording for "door"; ')
     for (const [name, number] of [
       ['door@1', 2],
       ['door@2', 3],
@@ -222,6 +252,7 @@ describe('make_music', () => {
     const moved = await ask()
     expect(moved).toMatch(/^bells@2 is made\./)
     expect(moved).toContain('moved down 2 semitones, from B minor to A minor')
+    expect(moved).toContain('\nsince bells@1: the sound of "bells" is taken for something else; ')
     // What it is called changes nothing of what is heard.
     await library.correct(id, { by: 'person', name: 'Little bells', tag: ['glass'] })
     expect(await ask()).toMatch(/^It is the same as bells@2, so nothing was made\./)
@@ -254,11 +285,15 @@ describe('make_music', () => {
     // The snare of the kit is the other one of the two now.
     await library.correct(snare, { by: 'person', family: 'clap' })
     await library.correct(clap, { by: 'person', family: 'snare' })
-    expect(await kit()).toMatch(/^kit@2 is made\./)
+    const other = await kit()
+    expect(other).toMatch(/^kit@2 is made\./)
+    expect(other).toContain('\nsince kit@1: the sound of "it" is taken for something else')
     expect(await kit()).toMatch(/^It is the same as kit@2, so nothing was made\./)
     // A part goes into the mix as what its sound is.
     await library.correct(snare, { by: 'person', family: 'bass' })
-    expect(await alone()).toMatch(/^alone@2 is made\./)
+    const low = await alone()
+    expect(low).toMatch(/^alone@2 is made\./)
+    expect(low).toContain('\nsince alone@1: the sound of "it" is taken for something else')
   })
 
   it('makes it again where the file of a kit says now that one of its drums ends another', async () => {
@@ -282,7 +317,9 @@ describe('make_music', () => {
     expect(await ask()).toMatch(/^hats@1 is made\./)
     expect(await ask()).toMatch(/^It is the same as hats@1, so nothing was made\./)
     // It keeps its name for that.
-    expect(await ask({ group: 1 }, { by: [1] })).toMatch(/^hats@2 is made\./)
+    const stopped = await ask({ group: 1 }, { by: [1] })
+    expect(stopped).toMatch(/^hats@2 is made\./)
+    expect(stopped).toContain('\nsince hats@1: the sound of "it" is taken for something else')
     expect(await ask({ group: 1 }, { by: [1] })).toMatch(/^It is the same as hats@2/)
     expect(await ask({ group: 1 }, { by: [1], fadeSec: 0.2 })).toMatch(/^hats@3 is made\./)
   })
@@ -399,6 +436,52 @@ describe('a piece that is read beside recordings', () => {
     expect(await beside({ from: 'short@3', piece: { ...SHORT, tempo: 220 } })).toBe(GUITARS)
   })
 
+  describe('with an even mix asked for in their place', () => {
+    /** The line that says so. */
+    const evened = (text: string): string | undefined =>
+      text.split('\n').find((line) => line.startsWith('From now on '))
+    const said = (name: string): string =>
+      `From now on ${name} and each version made from it is read beside an even mix. {"from":"${name}","profile":"late pianos"} brings the recordings back.`
+
+    it('says that this stays, and brings them back by the call it tells', async () => {
+      await done({ piece: SHORT, profile: PIANOS })
+      const text = await done({ from: 'short', profile: 'none' })
+      expect(evened(text)).toBe(said('short@1'))
+      expect(besideIn(text)).toBe(EVEN)
+      const back = JSON.parse(/\{.*\}/.exec(evened(text) ?? '')?.[0] ?? '') as JsonObject
+      expect(besideIn(await done(back))).toBe(PIANOS)
+    })
+
+    it('says it of a new version by its own name, and what it was made from goes by them as before', async () => {
+      await done({ piece: SHORT, profile: PIANOS })
+      const text = await done({ from: 'short', ...softer(1), profile: 'None' })
+      expect(evened(text)).toBe(said('short@2'))
+      expect(besideIn(await done({ from: 'short@1' }))).toBe(PIANOS)
+      expect(besideIn(await done({ from: 'short@2', ...softer(2) }))).toBe(EVEN)
+    })
+
+    it('says nothing where that is as it was, where they were forgotten and where it cannot be kept', async () => {
+      const calls: readonly JsonObject[] = [
+        { piece: SHORT, profile: 'none' },
+        { from: 'short', profile: 'none' },
+        { from: 'short', ...softer(1), profile: 'none' },
+      ]
+      for (const args of calls) {
+        expect(evened(await done(args)), JSON.stringify(args)).toBeUndefined()
+      }
+      await done({ from: 'short', profile: PIANOS })
+      const kept = host
+      const isFull = (): Promise<never> => Promise.reject(new Error('The disk is full.'))
+      host = { ...host, records: { ...records, keep: isFull } }
+      const unkept = await done({ from: 'short', profile: 'none' })
+      expect(evened(unkept)).toBeUndefined()
+      expect(unkept).toContain('could not be kept, so the next version has to name it again.')
+      host = kept
+      await records.drop('profiles', PIANOS)
+      expect(evened(await done({ from: 'short', profile: 'none' }))).toBeUndefined()
+    })
+  })
+
   it('is read beside none where the version that it is changed from was not, though a newer one was', async () => {
     await done({ piece: SHORT })
     await done({ from: 'short', ...softer(1), profile: PIANOS })
@@ -496,6 +579,46 @@ describe('a piece that is read beside recordings', () => {
     expect((await call({ from: 'short', profile: 'loud guitar' })).text).toMatch(
       /^profile: There is no profile "loud guitar"\. .* stands for an even mix\.$/,
     )
+  })
+
+  it('asks for their name alone where nothing else is wrong, also once a sound was rejected', async () => {
+    const right = 'Send only what puts it right: {"from": "short@draft", "profile": "…"}'
+    const calls: readonly JsonObject[] = [
+      { piece: SHORT, profile: 'loud guitar' },
+      { piece: { ...SHORT, profile: PIANOS } },
+    ]
+    const lasts = async () => {
+      const all: string[] = []
+      for (const args of calls) all.push((await call(args)).text.split('\n').at(-1) ?? '')
+      return all
+    }
+    const before = await lasts()
+    expect(before).toEqual(calls.map(() => `It is kept as short@draft. ${right}`))
+    // It plays none of these.
+    await callTool(keepVerdict, { reject: ['string-bass'] }, host)
+    expect(await lasts()).toEqual(before)
+    // What else is wrong is asked for as before.
+    const { text } = await call({ piece: wrong, profile: 'loud guitar' })
+    expect(text).toContain('{"from": "short@draft", "change": {…}, "profile": "…"}')
+  })
+
+  it('asks for another sound beside their name where it plays one that was rejected', async () => {
+    const lines = async () => {
+      const { text } = await call({ piece: SHORT, profile: 'loud guitar' })
+      expect(text).toContain('Nothing was made: one thing is wrong.\n- profile: ')
+      return text.split('\n')
+    }
+    const right = (fields: string): string =>
+      `It is kept as short@draft. Send only what puts it right: {"from": "short@draft", ${fields}}`
+    // One that cannot be read is told of, and asks for nothing else in the piece.
+    await records.keep('rejections', 'by hand', { form: 1 })
+    const unread = await lines()
+    expect(unread.join('\n')).toContain('1 rejection does not count here')
+    expect(unread.at(-1)).toBe(right('"profile": "…"'))
+    await callTool(keepVerdict, { reject: ['felt-piano'] }, host)
+    const played = await lines()
+    expect(played.join('\n')).toContain('\nTake another in its place.')
+    expect(played.at(-1)).toBe(right('"change": {…}, "profile": "…"'))
   })
 
   it('is kept as well where the recordings it names cannot be read, and says why', async () => {

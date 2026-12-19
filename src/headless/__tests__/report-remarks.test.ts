@@ -83,6 +83,13 @@ const four = (more: JsonObject = {}): JsonObject => ({
   form: 'A B A',
 })
 
+/** Three bars with one tone that is over before the next, and another bar among them. */
+const whistled = (other: JsonObject): JsonObject => ({
+  parts: { one: 'whistle' },
+  sections: { A: { bars: 1, play: { one: 'C4:3 r:1' } }, B: other },
+  form: 'A A B A',
+})
+
 /** A chord in each bar, twelve times over or with another one in the middle. */
 const bars = (middle: string): string =>
   [...Array<string>(6).fill('[C4 E4]:4'), middle, ...Array<string>(5).fill('[C4 E4]:4')].join(' | ')
@@ -143,7 +150,7 @@ const REMARKED: readonly Remarked[] = [
     code: 'struck_at_once',
     when: 'the notes of its chords begin in one instant, and no hand plays them',
     of: piano(CHORDS),
-    said: /^the notes of each chord of "keys" \(8\) begin in one instant, as no hand strikes them: "performing": true has a hand play it, and "roll" in the "feel" of a part spreads its chords over so many milliseconds$/,
+    said: /^the notes of each chord of "keys" \(8\) begin in one instant, as no hand strikes them: "performing": true has a hand play it, and "roll" in its "feel" spreads them over so many milliseconds$/,
     not: piano(CHORDS, { performing: true }),
   },
   {
@@ -157,7 +164,7 @@ const REMARKED: readonly Remarked[] = [
     code: 'one_touch',
     when: 'nobody says how hard a part strikes its notes, and not where a move lets them grow',
     of: piano(EIGHTHS),
-    said: /^"keys" \(\d\d to 1\d\d of 127\) strikes all of its notes about as hard: "performing": true has a hand play it, "@" behind a note, or X, x and o in a "rhythm", say how hard it is struck, and a move of "keys\.dynamics" lets a stretch grow or fall$/,
+    said: /^"keys" \(\d\d to 1\d\d of 127\) strikes all of its notes about as hard: "performing": true has a hand play it, "@" behind a note, or X, x and o in a "rhythm", say how hard, and a move of "keys\.dynamics" lets it grow or fall$/,
     not: piano('', {
       sections: {
         A: { bars: 4, play: { keys: EIGHTHS }, moves: { 'keys.dynamics': ['p', 'ff'] } },
@@ -220,6 +227,22 @@ const REMARKED: readonly Remarked[] = [
   },
   {
     code: 'dry',
+    when: 'its piano has no more of the room of its own than it comes with',
+    of: piano('C4:4 | E4:4', { parts: { keys: { sound: 'felt-piano', preset: 'Felt' } } }),
+    said: /^nothing in it stands in a room/,
+    not: piano('C4:4 | E4:4', { parts: { keys: { sound: 'felt-piano', preset: 'Hall' } } }),
+  },
+  {
+    code: 'dry',
+    when: 'that room is turned down, and not where a sound comes with it',
+    of: piano('C4:4 | E4:4', {
+      parts: { keys: { sound: 'felt-piano', preset: 'Hall', params: { reverbMix: 0.1 } } },
+    }),
+    said: /^nothing in it stands in a room/,
+    not: piano('C4:4 | E4:4', { parts: { keys: 'piano-and-its-room' } }),
+  },
+  {
+    code: 'dry',
     when: 'a space of it is no room',
     of: piano('C4:4 | E4:4', { parts: SENT, spaces: { space: 'saturator' } }),
     said: /^nothing in it stands in a room/,
@@ -245,6 +268,13 @@ const REMARKED: readonly Remarked[] = [
     of: piano('C4:4 | E4:4', { mix: { effects: ['ambient-eq'] } }),
     said: /^it is as clean as it was made/,
     not: piano('C4:4 | E4:4', { parts: { keys: 'slowed-tape-piano' } }),
+  },
+  {
+    code: 'clean',
+    when: 'its instrument has no more of the drive of its own than it comes with',
+    of: piano('C4:4 | E4:4', { parts: { keys: 'tine-piano' } }),
+    said: /^it is as clean as it was made/,
+    not: piano('C4:4 | E4:4', { parts: { keys: { sound: 'tine-piano', params: { drive: 0.6 } } } }),
   },
   {
     code: 'clean',
@@ -279,6 +309,13 @@ const REMARKED: readonly Remarked[] = [
     of: four(),
     said: /^every section is as loud as the others, within 0(\.\d)? LU/,
     not: four({ play: { bass: 'off', tines: 'off', flute: 'off' } }),
+  },
+  {
+    code: 'one_loudness',
+    when: 'each of its sections is heard, and not where one of them is silent',
+    of: whistled({ like: 'A' }),
+    said: /^every section is as loud as the others, within 0(\.\d)? LU/,
+    not: whistled({ bars: 1, play: { one: 'r:4' } }),
   },
   {
     code: 'all_play',
@@ -568,7 +605,7 @@ describe('what shows that no hand plays it', () => {
     const saids = HANDS.map((code) => report.remarks.find((each) => each.code === code)?.said)
     expect(saids).toEqual([
       expect.stringMatching(
-        /^the notes of each chord of "keys" \(16\) and "tines" \(16\) begin in/,
+        /^the notes of each chord of "keys" \(16\) and "tines" \(16\) begin in .* "roll" in their "feel" spreads them over/,
       ),
       expect.stringMatching(
         /^"keys" \(70 to 75 of 127\) and "tines" \(90 to 100 of 127\) each strike all of their notes about as hard: .* a move of "keys\.dynamics" lets/,

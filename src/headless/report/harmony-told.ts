@@ -6,6 +6,7 @@
 
 import { type JsonObject, type JsonValue } from '../../core/json'
 import { counted, quoted } from '../say'
+import { besideTune, tuneTold } from './harmony-beside-tune'
 import { borrowedIn } from './harmony-borrowed'
 import { laysChordsOut } from './harmony-follow'
 import {
@@ -16,9 +17,9 @@ import {
   troublesIn,
   worstFirst,
 } from './harmony-groups'
-import { mendOf } from './harmony-mends'
+import { mendOf, tunableIn } from './harmony-mends'
 import { passesOutside } from './harmony-reasons'
-import { type Mending, playerOf, type Telling } from './harmony-recut'
+import { type Mending, partOf, playerOf, type Telling } from './harmony-recut'
 import { type Fault, type Meant, OVER } from './harmony-rubs'
 import {
   apartSaid,
@@ -31,7 +32,7 @@ import {
   type Stretch,
   toneSaid,
 } from './harmony-said'
-import { type PlacedTone, type Scene } from './harmony-scene'
+import { type PartHeard, type PlacedTone, type Scene } from './harmony-scene'
 import { mapIn } from './heard'
 import { type Found, type Spot } from './moments'
 import { listedShort, rounded } from './say'
@@ -79,14 +80,19 @@ export function harmonyTold(telling: Telling): HarmonyTold {
     },
   }
   const tuned = new Map(
-    parts.flatMap(({ name, adds }) =>
-      adds
-        .filter(({ what, by }) => what === 'moved' && Math.abs(by - wrong.tunes(name)) < 0.5)
-        .map(({ by }) => [name, by] as const),
-    ),
+    parts.flatMap((part) => {
+      const by = tunedBy(wrong, part)
+      return by === undefined ? [] : [[part.name, by] as const]
+    }),
   )
   const troubles = troublesIn(wrong)
-  const close = closeIn(scene, faults)
+  const withReason = closeIn(scene, faults)
+  const besideIt = besideTune(wrong, withReason)
+  // A note that is to be another one beside the tune is not asked about beside a third part as well.
+  const going = new Set(besideIt.map(({ mine }) => mine))
+  const close = plainIn(
+    withReason.filter((each) => !going.has(each.mine) && !going.has(each.beside)),
+  )
   const wrongNotes = troubles.flatMap(({ code, every }) => (OF_NOTES.has(code) ? every : []))
   const problems = troubles.map((trouble): Found<Problem> => {
     const { code, part, beside } = trouble
@@ -99,10 +105,10 @@ export function harmonyTold(telling: Telling): HarmonyTold {
   })
   return {
     problems,
-    remarks: meantOf(scene, close),
+    remarks: [...tuneTold(wrong, besideIt), ...meantOf(scene, close)],
     told: {
       notes: [
-        ...[...wrongNotes, ...close].flatMap(({ mine, beside, ...during }) =>
+        ...[...wrongNotes, ...besideIt, ...close].flatMap(({ mine, beside, ...during }) =>
           notesOf(wrong, [mine, beside], during),
         ),
         ...notesOffKey(wrong, new Set(wrongNotes.map(({ mine }) => mine))),
@@ -113,6 +119,18 @@ export function harmonyTold(telling: Telling): HarmonyTold {
       tuned,
     },
   }
+}
+
+/** From so many half steps on an ear hears nothing in the place of a key: an octave of it is all partials of that key. */
+const FAR = 11.5
+
+/** How many half steps over its keys a part is heard where its piece tunes it: as much as the ear says too, or as the piece says where no ear can. */
+function tunedBy(mending: Mending, { name, adds }: PartHeard): number | undefined {
+  const by = mending.tunes(name)
+  const moved = adds.filter(({ what }) => what === 'moved')
+  if (moved.length > 0) return moved.find((each) => Math.abs(each.by - by) < 0.5)?.by
+  const part = partOf(mending, name)?.part
+  return part && tunableIn(part) && Math.abs(by) >= FAR ? by : undefined
 }
 
 /** The pedals that a change has come up with the harmony. */
@@ -235,10 +253,15 @@ function saidOf(scene: Scene, trouble: Trouble): string {
     }
     case 'unwritten_notes':
       return unwrittenSaid(scene, trouble)
-    case 'gone_in_mono':
-      return `${named} is ${Math.round(trouble.lost ?? 0)} dB softer where left and right come out of one speaker: on one it is gone`
+    case 'gone_in_mono': {
+      const lost = Math.round(trouble.lost ?? 0)
+      return `${named} is ${lost} dB softer where left and right come out of one speaker${lost < GONE_FROM ? '' : ': on one it is gone'}`
+    }
   }
 }
+
+/** A part that is so many dB softer than it was meant to be is lost among the others. One that is 10 dB softer is still heard. */
+const GONE_FROM = 15
 
 /** `, and in 3 more places`, where the first of them was told. */
 const inMore = (count: number): string =>
@@ -374,14 +397,17 @@ const pairOf = ({ mine, beside }: Close): string =>
     .sort()
     .join(' ')
 
-/** Those that are plain enough to be asked about, with the same two notes wherever else they come. */
-function closeIn(scene: Scene, faults: readonly Fault[]): Close[] {
-  const all = faults.flatMap((fault): Close[] => {
+/** Every two close tones that have such a reason. */
+const closeIn = (scene: Scene, faults: readonly Fault[]): Close[] =>
+  faults.flatMap((fault): Close[] => {
     const { one: mine, other: beside, meant, from, to } = fault
     const reason = meant && REASONS[meant]
     if (!beside || reason === undefined) return []
     return [{ fault, mine, beside, reason, weight: badOf(scene, fault), from, to }]
   })
+
+/** Those that are plain enough to be asked about, with the same two notes wherever else they come. */
+function plainIn(all: readonly Close[]): Close[] {
   const plain = new Set(all.filter(({ weight }) => weight >= PLAIN).map(pairOf))
   return all.filter((each) => plain.has(pairOf(each)))
 }

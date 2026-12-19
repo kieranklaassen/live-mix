@@ -480,4 +480,16 @@ describe('what is weak', () => {
       'E2 (31 cents high) and A2 (49 cents low) slide into their notes, each time that they are played.',
     ])
   })
+
+  it('is a key whose note is struck again and again in each of its strokes', () => {
+    const rolls = (key: number, ...those: readonly boolean[]) =>
+      [key, ...those.map((isRolled) => ({ ...note(key), isRolled }))] as const
+    expect(saidOf(keysOf(rolls(40, false), rolls(45, true, false))).weak).toEqual([])
+    expect(saidOf(keysOf(rolls(40, false), rolls(45, true))).weak).toEqual([
+      'On A2 the note is struck again and again, so one note that is played on it is a roll. Struck once and left to ring in another recording, it would be a single note.',
+    ])
+    expect(saidOf(keysOf(rolls(40, true), rolls(45, true, true))).weak).toEqual([
+      'On E2 and A2 the note is struck again and again, so one note that is played there is a roll. Struck once and left to ring in another recording, each would be a single note.',
+    ])
+  })
 })

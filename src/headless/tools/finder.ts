@@ -18,35 +18,24 @@ import { isMisspelt, nearestRecipe } from '../catalogue/finder'
 import { packedPreset } from '../catalogue/packs'
 import { type Unwanted } from '../catalogue/search'
 import { stemOf, stemsOf } from '../catalogue/stems'
-import { plainKey, readKey } from '../music'
 import { nearestNames, plainName } from '../names'
 import {
   type AskingPart,
   type FoundSound,
-  type Made,
   type PartSound,
   presetSound,
   shelfSound,
   type SoundFinder,
 } from '../piece'
 import { bankSound } from '../piece/sounds'
-import { messageOf, quoted } from '../say'
-import { readRecipe, recipeNamed, type StartingRecipe, strokesOf } from '../sound'
+import { idAndName, messageOf, quoted } from '../say'
+import { recipeNamed, RECIPES, type StartingRecipe, strokesOf } from '../sound'
 import { writtenOf } from './bank-names'
-import {
-  GOES_ON,
-  heardOnce,
-  heardRecipe,
-  heardSound,
-  type HeardTakes,
-  heardTakes,
-  type KnownFacts,
-  type KnownSound,
-  ringsAs,
-} from './heard-sound'
+import { heardOnce, heardRecipe, heardSound, type HeardTakes, heardTakes } from './heard-sound'
 import { type ToolHost } from './host'
 import { type ToolLibrary } from './library'
-import { noSound } from './memory-works'
+import { WELL } from './look'
+import { byWork } from './made-played'
 import { entryNamed, isFileName, isPlace } from './named'
 import { drumOfOwn, newestOf, readAs } from './own-played'
 import { namesLeft, type Rejected, rejectedIn } from './rejected'
@@ -55,7 +44,7 @@ import { saidOfRejected } from './say-rejected'
 import { isKind, type Played, presetNamed, withoutItsName } from './sound-names'
 import { setBack } from './spread'
 import { blindReelIn, whyUnmeasured } from './unmeasured'
-import { type KeptWork, readWorkName } from './works'
+import { readWorkName } from './works'
 
 /** What it looks in. */
 export type FinderHost = Pick<
@@ -72,7 +61,6 @@ const OWN = 0.7
 /** Under this, what the library has is not even of that kind, and is not told of. */
 const LIKE = 0.4
 /** How well a recipe has to be what they say. */
-const WELL = 0.5
 /** How many of the nearest are looked at, and told of. */
 const NEAREST = 3
 /** How much of the path of a file says what it is: its name and the folders right over it. */
@@ -81,8 +69,20 @@ const SAYS = 3
 const TAKES = 4
 const MOST_TAKES = 8
 
+export interface FinderOptions {
+  /**
+   * A name that is nobody's leads nowhere: "lab-hooves", which was made in
+   * another folder, says of no sound what it is. Without this the nearest to
+   * its words is taken, as it is for a wish.
+   */
+  readonly namesAreNames?: boolean
+}
+
+/** Written as names are and as no wish is: letters and digits with a dash, a dot or an underscore between them. */
+const AS_NAME = /^[\p{L}\p{N}]+(?:[-_.][\p{L}\p{N}]+)+$/u
+
 /** A finder over all that a host has. */
-export function soundFinder(host: FinderHost): SoundFinder {
+export function soundFinder(host: FinderHost, options: FinderOptions = {}): SoundFinder {
   const { library } = host
   let known: Promise<Rejected> | undefined
   return {
@@ -104,7 +104,7 @@ export function soundFinder(host: FinderHost): SoundFinder {
         (await byPack(asked)) ??
         (await byPreset(asked)) ??
         (await noVersion(asked, host, rejected)) ??
-        (await byWords(asked, host, rejected, isMusic(part)))
+        (await byWords(asked, host, rejected, { ...options, inMusic: isMusic(part) }))
       )
     },
   }
@@ -173,65 +173,6 @@ async function ofFile(asked: string, host: FinderHost): Promise<FoundSound> {
 
 // --- What was made ------------------------------------------------------------------------
 
-async function byWork(asked: string, host: FinderHost): Promise<FoundSound | undefined> {
-  const { works, workers } = host
-  const { version, variation } = readWorkName(asked, 'sound')
-  const found = await works.open(asked)
-  if ('wrong' in found) return undefined
-  // A piece is often called after what is in it: "Rain" has rain, and that is not the piece.
-  if (version === undefined && ('draft' in found || found.work.kind !== 'sound')) return undefined
-  if ('draft' in found) return { wrong: noSound(readWorkName(asked, found.draft.kind).name) }
-  const { work } = found
-  const wrong = whyUnmeasured(work)
-  if (wrong !== undefined) return { wrong }
-  const id = variation === undefined ? work.name : `${work.name}-${variation}`
-  const sound = await playedWork(work, id, { works, workers })
-  if ('wrong' in sound) return sound
-  return { sound, ...(version === undefined && { said: `${quoted(asked)} is ${id}` }) }
-}
-
-/** Something that was made here, or the one of its variations with this name, as a part plays it. */
-async function playedWork(
-  work: KeptWork,
-  id: string,
-  { works, workers }: Pick<FinderHost, 'works' | 'workers'>,
-): Promise<PartSound | { readonly wrong: string }> {
-  const read = (): Promise<readonly PlanarAudio[]> => works.audio(id)
-  let heard: HeardTakes
-  try {
-    heard = await heardTakes(await read(), workers)
-  } catch (error) {
-    return { wrong: messageOf(error) }
-  }
-  const { title, report } = work
-  const known = { id, path: title, facts: factsOf(work, heard.seconds), made: madeFrom(work) }
-  const credit = report.credits?.join('; ')
-  return heardSound(heard, { ...known, credit, struck: ringsIn(work) }, read)
-}
-
-/**
- * Which notes a part can ask for of a sound that was made here: those the piece
- * itself holds it to. Nothing for one with no note, for what goes round, and
- * where its file is gone. No tune is played on a piece.
- */
-export async function notesOfMade(
-  work: KeptWork,
-  host: Pick<FinderHost, 'works' | 'workers'>,
-): Promise<PartSound['range']> {
-  if (work.kind !== 'sound' || work.document.loop === true) return undefined
-  const sound = await playedWork(work, work.name, host)
-  return 'wrong' in sound ? undefined : sound.range
-}
-
-/**
- * A cymbal that was made here rings on as those that ship do, and has no note as
- * they have none. It is struck in the one way that it was made.
- */
-function ringsIn({ kind, document }: KeptWork): KnownSound['struck'] {
-  const { value: recipe } = kind === 'sound' ? readRecipe(document) : {}
-  return recipe ? ringsAs(recipe) : undefined
-}
-
 /** Why there is nothing under the name of a version. A sound can have a name that ends like one, so it is said last. */
 async function noVersion(
   asked: string,
@@ -246,26 +187,6 @@ async function noVersion(
   // Where nothing is like the name, it is told of all that was made.
   const made = await namesLeft(nearestNames(name, found.near), works, rejected)
   return { wrong: found.wrong, near: [...made, ...left] }
-}
-
-/** What is known for sure of something that was made here. */
-function factsOf({ document, report: { piece } }: KeptWork, seconds: number): KnownFacts {
-  if (!piece) return document.loop === true ? GOES_ON : { loop: false }
-  const key = piece.key === null ? undefined : readKey(piece.key)
-  const [from, to] = piece.tempo
-  return {
-    loop: piece.loop,
-    ...(key && { key: plainKey(key) }),
-    ...(piece.loop && from === to && { tempo: from, beats: Math.round((seconds * from) / 60) }),
-  }
-}
-
-/** What it is, and whether something that was recorded plays in it, as far as its version tells. */
-function madeFrom({ kind, recordings = [], report: { unseen = [] } }: KeptWork): Made {
-  if (kind === 'sound') return { as: 'sound effect', ofRecordings: recordings.length > 0 }
-  if (kind === 'rehearsal') return { as: 'rehearsal', ofRecordings: recordings.length > 0 }
-  // What a piece plays is kept with it whether it was recorded or computed, and its report tells them apart.
-  return { as: 'piece', ofRecordings: unseen.some(({ code }) => code === 'material') }
 }
 
 // --- A recipe that ships ---------------------------------------------------------------------
@@ -359,17 +280,23 @@ type Refused = Extract<FoundSound, { readonly wrong: string }>
 
 /** What is written to have it, with what it is called where its id does not tell. */
 const written = ({ id, name, preset }: Played): string =>
-  isId(id) ? `${id} (${quoted(name)})` : bankName({ id, preset })
+  isId(id) ? idAndName({ id, name }) : bankName({ id, preset })
 
 /** Whether words are to be read as a musician means them. What lies far behind a piece is as often water. */
 const isMusic = (part: AskingPart | undefined): boolean =>
   part !== undefined && part.role !== 'texture'
 
+/** How words are read. */
+interface Reading extends FinderOptions {
+  /** As a musician means them. */
+  readonly inMusic: boolean
+}
+
 async function byWords(
   asked: string,
   host: FinderHost,
   rejected: Rejected,
-  inMusic: boolean,
+  { namesAreNames = false, inMusic }: Reading,
 ): Promise<FoundSound> {
   const { library, works } = host
   const unwanted = butNamed(asked, rejected.ofBank)
@@ -378,17 +305,25 @@ async function byWords(
   // like it, but not where they have something with every word as it stands.
   const hits = isMisspelt(asked, unwanted) ? all.filter(({ entry }) => hasAll(entry, asked)) : all
   const near = leftOf(hits, rejected)
+  const isName = namesAreNames && AS_NAME.test(asked.trim())
+  const leads = (led: Led | Refused): Led | Refused => (isName ? ofThatName(asked, led) : led)
   const bank = (its?: Unwanted): Promise<Led | Refused> => inBank(asked, host, inMusic, its)
-  const led = (await firstOf(near, asked, host)) ?? (await bank(unwanted))
+  const led = leads((await firstOf(near, asked, host)) ?? (await bank(unwanted)))
   // What they would lead to if nothing was rejected.
-  const first = async (): Promise<Led | Refused | undefined> =>
-    (await firstOf(hits, asked, host)) ?? (rejected.ofBank ? await bank() : undefined)
+  const first = async (): Promise<Led | Refused | undefined> => {
+    const its = (await firstOf(hits, asked, host)) ?? (rejected.ofBank ? await bank() : undefined)
+    return its && leads(its)
+  }
   const passed = rejected.isAny ? await passedOver(asked, first, led, host, rejected) : undefined
   if ('wrong' in led) {
     const made = await works.open(asked)
-    // Where nothing is like the name, it is told of all that was made.
-    const own =
-      'wrong' in made ? await namesLeft(nearestNames(asked, made.near), works, rejected) : []
+    // Where nothing is like the name, it is told of all that was made. One that is spelled wrong can
+    // be the name of a recipe as well, and its words can be nearest to something else.
+    const names = [
+      ...('wrong' in made ? made.near : []),
+      ...(namesAreNames ? RECIPES.map(({ id }) => id) : []),
+    ]
+    const own = await namesLeft(nearestNames(asked, names), works, rejected)
     const kept = near.map(({ entry }) => written(entry))
     return {
       wrong: passed === undefined ? led.wrong : `${passed}. Beside it, ${led.wrong}`,
@@ -409,6 +344,16 @@ async function byWords(
 function hasAll({ name, places }: LibraryEntry, asked: string): boolean {
   const own = stemsOf([name, ...places.map(({ path }) => path)].join(' '))
   return stemsOf(asked).every((stem) => own.includes(stem))
+}
+
+/** What a name leads to as words, where that is called so but for its signs, and else why it leads nowhere. */
+function ofThatName(asked: string, led: Led | Refused): Led | Refused {
+  const isIt = (name: string): boolean => plainName(name) === plainName(asked)
+  if ('wrong' in led || led.said === undefined || isIt(led.id) || isIt(led.name)) return led
+  const words = asked.trim().replace(/[^\p{L}\p{N}]+/gu, ' ')
+  return {
+    wrong: `there is no sound ${quoted(asked)} here. One that was made in another folder is named by the place of its file. As words, ${quoted(words)} would find ${written(led)}`,
+  }
 }
 
 /** How many of the nearest are looked through: all that is rejected can come before what is taken. */

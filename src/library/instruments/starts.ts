@@ -56,7 +56,7 @@ export function comesToIn(mix: Float32Array, sampleRate: number, its: Its): numb
 }
 
 /** How many cents a stroke lies over its note at some seconds of it. Undefined where nobody can tell. */
-function offsIn(
+export function offsIn(
   mix: Float32Array,
   sampleRate: number,
   { from, to, note }: Its,

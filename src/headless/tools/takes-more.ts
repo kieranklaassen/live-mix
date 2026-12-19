@@ -6,7 +6,7 @@
 import { type SearchHit } from '../../library/search'
 import { isAmong, meantAmong } from '../../library/search-within'
 import { LIMITS } from './find-limits'
-import { type LibraryFolder, type ToolLibrary } from './library'
+import { type LibraryRoot, type ToolLibrary } from './library'
 import { placesMeant, placesOf, upFrom } from './named'
 import { placeSaid } from './say-entry'
 import { type Lying } from './spread'
@@ -27,7 +27,7 @@ interface Asked {
   /** Whether it looks in one folder already. */
   readonly isWithin: boolean
   /** Those that were named to the library. */
-  readonly folders: readonly LibraryFolder[]
+  readonly folders: readonly LibraryRoot[]
 }
 
 /** A folder with some of the hits right in it. */
@@ -57,7 +57,7 @@ function shelvesOf(library: ToolLibrary, lying: Lying): readonly Shelf[] {
 /** Which of the hits a call brings that has a folder as "in", by how that is said beside one of them. */
 function besideOf(
   shelves: readonly Shelf[],
-  folders: readonly LibraryFolder[],
+  folders: readonly LibraryRoot[],
   said: string,
 ): readonly number[] {
   for (const place of placesMeant(folders, said)) {

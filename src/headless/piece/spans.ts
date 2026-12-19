@@ -64,6 +64,10 @@ export function holdsSpan(text: string, isLoop = false): boolean {
   return SECONDS.test(text) || (isLoop && wordsOf(text).some((word) => !REST.test(word)))
 }
 
+/** Whether a text has places in seconds. */
+export const saysSeconds = (text: unknown): boolean =>
+  typeof text === 'string' && SECONDS.test(text)
+
 /** Whether it is the text of one piece, and nothing beside it. */
 export const isOnePiece = (text: unknown): text is string =>
   typeof text === 'string' && ALONE.test(text)
@@ -103,6 +107,17 @@ function numberOf(text: string): number | undefined {
 }
 
 /**
+ * Pieces for examples: one, the same backwards, another after it, and both as
+ * one. Those of a recording with no beat lie within it, however short it is.
+ */
+function examplesOf({ seconds, loop }: Cutting): readonly string[] {
+  if (loop) return ['0-4', '4-0', '4-8', '0-8']
+  if (seconds >= 9) return ['1.5s-4s', '4s-1.5s', '6s-9s', '1.5s-9s']
+  const [half, end] = [seconds / 2, seconds].map((sec) => amount(Math.floor(sec * 1000) / 1000))
+  return [`0s-${half}s`, `${half}s-0s`, `${half}s-${end}s`, `0s-${end}s`]
+}
+
+/**
  * How the pieces of a recording are read. The note of each word is its place
  * in `spans`. What is read in another way than it stands there is in `said`.
  */
@@ -115,9 +130,7 @@ export function spanWords(cutting: Cutting): {
   const spans: Span[] = []
   const said: string[] = []
   const beats = seconds * perSecond
-  const [one, back, next, both] = loop
-    ? ['0-4', '4-0', '4-8', '0-8']
-    : ['1.5s-4s', '4s-1.5s', '6s-9s', '1.5s-9s']
+  const [one, back, next, both] = examplesOf(cutting)
 
   /** Where a recording with no beat cannot be cut there. */
   const outside = (word: string, { from, to = from }: Span): string | undefined => {
@@ -132,7 +145,8 @@ export function spanWords(cutting: Cutting): {
     const from = a === undefined ? undefined : numberOf(a)
     const to = b === undefined ? undefined : numberOf(b)
     if (from === undefined || (b !== undefined && to === undefined)) {
-      const places = loop ? 'beat 0 to beat 4 of it' : '1.5 to 4 seconds into it'
+      const [first, last] = one.replaceAll('s', '').split('-')
+      const places = loop ? 'beat 0 to beat 4 of it' : `${first} to ${last} seconds into it`
       return {
         wrong: `${quoted(word)} is no piece of ${name}: ${one} is the one from ${places}, ${back} the same backwards, and r:2 a rest of two beats`,
       }
@@ -140,16 +154,21 @@ export function spanWords(cutting: Cutting): {
     const inSeconds = aSec !== undefined || bSec !== undefined
     if (!loop && !inSeconds) {
       const meant = b === undefined ? `${a}s` : `${a}s-${b}s`
-      return {
-        wrong: `${quoted(word)} counts beats, and ${name} has none: in seconds it is written ${meant}`,
-      }
+      const how =
+        outside(word, { from, to }) === undefined
+          ? `in seconds it is written ${meant}`
+          : `a piece of it is written in seconds, as in ${one}`
+      return { wrong: `${quoted(word)} counts beats, and ${name} has none: ${how}` }
     }
     const by = loop && inSeconds ? perSecond : 1
     const span: Span = { from: from * by, ...(to !== undefined && { to: to * by }) }
     if (to === from) return { wrong: `${quoted(word)} has no length: it ends where it begins` }
     const wrong = loop ? undefined : outside(word, span)
     if (wrong !== undefined) return { wrong }
-    if (loop && said.length === 0 && Math.max(span.from, span.to ?? 0) > beats + NEAR) {
+    // One that is as long as the loop is all of it, from wherever it begins.
+    const isWhole = span.from < beats && Math.abs((span.to ?? 0) - span.from - beats) < NEAR
+    const isPast = Math.max(span.from, span.to ?? 0) > beats + NEAR && !isWhole
+    if (loop && said.length === 0 && isPast) {
       said.push(
         `${quoted(word)} goes past the end of ${name}, which holds ${amount(beats)} beats, and goes round there`,
       )
@@ -166,9 +185,11 @@ export function spanWords(cutting: Cutting): {
       ...{ thing: 'piece', one, row: `${one} ${next}`, bars: `${one} | ${next}`, read },
       together: `pieces one after the other are written without any, as in ${one} ${next}, and those that sound together are rows of their own in a list, as in ["${one}", "${next}"]`,
       longer: `a piece that goes on is written as one, as in ${both}`,
-      takes: loop
-        ? 'a piece takes the beats it holds, 4 for 0-4, unless a length stands after it, as in 0-4:2'
-        : 'a piece takes the whole beats it lasts for, unless a length stands after it, as in 1.5s-4s:4',
+      takes: `${
+        loop
+          ? 'a piece takes the beats it holds, 4 for 0-4, unless a length stands after it, as in 0-4:2'
+          : `a piece takes the whole beats it lasts for, unless a length stands after it, as in ${one}:4`
+      }. With no bar lines they follow each other as they are`,
     },
     spans,
     said,

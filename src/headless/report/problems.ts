@@ -5,6 +5,7 @@
 import { type JsonObject } from '../../core/json'
 import { type Duck, MIX, type Way } from '../piece/format'
 import { leadersOf } from '../piece/lanes'
+import { MOST_LOUDER } from '../piece/moves'
 import { dbOf, gainOf, HOP_SEC, loudnessOf } from '../piece/series'
 import { type PlacedSection } from '../piece/timeline'
 import { isDrawn } from '../piece/waves'
@@ -20,11 +21,13 @@ import {
   meanOf,
 } from './heard'
 import { hiddenParts } from './hidden'
+import { unevenLows } from './low-beats'
 import { crowdedLowEnd } from './low-end'
 import { type Rows } from './masking'
 import { isSilence, isSilent, type SoundMeasures } from './measure'
 import { endAt, holding, joined, type Spot, tenthFrom, type Wrong } from './moments'
-import { type PartRows } from './rows'
+import { onlyLeads } from './only-leads'
+import { leftOf, type PartRows } from './rows'
 import { isHeard, NOT_HEARD, rounded, roundedOr } from './say'
 import { type Problem } from './types'
 import { longSaid, moveOf } from './uncover'
@@ -35,11 +38,6 @@ const MEASURED_UNDER = 60
 const FAR = 15
 /** The gentlest ducking that is heard as one. */
 const GENTLE: Pick<Duck, 'down' | 'back'> = { down: 6, back: 0.5 }
-/** What answers a part that no change of its own brings back: what is done to the whole takes it away, or to its group. */
-const LOST_IN_THE_WHOLE =
-  'What is done to the whole takes it away: change the effects of the mix or the moves of its level, and not the part'
-const lostIn = (group: string): string =>
-  `What is done to ${quoted(group)} takes it away: change the effects of that group, and not the part`
 /** How far from the loudness that was asked for a piece can be, in LU. */
 const NEAR = 1
 /** Silence of so many seconds is a hole, where it is more than half of a section. */
@@ -56,14 +54,16 @@ const HARDLY_DIED_AWAY = 33
 /** What is wrong with a piece, the worst first, and what came near to it. */
 export function problemsOf(heard: HeardPiece): Wrong[] {
   if (isSilent(heard.measures)) return [silent]
-  const soft = softParts(heard)
+  const unheard = onlyLeads(heard.rendered.prepared)
+  const soft = softParts(heard, unheard)
   const wrong = soft.filter(({ near }) => !near)
-  const told = new Set(wrong.flatMap(({ its: { parts } }) => parts ?? []))
+  const told = new Set([...unheard, ...wrong.flatMap(({ its: { parts } }) => parts ?? [])])
   return [
     ...soft.filter(({ its }) => its.code === 'silent_part'),
     ...hiddenParts(heard, told),
     ...soft.filter(({ its }) => its.code === 'far_part'),
     ...crowdedLowEnd(heard),
+    ...unevenLows(heard),
     ...emptySections(heard),
     ...missedLoudness(heard),
   ]
@@ -118,11 +118,13 @@ const silent: Wrong = {
 
 // --- Parts that are too soft --------------------------------------------------------
 
-function softParts(heard: HeardPiece): Wrong[] {
+/** Those parts, but for the ones that nobody is meant to hear. */
+function softParts(heard: HeardPiece, unheard: ReadonlySet<string>): Wrong[] {
   const { document, masking, rendered, measures } = heard
   const whole = roundedOr(measures.whole.integratedLufs)
   return masking.parts.flatMap((rows): Wrong[] => {
     const { part } = rows.part
+    if (unheard.has(part.name)) return []
     const parts = [part.name]
     const named = quoted(part.name)
     const atWork = barsAtWork(heard, rows)
@@ -145,7 +147,7 @@ function softParts(heard: HeardPiece): Wrong[] {
           : { code: 'silent_part', said, parts, how: 'Give it another sound, or other notes' }
       return [{ its: problem, where: joined(bars) }]
     }
-    const taken = -rows.moved - rows.ducked
+    const taken = rows.takenIn(0, rows.made.length)
     const underAt = (from = 0, to = rows.power.length): number =>
       Math.min(MEASURED_UNDER, rendered.loudness - loudnessOf(rows.power, from, to))
     const under = underAt()
@@ -177,32 +179,44 @@ function softParts(heard: HeardPiece): Wrong[] {
           ]
         : []
     if (taken < FAR * NEARLY) return hardly
-    const by =
-      rows.moved < rows.ducked
-        ? 'its moves take'
-        : `stepping back for ${part.duck ? leadersOf(part.duck) : ''} takes`
     const far = (limit: number): Spot[] => {
       const all = bars.map((bar) => ({ ...bar, weight: rows.takenIn(bar.from, bar.to) }))
       return joined(holding(all, ({ weight }) => weight - limit))
     }
     if (taken < FAR) {
-      const said = `${by} ${rounded(taken)} dB from ${named} over the whole piece, and from ${FAR} on it is far away`
+      const { by, db } = takenBy(rows, FAR * NEARLY)
+      const said = `${by} ${rounded(db)} dB from ${named} over the whole piece, and from ${FAR} on it is far away`
       const its = { code: 'far_part', said, parts } as const
       return [...hardly, { its, where: far(FAR * NEARLY), near: true }]
     }
+    const { by, db } = takenBy(rows, FAR)
     return [
       ...hardly,
       {
         its: {
           ...{ code: 'far_part', parts },
-          said: `${named} is far away most of the time: ${by} ${Math.round(taken)} dB from it over the whole piece`,
-          ...{ measured: rounded(-taken), wanted: -FAR },
+          said: `${named} is far away most of the time: ${by} ${Math.round(db)} dB from it over the whole piece`,
+          ...{ measured: rounded(-db), wanted: -FAR },
           ...nearer(heard, rows),
         },
         where: far(FAR),
       },
     ]
   })
+}
+
+/**
+ * What takes so much of a part over the whole piece, and how much that is: its
+ * moves or stepping back for another, or both where neither does so by itself.
+ */
+function takenBy(rows: PartRows, enough: number): { by: string; db: number } {
+  const { duck } = rows.part.part
+  const back = `stepping back for ${duck ? leadersOf(duck) : ''}`
+  const most = Math.max(-rows.moved, -rows.ducked)
+  if (most < enough) {
+    return { by: `its moves and ${back} take`, db: rows.takenIn(0, rows.made.length) }
+  }
+  return { by: rows.moved < rows.ducked ? 'its moves take' : `${back} takes`, db: most }
 }
 
 /** What comes before the first bar. A part that is at work in none leads into that one, and does nothing else. */
@@ -215,8 +229,10 @@ const leadIn = ({ bars: [first] }: HeardPiece): HeardBar => ({
 /**
  * What brings back a part that is not heard: its level, what is `taken` by its
  * moves and its ducking, or how the mix moves, whatever takes the most from it.
- * Where it is not heard without any of those either, what is done to the whole
- * or to its group takes it away.
+ * Where that is not enough by itself, the next report names what is left. Where
+ * it is not heard without any of those either, the effects of its group or of
+ * the mix take it away. They are named by themselves where it is heard without
+ * them, and else beside the change for the rest of it.
  */
 function heardAgain(
   heard: HeardPiece,
@@ -227,42 +243,63 @@ function heardAgain(
   const { part } = rows.part
   const group = rows.part.within?.group
   const whole = roundedOr(heard.measures.whole.integratedLufs)
-  /** Whether it is heard with so much more of it. That is no figure where all of it was taken away. */
-  const isBackWith = (db: number): boolean =>
+  /** Whether it is heard with so much more of what there is. That is no figure where all of it was taken away. */
+  const isBackWith = (db: number, power = rows.power): boolean =>
     db === Infinity ||
-    isHeard(roundedOr(loudnessOf(rows.power.map((power) => power * gainOf(db) ** 2))), whole)
+    isHeard(roundedOr(loudnessOf(power.map((its) => its * gainOf(db) ** 2))), whole)
   const [own, ofGroup] = [part.level, group?.level ?? 0].map((level) => Math.max(0, -level))
   const turnedDown = Math.max(own, ofGroup)
   const byMix = takenByMix(heard, rows)
-  if (byMix > Math.max(turnedDown, taken) && isBackWith(byMix)) {
-    return {
-      try: mixStilled(heard.document, bars),
-      how: 'Or let the mix go down less where it plays',
+  const answered = (): Pick<Problem, 'try' | 'how'> => {
+    if (byMix > Math.max(turnedDown, taken)) {
+      return {
+        try: mixStilled(heard.document, bars),
+        how: 'Or let the mix go down less where it plays',
+      }
     }
+    if (turnedDown <= taken) return nearer(heard, rows)
+    return group && group.level < part.level
+      ? { try: { groups: { [group.name]: { level: 0 } } } }
+      : { try: { parts: { [part.name]: { level: 0 } } } }
   }
-  const all = taken + own + ofGroup
-  if (!isBackWith(all)) {
-    const isInGroup = group !== undefined && isBackWith(all - rows.behindGroup)
-    return { how: isInGroup ? lostIn(group.name) : LOST_IN_THE_WHOLE }
+  // Where the mix takes more from the rest than from the part, it stays as it is, and helps.
+  const all = taken + own + ofGroup + Math.max(0, byMix)
+  if (isBackWith(all)) return answered()
+  // No level brings it back: these effects take it away, and both where it takes both to bring it back.
+  const those = (['group', 'mix', 'both'] as const).find((each) =>
+    isBackWith(all, rows.powerWithout(each)),
+  )
+  if (those === undefined) {
+    // Nothing takes it away: what else is turned up lies that far over it.
+    const up = Math.ceil(heard.rendered.loudness - loudnessOf(rows.power) - NOT_HEARD) + 1
+    const level = rounded(part.level + up)
+    return level <= MOST_LOUDER
+      ? { try: { parts: { [part.name]: { level } } }, how: 'Or turn down what lies over it' }
+      : { how: 'No level of its own makes up for that: turn down what lies over it' }
   }
-  if (turnedDown <= taken) return nearer(heard, rows)
-  return group && group.level < part.level
-    ? { try: { groups: { [group.name]: { level: 0 } } } }
-    : { try: { parts: { [part.name]: { level: 0 } } } }
+  const power = rows.powerWithout(those)
+  const named = quoted(group?.name ?? '')
+  const [where, effects] = {
+    group: [named, 'the effects of that group'],
+    mix: ['the whole', 'the effects of the mix'],
+    both: [`${named} and to the whole`, 'the effects of both'],
+  }[those]
+  if (isBackWith(0, power)) {
+    return { how: `What is done to ${where} takes it away: change ${effects}, and not the part` }
+  }
+  const { how, ...change } = answered()
+  const asWell = `What is done to ${where} takes it away as well: change ${effects} too`
+  return { ...change, how: how === undefined ? asWell : `${how}. ${asWell}` }
 }
 
-/**
- * How much what moves the mix takes from a part, beside what it takes from the
- * whole, in dB. One that plays only where all of it is down lies far under that.
- */
+/** How much what moves the mix takes from a part beside what it takes from the whole, in dB. */
 function takenByMix({ measures }: HeardPiece, { power, mixAt }: PartRows): number {
-  const under = (mix: PartRows['mixAt']): number => {
-    const [whole, own] = [measures.power, power].map((all) =>
-      loudnessOf(Float64Array.from(all, (each, row) => each / mix(row) ** 2)),
-    )
-    return Math.min(MEASURED_UNDER, whole - own)
-  }
-  return under(() => 1) - under(mixAt)
+  const without = (all: ArrayLike<number>, mix: PartRows['mixAt']): Float64Array =>
+    Float64Array.from(all, (each, row) => each / mix(row) ** 2)
+  // The mix can step anywhere in a tenth of a second, and what is loud on one side of that is all that counts there.
+  const most = (row: number): number => Math.max(mixAt(row - 1), mixAt(row), mixAt(row + 1))
+  const ofWhole = leftOf(without(measures.power, most), measures.power)
+  return ofWhole - leftOf(without(power, mixAt), power)
 }
 
 /** The change after which the mix does not move any more in these bars. */
@@ -480,7 +517,7 @@ function silentThen(
  * longer for the last of them.
  */
 function isSilentThen(heard: HeardPiece, one: HeardPlace, other: HeardPlace): boolean {
-  const { timeline } = heard.rendered.prepared
+  const { piece, timeline } = heard.rendered.prepared
   const { places, loop } = timeline
   const { index, section, beat, beats, startSec, endSec } = other.place
   const next = places[index + 1] ?? (loop ? places[0] : undefined)
@@ -492,14 +529,20 @@ function isSilentThen(heard: HeardPiece, one: HeardPlace, other: HeardPlace): bo
   // Until it is silent for the first time, all that is heard may be what rings on into it.
   const quiet = ends.indexOf(true)
   const until = quiet < 0 ? to - from : Math.max(quiet, lead - from)
-  const silence = ends.map((isSilent, row) => {
-    if (row >= until) return isSilent
+  const rows = ends.map((_, row) => {
+    if (row >= until) return from + row
     const at = timeline.beatAt((from + row + 0.5) * HOP_SEC) - beat
-    return isSilentAt(heard, Math.floor(timeline.secondsAt(one.place.beat + at) / HOP_SEC))
+    return Math.floor(timeline.secondsAt(one.place.beat + at) / HOP_SEC)
   })
-  // It goes on for as long as the file does there, or until a sound of its own that comes later.
-  const end = Math.max(other.to - from, silence.lastIndexOf(false) + 1)
-  return holeIn(silence.slice(0, end)) !== undefined
+  const silence = rows.map((row) => isSilentAt(heard, row))
+  const isOver = piece.mix.fadeOut === 0 && (next === undefined || other.to < to)
+  if (!isOver) return holeIn(silence) !== undefined
+  // Where nothing is heard after it, the file ends with what is heard last in it, or as long after that
+  // as it does now. Where all that is heard only rings on into it, nothing that it plays is.
+  const its = heard.masking.parts.filter(({ part: { part } }) => section.lines.has(part.name))
+  if (rows.every((row) => its.every(({ power }) => isSilence(power[row] ?? 0)))) return true
+  const after = other.to - from - (ends.lastIndexOf(false) + 1)
+  return holeIn(silence.slice(0, silence.lastIndexOf(false) + 1 + after)) !== undefined
 }
 
 /** What answers it otherwise: the piece without it at the times when it is silent, or something to play. */
@@ -585,7 +628,8 @@ function missedLoudness(heard: HeardPiece): Wrong[] {
     const said = `${came}, and more than ${NEAR} LU from it is a miss`
     return [{ its: { code: 'loudness_missed', said }, where, near: true }]
   }
-  const reached = Math.floor(rendered.loudness)
+  // Not a tenth of a dB over that, which it would miss again, nor a whole one under it, which it can have.
+  const reached = Math.floor(rendered.loudness * 10) / 10
   return [
     {
       its: {

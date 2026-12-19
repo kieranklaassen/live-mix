@@ -25,6 +25,7 @@ import {
   searched,
   trialOf,
   WHEN,
+  wrongIn,
 } from './rejections-support'
 import { readAssetsFromSource } from './support'
 import { hostOf, libraryOf, listed } from './tools-support'
@@ -234,6 +235,38 @@ describe('what was rejected by itself and with something wider', () => {
     },
   )
 
+  it('comes back by its id where the package has that name too and all of that is out', async () => {
+    const own = [listed('Odd/Bells.wav', { number: 1 }), listed('Odd/Other.wav', { number: 2 })]
+    const its = hostOf({ library: libraryOf({ [SAMPLES]: own }) })
+    await say(its, { reject: ['modal-bells'], whole: 'instrument' })
+    await say(its, { reject: [`${SAMPLES}/Odd`] })
+    expect(await wrongIn(its, { allow: ['Bells'] })).toEqual([
+      `"Bells" is the name of 2 things that were rejected. Send the one that is meant: ${madeId(1)} or modal-bells.`,
+    ])
+    await say(its, { allow: ['modal-bells'] })
+    // Now it is the name of one alone.
+    await say(its, { allow: ['Bells'] })
+    expect(await offered(its)).toEqual([madeId(1)])
+  })
+
+  it('is told to stay out where its name is the id of what comes back of the package', async () => {
+    const own = [1, 2].map((number) => listed(`${number}/owl.wav`, { number }))
+    const its = hostOf({ library: libraryOf({ [SAMPLES]: own }) })
+    const both: Said = { reject: ['owl', SAMPLES] }
+    await say(its, both)
+    const [first, second] = [1, 2].map(madeId)
+    expect(await say(its, { allow: ['owl'] })).toBe(
+      `owl is offered again. What else is called so stays out, and goes by its id: ${first} "owl" and ${second} "owl".`,
+    )
+    // What the same call brings back does not.
+    await say(its, both)
+    const [said] = (await say(its, { allow: ['owl', first] })).split('\n')
+    expect(said).toBe(
+      `owl is offered again. What else is called so stays out, and goes by its id: ${second} "owl".`,
+    )
+    expect(await offered(its)).toEqual([first])
+  })
+
   it('comes back by a name that its folder has too, and how all of that does is told', async () => {
     await say(host, { of, reject: ['3'], said: 'sounds like a toy' })
     await say(host, REJECTED)
@@ -266,7 +299,7 @@ describe('what was allowed of something wider', () => {
   it('ends where what is wider is rejected anew with no word of it, and that is told', async () => {
     const said = await say(host, { ...REJECTED, said: 'all of it, really' })
     expect(said).toBe(
-      `Nothing in the folder "${FOLDER}" is offered again ("all of it, really"). That leaves out 14 sounds now, and what comes into it later too. That ends what was allowed of it: ${called}.`,
+      `Nothing in the folder "${FOLDER}" is offered again ("all of it, really"). It was rejected already ("horrible", of trial-of-keys@1), and this takes the place of that. That leaves out 14 sounds now, and what comes into it later too. That ends what was allowed of it: ${called}. To keep that one: "allow":["${keys}"] in the same call.`,
     )
     expect(await offered()).toEqual([])
   })
@@ -490,6 +523,18 @@ describe('a preset of an instrument that was rejected', () => {
       )
     },
   )
+
+  it('is told where the name of its instrument has another one back', async () => {
+    await say(host, { reject: ['felt-piano: Felt'], said: 'too dark' })
+    await say(host, { reject: ['felt-piano: Bare'], said: 'it clacks' })
+    const said = await say(host, { allow: ['felt-piano'] })
+    expect(said).toBe(
+      'felt-piano with the preset "Felt" is offered again. 1 of it is still left out, because it was rejected: felt-piano with the preset "Bare" ("it clacks"). keep_verdict {"allow":["felt-piano: Bare"]} offers it again.',
+    )
+    expect(await say(host, liftIn(said))).toBe(
+      'felt-piano with the preset "Bare" is offered again.',
+    )
+  })
 
   it('can be the one that it comes with, which is the instrument as it comes', async () => {
     await say(host, { reject: ['felt-piano'] })

@@ -15,7 +15,7 @@ import { type Unwanted } from '../catalogue/search'
 import { recipeNamed } from '../sound'
 import { withCalled } from './called-so'
 import { type ToolHost } from './host'
-import { type LibraryFolder, type LibraryScan, type ToolLibrary } from './library'
+import { type LibraryRoot, type LibraryScan, namedFolders, type ToolLibrary } from './library'
 import { type LeftOut, leftOutOf, NONE_LEFT_OUT, type Rejected } from './rejected'
 import { type Lying, lyingOf, spread, VERY } from './spread'
 import { type More, moreTakes } from './takes-more'
@@ -110,7 +110,7 @@ export async function lookFor(
   rejected: Rejected,
 ): Promise<Found> {
   const { library } = host
-  const folders = library?.folders() ?? []
+  const folders = namedFolders(library)
   const isOwn = library && folders.length > 0 && look.where !== 'built-in'
   // With no words, all that ships is as good as any of it.
   const isShipped = look.text !== undefined && look.where !== 'library'
@@ -122,7 +122,7 @@ export async function lookFor(
 
 async function amongOwn(
   library: ToolLibrary,
-  folders: readonly LibraryFolder[],
+  folders: readonly LibraryRoot[],
   { kind, like, text, seconds, piece, within, limit }: Look,
   rejected: Rejected,
 ): Promise<NonNullable<Found['own']>> {

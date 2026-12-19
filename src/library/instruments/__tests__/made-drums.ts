@@ -50,6 +50,19 @@ export const hat = (rings = 0.08, seed = 11): Float32Array =>
 export const open = (rings = 0.5, seed = 13): Float32Array =>
   hat(4 * rings, seed).slice(0, rings * RATE)
 
+/** Hands: three short bursts and what rings after them, which are loudest around 1 kHz. */
+export function clap(rings = 0.18, seed = 31): Float32Array {
+  let [low, lowest] = [0, 0]
+  const between = noise(rings, 1, seed).map((value) => {
+    low += 0.1 * (value - low)
+    lowest += 0.03 * (low - lowest)
+    return low - lowest
+  })
+  return shaped(between, (at) =>
+    at < 0.03 ? Math.exp(-(at % 0.01) / 0.004) : dying(rings)(at - 0.03),
+  )
+}
+
 /** Two sticks that are struck together: high tones that are over at once, and no hiss. */
 export const sticks = (): Float32Array =>
   shaped(

@@ -6,8 +6,10 @@ import { type LibraryEntry, type SoundPlace } from '../../library/types'
 import { listed, nearestNames } from '../names'
 import { quoted } from '../say'
 import { type Lying } from './folder-tree'
-import { type ToolLibrary } from './library'
+import { namedFolders, type ToolLibrary } from './library'
 import { foldersOf, namesIn, placesMeant, placesOf, upFrom, type Within } from './named'
+import { lazily } from './rejected'
+import { rootsOf } from './roots'
 
 /** The place that is meant, or what folders are called much like it where there is none. */
 export type FoundPlace = { readonly within: Within } | { readonly near: readonly string[] }
@@ -15,7 +17,7 @@ export type FoundPlace = { readonly within: Within } | { readonly near: readonly
 /** Finds the folder a call means. One that is called just this comes before all that have it in their names. */
 export async function placeNamed(library: ToolLibrary, asked: string): Promise<FoundPlace> {
   if (/^[\s\\/]*$/.test(asked)) return { near: [] }
-  const places = placesMeant(library.folders(), asked)
+  const places = placesMeant(namedFolders(library), asked)
   const [first] = places
   // A folder that was named is there also before anything in it was read.
   if (first.folder !== undefined && first.path === '') return { within: first }
@@ -47,9 +49,11 @@ export interface LyingIn extends Lying {
  */
 export async function lyingIn(library: ToolLibrary, within: Within): Promise<LyingIn[]> {
   const { hits } = await library.search({ within, limit: Infinity })
-  const folders = library.folders()
-  const roots = new Map(folders.map(({ id, path }) => [id, path]))
-  const there = new Set(folders.flatMap(({ id, there: isThere }) => (isThere ? [id] : [])))
+  const roots = rootsOf(library)
+  // All that is in a folder is counted where it is asked for itself, so that is for what has gone alone.
+  const there = lazily(
+    () => new Set(library.folders().flatMap(({ id, there: isThere }) => (isThere ? [id] : []))),
+  )
   const placesIn = (entry: LibraryEntry): readonly SoundPlace[] =>
     placesOf(library, entry).filter(({ folder }) => isAmong(within, folder))
   // It is looked for as a search does, which takes a part of a name for the whole of it.
@@ -60,7 +64,7 @@ export async function lyingIn(library: ToolLibrary, within: Within): Promise<Lyi
   const inPlace = (entry: LibraryEntry): LyingIn[] =>
     placesIn(entry).flatMap((place) => {
       const { folder, path, away = false } = place
-      if (away && there.has(folder)) return []
+      if (away && there().has(folder)) return []
       const way = path.split('/').slice(0, -1)
       for (let count = 0; count <= way.length; count += 1) {
         const over = way.slice(0, count)
@@ -78,7 +82,7 @@ async function foldersLike(library: ToolLibrary, asked: string): Promise<string[
   const { hits } = await library.search({ limit: Infinity })
   const folderIn = foldersOf(library)
   return nearestNames(asked, [
-    ...library.folders().map(({ name }) => name),
+    ...namedFolders(library).map(({ name }) => name),
     ...hits.flatMap(({ entry }) => folderIn(entry).split('/')),
   ])
 }

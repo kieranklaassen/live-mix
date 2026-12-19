@@ -31,7 +31,7 @@ import {
 } from './sentences'
 import { HARDEST, SOFTEST } from './strengths'
 import { type Ending } from './struck'
-import { farApart, neverAlone, slideIn } from './told-keys'
+import { farApart, neverAlone, rolled, slideIn } from './told-keys'
 import { alone, broughtTogether, isOne, levelsSaid, noteSaid } from './told-kit'
 
 /** So many places are told, or keys with one and the same fault. */
@@ -89,6 +89,7 @@ export function told(
             ...ofNoNote(keys),
             ...neverAlone(keys),
             ...slideIn(keys),
+            ...rolled(keys),
             ...struckSoftly(keys),
             ...ringShort(keys),
             ...ringUnevenly(keys),

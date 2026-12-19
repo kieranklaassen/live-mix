@@ -9,6 +9,7 @@ import { type PlanarAudio } from '../../core/render/encode'
 import { setAssetReader } from '../../dsp/assets'
 import { applyChange } from '../change'
 import { inline, type Workers } from '../jobs'
+import { finish } from '../piece/finish'
 import { HeldRenders } from '../piece/held'
 import { mixOf } from '../piece/mix'
 import { USUAL_MIX } from '../piece/read-mix'
@@ -19,6 +20,9 @@ import { readAssetsFromSource } from './support'
 
 // Whole pieces take their time on a machine that has more to do.
 vi.setConfig({ testTimeout: 30_000 })
+
+// It does what it does, and when it is over can be asked.
+vi.mock('../piece/finish', { spy: true })
 
 beforeAll(readAssetsFromSource)
 afterAll(() => setAssetReader(undefined))
@@ -180,6 +184,24 @@ describe('a piece that is changed', () => {
   })
 })
 
+describe('a piece of which only the sound is wanted', () => {
+  it('sounds the same, and nothing is tried of what its effects over the whole give back', async () => {
+    const opening = changed({
+      mix: { effects: ['filter'] },
+      sections: { A: { moves: { 'mix.frequency': [400, 8000] } } },
+    })
+    const [held, workers] = [new HeldRenders(), counting()]
+    const run = { held, workers, sliceMs: 0 }
+    const sound = await renderPiece(await pieceOf(opening), { ...run, onlySound: true })
+    // Its three parts are all that it is made of.
+    expect(workers.asked).toBe(3)
+    // Else the filter is heard as well, in more than one of the places that it comes by.
+    const whole = await renderPiece(await pieceOf(opening), run)
+    expect(workers.asked).toBeGreaterThan(4)
+    expect(sound.audio.channels).toEqual(whole.audio.channels)
+  })
+})
+
 describe('what is said of a render on the way', () => {
   it('goes from nothing to all of it, with the parts that are done', async () => {
     const told: PieceProgress[] = []
@@ -192,10 +214,36 @@ describe('what is said of a render on the way', () => {
     expect(told.every(({ of }) => of === 3)).toBe(true)
   })
 
+  it('is all of it once the whole is brought to its loudness, and not before', async () => {
+    vi.mocked(finish).mockClear()
+    const told: (readonly [isAll: boolean, isFinished: boolean])[] = []
+    await renderPiece(await pieceOf(SONG), {
+      sliceMs: 1,
+      onProgress: ({ done }) => {
+        const [finished] = vi.mocked(finish).mock.settledResults
+        told.push([done > 1 - 1e-6, finished?.type === 'fulfilled'])
+      },
+    })
+    expect(told.pop()).toEqual([true, true])
+    expect(told.every(([isAll, isFinished]) => !isAll && !isFinished)).toBe(true)
+  })
+
   it('comes to all of it as well where parts are tried in their spaces', async () => {
     const told: number[] = []
     const onProgress = ({ done }: PieceProgress): number => told.push(done)
     await renderPiece(await pieceOf(SPACIOUS), { sliceMs: 1, onProgress })
+    expect(told).toEqual([...told].sort((a, b) => a - b))
+    expect(told.at(-1)).toBeCloseTo(1, 6)
+  })
+
+  it('comes to all of it as well where the effects over the whole are tried in all that they come to', async () => {
+    const told: number[] = []
+    const onProgress = ({ done }: PieceProgress): number => told.push(done)
+    const opening = changed({
+      mix: { effects: ['filter'] },
+      sections: { A: { moves: { 'mix.frequency': [400, 8000] } } },
+    })
+    await renderPiece(await pieceOf(opening), { sliceMs: 1, onProgress })
     expect(told).toEqual([...told].sort((a, b) => a - b))
     expect(told.at(-1)).toBeCloseTo(1, 6)
   })

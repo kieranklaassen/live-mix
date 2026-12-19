@@ -6,6 +6,10 @@
 //
 // A no is one to what they heard. It is none to what is further off by now, to a
 // note that was not there, or to a problem that the report had only come near to.
+//
+// What they said yes to is not asked again either, for as long as it is there as it
+// was: they would say yes once more, and it waits to be mended. Once it is nearer by
+// as much as a no would count for, or a note of it is another one, they are asked.
 
 import {
   type Moment,
@@ -21,8 +25,10 @@ import { KEPT } from '../report/moments'
 import { BANDS, bandsTold, strongestIn } from '../report/profile'
 import { CLEAR_BAND } from '../report/remarks'
 import { type FineBand } from '../report/score'
-import { readWorkName } from '../tools/works'
+import { inSeries, readWorkName } from '../tools/works'
+import { sectionsAt } from './claims'
 import {
+  type AskedOf,
   bandIn,
   barInSection,
   type Claim,
@@ -33,6 +39,7 @@ import {
   questionOfAll,
 } from './questions'
 import { countedReels } from './reel-answers'
+import { isOneVersion, lastOf, type MadeVersion, versionMade } from './spoken-of'
 import { isBare, notesOf, standingOf, type Word, wordOf } from './standing'
 import {
   type BlindAnswer,
@@ -53,14 +60,36 @@ export interface SaidNo {
   readonly isHere: boolean
 }
 
+/** What they said to something that a report says where that leaves nothing to ask: a no, or a yes to what is there as it was. */
+export interface Said extends SaidNo {
+  /** They said yes to it there, and nobody can have mended it since. */
+  readonly isYes?: true
+}
+
 /** What they said no to of a claim, at one of its times or, without one, of all of it. */
 export type NoTo = (claim: Claim, at?: Moment) => SaidNo | undefined
 
-/** One of those that a claim is of at one of its times: a part, a section or a band, and nobody where it is of all that plays. */
+/** The same with what they said yes to. */
+export type SaidTo = (claim: Claim, at?: Moment) => Said | undefined
+
+/** Somebody that a claim is of: a part, a section or a band, and nobody where it is of all that plays. */
+type Who = string | undefined
+
+/** One of those that a claim is of at one of its times, and all of them. */
 interface Asked {
   readonly claim: Claim
   readonly at: Moment | undefined
-  readonly who: string | undefined
+  readonly who: Who
+  readonly whom: readonly Who[]
+}
+
+/** What they said last on one of those. */
+interface Last {
+  /** The one of all verdicts on it, and the version that is on. */
+  readonly turn: number
+  readonly version: MadeVersion
+  readonly isHere: boolean
+  readonly isYes: boolean
 }
 
 /** How much further off a thing is, in dB, when it is not what they heard any more. A choice: with less, a no would be gone after most changes. */
@@ -76,10 +105,20 @@ const isProblem = ({ code }: Claim): boolean => Object.hasOwn(PROBLEMS, code)
 
 /**
  * What they said no to of all that the report on this says, in any version of
- * it. Of several words on a place the newest counts, and where there is none,
- * the newest on another place.
+ * it. Of several words on a place the one on this very version counts, or else
+ * the one on the version that was made last. Where there is none on that place it
+ * goes so by those on another one.
  */
 export function noToIn(name: string, report: Report, verdicts: readonly Verdict[]): NoTo {
+  const saidTo = saidToIn(name, report, verdicts)
+  return (claim, at) => {
+    const said = saidTo(claim, at)
+    return said?.isYes ? undefined : said
+  }
+}
+
+/** The same with what they said yes to, or called wrong by its code, and that is there as it was. No reel asks about any of it. */
+export function saidToIn(name: string, report: Report, verdicts: readonly Verdict[]): SaidTo {
   const its = readWorkName(name)
   const own = verdicts.filter(
     (each) =>
@@ -92,13 +131,14 @@ export function noToIn(name: string, report: Report, verdicts: readonly Verdict[
       answers.filter(({ heard }) => heard || isSpoiltHeard),
     ),
   )
-  const words = byWork(own).flatMap((turns, version) =>
-    standingOf([...wordsIn(turns), ...turns.flatMap((turn) => blindWordsIn(turn, answers))])
+  const words = byWork(own).flatMap((turns) => {
+    const version = versionMade(turns[0].verdict)
+    return standingOf([...wordsIn(turns), ...turns.flatMap((turn) => blindWordsIn(turn, answers))])
       .filter(({ variation }) => variation === undefined || isOneOf(variation, its.variation))
-      .map((word) => ({ word, version })),
-  )
+      .map((word) => ({ word, version }))
+  })
   const now = reportSaid(report, undefined)
-  const { close = [] } = report
+  const { close = [] } = now
 
   /** Whether a no is one to what is there now, of this one alone: another part can have a note there that it had not. */
   const counts = ({ label, turn }: Word, asked: Asked): boolean => {
@@ -106,35 +146,84 @@ export function noToIn(name: string, report: Report, verdicts: readonly Verdict[
     const then = own[turn].report
     const isAsItWas =
       close.some((near) => near === claim) ||
-      (label.told && !(then && isFurther(label, asked, then, now)))
+      (label.told && !(then && furtherBy(label, asked, then, now) > FURTHER_DB))
     const theirs = notesIn(claim, at, now).filter(({ part }) => isOf(part, who))
     return isAsItWas && theirs.every((note) => wasThere(claim, note, then))
   }
 
-  /** The last word on one of those that a claim is of, where that is a no. */
-  const lastNo = (
-    asked: Asked,
-  ): { readonly turn: number; readonly isHere: boolean } | undefined => {
+  /** Whether they said yes to what is asked about, or called it wrong by its code, and it is there as it was. */
+  const isStill = (word: Word, asked: Asked): boolean => {
+    const { label, turn } = word
+    const { claim, at, who, whom } = asked
+    const { report: then, blind } = own[turn]
+    const isAnswer = label.number !== undefined
+    // It is a yes to that wherever a no would be one. A blind place asks about no one thing.
+    const asNo = { ...word, label: { ...label, heard: false } }
+    if ((isAnswer && blind) || !isOn(asNo, asked, own[turn], report)) return false
+    const isLess =
+      (label.told && close.some((near) => near === claim)) ||
+      (then !== undefined && furtherBy(label, asked, then, now) < -FURTHER_DB)
+    // At a place of several parts it is one of them at least, and that can be one that is mended since.
+    const parts = isAnswer ? (whomAsked(label, then) ?? []) : []
+    const notes = [now, { ...then, sections: now.sections }].flatMap((laid) =>
+      notesIn(claim, at, laid).filter(({ part }) => isOf(part, who)),
+    )
+    return (
+      !isLess &&
+      parts.every((part) => whom.includes(part)) &&
+      notes.every((note) => [then, now].every((its) => wasThere(claim, note, its)))
+    )
+  }
+
+  /** What they said last on one of those that a claim is of: a no, or a yes to what is there as it was. */
+  const lastOn = (asked: Asked): Last | undefined => {
+    const { at } = asked
     const on = words.flatMap(({ word, version }) => {
+      const { report: then } = own[word.turn]
       const isHere = isOn(word, asked, own[word.turn], report)
-      const { label, turn } = word
-      if (isHere === undefined || !(label.heard || counts(word, asked))) return []
-      return [{ heard: label.heard, turn, version, isHere }]
+      const { turn } = word
+      const { number, at: was, heard } = word.label
+      if (isHere === undefined || !(heard || counts(word, asked))) return []
+      const isAnswer = number !== undefined
+      const isOne =
+        was !== undefined && at !== undefined && isOneBar([was, then], [at, report.piece])
+      return [
+        { word, heard, isAnswer, isToThis: isAnswer && isHere && isOne, turn, version, isHere },
+      ]
     })
     const here = on.filter(({ isHere }) => isHere)
     const those = here.length > 0 ? here : on
-    const [last] = [...those].sort((a, b) => b.turn - a.turn)
-    // They answer one place after another, so a no to the second takes back no yes to the first.
-    const isHeard = those.some(({ heard, version }) => heard && version === last.version)
-    return isHeard ? undefined : last
+    const onThis = those.filter(({ version }) => isOneVersion(version, inSeries(name)))
+    const newest = lastOf(onThis.length > 0 ? onThis : those)?.version
+    const all = those.filter(({ version }) => version === newest)
+    // They answer one place after another, so what they say to the second is no word on the first.
+    const there = all.some(({ isToThis }) => isToThis)
+      ? all.filter(({ isAnswer, isToThis }) => isToThis || !isAnswer)
+      : all
+    const no = lastOf(there.filter(({ heard }) => !heard))
+    // What they had said of all of it, or of every variation, holds here until they say no to this.
+    const heard = there.filter(
+      (each) => each.heard && (each.isAnswer || !no || each.turn > no.turn),
+    )
+    if (heard.length === 0) return no && { ...no, isYes: false }
+    // Beside a no to another place of the section nobody knows of this one.
+    const yes = lastOf(
+      heard.filter(
+        ({ word, isAnswer, isToThis }) => (!no || isToThis || !isAnswer) && isStill(word, asked),
+      ),
+    )
+    return yes && { ...yes, isYes: true }
   }
 
   return (claim, at) => {
-    const all = whomOf(claim, at, now).map((who) => lastNo({ claim, at, who }))
-    const noes = all.flatMap((no) => no ?? [])
-    if (noes.length < all.length) return undefined
-    const last = Math.max(...noes.map(({ turn }) => turn))
-    return { of: own[last].work, isHere: noes.every(({ isHere }) => isHere) }
+    const whom = whomOf(claim, at, now)
+    const all = whom.map((who) => lastOn({ claim, at, who, whom }))
+    const said = all.flatMap((each) => each ?? [])
+    const yes = lastOf(said.filter(({ isYes }) => isYes))
+    if (yes) return { of: own[yes.turn].work, isHere: true, isYes: true }
+    if (said.length < all.length) return undefined
+    const last = Math.max(...said.map(({ turn }) => turn))
+    return { of: own[last].work, isHere: said.every(({ isHere }) => isHere) }
   }
 }
 
@@ -155,20 +244,20 @@ export const timesOf = (claim: Claim): readonly (Moment | undefined)[] => {
   return questionOfAll(claim) === undefined && at.length > 0 ? at : [undefined]
 }
 
-/** What they said no to of that, each with the version they said it of. */
-export const deniedAt = (
+/** What they said of each time of that, with the version they said it of. */
+export const saidAt = (
   claim: Claim,
-  noTo: NoTo,
-): readonly { readonly at?: Moment; readonly of: string }[] =>
+  saidTo: SaidTo,
+): readonly (Omit<Said, 'isHere'> & { readonly at?: Moment })[] =>
   timesOf(claim).flatMap((at) => {
-    const no = noTo(claim, at)
-    return no?.isHere ? [{ at, of: no.of }] : []
+    const said = saidTo(claim, at)
+    return said?.isHere ? [{ at, of: said.of, isYes: said.isYes }] : []
   })
 
-/** The version of which they said no to all that is asked about a claim. Undefined where something is left to ask. */
-export function answeredIn(claim: Claim, noTo: NoTo): string | undefined {
-  const noes = deniedAt(claim, noTo)
-  return noes.length === timesOf(claim).length ? noes[0].of : undefined
+/** The version of which they said so of all that is asked about a claim. Undefined where something is left to ask. */
+export function answeredIn(claim: Claim, saidTo: SaidTo): string | undefined {
+  const all = saidAt(claim, saidTo)
+  return all.length === timesOf(claim).length ? all[0].of : undefined
 }
 
 /**
@@ -281,8 +370,6 @@ function whomOf(
 const bandAsked = (its: ReportSaid | undefined): readonly string[] =>
   BANDS.filter((_, band) => band === strongestIn(its?.whole?.balance ?? []))
 
-const sectionsAt = (at: readonly Moment[]): string[] => at.flatMap(({ section }) => section ?? [])
-
 /** Everybody that a report said something of by this code. */
 const whomSaid = (
   code: string | undefined,
@@ -332,7 +419,7 @@ function isOn(
   { label }: Word,
   asked: Asked,
   verdict: Verdict,
-  report: Report,
+  report: AskedOf,
 ): boolean | undefined {
   const { claim, at, who } = asked
   const { code, section, heard } = label
@@ -375,7 +462,7 @@ function isAnswerTo(
   label: Label,
   asked: Asked,
   { report: then, blind }: Verdict,
-  report: Report,
+  report: AskedOf,
 ): boolean {
   const { claim, at, who } = asked
   if (!at) return false
@@ -398,7 +485,7 @@ const problemsAsked = (
   { words, told }: Label,
   { claim, at }: Asked,
   then: ReportSaid | undefined,
-  report: Report,
+  report: AskedOf,
 ): readonly Claim[] =>
   isProblem(claim) && at
     ? ((told ? then?.problems : then?.close) ?? []).filter((its) =>
@@ -446,20 +533,22 @@ function isWordOf(label: Label, who: string | undefined, then: ReportSaid | unde
 
 const endOf = ({ seconds, lasts = 0 }: Moment): number => seconds + lasts
 
+/** A moment of a piece, and where the sections of that are played. */
+type Placed = readonly [at: Moment, laid: Laid | undefined]
+
 /** Whether a place they were asked about is this one: in the same section, wherever that is played by now, or at the same seconds where a sound has none. */
-function isOnePlace(
-  { code }: Claim,
-  [then, was = {}]: readonly [at: Moment, laid: Laid | undefined],
-  [now, is = {}]: readonly [at: Moment, laid: Laid | undefined],
-): boolean {
-  if (then.section === undefined && now.section === undefined) {
-    return then.seconds === now.seconds || (then.seconds < endOf(now) && now.seconds < endOf(then))
+function isOnePlace({ code }: Claim, then: Placed, now: Placed): boolean {
+  const [[was], [is]] = [then, now]
+  if (was.section === undefined && is.section === undefined) {
+    return was.seconds === is.seconds || (was.seconds < endOf(is) && is.seconds < endOf(was))
   }
-  if (then.section !== now.section) return false
-  if (!OF_NOTES.includes(code)) return true
-  // Where nobody knows any more where the section began, it goes by the bar of the piece.
-  const bar = barInSection(then, was)
-  return bar === undefined ? then.bar === now.bar : bar === barInSection(now, is)
+  return was.section === is.section && (!OF_NOTES.includes(code) || isOneBar(then, now))
+}
+
+/** Whether two places of one section are in the same bar of it. Where nobody knows any more where that began, it goes by the bar of the piece. */
+function isOneBar([was, laid = {}]: Placed, [is, now = {}]: Placed): boolean {
+  const bar = barInSection(was, laid)
+  return bar === undefined ? was.bar === is.bar : bar === barInSection(is, now)
 }
 
 // --- What has changed since ----------------------------------------------------------------------------
@@ -570,17 +659,29 @@ const FAR_OFF: Readonly<Partial<Record<ProblemCode | RemarkCode, FarOff>>> = {
   },
 }
 
-/** Whether something is so much further off than what they said no to that they have not heard it so. */
-function isFurther({ at: place }: Label, asked: Asked, then: ReportSaid, now: ReportSaid): boolean {
+/**
+ * How much further off something is than what they spoke of, in dB. NaN where nobody
+ * knows. In words of their own they said it of all there was: a no is one to the
+ * longest of that as well, and a yes one to whatever was the least.
+ */
+function furtherBy(
+  { at: place, heard }: Label,
+  asked: Asked,
+  then: ReportSaid,
+  now: ReportSaid,
+): number {
   const { claim, at, who } = asked
   const farOff = FAR_OFF[claim.code]
-  if (!farOff) return false
-  // In words of their own they said it of all there was, and so of the longest.
+  if (!farOff) return NaN
   const all = then.remarks.flatMap((its) => (its.code === claim.code ? (its.at ?? []) : []))
-  const lasts = Math.max(...(place ? [place] : all).map((each) => each.lasts ?? NaN))
-  const [is, was] = [
-    farOff({ ...('measured' in claim ? claim : {}), who, lasts: at?.lasts }, now),
-    farOff({ ...saidOf(asked, then)[0], who, lasts }, then),
-  ]
-  return is - was > FURTHER_DB
+  const long = (place ? [place] : all).map(({ lasts = NaN }) => lasts)
+  const lasts = long.length === 0 ? NaN : heard ? Math.min(...long) : Math.max(...long)
+  const was = (its?: ReportSaid['problems'][number] | Remark): number =>
+    farOff({ ...its, who, lasts }, then)
+  const is = farOff({ ...('measured' in claim ? claim : {}), who, lasts: at?.lasts }, now)
+  const said = saidOf(asked, then)
+  if (!heard) return is - was(said[0])
+  const there = said.filter((its) => its.at?.some(({ seconds }) => seconds === place?.seconds))
+  const those = there.length > 0 ? there : said
+  return is - (those.length > 0 ? Math.min(...those.map((its) => was(its))) : was())
 }

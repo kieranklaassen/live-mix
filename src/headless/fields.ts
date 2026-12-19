@@ -30,12 +30,32 @@ export interface NumberRule {
    * was meant.
    */
   readonly bring?: boolean
+  /** What to write for what is meant by a value under the least one, as a sentence with no stop. */
+  readonly under?: string
 }
 
 /** The place of a key in a document: `parts.bass`, and `form[2]` for a place in a list. */
 export function inside(path: string, key: string | number): string {
   if (typeof key === 'number') return `${path}[${key}]`
   return path === '' ? key : `${path}.${key}`
+}
+
+/** How many maps and lists may lie in one another. The deepest that a document has are a dozen. */
+export const DEEPEST = 100
+
+/**
+ * Where more of them do, as far as five steps lead there. What reads a document goes into each of
+ * them by itself, and with thousands in one another it would run out of room.
+ */
+export function tooDeepAt(value: unknown, path = '', depth = 0): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  if (depth === DEEPEST) return path
+  for (const [key, held] of Object.entries(value)) {
+    const place = depth < 5 ? inside(path, Array.isArray(value) ? Number(key) : key) : path
+    const found = tooDeepAt(held, place, depth + 1)
+    if (found !== undefined) return found
+  }
+  return undefined
 }
 
 /** The most that one document is told of what is wrong in it, of what was mended, and of what is as usual. */
@@ -187,9 +207,10 @@ export class FieldReader {
         return undefined
       }
       const near = Math.min(rule.most, Math.max(rule.least, read))
+      const instead = read < rule.least && rule.under !== undefined ? `. ${rule.under}` : ''
       this.mended(
         path,
-        `${rule.what} goes ${range(rule)}: ${amount(read)} was brought to ${amount(near)}`,
+        `${rule.what} goes ${range(rule)}: ${amount(read)} was brought to ${amount(near)}${instead}`,
       )
       return near
     }
@@ -240,4 +261,34 @@ export class FieldReader {
 
 function range({ least, most }: NumberRule): string {
   return `from ${amount(least)} to ${amount(most)}`
+}
+
+/**
+ * The names in a map of a document that are none of those that were `read`.
+ * What stands there and could not be read has been told of. That it is not
+ * there would be told of it as well, wherever its name is used.
+ */
+export function unreadIn(written: unknown, read: Iterable<string>): ReadonlySet<string> {
+  const isMap = typeof written === 'object' && written !== null && !Array.isArray(written)
+  const names = new Set(isMap ? Object.keys(written) : [])
+  for (const name of read) names.delete(name)
+  return names
+}
+
+/** Up to here a share over 1 was meant as a little more than all there is. */
+const A_LITTLE_OVER = 2
+
+/**
+ * What a share over 1 was meant as, and how that is told. One like 40 is in
+ * percent. Nobody writes so little as 1.2 in percent: whoever asks for that
+ * wants more than there is, and gets all of it.
+ */
+export function shareOver(asked: number): { readonly share: number; readonly said: string } {
+  const [written, percent] = [amount(asked), asked / 100]
+  if (Math.abs(asked) > A_LITTLE_OVER) {
+    return { share: percent, said: `${written} was read as ${written} percent` }
+  }
+  const share = Math.sign(asked)
+  const said = `${written} was brought to ${share}, and ${written} percent is written ${amount(percent)}`
+  return { share, said }
 }

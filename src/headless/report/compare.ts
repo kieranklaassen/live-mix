@@ -2,15 +2,19 @@
 // brought to the loudness that was asked, so one part that was turned up moves
 // all the others down. That is told once and not for each of them: a part has
 // moved when it moved against the others. What a report has nothing of is told
-// where the documents of both are at hand.
+// where the documents of both are at hand, and then nothing that is another is
+// left out.
 
-import { type JsonObject } from '../../core/json'
+import { type JsonObject, type JsonValue } from '../../core/json'
 import { listed } from '../names'
 import { dbOf, gainOf } from '../piece/series'
 import { counted, quoted } from '../say'
+import { movedBy, partIn } from './document'
 import { gamesApart } from './game-words'
 import { TONE_CODES } from './harmony-groups'
 import { hasTones, isWorseNow, tonesApart } from './harmony-words'
+import { canSay, type ReportOn, reportOn } from './of-sound'
+import { type OtherField, otherFields, ownersSaid } from './otherwise'
 import { BESIDE, besideEvenMix, figureRemarks, type ProfileReport } from './profile'
 import { listedShort, rounded, signed } from './say'
 import {
@@ -24,7 +28,7 @@ import {
   type WholeReport,
 } from './types'
 import { NO_MIDDLE } from './whole'
-import { type Pair, writtenApart, type WrittenWords } from './written'
+import { MOST, type Pair, writtenApart, type WrittenWords } from './written'
 
 /** Two loudnesses an ear can tell apart, and two levels of a part or a section beside the others, in dB. */
 const LOUDER = 0.2
@@ -46,11 +50,13 @@ const TOGETHER = 0.25
 export const SAID_FROM: Readonly<Partial<Record<ProblemCode | RemarkCode, number>>> = {
   // It took nothing at all for silence, and not what is next to nothing.
   silent: 1,
-  // It did not know what the effects of a group and of the mix leave of a part.
-  silent_part: 1,
+  // It did not know what the effects of a group and of the mix leave of a part. Until 6 it took
+  // what still rang in those of the mix for whatever part had a trace there.
+  silent_part: 7,
   // It went by whole sections, then by one bar or two and by what comes in or dies away. Until 2
-  // a part was not told of in bars in which one that it goes along with elsewhere did nothing.
-  hidden_part: 2,
+  // a part was not told of in bars in which one that it goes along with elsewhere did nothing,
+  // and until 6 it had what still rang of others in the effects of the mix.
+  hidden_part: 7,
   // It went by whole sections, and not by the bars in which the bass is heard.
   crowded_low_end: 2,
   too_peaky: 1,
@@ -90,6 +96,8 @@ export const SAID_FROM: Readonly<Partial<Record<ProblemCode | RemarkCode, number
   hollow: 6,
   bare_tone: 6,
   low_note_stops: 6,
+  // Nobody heard what comes to the ceiling that a game ends with.
+  held_down: 8,
 }
 /** What is only said of a piece whose tones were held against each other. */
 const OF_TONES: readonly (ProblemCode | RemarkCode)[] = [...TONE_CODES, 'close_tones']
@@ -102,8 +110,27 @@ const formatOf = ({ format, close }: Report): number => (close ? format : 0)
  * for that, or no earlier than the other, and of what can have it.
  */
 const couldSay = (report: Report, code: ProblemCode | RemarkCode, other: Report): boolean =>
+  (areOfOneKind(report, other) || looksFor(reportOn(report), code)) &&
   formatOf(report) >= Math.min(SAID_FROM[code] ?? 0, formatOf(other)) &&
   (hasTones(report) || !OF_TONES.includes(code))
+
+/** Whether both are on a piece, both on a rehearsal, or both on neither. */
+const areOfOneKind = (one: Report, other: Report): boolean => reportOn(one) === reportOn(other)
+
+/** Of a piece nobody looks for a silence inside it, though it can have one. */
+const looksFor = (on: ReportOn, code: ProblemCode | RemarkCode): boolean =>
+  canSay(on, code) && !(on === 'piece' && code === 'silence_inside')
+
+/**
+ * From this format on each part is measured by itself behind the effects over the
+ * whole. Until then it was read off the finished file there, with what still rang
+ * of the others and without what the last limiter holds down.
+ */
+const PARTS_BY_THEMSELVES = 7
+
+/** Whether how loud its parts are was read off the finished file. */
+const isOffTheFile = (report: Report): boolean =>
+  formatOf(report) < PARTS_BY_THEMSELVES && report.piece?.through !== undefined
 
 /** Whether one of them was changed into the other, or is another sound that it is set beside. */
 export type Compared = 'since' | 'beside'
@@ -117,6 +144,8 @@ interface Words extends WrittenWords {
   readonly problems: Pair
   readonly outside: Pair
   readonly remarks: Pair
+  /** Of what is only another in the document. */
+  readonly changed: string
 }
 
 const WORDS: Readonly<Record<Compared, Words>> = {
@@ -130,6 +159,7 @@ const WORDS: Readonly<Record<Compared, Words>> = {
     problems: ['answered', 'new'],
     outside: ['no longer outside', 'outside now'],
     remarks: ['no longer worth a look', 'worth a look now'],
+    changed: 'changed',
   },
   beside: {
     there: 'there',
@@ -141,41 +171,84 @@ const WORDS: Readonly<Record<Compared, Words>> = {
     problems: ['a problem there alone', 'a problem here alone'],
     outside: ['outside there alone', 'outside here alone'],
     remarks: ['worth a look there alone', 'worth a look here alone'],
+    changed: 'different',
   },
 }
 
-/** The documents of two pieces, the one before first. */
+/** What is said of two in which nothing at all is another. */
+export const NOTHING = 'nothing in it is different'
+
+/** The documents of two of one kind, the one before first. */
 type Documents = readonly [before: JsonObject, after: JsonObject]
 
+/** What the second of two plays otherwise though both documents name the same. */
+export interface PlayedAnew {
+  /** What there is to say of it: `another recording for "take"`. Empty where nobody can tell what it comes to. */
+  readonly said: readonly string[]
+  /** The parts that it is said of. */
+  readonly parts: readonly string[]
+}
+
 /**
- * What is different in `after`, in words, what matters most first. Nothing when
- * they measure the same. `how` is 'since' where it was made from `before`, and
- * 'beside' where that is another sound. With the `documents` of two pieces it
- * tells of their pedals, their ranges and what moves in them as well.
+ * What is different in `after`, in words, what matters most first. `how` is
+ * 'since' where it was made from `before`, and 'beside' where that is another
+ * sound. Without the `documents` of both it goes by what was measured, and is
+ * empty where they measure the same. With them it also tells what the parts of
+ * two pieces play otherwise, of their pedals, their ranges and what moves, and
+ * names every other field in which the documents differ. Of two in which none
+ * does, it says that nothing is different. A document names what it plays, and
+ * another recording can lie under that name by then: whoever knows of it hands
+ * that on as `anew`.
  */
 export function compareReports(
   before: Report,
   after: Report,
   how: Compared = 'since',
   documents?: Documents,
+  anew?: PlayedAnew,
 ): string[] {
   const words = WORDS[how]
   const louder = change(loudnessIn(before), loudnessIn(after)) ?? 0
+  const areAlike = isOffTheFile(before) === isOffTheFile(after)
   const problems = [before, after].map(
     (report) => new Map(report.problems.map((each) => [problemNamed(each), each.code])),
   )
-  return [
+  // A document of another kind has other fields altogether.
+  const both = areOfOneKind(before, after) ? documents : undefined
+  const others = both ? otherFields(both) : []
+  const fields = others.filter((its) => its.kind !== 'whole' || its.field !== 'title')
+  const areRenamed = fields.length < others.length
+  const inside =
+    before.piece && after.piece
+      ? piecesApart(
+          before.piece,
+          after.piece,
+          louder,
+          areAlike,
+          words,
+          both && { documents: both, fields, anew },
+        )
+      : {
+          said: [
+            ...(anew?.said ?? []),
+            ...(before.game && after.game ? gamesApart(before.game, after.game) : []),
+          ],
+          rest: fields,
+        }
+  const said = [
     ...told(isFar(louder, LOUDER), `the whole ${signed(louder)} dB`),
-    ...(before.piece && after.piece
-      ? piecesApart(before.piece, after.piece, louder, words, documents)
-      : []),
-    ...(before.game && after.game ? gamesApart(before.game, after.game) : []),
+    ...inside.said,
+    ...restApart(inside, whatIs(before), words, how === 'beside' && areRenamed),
     ...figuresApart(before, after, louder, words),
     ...inOneAlone(knownToBoth(problems, before, after), words.problems),
     ...tonesApart(before, after, words.there),
     ...remarksApart(before, after, words),
   ]
+  if (said.length > 0 || !both || anew) return said
+  return [areRenamed ? `${NOTHING} but its title` : NOTHING]
 }
+
+const whatIs = ({ piece, game }: Report): string => (piece ? 'piece' : game ? 'rehearsal' : 'sound')
 
 const told = (holds: boolean, said: string): string[] => (holds ? [said] : [])
 
@@ -282,35 +355,79 @@ const heldApart = (
 
 // --- The parts and the sections -------------------------------------------------------
 
-const piecesApart = (
+/** Two documents, and the fields in which the second says something else. */
+interface Written {
+  readonly documents: Documents
+  readonly fields: readonly OtherField[]
+  readonly anew?: PlayedAnew
+}
+
+/** What is said of what two have in them, and the fields of their documents that this does not tell. */
+interface Inside {
+  readonly said: readonly string[]
+  readonly rest: readonly OtherField[]
+}
+
+/** What is different in two pieces. How far each part moved is told where all of them are measured in one way. */
+function piecesApart(
   was: PieceReport,
   is: PieceReport,
   louder: number,
+  areAlike: boolean,
   words: Words,
-  documents?: Documents,
-): string[] => [
-  ...partsApart(was, is, louder, words, documents),
-  ...groundApart(was, is, words),
-  ...sectionsApart(was, is, louder, words),
-]
+  written?: Written,
+): Inside {
+  const { said, isTold } = partsApart(was, is, areAlike ? louder : null, words, written)
+  return {
+    said: [...said, ...groundApart(was, is, words), ...sectionsApart(was, is, louder, words)],
+    rest: written?.fields.filter((its) => !isTold(its) && !isOfForm(was, is, its)) ?? [],
+  }
+}
+
+/** Whether a field is told by the tempo, the key and the form, which also tells of a section that only one of the two has. */
+function isOfForm(was: PieceReport, is: PieceReport, { kind, of, field }: OtherField): boolean {
+  if (kind === 'sections' && field === undefined) {
+    return formOf(was).includes(of) !== formOf(is).includes(of)
+  }
+  if (kind !== 'whole') return false
+  return field === 'form' || field === 'key' || (field === 'tempo' && tempoOf(was) !== tempoOf(is))
+}
+
+/** The rest of it, by whose it is and by the key it stands under. Two that have little in common would be a list of everything. */
+function restApart(
+  { said, rest }: Inside,
+  whole: string,
+  { changed, parts }: Words,
+  areStrangers: boolean,
+): string[] {
+  const owners = ownersSaid(rest, whole, parts)
+  if (areStrangers && owners.length > MOST) return ['much else is different']
+  const also = said.length > 0 ? 'also ' : ''
+  return told(owners.length > 0, `${also}${changed}: ${listedShort(owners, MOST)}`)
+}
+
+const tempoOf = ({ tempo: [from, to] }: PieceReport): string =>
+  from === to ? String(from) : `${from} to ${to}`
 
 /** Another tempo and another key, of which no level tells. */
 function groundApart(was: PieceReport, is: PieceReport, { there }: Words): string[] {
-  const tempoOf = ({ tempo: [from, to] }: PieceReport): string =>
-    from === to ? String(from) : `${from} to ${to}`
   return [
     ...told(tempoOf(was) !== tempoOf(is), `its tempo ${tempoOf(is)} BPM, ${there} ${tempoOf(was)}`),
     ...told(was.key !== is.key, `its key ${is.key ?? 'none'}, ${there} ${was.key ?? 'none'}`),
   ]
 }
 
+/**
+ * What is different in the parts, and whether that tells of a field of their
+ * documents. `louder` is null where how loud those are is not to be compared.
+ */
 function partsApart(
   was: PieceReport,
   is: PieceReport,
-  louder: number,
+  louder: number | null,
   words: Words,
-  documents?: Documents,
-): string[] {
+  { documents, fields = [], anew }: Partial<Written> = {},
+): { readonly said: readonly string[]; readonly isTold: (its: OtherField) => boolean } {
   const [first, second] = words.parts
   const before = new Map(was.parts.map((part) => [part.name, part]))
   const left = new Set(is.parts.map(({ name }) => name))
@@ -321,7 +438,10 @@ function partsApart(
   const resounded = both.filter(({ old, part }) => old.sound !== part.sound)
   const reset = both.filter(({ old, part }) => old.sound === part.sound && isReset(old, part))
   const playedIn = playedAlike(was, is)
-  const rewritten = both.filter(({ old, part }) => playedIn(old) !== playedIn(part))
+  // The documents tell that better than what is counted in the reports.
+  const rewritten = documents
+    ? []
+    : both.filter(({ old, part }) => playedIn(old) !== playedIn(part))
   const played = formOf(was)
   const written =
     documents &&
@@ -334,40 +454,77 @@ function partsApart(
       },
       words,
     )
+  const others = new Set<JsonValue | undefined>([
+    ...(written?.of ?? []),
+    ...(anew?.parts ?? []),
+    ...fields.flatMap(({ kind, of }) => (kind === 'parts' || kind === 'groups' ? [of] : [])),
+  ])
+  const isOther = (part: string): boolean =>
+    others.has(part) || !!documents?.some((each) => others.has(partIn(each, part).group))
   // Those that nobody touched say how far the others were moved with them.
   const untouched = both.filter(
     (each) =>
       each.old.level === each.part.level &&
       each.old.role === each.part.role &&
-      !written?.touched.has(each.part.name) &&
+      !isOther(each.part.name) &&
       ![resounded, reset, rewritten].some((changed) => changed.includes(each)),
   )
   const all = usual((untouched.length > 0 ? untouched : both).flatMap(({ by }) => by ?? []))
-  const moved = both.flatMap(({ part, by }) =>
-    by !== null && isFar(by - all, MOVED) ? [`${quoted(part.name)} ${signed(by - all)} dB`] : [],
+  const moved = both.flatMap(({ part: { name }, by }) =>
+    louder !== null && by !== null && isFar(by - all, MOVED) ? [{ name, by: by - all }] : [],
   )
+  const against = change(louder, all)
   const named = (names: readonly string[]): string => listedShort(names.map(quoted), 6)
   const namesOf = (some: typeof both): string => named(some.map(({ part }) => part.name))
   const fresh = is.parts.flatMap(({ name }) => (before.has(name) ? [] : [name]))
   const gone = was.parts.flatMap(({ name }) => (left.has(name) ? [] : [name]))
   // A part that came or went moves the others against the whole, as one does that was turned up or down.
   const areMoved = moved.length > 0 || (both.length > 0 && fresh.length + gone.length > 0)
-  return [
+  const said = [
     ...told(fresh.length > 0, `${named(fresh)} ${second}`),
     ...told(gone.length > 0, `${named(gone)} ${first}`),
     ...told(resounded.length > 0, `another sound for ${namesOf(resounded)}`),
     ...told(reset.length > 0, `another preset for ${namesOf(reset)}`),
+    ...(anew?.said ?? []),
     ...told(
       rewritten.length > 0,
       `${namesOf(rewritten)} ${rewritten.length === 1 ? 'plays' : 'play'} something else`,
     ),
     ...(written?.said ?? []),
-    ...told(moved.length > 0, `${listedShort(moved, 8)} against the rest`),
     ...told(
-      areMoved && isFar(all - louder, MOVED),
-      `the rest ${signed(all - louder)} dB against the whole`,
+      louder === null,
+      `how loud each part is was measured in another way ${words.there}, and is not compared`,
     ),
+    ...told(
+      moved.length > 0,
+      `${listedShort(
+        moved.map(({ name, by }) => `${quoted(name)} ${signed(by)} dB`),
+        8,
+      )} against the rest`,
+    ),
+    ...(areMoved && isFar(against, MOVED)
+      ? [`the rest ${signed(against)} dB against the whole`]
+      : []),
   ]
+  const tells: Readonly<Record<string, readonly string[]>> = {
+    sound: resounded.map(({ part }) => part.name),
+    preset: [...resounded, ...reset].map(({ part }) => part.name),
+    level: moved.map(({ name }) => name),
+  }
+  /** Whether a field is of a part that came or went, or that only one of two has: that says all of it. */
+  const isInOne = ({ kind, of, field, each = '' }: OtherField): boolean => {
+    const movers =
+      field === 'moves' ? documents?.map((document) => movedBy(document, each)) : [each]
+    const parts = kind === 'parts' ? [of] : kind === 'sections' ? movers : []
+    return [...fresh, ...gone].some((name) => parts?.includes(name))
+  }
+  return {
+    said,
+    isTold: (its) =>
+      (its.kind === 'parts' && tells[its.field ?? '']?.includes(its.of)) ||
+      isInOne(its) ||
+      written?.isTold(its) === true,
+  }
 }
 
 /** Whether it plays another preset of its instrument. A report from before that was kept does not tell. */
@@ -397,6 +554,20 @@ const formOf = ({ sections }: PieceReport): string[] => sections.map(({ name }) 
 const isSameForm = (was: PieceReport, is: PieceReport): boolean =>
   formOf(was).join('\n') === formOf(is).join('\n')
 
+/** As many sections of a form are named from its start on. */
+const FORM_NAMED = 12
+
+/** Another form. Where it is the same for as long as it would be named, that front is counted, and what comes after it is named. */
+function formsApart(before: readonly string[], after: readonly string[], there: string): string {
+  const other = after.findIndex((name, n) => name !== before[n])
+  const shared = other < 0 ? after.length : other
+  if (shared < FORM_NAMED) {
+    return `its form ${listedShort(after, FORM_NAMED)}, ${there} ${listedShort(before, FORM_NAMED)}`
+  }
+  const [had, has] = [before, after].map((form) => listedShort(form.slice(shared), MOST) || 'none')
+  return `its form after the first ${shared} sections ${has}, ${there} ${had}`
+}
+
 function sectionsApart(
   was: PieceReport,
   is: PieceReport,
@@ -404,9 +575,7 @@ function sectionsApart(
   { there, sections }: Words,
 ): string[] {
   const [before, after] = [formOf(was), formOf(is)]
-  if (!isSameForm(was, is)) {
-    return [`its form ${listedShort(after, 12)}, ${there} ${listedShort(before, 12)}`]
-  }
+  if (!isSameForm(was, is)) return [formsApart(before, after, there)]
   const names = [...new Set(after)]
   // By all the times it is played: what moves over the whole piece makes one of them louder than another.
   const loudnessOf =
@@ -441,15 +610,14 @@ function sectionsApart(
  * What is worth a look in one of them alone. Of two that are read beside the same
  * recordings, each figure that lies outside of those in one of them alone is
  * named, and so is no remark that says it of such a figure. Of two that are not,
- * nothing is said of what depends on that.
+ * nothing is said of what depends on that. Beside an even mix a piece alone is
+ * told of it, so two of one kind are what can be compared there.
  */
 function remarksApart(before: Report, after: Report, words: Words): string[] {
   const areBeside = isBesideOne(before.profile, after.profile)
   const both = areBeside ? [before, after] : [before, after].map(besideEvenMix)
-  const unlike = [
-    ...(areBeside || !(before.profile ?? after.profile) ? [] : BESIDE),
-    ...(areBeside ? figureRemarks : []),
-  ]
+  const areBesideEvenMix = !(before.profile ?? after.profile) && areOfOneKind(before, after)
+  const unlike = areBeside ? figureRemarks : areBesideEvenMix ? [] : BESIDE
   const outside = both.map(({ profile }) => (profile?.outside ?? []).map(({ figure }) => figure))
   const remarks = both.map((report) => report.remarks.filter(({ code }) => !unlike.includes(code)))
   // A report from before has no parts on a remark, so of such a one the code alone is compared.
@@ -481,7 +649,8 @@ const isBesideOne = (was?: ProfileReport, is?: ProfileReport): boolean =>
 
 /**
  * The names of what each of two says, but for what one says alone and the other
- * could not: it was made too early to, or nothing is known of its tones.
+ * could not: it was made too early to, nothing is known of its tones, or it is of
+ * a kind in which nobody looks for that.
  */
 function knownToBoth(
   said: readonly ReadonlyMap<string, ProblemCode | RemarkCode>[],
