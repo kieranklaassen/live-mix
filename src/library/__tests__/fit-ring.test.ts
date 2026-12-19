@@ -113,12 +113,18 @@ const chords = (count: number, gap: number): Stroke[] =>
   Array.from({ length: count }, (_, i) => ({ at: 0.05 + i * gap, partials: CHORDS[i % 2] }))
 
 /**
- * Where what is heard `t` seconds after a stroke was before the loop was moved.
- * The first 60 ms stay, and the rest of the `gap` up to the next is made longer
- * evenly than it `was`.
+ * The seconds after a stroke at which what is heard `t` after it may have been
+ * before the loop was moved, through a window of `seconds`. It goes on at its own
+ * pace, and in its last part, 34 ms and half of what is put in, over to how the
+ * file leads up to the next: from there on it is something between the two.
  */
-const cameFrom = (t: number, gap: number, was: number): number =>
-  t < 0.06 ? t : 0.06 + ((t - 0.06) * (was - 0.06)) / (gap - 0.06)
+const mayBe = (t: number, gap: number, was: number, seconds: number): number[] => {
+  const own = Math.min(was, gap) - 0.034 - Math.max(0, gap - was) / 2 - seconds / 2
+  if (t < own) return [t]
+  return Array.from({ length: 5 }, (_, k) => {
+    return Math.min(was - seconds / 2, t + (k / 4) * (was - gap))
+  })
+}
 
 /** Moves: so many semitones, and as long as this. */
 const MOVES = [
@@ -155,9 +161,12 @@ describe.each([
             expect(Math.abs(off), `${name}, about ${t} s`).toBeLessThan(3)
           }
           for (let t = 0.04; t < gap * ratio - 0.03; t += 0.01) {
-            const due = heard(from, was, at + by * cameFrom(t, gap * ratio, gap / by), 0.045 * by)
+            const dues = mayBe(t, gap * ratio, gap / by, 0.045).map((since) => {
+              return heard(from, was, at + by * since, 0.045 * by).level
+            })
             const { level } = heard(is, hz, at * ratio + t, 0.045)
-            expect(Math.abs(level - due.level), `${name}, ${t.toFixed(2)} s`).toBeLessThan(1.5)
+            const off = Math.max(level - Math.max(...dues), Math.min(...dues) - level)
+            expect(off, `${name}, ${t.toFixed(2)} s`).toBeLessThan(1.5)
           }
         })
       })
@@ -230,10 +239,12 @@ describe('what rings on after a stroke', () => {
       strokes.forEach(({ at, partials: [hz] }, i) => {
         const next = gap * ratio
         for (let t = next - 0.03; t < next - size / 2 - 0.001; t += 0.001) {
-          const due = heard(was, hz, at + by * cameFrom(t, next, gap / by), size * by)
+          const dues = mayBe(t, next, gap / by, size).map((since) => {
+            return heard(was, hz, at + by * since, size * by).level
+          })
           const { level } = heard(is, hz * by, at * ratio + t, size)
           const name = `${hz} Hz, ${((next - t) * 1000).toFixed(0)} ms before stroke ${i + 1}`
-          expect(level - due.level, name).toBeGreaterThan(-1.5)
+          expect(level - Math.min(...dues), name).toBeGreaterThan(-1.5)
         }
       })
     },
@@ -275,30 +286,38 @@ describe('what rings on after a stroke', () => {
     },
   )
 
-  it('keeps a note as loud as it was beside two that beat, which is no note let go', () => {
-    // Two notes 8 Hz apart, four times as strong together as the third, are gone 30 ms before each stroke.
-    const [gap, level, semitones] = [0.25, 0.05, 3]
-    const hits = Array.from({ length: 8 }, (_, i) => 0.05 + i * gap)
-    const knocks = hits.map((_, i) => knock(i))
-    const x = new Float32Array(framesOf(8 * gap))
-    hits.forEach((hit, i) => {
-      for (let k = 0; k < framesOf(gap); k += 1) {
-        const t = k / RATE
-        const beat = 4 * level * Math.sin(2 * Math.PI * 4 * (t - gap + 0.03))
-        const third = level * Math.sin(2 * Math.PI * 904 * (hit + t))
-        x[(framesOf(hit) + k) % x.length] =
-          knocks[i](t) + beat * Math.sin(2 * Math.PI * 304 * (hit + t)) + third
-      }
-    })
-    const [out] = moved([x], hits, semitones, 1)
-    const due = toDb((level / 2) ** 2)
-    hits.forEach((hit, i) => {
-      for (let t = 0.05; t < gap - 0.018; t += 0.005) {
-        const is = heard(out, 904 * 2 ** (semitones / 12), hit + t, 0.03).level
-        expect(due - is, `${t.toFixed(3)} s after stroke ${i}`).toBeLessThan(1.5)
-      }
-    })
-  })
+  it.each([
+    [3, 1],
+    [2, 1],
+    [0, 0.83],
+  ])(
+    'moved by %i semitones and made %f as long keeps a note as loud as it was beside two that beat, which is no note let go',
+    (semitones, ratio) => {
+      // Two notes 8 Hz apart, four times as strong together as the third, are gone 30 ms before each stroke.
+      const [gap, level] = [0.25, 0.05]
+      const hits = Array.from({ length: 8 }, (_, i) => 0.05 + i * gap)
+      const knocks = hits.map((_, i) => knock(i))
+      const x = new Float32Array(framesOf(8 * gap))
+      hits.forEach((hit, i) => {
+        for (let k = 0; k < framesOf(gap); k += 1) {
+          const t = k / RATE
+          const beat = 4 * level * Math.sin(2 * Math.PI * 4 * (t - gap + 0.03))
+          const third = level * Math.sin(2 * Math.PI * 904 * (hit + t))
+          x[(framesOf(hit) + k) % x.length] =
+            knocks[i](t) + beat * Math.sin(2 * Math.PI * 304 * (hit + t)) + third
+        }
+      })
+      const [out] = moved([x], hits, semitones, ratio)
+      const due = toDb((level / 2) ** 2)
+      hits.forEach((hit, i) => {
+        // So short a moment tells the note from the two, and not what it is turned by from one to the next.
+        for (let t = 0.05; t < gap * ratio - 0.008; t += 0.0025) {
+          const is = heard(out, 904 * 2 ** (semitones / 12), hit * ratio + t, 0.01).level
+          expect(due - is, `${t.toFixed(4)} s after stroke ${i}`).toBeLessThan(1.5)
+        }
+      })
+    },
+  )
 
   it.each([1.2, 0.83])('made %f as long keeps the picture its two channels make', (ratio) => {
     const gap = 0.25
@@ -375,11 +394,11 @@ describe('what rings on after a stroke', () => {
       return false
     }
     for (const hit of hits.slice(1, 4)) {
-      // The second half of what rings on: all of it but where one piece gives way to the next.
-      const [from, to] = [hit * ratio + 0.03 + 0.125 * ratio, (hit + 0.25) * ratio - 0.003]
+      // What follows the first 60 ms: all of it but where one piece gives way to the next.
+      const [from, to] = [hit * ratio + 0.06, (hit + 0.25) * ratio - 0.003]
       const places = Array.from({ length: 40 }, (_, k) => framesOf(from + ((to - from) * k) / 40))
       const laid = places.filter((at) => isLaid(at, hit)).length
-      expect(laid / places.length, `after ${hit}`).toBeGreaterThan(0.6)
+      expect(laid / places.length, `after ${hit}`).toBeGreaterThan(0.75)
     }
   })
 })

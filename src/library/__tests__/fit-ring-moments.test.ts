@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../core/clips/chance'
 import { fitLoop } from '../fit'
 import { cutLoop } from '../fit-cut'
-import { judgeOf } from '../fit-judge'
 import { leveller } from '../fit-level'
 import { endOf, through } from '../fit-moments'
 import { frameOf } from '../fit-partials'
@@ -299,23 +298,31 @@ describe('a tone that trembles', () => {
   })
 })
 
-describe('a chord whose notes lie some 25 Hz apart, moved down by 3 semitones', () => {
-  const [gap, by] = [0.5, up(-3)]
+describe('a chord whose notes lie some 25 Hz apart', () => {
+  const gap = 0.5
   const chordOf = (chord: readonly number[], t: number): number =>
     chord.reduce((sum, hz) => sum + 0.15 * Math.sin(2 * Math.PI * hz * t), 0)
-  /** The moments of a loop in which the notes are looked at, as seconds after a stroke. */
-  const times = Array.from({ length: 13 }, (_, k) => 0.14 + 0.02 * k)
+  /** The moments in which the notes are looked at, as seconds after a stroke that is so long. */
+  const timesOf = (long: number): number[] =>
+    Array.from({ length: Math.floor((long - 0.24) / 0.02) + 1 }, (_, k) => 0.14 + 0.02 * k)
 
-  it.each([[[196, 220, 247]], [[165, 196, 220]], [[123.5, 147]]])(
-    'of %j Hz stays in tune',
-    (chord) => {
+  it.each([
+    [-3, 1, [196, 220, 247]],
+    [-3, 1, [165, 196, 220]],
+    [-3, 1, [123.5, 147]],
+    [5, 1, [98, 123.5, 147]],
+    [0, 1.2, [98, 123.5, 147]],
+    [0, 1.2, [220, 247, 277]],
+  ])(
+    'moved by %i semitones and made %f as long, %j Hz stays in tune',
+    (semitones, ratio, chord) => {
       // In a short moment two such notes are one that beats, and short pieces turn them as one.
       const loop = strokes(4, gap, (t) => chordOf(chord, t))
-      const out = moved(loop, -3, 1)
+      const out = moved(loop, semitones, ratio)
       for (const hit of loop.hits.slice(0, -1)) {
-        for (const t of times) {
+        for (const t of timesOf(gap * ratio)) {
           for (const hz of chord) {
-            const off = centsOff(out, by * hz, hit + t, 0.12)
+            const off = centsOff(out, up(semitones) * hz, hit * ratio + t, 0.12)
             expect(Math.abs(off), `${hz} Hz, ${t.toFixed(2)} s after a stroke`).toBeLessThan(14)
           }
         }
@@ -323,8 +330,9 @@ describe('a chord whose notes lie some 25 Hz apart, moved down by 3 semitones', 
     },
   )
 
-  it('stays so under a tone that trembles, and that tone has no hole', () => {
+  it('stays so moved down by 3 semitones under a tone that trembles, and that tone has no hole', () => {
     // It needs the short pieces and the chord the long ones.
+    const by = up(-3)
     const chord = [196, 220, 247]
     const over = trembling(880, 0.05)
     const loop = strokes(4, gap, (t) => {
@@ -332,13 +340,13 @@ describe('a chord whose notes lie some 25 Hz apart, moved down by 3 semitones', 
     })
     const out = moved(loop, -3, 1)
     for (const hit of loop.hits.slice(0, -1)) {
-      for (const t of times) {
+      for (const t of timesOf(gap)) {
         const name = `${t.toFixed(2)} s after a stroke`
         for (const hz of chord) {
           const off = centsOff(out, by * hz, hit + t, 0.12)
           expect(Math.abs(off), `${hz} Hz, ${name}`).toBeLessThan(14)
         }
-        const hz = by * over.hzAt(by * cameFrom(t, gap, gap / by))
+        const hz = by * over.hzAt(by * t)
         const { level } = heard(out, hz, hit + t, 0.04)
         expect(level - toDb(0.05 ** 2), `what trembles, ${name}`).toBeGreaterThan(-3)
       }
@@ -414,26 +422,5 @@ describe('how loud what is laid after a stroke may be', () => {
       const off = levelOf(on[0], t, t + 0.02) - levelOf(rest, t, t + 0.02)
       expect(Math.abs(off), `at ${t.toFixed(2)} s`).toBeLessThan(1)
     }
-  })
-})
-
-describe('how far a ring strays from the file', () => {
-  const tone = (hz: number, level: number, turn: number): Float32Array[] => [
-    Float32Array.from({ length: framesOf(0.4) }, (_, i) => {
-      return level * Math.sin((2 * Math.PI * hz * i) / RATE + turn)
-    }),
-  ]
-  const file = tone(440, 0.5, 0)
-  const strays = judgeOf(RATE)
-  const from = (made: Float32Array[]): number => strays(file, made, framesOf(0.06), (at) => at).far
-
-  it('is nothing for the same tone at another place of its wave', () => {
-    expect(from(tone(440, 0.5, 2))).toBeLessThan(0.01)
-  })
-
-  it('is half of it for one half as loud, and more for one that is bent by a third of a semitone or gone', () => {
-    expect(from(tone(440, 0.25, 1))).toBeCloseTo(0.5, 2)
-    expect(from(tone(440 * up(1 / 3), 0.5, 1))).toBeGreaterThan(0.7)
-    expect(from(tone(440, 0, 0))).toBeCloseTo(1, 2)
   })
 })

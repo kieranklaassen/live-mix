@@ -8,6 +8,7 @@
 
 import {
   type Frame,
+  frameOf,
   movedOn,
   partialsOf,
   powerOf,
@@ -27,6 +28,12 @@ const STANDS = 10 ** 1.2
 const ABOUT = 12
 /** Of the tones and what is no tone, one that is 20 dB under the other goes along with it. */
 const LEAST = 1e-2
+/**
+ * Two tones are told from one that glides or trembles by what lies between them,
+ * which is 10 dB under the softer one. Neither is 15 dB under the loudest.
+ */
+const PARTED = 0.1
+const LOUD = 0.03
 /**
  * What lies as near to a tone as this goes along with it, in Hz and as a part of
  * the tone: a tone that glides or trembles is as wide as that, and split it
@@ -108,15 +115,20 @@ function withBeside(tones: Float64Array, hz: number): Float64Array {
   return mask
 }
 
-/**
- * The bins of the tones of what rings on, as ones among noughts: null where
- * there are none to speak of, and all of them where the rest is not worth it.
- */
+/** The tones of what rings on. */
+interface Tones {
+  /** Their bins, as ones among noughts: all of them where the rest is not worth it. */
+  readonly mask: Float64Array
+  /** How far the two that lie nearest are from each other, in Hz. */
+  readonly apart: number
+}
+
+/** What is told of the tones of what rings on, and null where there are none to speak of. */
 export function tonesOf(
   { empty, read }: Reader,
   sampleRate: number,
   { lowest, highest, length }: Room,
-): Float64Array | null {
+): Tones | null {
   const piece = empty()
   const size = piece.re[0].length
   const bins = size / 2 + 1
@@ -135,6 +147,9 @@ export function tonesOf(
   const wide = Math.round((ABOUT * size) / length)
   const { begins, peaks } = partialsOf(sum)
   const mask = new Float64Array(bins)
+  const loud = LOUD * sum.reduce((most, value) => Math.max(most, value), 0)
+  let apart = Infinity
+  let before = -1
   let tonal = 0
   let rest = 0
   peaks.forEach((peak, p) => {
@@ -145,10 +160,60 @@ export function tonesOf(
     if (sum[peak] >= STANDS * Math.exp((logs[high] - logs[low]) / (high - low))) {
       mask.fill(1, begins[p], to)
       tonal += its
+      if (sum[peak] < loud) return
+      const between = before < 0 ? 1 : sum[begins[p]] / Math.min(sum[before], sum[peak])
+      if (between < PARTED) apart = Math.min(apart, ((peak - before) * sampleRate) / size)
+      before = peak
     } else rest += its
   })
   if (tonal <= LEAST * (tonal + rest)) return null
-  return rest <= LEAST * (tonal + rest) ? mask.fill(1) : withBeside(mask, sampleRate / size)
+  const isAll = rest <= LEAST * (tonal + rest)
+  return { mask: isAll ? mask.fill(1) : withBeside(mask, sampleRate / size), apart }
+}
+
+/** Where the strongest tone is looked for, in Hz, and how far from one it was at: some two semitones. */
+const LOWEST_HZ = 30
+const HIGHEST_HZ = 5000
+const NEAR = 1.15
+/** A tone has its power in a few bins, and noise has it anywhere: no less than this part of all is in so many on each side of its peak. */
+const ITS_PART = 0.2
+const ITS_BINS = 3
+
+/**
+ * How high the strongest tone of `x` is in the `length` frames from `at` on, or
+ * the strongest of those about the pitch `near` where that is not 0. How far its
+ * wave has come `by` frames later tells that far better than its bin. It is no
+ * number where nothing stands out as a tone does.
+ */
+export function toneAt(
+  x: Float32Array,
+  sampleRate: number,
+  at: number,
+  length: number,
+  by: number,
+  near: number,
+): number {
+  const size = 2 ** Math.ceil(Math.log2(length))
+  const reader = readerOf([x], frameOf(size, length))
+  const [one, two] = [reader.empty(), reader.empty()]
+  reader.read(at + length / 2, one)
+  reader.read(at + by + length / 2, two)
+  const power = new Float64Array(size / 2 + 1)
+  powerOf(one, power)
+  const [low, high] = near === 0 ? [LOWEST_HZ, HIGHEST_HZ] : [near / NEAR, near * NEAR]
+  let bin = Math.round((low * size) / sampleRate)
+  for (let k = bin; k <= (high * size) / sampleRate; k += 1) if (power[k] > power[bin]) bin = k
+  let its = 0
+  let all = 0
+  power.forEach((value, k) => {
+    all += value
+    if (Math.abs(k - bin) <= ITS_BINS) its += value
+  })
+  if (its < ITS_PART * all) return NaN
+  const [a, b, c, d] = [one.re[0][bin], one.im[0][bin], two.re[0][bin], two.im[0][bin]]
+  const turned = Math.atan2(d * a - c * b, c * a + d * b) / (2 * Math.PI)
+  const waves = (bin * by) / size
+  return ((turned - Math.round(turned - waves)) * sampleRate) / by
 }
 
 /** What a sound is with nothing but the bins of `mask`, up to frame `to`. */

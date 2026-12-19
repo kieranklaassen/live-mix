@@ -1031,11 +1031,14 @@ tempo of the piece either way:
   minute goes from 74 to 122. Its length is then 1.25 to 0.75 of what it was. Half and
   double count as the same tempo where that is nearer. Within half a percent it is played
   as it is.
-- **How**: what is struck is cut at its hits. They are moved and stay as they are, and only
-  what rings on after each is made longer or shorter. Its tones go on in phase up to the
-  next hit, so a note or a chord stays in tune, and one that slides, trembles or is let go
-  before the next hit does so at its place in the beat. What is no tone, such as the rattle
-  of a snare, is laid as it was. What is bowed, blown, sung or held is stretched whole.
+- **How**: what is struck is cut at its hits. They are moved, and each goes on from there as it
+  did, frame for frame, so a drum falls and a string dies away as before. Only shortly before
+  the next hit is something put in or left out, and the tones in it go on in phase, so a note
+  or a chord stays in tune. A held note that is let go before the next hit is let go at its
+  place in the beat. What swells or slides all the way to the next hit is made longer or
+  shorter evenly. A soft hit that was not heard as one is moved as well where it stands out.
+  What is no tone, such as the rattle of a snare, is laid as it was. What is bowed, blown, sung
+  or held is stretched whole.
 - **Its key** is brought to that of the piece the shortest way, by six semitones at most.
   A minor and C major have the same notes and count as one. Drums stay as they are. Where
   the key of a loop is not known, or was only heard and is told with `perhaps`, its pitch is
@@ -1047,20 +1050,37 @@ tempo of the piece either way:
   said.
 
 Hits land within 0.02 ms of where they belong between 0.8 and 1.25 of a loop's own tempo,
-measured on made loops. A hit that is not heard as one can be cut in two, and can come up
-more slowly than it did.
+measured on 60 made loops, 20 of them drums, percussion and noise and 40 of notes and chords.
+They are made by formula or put together out of single recordings.
 
-Between two hits nine notes in ten lie within 1.9 cents of the same notes played in the new
-key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets. Two
-partials less than some 25 Hz apart are not told from each other, as where a chord rings
-into the next. There a note can drift while it rings, and one in 25 is more than 3 cents off.
+What follows a hit was held against the loop on the same 60, each moved in three or four ways.
+After half of the hits it is the loop, frame for frame, for 80 percent of the way to the next
+one or more, and after nine in ten for 58 percent or more. From 60 ms after a hit to shortly
+before the next one its level was measured below 120 Hz, from there to 400 Hz and above that,
+wherever it is less than 30 dB under its loudest. All three stay within 3 dB of the loop at the
+same time after the hit in 94 cases of 100 with drums, percussion and noise and in 87 with notes
+and chords, where nothing swells or is let go before the next hit and no soft hit lies between.
+A loop that is moved up is played faster for it, so what follows a hit falls faster too: in
+three quarters of the time at five semitones up.
 
-Notes that slide, tremble, are let go or run into each other were measured on 52 more loops,
-made by formula or put together out of single recordings, each moved in eight ways. After
-nine hits in ten the loudest tone stays within 2.3 cents of its path in the loop, and after
-fewer than one in a hundred it is more than 15 cents off. One that comes up to 30 ms early or
-late counts as on its path. A note that stops before the next hit stops within 5.3 ms of its
-place in nine cases of ten.
+Between two hits nine notes in ten lie within 1.1 cents of the same notes played in the new
+key, measured on 25 made loops of plucked strings, keys, guitar, bass and mallets, and one in
+50 is more than 3 cents off. Notes of a chord that lie close together are the hardest to hold
+in what is put in: of 13 chords with 19 to 31 Hz from note to note, each moved in four ways,
+the worst was 22 cents off.
+
+Some things are not held:
+
+- Where a note trembles or glides, what is put in before the next hit does not go on in the
+  same way. Moved up by five semitones, a made voice that trembles 5.4 times a second was more
+  than 40 cents off there after three hits of six, and a recorded one that glides more than 25.
+- A bass of 41 to 62 Hz with a hit every 125 ms, made a quarter longer, was 13 cents off or more
+  shortly before the next hit after 8 of its 16 hits, and more than 100 after 6 of them.
+- Under a swell that goes up to the next hit everything is made longer or shorter evenly, so a
+  drum that sounds with it falls more slowly or faster than it did.
+- A soft hit that does not stand out, such as an open hat in the tail of another, is not moved
+  as one. Of 104 soft hats between the hits of five drum sets, each moved to two other tempos,
+  one in ten came 25 ms or more off its place, and none more than 75.
 
 What cannot go round is refused with the tempos that would fit, and with a way to play it
 all the same. No other loop is named: `find_sounds` with the `tempo` of the piece has
