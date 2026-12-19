@@ -56,9 +56,12 @@ export interface Read {
   readonly grades?: readonly number[]
 }
 
+/** What is asked for, and the word that it is wished for by, where that is another. */
+type NamedThing = Naming & { readonly wished: string }
+
 /** The words that a request is held against a library by. */
 interface Held {
-  readonly thing?: Naming & Word
+  readonly thing?: NamedThing & Word
   readonly words: readonly Word[]
   /** Whether that is to go round, or to be struck once. Undefined where nobody says. */
   readonly goesOn?: boolean
@@ -96,7 +99,11 @@ export function heldBy(wishes: readonly Wish[]): Held {
   }
   const isApart = naming.isApart === true || each.length > 1
   return {
-    ...{ thing: { ...names, called, stands: standing(names.word), at, isApart }, goesOn },
+    thing: {
+      ...{ ...names, called, stands: standing(names.word), at, isApart },
+      wished: naming.word ?? names.word,
+    },
+    goesOn,
     words: words.filter((word) => !isPart(word)),
   }
 }
@@ -223,10 +230,14 @@ function saidOf({ word, family }: Naming, missing: readonly string[]): string | 
   return left.length > 0 ? left.join(' ') : family
 }
 
-/** The last word of a name, where something is called by that and does not tell which it is. */
-function whichOf({ word, family }: Naming, all: Iterable<Read>): string | undefined {
+/**
+ * The last word of a name, where something is called by that and does not tell which it is. What
+ * breaks in "breaking glass" is a glass, but that is asked for as a break, and is no kind of glass.
+ */
+function whichOf({ word, family, wished }: NamedThing, all: Iterable<Read>): string | undefined {
   const last = lastOf(word)
   if (last === undefined || family === undefined) return undefined
+  if (stem(lastOf(wished) ?? last) !== stem(last)) return undefined
   const mayBe = byLastWord(word, family)
   for (const { card } of all) if (!card.silent && mayBe(card)) return last
   return undefined

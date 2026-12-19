@@ -1,6 +1,7 @@
 // What the tool that finds sounds says beside them: no more than two takes of one sound
-// stand among the first five, and how many more there are and how to get them is said. So
-// is how much a field of the call left out, and that a note goes into any key.
+// stand among the first five where something else is nearly as much what was asked for, and
+// how many more there are and how to get them is said. So is how much a field of the call
+// left out, and that a note goes into any key.
 
 import { describe, expect, it, vi } from 'vitest'
 import { type JsonObject } from '../../core/json'
@@ -59,6 +60,79 @@ describe('takes of one sound', () => {
 
   it('are told before what is only half of what was asked for', async () => {
     const { own } = await ask(KICKS, { text: 'dusty kick', limit: 5 })
+    expect(own.filter(isTake)).toHaveLength(5)
+  })
+
+  /** Six numbers of one sound, and three others of a folder and a name of their own. */
+  const beside = (series: string, others: string, seconds: number): Filed[] =>
+    filesOf(
+      [
+        ...[1, 2, 3, 4, 5, 6].map((number) => `${series} ${number}`),
+        ...['Alder', 'Birch', 'Cedar'].map((tree) => `${others} ${tree}`),
+      ],
+      seconds,
+    )
+  const ofSeries = (own: readonly string[], series: string): number =>
+    own.filter((name) => name.startsWith(series)).length
+
+  it.each([
+    ['another word of it', 'warm analog pad', 'Pads/Pad Analog', 'Warm/Pad Warm', 8],
+    ['another word for one of it', 'vinyl chords', 'Vinyl/Vinyl Chord', 'Dusty/Dusty Chord', 2],
+    [
+      'one word of it less',
+      'short metal hit with a dark tail',
+      'Hits/Metal Hit Dark Tail',
+      'Others/Metal Hit Dark',
+      0.6,
+    ],
+  ])('make place for what has %s', async (_, text, series, others, seconds) => {
+    const { own } = await ask(beside(series, others, seconds), { text, limit: 5 })
+    expect(own).toHaveLength(5)
+    expect(ofSeries(own, series.split('/')[1])).toBe(2)
+  })
+
+  it('make no place for what lacks two words of it, but the last for the words nothing else has', async () => {
+    const files = beside('Pads/Pad Dusty Analog', 'Others/Pad Warm Tape', 8)
+    const { own } = await ask(files, { text: 'warm dusty analog tape pad', limit: 5 })
+    expect(ofSeries(own.slice(0, 4), 'Pad Dusty Analog')).toBe(4)
+  })
+
+  it('make no place for what is a good deal less surely that', async () => {
+    const files = beside('Stabs/Vinyl Chord Stab', 'Others/Chord Stab', 0.6)
+    const { own } = await ask(files, { text: 'vinyl chord stab', limit: 5 })
+    expect(ofSeries(own, 'Vinyl Chord Stab')).toBe(5)
+  })
+
+  it('make no place for what has the word only as the half of a longer one', async () => {
+    const takes = Array.from({ length: 5 }, (_, i) => `Breath Alder ${i + 1}`)
+    const names = [...takes, 'Vocal Breathtaking Birch']
+    const files = filesOf(
+      names.map((name) => `Voices/${name}`),
+      1,
+    )
+    const { own } = await ask(files, { text: 'breath', limit: 5 })
+    expect(own.filter((name) => takes.includes(name))).toHaveLength(5)
+  })
+
+  it('make no place for a short one where a long one was asked for', async () => {
+    const long = filesOf(
+      [1, 2, 3, 4, 5].map((number) => `Pads/Pad Long ${number}`),
+      12,
+    )
+    const short = ['Alder', 'Birch', 'Cedar'].map((tree, i) =>
+      listed(`Pads/Pad ${tree}.wav`, { number: 20 + i, seconds: 1 }),
+    )
+    const { own } = await ask([...long, ...short], { text: 'long pad', limit: 5 })
+    expect(ofSeries(own, 'Pad Long')).toBe(5)
+  })
+
+  it('make no place for a loop where one stroke was asked for', async () => {
+    const loops = ['Alder', 'Birch', 'Cedar'].map((tree, i) =>
+      listed(`Loops/Kick Dusty ${tree} Loop 120bpm.wav`, {
+        ...{ number: 20 + i, seconds: 8, heard: { onsetsSec: [0, 0.5, 1, 1.5] } },
+      }),
+    )
+    const { own } = await ask([...KICKS.slice(0, 5), ...loops], { text: 'dusty kick', limit: 5 })
     expect(own.filter(isTake)).toHaveLength(5)
   })
 
@@ -143,6 +217,15 @@ describe('a field that leaves out what was asked for', () => {
     expect(enough.text).not.toContain('leaves out')
     const none = await ask(STABS.slice(0, 3), { text: 'chord stab', kind: 'one-shot' })
     expect(none.text).not.toContain('leaves out')
+  })
+
+  it('is not named for what would have been told first, where as many were found as were wanted', async () => {
+    const its = [...STABS, listed('Others/Chord Stab.wav', { number: 10, seconds: 0.5 })]
+    const without = await ask(its, { text: 'chord stab', limit: 2 })
+    expect(without.own).toContain('Chord Stab')
+    const { own, text } = await ask(its, { text: 'chord stab', in: 'Stabs', limit: 2 })
+    expect(own).toHaveLength(2)
+    expect(text).not.toContain('leaves out')
   })
 })
 

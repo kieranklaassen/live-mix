@@ -233,12 +233,13 @@ export const eachOf = (text: string): readonly string[] => [...new Set(text.matc
 const ownOf = (tags: string, folders: string): string =>
   (tags.match(/\S+/g) ?? []).filter((each) => !folders.includes(` ${each} `)).join(' ')
 
-// An entry is never changed, only replaced, so what was read of it stays true.
+// An entry is never changed, only replaced, so what was read of it stays true. But an instrument
+// is the same one when the disk with its recordings goes.
 const cards = new WeakMap<LibraryEntry, Card>()
 
 export function cardOf(library: Searchable, entry: LibraryEntry): Card {
   const known = cards.get(entry)
-  if (known) return known
+  if (known && (entry.type === 'sound' || known.away === isAway(library, entry))) return known
   const recording =
     entry.type === 'sound'
       ? entry
@@ -319,11 +320,16 @@ const isAll = (
         return recording?.type === 'sound' && test(recording)
       })
 
+/**
+ * Whether something cannot be played now since what it is made of lies nowhere. An instrument has
+ * a file of its own, and recordings that can lie on another disk: with one of those gone it lacks
+ * that. What a library does not know is not taken for gone.
+ */
 function isAway(library: Searchable, entry: LibraryEntry): boolean {
-  const isGone = ({ places }: LibraryEntry): boolean => places.every(({ away }) => away)
-  if (entry.places.length > 0) return isGone(entry)
-  // An instrument with no file of its own lies where its recordings do.
-  return entry.type === 'instrument' && isAll(library, entry, isGone)
+  const isGone = (one: LibraryEntry | undefined): boolean =>
+    one !== undefined && one.places.length > 0 && one.places.every(({ away }) => away)
+  if (isGone(entry)) return true
+  return entry.type === 'instrument' && entry.zones.some(({ sound }) => isGone(library.get(sound)))
 }
 
 // --- Figures, against others of the same kind --------------------------------------------------

@@ -59,18 +59,26 @@ const SAME = 0.005
 /** What a search says of a sound that its line does not say already. */
 const WORTH_SAYING = /^tagged | than most of its kind$|^a recording of |^away:/
 
-/** An entry in one line. `why` is what a search found it by. */
+/** An entry in one line. `why` is what a search found it by, and `folder` where it lies, for whoever tells of many. */
 export function entryLine(
   library: ToolLibrary,
   entry: LibraryEntry,
-  { piece, why = [] }: { readonly piece?: ForPiece; readonly why?: readonly string[] } = {},
+  {
+    piece,
+    why = [],
+    folder = folderOf(library, entry),
+  }: {
+    readonly piece?: ForPiece
+    readonly why?: readonly string[]
+    readonly folder?: string
+  } = {},
 ): string {
   const what = [
     ...turnedDownSaid(entry),
     ...(entry.type === 'sound' ? soundSaid(entry) : instrumentSaid(library, entry)),
   ]
   const fit = piece && entry.type === 'sound' ? fitSaid(entry, piece) : undefined
-  const place = placeSaid(folderOf(library, entry))
+  const place = placeSaid(folder)
   const said = [entry.name, ...what, place].join(' ').toLowerCase()
   const more = why.filter(
     (each) => WORTH_SAYING.test(each) && !said.includes(each.replace(/^tagged /, '').toLowerCase()),

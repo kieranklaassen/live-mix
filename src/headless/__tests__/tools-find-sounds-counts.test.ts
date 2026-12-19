@@ -80,6 +80,60 @@ describe('how many more takes there are', () => {
   })
 })
 
+describe('how many more takes a folder has', () => {
+  /** What the line of the first sound promises of its folder, and what the call with that brings. */
+  async function heldBy(library: ReturnType<typeof libraryOf>, folder: string) {
+    const host = hostOf({ library })
+    const tell = async (args: JsonObject) => {
+      const answer = await callTool(findSoundsTool, { from: 'library', ...args }, host)
+      const { library: own } = answer.data as unknown as { library: { id: string }[] }
+      return { text: answer.text, own: own.map(({ id }) => id) }
+    }
+    const five = await tell({ text: 'kick', limit: 5 })
+    const line = five.text.split('\n').find((each) => each.includes(`in "${folder}", `)) ?? ''
+    const [, said] = /(?:and |, )(\d+)(?: more takes?)? with this folder as "in"/.exec(line) ?? []
+    const there = await tell({ text: 'kick', limit: 40, in: folder })
+    const brought = there.own.filter((id) => !five.own.includes(id)).length
+    return { said: Number(said), brought, all: there.own.length }
+  }
+
+  it('is of that one alone where another differs from it by a sign', async () => {
+    const library = libraryOf({
+      '/sounds': [
+        ...numbered(series('Keys/C/Kick Low', 50), 0.4),
+        ...numbered(series('Keys/C#/Kick Low', 60), 0.4, 101),
+      ],
+    })
+    const { said, brought, all } = await heldBy(library, 'Keys/C#')
+    expect(all).toBe(40)
+    expect(brought).toBeLessThan(40)
+    expect(said).toBe(brought)
+  })
+
+  it('is of all that were named under one name', async () => {
+    const library = libraryOf({
+      '/disk/Samples': numbered(series('Kick Low', 50), 0.4),
+      '/home/me/Samples': numbered(series('Kick High', 30), 0.4, 101),
+    })
+    const { text } = await callTool(
+      findSoundsTool,
+      { text: 'kick', from: 'library', limit: 5 },
+      hostOf({ library }),
+    )
+    const [, said] = /"Kick Low \d+".*?(\d+) with this folder as "in" too/.exec(text) ?? []
+    const there = await callTool(
+      findSoundsTool,
+      { text: 'kick', from: 'library', limit: 40, in: 'Samples' },
+      hostOf({ library }),
+    )
+    const told = (text.match(/"Kick Low \d+"/g) ?? []).length
+    const brought = (there.text.match(/"Kick Low \d+"/g) ?? []).length
+    expect(brought).toBeLessThan(40)
+    // Where the folder brings no more than the limit does, it is not spoken of.
+    expect(said === undefined ? brought - told : Number(said)).toBe(brought - told)
+  })
+})
+
 describe('how many more a field leaves out', () => {
   it('is how many come without it, also those that only go for what was asked', async () => {
     const ask = asking([

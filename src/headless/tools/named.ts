@@ -5,7 +5,7 @@
 
 import { isId } from '../../library/entry'
 import { versionName } from '../../library/instruments/own-file'
-import { type SoundQuery } from '../../library/search'
+import { upFrom, type Within } from '../../library/search-within'
 import { type LibraryEntry, type SoundPlace } from '../../library/types'
 import { plainName } from '../names'
 import { counted, quoted } from '../say'
@@ -21,9 +21,6 @@ import {
   WITH_GAPS,
   type Writing,
 } from './likeness'
-
-/** A place in a library as a search takes it. */
-export type Within = NonNullable<SoundQuery['within']>
 
 /** What a name led to, with what there is to say of the choice, or why it led nowhere. */
 export type NamedEntry =
@@ -260,26 +257,54 @@ export const namesIn = (path: string): string[] =>
 export const compared = (names: readonly string[]): string =>
   names.map((name) => `/${plainName(name)}`).join('')
 
+/** The folders that were named and begin a path, the likeliest first, and the way from there. */
+interface Begun {
+  readonly path: string
+  readonly roots: readonly { readonly id: string; readonly sure: number }[]
+}
+
 /**
- * Each folder that was named and begins a path, with the way from there. It is
- * meant by its whole path, and by the end of that: the longest first, and of
- * those the one that is written so.
+ * Those for each start of a path, the longest first. A folder is meant by its whole path, and by
+ * the end of that. What is asked for from the top of a disk is one path alone.
  */
-export function inNamed(roots: readonly Root[], names: readonly string[]): readonly Within[] {
+function begunBy(roots: readonly Root[], names: readonly string[], isFromTop = false): Begun[] {
+  const top = isFromTop ? stepsIn('/') : []
   const folders = roots.map(({ id, path }) => ({ id, its: namesIn(path) }))
   return names.flatMap((_, index) => {
     const start = names.slice(0, names.length - index)
-    const path = names.slice(start.length).join('/')
-    const sureOf = likenessTo(start, AS_SAID)
-    return folders
+    const sureOf = likenessTo([...top, ...start], AS_SAID)
+    const some = folders
       .filter(({ its }) => compared(its).endsWith(compared(start)))
-      .sort((a, b) => sureOf(b.its) - sureOf(a.its))
-      .map(({ id }) => ({ folder: id, path }))
+      .map(({ id, its }) => ({ id, sure: sureOf([...top, ...its]) }))
+      .sort((a, b) => b.sure - a.sure)
+    return some.length === 0 ? [] : [{ path: names.slice(start.length).join('/'), roots: some }]
   })
 }
 
-/** The path of the folder over something, or nothing where that is the top. */
-export const upFrom = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')))
+/** Each folder that was named and begins a path, with the way from there. */
+export const inNamed = (roots: readonly Root[], names: readonly string[]): readonly Within[] =>
+  begunBy(roots, names).flatMap(({ path, roots: its }) =>
+    its.map(({ id }) => ({ folder: id, path })),
+  )
+
+/**
+ * Where a name can lead, the likeliest first: from the folders that were named and begin it, and
+ * at last to any folder that is called so. Two that were named and are called the same are meant
+ * together, unless only one of them is written as it was asked for.
+ */
+export const placesMeant = (roots: readonly Root[], asked: string): readonly Within[] => {
+  const names = namesIn(asked)
+  const begun = begunBy(roots, names, /^\s*[\\/]/.test(asked))
+  return [
+    ...begun.map(({ path, roots: its }) => {
+      const [first, ...others] = its.filter(({ sure }) => sure === its[0].sure).map(({ id }) => id)
+      return { folder: others.length === 0 ? first : [first, ...others], path }
+    }),
+    { path: names.length === 0 ? asked : names.join('/') },
+  ]
+}
+
+export { upFrom, type Within }
 
 /** Where something is. A library keeps the places that a file has left, and those count where it is in no other. */
 export function liesIn(places: readonly SoundPlace[]): readonly SoundPlace[] {

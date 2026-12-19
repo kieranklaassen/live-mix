@@ -131,7 +131,8 @@ commands beside it. The paths are shortened, and `…` stands for lines that are
   a folder, each folder once for as long as the program runs. Nothing is read again before you
   name the folder.
 - **A disk that is not connected takes nothing with it.** Its sounds stay in the
-  library and are played again once it is back.
+  library and are played again once it is back. Until then they come last in an answer,
+  and so does an instrument that has one of its recordings there.
 - **A folder that was moved** is recognized when it is named at its new place, where 90
   percent of its files are the same and its old place is gone. A copy is another folder.
 - **`forget` keeps what was said.** Names, corrections and rejections stand again when
@@ -160,6 +161,11 @@ Single sounds:
 - hat (1): "Closed hat"
 …
 ```
+
+A folder is found by its name whatever its capitals, its accents and its signs are. Where
+several are called so, in one folder that was added or in two of them, all of those are looked
+through, and `sound_folders` says which they are. A sign can be all that tells two folders apart,
+as the sharp of a `C#` beside a `C`. Then the one is meant that is written as it was asked for.
 
 ### Folders that are looked for by themselves
 

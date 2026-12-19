@@ -96,6 +96,17 @@ describe('what says how long, how loud, how bright or how fast a sound is', () =
     expect((await ask(files, 'slow drum loop'))[0]).toBe('Drum Loop Cedar 64bpm')
   })
 
+  it('is the tempo beside that of what goes round alone', async () => {
+    // A fill that is played once has the tempo of its song in its name.
+    const files: readonly File[] = [
+      ...many('Beats/Drum Fill Elm 174bpm', 12, { seconds: 0.8 }),
+      ...[100, 104, 108, 112].map((bpm): File => [`Beats/Drum Loop Fir ${bpm}bpm`, bar(bpm)]),
+      ['Beats/Fast Drum Loop Alder 96bpm', bar(96)],
+      ['Beats/Drum Loop Birch 126bpm', bar(126)],
+    ]
+    expect((await ask(files, 'fast drum loop'))[0]).toBe('Drum Loop Birch 126bpm')
+  })
+
   it('is the name alone, where there is nothing to hold it against', async () => {
     const files: readonly File[] = [
       ['Pads/Long Pad Alder', lasting(2)],

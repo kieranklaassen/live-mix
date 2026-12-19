@@ -30,6 +30,7 @@ import {
 } from './find-made'
 import { type ToolHost } from './host'
 import { bankKind, type Found, isOfKind, lookFor, SOUND_KINDS } from './look'
+import { foldersOf } from './named'
 import { playedAs } from './own-named'
 import { type LeftOut, leftOutOf, type Rejected, rejectedIn } from './rejected'
 import { bankLine } from './say-bank'
@@ -245,8 +246,11 @@ async function findSounds(
   const made = ofMade?.made ?? []
   const outs: LeftOut[] = [own, ofMade, bank].flatMap((its) => its?.out ?? [])
   const told = toldOf(found, made, look.limit)
+  const folderIn = library && foldersOf(library)
   const lineOf = ({ entry, why }: SearchHit): string =>
-    library ? entryLine(library, entry, { piece: named.piece, why }) : ''
+    library && folderIn
+      ? entryLine(library, entry, { piece: named.piece, why, folder: folderIn(entry) })
+      : ''
   const ownLine = (hit: SearchHit): string =>
     `${lineOf(hit)}${takesSaid(own?.takes.get(hit.entry.id), look.limit)}`
   // Without words all of a kind is to be listed, and nothing is only near to that.

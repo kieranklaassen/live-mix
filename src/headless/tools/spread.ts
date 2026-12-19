@@ -23,6 +23,12 @@ const OVER = 10
 const AS_WELL = 0.08
 /** What sets a take back that has to wait: it comes after all else that fits as well. */
 const WAITS = OVER / 2
+/**
+ * What is told in the place of a take that has to wait is by no more than this less what was
+ * asked for. Over a library of 20,000 recordings nothing more came in with a wider limit, and
+ * what comes in by one is something else.
+ */
+const AS_ANOTHER = 0.15
 
 /** How much a sound is set back by what was rejected beside it. That is no more than the best score, however much it was. */
 export function setBack({ folder, series }: Beside): number {
@@ -47,19 +53,56 @@ export function lyingOf(library: ToolLibrary, hits: readonly SearchHit[]): Lying
   )
 }
 
+/** One of those that are not told of yet. */
+interface Left {
+  readonly hit: SearchHit
+  readonly rank: number
+  readonly takes: string
+  readonly folder: string
+  readonly series: string
+}
+
+/**
+ * Whether something is as much what was asked for as another, but for one word at most that its
+ * name does not say. What is known of a sound itself it has to be: no short one is another choice
+ * for a long one, and no loop where one stroke was asked for. And it is the thing itself about as
+ * much: a street that was made for an effect is no other choice for one that was recorded there.
+ */
+const isNearly = ({ met, thing }: SearchHit, other: SearchHit): boolean => {
+  const less = other.met & ~met
+  const isLess = (other.known & less) !== 0 || thing < other.thing - AS_ANOTHER
+  return !isLess && (less & (less - 1)) === 0
+}
+
+/**
+ * What is told in the place of a take that has to wait: the best of those that are nearly as much
+ * what was asked for. A pack that has the words of a request in its names scores higher than all
+ * others, and would keep every place with takes of one kick.
+ */
+function inPlaceOf(waiting: Left, left: ReadonlySet<Left>, takes: Takes): Left | undefined {
+  let best: Left | undefined
+  for (const each of left) {
+    if (each.rank < waiting.rank - AS_ANOTHER || takes.isFull(each.takes)) continue
+    if (!isNearly(each.hit, waiting.hit)) continue
+    if (best === undefined || each.rank > best.rank) best = each
+  }
+  return best
+}
+
 /**
  * The best first, but not eight numbers of one series where others are as good:
  * whoever chooses wants to see what there is to choose between. What lies beside
  * something that was rejected comes later, as if that had been told before it.
  *
- * Nothing comes in that way that is less what was asked for than what it is told before. A loop
- * is no other choice where one stroke was wanted, nor is a sound in another key, or a short one
- * for a long one. Where nothing fits as well, the takes of one sound are told one after another.
+ * Nothing comes in that way that is less what was asked for than what it is told before, but for
+ * one word where a take has to wait. A loop is no other choice where one stroke was asked for, nor
+ * is a sound in another key, or a short one for a long one. Where nothing fits as well, the takes of
+ * one sound are told one after another.
  */
 export function spread(lying: Lying, limit: number, rejected: Rejected): SearchHit[] {
   const told = new Map<string, number>()
   const left = new Set(
-    [...lying].map(([hit, { folder, takes }]) => {
+    [...lying].map(([hit, { folder, takes }]): Left => {
       const { entry, score, meets, away } = hit
       // What is only of the same kind comes after the thing itself, and what is away after all that is here.
       const kind = (away ? 0 : 2 * OVER) + (meets >= VERY ? OVER : 0)
@@ -77,6 +120,7 @@ export function spread(lying: Lying, limit: number, rejected: Rejected): SearchH
   while (chosen.length < limit && left.size > 0) {
     let [first] = left
     for (const each of left) if (each.rank > first.rank) first = each
+    if (takes.isFull(first.takes)) first = inPlaceOf(first, left, takes) ?? first
     const { rank: highest, hit: its } = first
     let best = first
     let most = -Infinity

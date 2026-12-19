@@ -165,7 +165,13 @@ const OF_THE_WORLD = setOf(
     'vehicle automobile motor plane airplane aircraft jet helicopter boat ship ferry bicycle bike ' +
     'elevator escalator clock timer ringtone horse cow kitten puppy bee snow ice leaf leave tree ' +
     'garden farm zoo road highway motorway sidewalk town downtown kitchen factory airport ' +
-    'supermarket mall shop fountain lightning stair foot feet shoe boot gravel',
+    'supermarket mall shop fountain lightning stair foot feet shoe boot gravel ' +
+    'wolf wolve owl lion tiger bear frog toad cicada crow raven seagull gull pigeon duck goose geese ' +
+    'rooster chicken hen pig sheep goat donkey camel monkey elephant snake whale dolphin eagle hawk ' +
+    'mouse mice rat squirrel mosquito ambulance firetruck taxi lawnmower mower chainsaw hammer ' +
+    'printer fridge refrigerator dishwasher microwave kettle toaster blender vacuum hairdryer ' +
+    'toilet shower bathtub sink faucet sword knife pistol rifle cannon bomb grenade ' +
+    'church school hospital hotel museum volcano earthquake cough sneeze',
 )
 
 /** Whether a word that says nothing of any sound names a thing in the world: a train, and no amber. */

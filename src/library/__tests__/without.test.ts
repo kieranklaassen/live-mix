@@ -42,4 +42,12 @@ describe('what is refused', () => {
   ])('is nothing in words that say something else: "%s"', (typed) => {
     expect(refusalsIn(typed)).toBe(typed)
   })
+
+  it('is nothing in what something is called', () => {
+    const isCalledSo = (name: string): boolean => name === 'zero kick'
+    expect(refusalsIn('zero kick', isCalledSo)).toBe('zero kick')
+    expect(refusalsIn('zero hiss', isCalledSo)).toMatch(/^\s*without hiss$/)
+    // Beside something else that is asked for it is refused all the same.
+    expect(refusalsIn('loop with zero kick', () => true)).toBe('loop without kick')
+  })
 })

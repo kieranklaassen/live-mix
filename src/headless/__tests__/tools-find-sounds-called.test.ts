@@ -80,6 +80,23 @@ describe('a word that some are called by which stand behind the others', () => {
     expect(own.some((name) => name.startsWith('GH Pluck'))).toBe(true)
     expect(own).toContain('Synth Loop Dusty Rowan 120bpm')
   })
+
+  it('does not take the place of the only one that is called by the other word', async () => {
+    // Four are in the key that was asked for, and the one that is called dusty comes after those.
+    const files = filesOf([
+      ...ARPS.slice(0, 4).map(([path, making]): readonly [string, Making] => [
+        `${path} Am`,
+        making,
+      ]),
+      ['Tinfield/Synth/Synth Arp Dusty Rowan 120bpm', loop(0.02, 0.9)],
+      ...PLUCKED,
+    ])
+    const text = 'dusty plucky synth arpeggio in A minor'
+    const { own } = await ask(files, { text })
+    expect(own.slice(0, 3).every((name) => name.endsWith('Am'))).toBe(true)
+    expect(own).toContain('Synth Arp Dusty Rowan 120bpm')
+    expect(own.some((name) => name.startsWith('GH Pluck'))).toBe(true)
+  })
 })
 
 describe('what is called by the word and is less what was asked for', () => {
@@ -129,7 +146,8 @@ describe('a family that none of those is of', () => {
     ])
     const { own } = await ask(files, { text: 'plucky arp' })
     expect(own).toHaveLength(5)
-    expect(own.at(-1)).toBe('Floating Arp Rowan 115bpm')
+    // Two takes of the cellos stand before it, and the others of their series behind it.
+    expect(own.indexOf('Floating Arp Rowan 115bpm')).toBe(2)
   })
 })
 

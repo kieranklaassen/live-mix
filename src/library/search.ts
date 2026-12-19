@@ -38,6 +38,7 @@ import { isRefusal } from './search-refused'
 import { isForm } from './search-thing'
 import { goesOnAsBed } from './search-whole'
 import { MET_WELL, NOT_MET, type Wish } from './search-wish'
+import { isAmong, meantAmong, plain, upFrom, type Within } from './search-within'
 import { isPlain } from './search-words'
 import { readWords, wordsOf } from './names'
 import { typedAs, writtenOut } from './spelled'
@@ -76,12 +77,7 @@ export interface SoundQuery {
    */
   readonly anyNote?: boolean
   /** Where it lies: in a folder that was named, by its id, and in one whose path has these words, such as the name of a pack. */
-  readonly within?: {
-    readonly folder?: string
-    readonly path?: string
-    /** Only in a folder that is called this and nothing more. */
-    readonly whole?: boolean
-  }
+  readonly within?: Within
   /** 10 unless given. */
   readonly limit?: number
   /**
@@ -130,10 +126,19 @@ export interface SearchHit {
   /**
    * Which of all that was wished for it meets, each as one bit of a number, so that two can be
    * held against each other. `goes` has those of them that no word names: that it goes on or is
-   * struck once, its tempo and its key.
+   * struck once, its tempo and its key. `known` has those that are known of the sound itself: what
+   * thing it is, the way it goes where somebody asked for one, and what is measured of it, such as
+   * long. All others a name has to say, and most names say little.
    */
   readonly met: number
   readonly goes: number
+  readonly known: number
+  /**
+   * How far it is the thing that was asked for, from 0 to 1: less where nobody is sure that it is
+   * one, where it goes by another name, and where it was made for an effect. 1 where no thing was
+   * named.
+   */
+  readonly thing: number
   /** The instrument that it is one of the recordings of, by its id. */
   readonly partOf?: string
   /** Whether the words are its whole name, typed as it is. */
@@ -164,13 +169,6 @@ const nearer = (score: number, part: number): number => score + (1 - score) * pa
 
 // --- The search --------------------------------------------------------------------------------
 
-/** A name as names are compared: its letters, small and without accents, and its digits. */
-const plain = (name: string): string =>
-  name
-    .normalize('NFD')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '')
-
 /**
  * Whether an entry or one of its files is called by a text and nothing else. One word says what
  * is wanted, and is no name.
@@ -186,40 +184,35 @@ function wholeName(text: string): (card: Card) => boolean {
   return ({ entry, also }) => isSo(entry.name) || also.some(({ written }) => isSo(written))
 }
 
-/** The folders of a path as they are compared, with a slash before each. */
-const foldersOf = (path: string): string =>
-  path
-    .split(/[\\/]/)
-    .map(plain)
-    .filter((name) => name !== '')
-    .map((name) => `/${name}`)
-    .join('')
+/** Whether an entry or one of its files is called this, however that is written. */
+function isCalled({ entry, also }: Card, named: string): boolean {
+  const asked = plain(named)
+  return plain(entry.name) === asked || also.some(({ written }) => plain(written) === asked)
+}
 
-/** Whether an entry lies where it is looked for. */
-function liesIn(
-  library: Searchable,
-  entry: LibraryEntry,
-  { folder, path = '', whole = false }: NonNullable<SoundQuery['within']>,
-): boolean {
-  // The first of them can be a part of a name: "Vol. 2" is in "Dusty Breaks Vol. 2".
-  const asked = whole ? `${foldersOf(path)}/` : foldersOf(path).slice(1)
-  return placesOf(library, entry).some(
-    (place) =>
-      (folder === undefined || place.folder === folder) &&
-      `${foldersOf(place.path.slice(0, place.path.lastIndexOf('/') + 1))}/`.includes(asked),
-  )
+/** Reads whether an entry lies where it is looked for. A folder is meant among those of all that is called so. */
+function lyingIn(library: Searchable, within: Within, named?: string): (card: Card) => boolean {
+  const pathsOf = ({ entry }: Card): string[] =>
+    placesOf(library, entry).flatMap(({ folder, path }) =>
+      isAmong(within, folder) ? [upFrom(path)] : [],
+    )
+  const paths = function* (): Iterable<string> {
+    for (const card of [library.sounds(), library.instruments()].flatMap((its) =>
+      cardsOf(library, its),
+    )) {
+      if (named === undefined || isCalled(card, named)) yield* pathsOf(card)
+    }
+  }
+  const isMeant = meantAmong(within, paths())
+  return (card) => pathsOf(card).some(isMeant)
 }
 
 /** What an entry has to be, whatever is wished for. */
 function holds(card: Card, query: SoundQuery, like: Card | undefined): boolean {
-  const { entry, heard, goes, also } = card
+  const { entry, heard, goes } = card
   const { named, type, family, loop, key, tempo, seconds, brightness } = query
   if (type !== undefined && entry.type !== type) return false
-  if (named !== undefined) {
-    const asked = plain(named)
-    const isSo = plain(entry.name) === asked || also.some(({ written }) => plain(written) === asked)
-    if (!isSo) return false
-  }
+  if (named !== undefined && !isCalled(card, named)) return false
   if (family !== undefined && entry.family.value !== family) return false
   if (like) {
     const group = SOUND_FAMILIES[like.entry.family.value]
@@ -259,7 +252,11 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   const instruments = library.instruments()
   const model = query.like === undefined ? undefined : library.get(query.like)
   const like = model && cardOf(library, model)
-  const text = writtenOut(refusalsIn(query.text ?? ''))
+  const isCalledSo = (name: string): boolean => {
+    const isIt = namedByAll(wordsOf(name))
+    return [instruments, library.sounds()].some((its) => cardsOf(library, its).some(isIt))
+  }
+  const text = writtenOut(refusalsIn(query.text ?? '', isCalledSo))
   const wishes = wishesOf(query, text, library, like)
   const weights = wishes.map(({ weight }) => weight)
   // What each weighs in how well an entry is the thing. Two kinds of it weigh together what one
@@ -282,7 +279,7 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   const refusals = wishes.flatMap(({ refuses }) => (refuses ? [refuses] : []))
   const isItsName = namedBy(query.text ?? '')
   // What is called long and is not is none by its name either.
-  const plain = wishes.flatMap(({ word = '' }, i) => (isPlain(word) ? [i] : []))
+  const plainly = wishes.flatMap(({ word = '' }, i) => (isPlain(word) ? [i] : []))
   const metBy = bitsOf(wishes)
   const isWholeName = wholeName(query.text ?? '')
   const { words: said } = readWords(text)
@@ -291,9 +288,10 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
   const sumOf = (counts: readonly number[]) => counts.reduce((sum, weight) => sum + weight, 0)
   const [allWeights, allMeant] = [sumOf(weights), sumOf(meant)]
 
+  const isIn = query.within && lyingIn(library, query.within, query.named)
   const grade = (card: Card, turn: number): Graded | null => {
     if (!holds(card, query, like)) return null
-    if (query.within && !liesIn(library, card.entry, query.within)) return null
+    if (isIn && !isIn(card)) return null
     const grades = wishes.map((wish, i) => {
       const grade = card.silent ? 0 : wish.grade(card)
       if (grade > best[i]) best[i] = grade
@@ -312,7 +310,7 @@ export function searchLibrary(library: Searchable, query: SoundQuery): SearchRes
     if (back < 2 && isWholeName(card)) {
       return { card, back: card.away ? back : FIRST, score: 1, turn, meets: 1, told: 1, grades }
     }
-    if (!card.silent && plain.every((i) => grades[i] > MET_WELL) && isItsName(card)) {
+    if (!card.silent && plainly.every((i) => grades[i] > MET_WELL) && isItsName(card)) {
       return { card, back, score: nearer(score, ITS_NAME), turn, meets: 1, told: 1, grades }
     }
     const isSo = ways.every((way) => grades[way] > NOT_MET)

@@ -97,6 +97,23 @@ describe('what does not tell which of several it is', () => {
   })
 })
 
+describe('one whose folder says one thing and whose name another', () => {
+  it('is not said to be called nothing like what its folder says', async () => {
+    const files: readonly File[] = [
+      ...PLAYED,
+      ['Strings/Violin Alder'],
+      ['Strings/Violin Birch'],
+      ['Pizzicato/Violin Legato Cedar'],
+    ]
+    const { text, own } = await ask(files, 'pizzicato violin')
+    expect(own).toContain('Violin Legato Cedar')
+    expect(text).not.toContain('is called "pizzicato"')
+    // Without that folder there is nothing of the kind, and that is said.
+    const none = await ask(files.slice(0, -1), 'pizzicato violin')
+    expect(none.head).toBe('Nothing has to do with "pizzicato". In the library:')
+  })
+})
+
 describe('how many are the very thing', () => {
   const named = (path: string, count: number): File[] =>
     Array.from({ length: count }, (_, i) => [`${path} ${String.fromCharCode(65 + i)}${i}x`])
@@ -110,5 +127,17 @@ describe('how many are the very thing', () => {
     expect(head).toBe('In the library, 5 of 7:')
     // Any of them is a voice.
     expect((await ask(files, 'vocal', { limit: 5 })).head).toBe('In the library, 5 of 37:')
+  })
+
+  it.each([
+    ['closed hat', 'Closed Hat', 'Open Hat'],
+    ['plucked violin', 'Violin Pluck', 'Violin Long'],
+  ])('is no more than say what all that is told of says: "%s"', async (text, word, other) => {
+    const files = [...named(`Kit/${word}`, 9), ...named(`Kit/${other}`, 20)]
+    const { head, own } = await ask(files, text, { limit: 5 })
+    expect(own.every((name) => name.startsWith(word))).toBe(true)
+    expect(head).toBe('In the library, 5 of 9:')
+    // Where others are told of as well, those count too.
+    expect((await ask(files, text, { limit: 12 })).head).toBe('In the library, 12 of 29:')
   })
 })

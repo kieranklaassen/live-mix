@@ -176,7 +176,8 @@ export function ofFamily(asked: AskedFamily): Pick<Wish, 'grade' | 'why' | 'call
     why: (card) => {
       const { value } = card.entry.family
       if (value === family) return family
-      const isAsWell = asWell.includes(value) || isByEach?.(card) || isByOther?.(card)
+      const isAsWell =
+        asWell.includes(value) || isByEach?.(card) === true || isByOther?.(card) === true
       return called(card) ?? byChord?.(card) ?? (isAsWell ? value : '')
     },
   }

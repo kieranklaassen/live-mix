@@ -16,6 +16,8 @@ const LEAVES_OUT =
  */
 const OF_ONE =
   /(?<![\p{L}-])(?:(?<!(?:sub|below|ground|absolute|year)[ -])zero (\p{L}{3,})|(\p{L}{3,})[- ]free(?! (?:of|from)\b))(?![\p{L}-])/giu
+/** These two words alone can be what something is called. */
+const CAN_BE_NAME = /^\s*zero \p{L}+\s*$/iu
 /** Where one part of a request ends. */
 const PART = /[.,;:!?]/
 
@@ -26,8 +28,15 @@ const isOfSound = (word: string): boolean => {
   return meaning ? meaning.nothing !== true : isListed(low) || characterOf(low).length > 0
 }
 
-/** A request in which all that is refused is said to be so by "without". */
-export function refusalsIn(text: string): string {
+/**
+ * A request in which all that is refused is said to be so by "without". `isCalledSo` tells
+ * whether there is something that is called by a few words: a "Zero Kick" is not refused.
+ */
+export function refusalsIn(
+  text: string,
+  isCalledSo: (name: string) => boolean = () => false,
+): string {
+  if (CAN_BE_NAME.test(text) && isCalledSo(text)) return text
   const said = text.replace(LEAVES_OUT, 'without')
   return said.replace(OF_ONE, '').length === said.length ? said : saidLast(said)
 }

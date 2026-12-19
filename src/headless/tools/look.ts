@@ -15,7 +15,7 @@ import { type Unwanted } from '../catalogue/search'
 import { recipeNamed } from '../sound'
 import { withCalled } from './called-so'
 import { type ToolHost } from './host'
-import { type LibraryScan, type ToolLibrary } from './library'
+import { type LibraryFolder, type LibraryScan, type ToolLibrary } from './library'
 import { type LeftOut, leftOutOf, NONE_LEFT_OUT, type Rejected } from './rejected'
 import { type Lying, lyingOf, spread, VERY } from './spread'
 import { type More, moreTakes } from './takes-more'
@@ -59,9 +59,10 @@ export interface Looked<T> {
 export interface Found {
   /**
    * Absent where it was not looked through. `all` is how many could be told of, `count` how many
-   * of those are the very thing, and `takes` how to get at more takes of some that are told of,
-   * by the id of the last of each. `namesakes` are only called so and are something else, where
-   * nothing is near. `isAnyMet` says whether a word of it is met by anything, near or not.
+   * of those are the very thing as much as every one that is told of, and `takes` how to get at
+   * more takes of some of those, by the id of the last of each. `namesakes` are only called so
+   * and are something else, where nothing is near. `isAnyMet` says whether a word of it is met
+   * by anything, near or not.
    */
   readonly own?: Looked<SearchHit> &
     Pick<SearchResult, 'asked' | 'lacks'> & {
@@ -109,17 +110,19 @@ export async function lookFor(
   rejected: Rejected,
 ): Promise<Found> {
   const { library } = host
-  const isOwn = library && library.folders().length > 0 && look.where !== 'built-in'
+  const folders = library?.folders() ?? []
+  const isOwn = library && folders.length > 0 && look.where !== 'built-in'
   // With no words, all that ships is as good as any of it.
   const isShipped = look.text !== undefined && look.where !== 'library'
   return {
-    own: isOwn ? await amongOwn(library, look, rejected) : undefined,
+    own: isOwn ? await amongOwn(library, folders, look, rejected) : undefined,
     bank: isShipped ? await amongBank(look, host, run, rejected) : undefined,
   }
 }
 
 async function amongOwn(
   library: ToolLibrary,
+  folders: readonly LibraryFolder[],
   { kind, like, text, seconds, piece, within, limit }: Look,
   rejected: Rejected,
 ): Promise<NonNullable<Found['own']>> {
@@ -154,10 +157,16 @@ async function amongOwn(
   const tell = (its: Lying, most: number): readonly SearchHit[] =>
     withCalled(spread(its, most, rejected), [...its.keys()], { asked, lacks }, most)
   const told = tell(lying, limit)
+  const isVery = (hit: SearchHit): boolean => hit.told >= VERY
+  const wordsOf = ({ met, goes }: SearchHit): number => met & ~goes
+  // The words that all of those meet. Where eight closed hats are told of no open one is counted.
+  const shared = told.filter(isVery).reduce((bits, hit) => bits & wordsOf(hit), ~0)
   return {
     ...{ good: told, all: good.length },
-    takes: moreTakes(library, lying, told, { tell, limit, isWithin: within !== undefined }),
-    count: good.filter(({ told: said }) => said >= VERY).length,
+    takes: moreTakes(library, lying, told, {
+      ...{ tell, limit, isWithin: within !== undefined, folders },
+    }),
+    count: good.filter((hit) => isVery(hit) && (shared & ~wordsOf(hit)) === 0).length,
     ...{ nearest: nearest.map(asLeft), isAny: hits.length > 0 },
     namesakes: nearest.length > 0 ? [] : others.slice(0, NEAREST).filter(isNamesake).map(asLeft),
     isAnyMet: others.some(({ met, goes }) => (met & ~goes) !== 0),

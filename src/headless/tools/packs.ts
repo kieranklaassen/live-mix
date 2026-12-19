@@ -1,27 +1,29 @@
 // Where in a person's library a call means: a folder that was named to it, one
 // inside that by its path, or any folder by what it is called, such as a pack.
 
+import { isAmong, meantAmong } from '../../library/search-within'
 import { type LibraryEntry, type SoundPlace } from '../../library/types'
 import { listed, nearestNames } from '../names'
 import { quoted } from '../say'
 import { type Lying } from './folder-tree'
 import { type ToolLibrary } from './library'
-import { compared, foldersOf, inNamed, namesIn, placesOf, type Within } from './named'
+import { foldersOf, namesIn, placesMeant, placesOf, upFrom, type Within } from './named'
 
 /** The place that is meant, or what folders are called much like it where there is none. */
 export type FoundPlace = { readonly within: Within } | { readonly near: readonly string[] }
 
 /** Finds the folder a call means. One that is called just this comes before all that have it in their names. */
 export async function placeNamed(library: ToolLibrary, asked: string): Promise<FoundPlace> {
-  const names = namesIn(asked)
-  const [place = { path: names.join('/') }]: readonly Within[] = inNamed(library.folders(), names)
+  if (/^[\s\\/]*$/.test(asked)) return { near: [] }
+  const places = placesMeant(library.folders(), asked)
+  const [first] = places
   // A folder that was named is there also before anything in it was read.
-  if (place.folder !== undefined && place.path === '') return { within: place }
-  for (const within of [{ ...place, whole: true }, place]) {
+  if (first.folder !== undefined && first.path === '') return { within: first }
+  for (const within of [...places.map((place) => ({ ...place, whole: true })), ...places]) {
     const { hits } = await library.search({ within, limit: 1 })
     if (hits.length > 0) return { within }
   }
-  return { near: await foldersLike(library, names.at(-1) ?? asked) }
+  return { near: await foldersLike(library, namesIn(asked).at(-1) ?? asked) }
 }
 
 /** What is said where no folder is meant. */
@@ -48,18 +50,21 @@ export async function lyingIn(library: ToolLibrary, within: Within): Promise<Lyi
   const folders = library.folders()
   const roots = new Map(folders.map(({ id, path }) => [id, path]))
   const there = new Set(folders.flatMap(({ id, there: isThere }) => (isThere ? [id] : [])))
+  const placesIn = (entry: LibraryEntry): readonly SoundPlace[] =>
+    placesOf(library, entry).filter(({ folder }) => isAmong(within, folder))
   // It is looked for as a search does, which takes a part of a name for the whole of it.
-  const names = compared(namesIn(within.path ?? ''))
-  const asked = within.whole ? `${names}/` : names.slice(1)
+  const isMeant = meantAmong(
+    within,
+    hits.flatMap(({ entry }) => placesIn(entry).map(({ path }) => upFrom(path))),
+  )
   const inPlace = (entry: LibraryEntry): LyingIn[] =>
-    placesOf(library, entry).flatMap((place) => {
+    placesIn(entry).flatMap((place) => {
       const { folder, path, away = false } = place
-      if (within.folder !== undefined && folder !== within.folder) return []
       if (away && there.has(folder)) return []
       const way = path.split('/').slice(0, -1)
       for (let count = 0; count <= way.length; count += 1) {
         const over = way.slice(0, count)
-        if (!`${compared(over)}/`.includes(asked)) continue
+        if (!isMeant(over.join('/'))) continue
         const at = [roots.get(folder) ?? '', ...over].join('/')
         return [{ entry, folders: way.slice(count), at, place }]
       }

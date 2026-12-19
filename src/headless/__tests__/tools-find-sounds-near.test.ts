@@ -19,11 +19,16 @@ async function ask(
   files: readonly File[],
   text: string,
   args: JsonObject = { from: 'library' },
+  rejected?: string,
 ): Promise<{ text: string; own: string[] }> {
   const all = files.map(([path, making], i) =>
     listed(`${path}.wav`, { number: 1 + i, seconds: 1, ...making }),
   )
   const library = libraryOf({ '/sounds': all })
+  for (const { found } of all) {
+    if (found.place.path !== `${rejected}.wav`) continue
+    await library.correct(found.id, { by: 'person', rejected: 'dull' })
+  }
   const answer = await callTool(findSoundsTool, { text, ...args }, hostOf({ library }))
   if (answer.failed) throw new Error(answer.text)
   const { library: own } = answer.data as unknown as { library: { name: string }[] }
@@ -71,6 +76,24 @@ describe('a thing that only the title of some music says', () => {
   })
 
   it.each([
+    ['a wolf howling', 'Wolf In Amber'],
+    ['frogs', 'Frog Parade'],
+    ['an elephant', 'Slow Elephant'],
+    ['an ambulance', 'Late Ambulance'],
+    ['a lawnmower', 'Lawnmower Street'],
+    ['a sword', 'Copper Sword'],
+    ['a sneeze', 'Sneeze Again'],
+  ])('is no animal, no machine and nothing that somebody does: "%s"', async (asked, title) => {
+    const files: readonly File[] = [...SONGS, [`Hazel Songs/Loops/HZS_90_${title}_Am`, LOOP]]
+    const { text, own } = await ask(files, asked)
+    expect(own).toEqual([])
+    expect(text).not.toContain('In the library')
+    // What was recorded of it is found.
+    const recorded = await ask([...files, [`Outside/${title} 03`, { seconds: 5 }]], asked)
+    expect(recorded.own[0]).toBe(`${title} 03`)
+  })
+
+  it.each([
     ...['somebody walking', 'walking through snow', 'a horse walking', 'a man walking on gravel'],
     'a person who walks down the stairs',
   ])('is not near for what somebody does in it: "%s"', async (asked) => {
@@ -113,6 +136,30 @@ describe('what somebody recorded', () => {
     const nearest = paragraphsOf(text).find((part) => part.startsWith('The nearest'))
     expect(nearest).toContain('"Walking On Gravel 02"')
     expect(nearest).not.toContain('Amber')
+  })
+
+  it('is told without what is only called so, also where something else was rejected', async () => {
+    const files: readonly File[] = [...SONGS, ['Outside/Passing By 02', { seconds: 12 }]]
+    for (const rejected of [undefined, 'Hazel Songs/Drums/Kick Knock 01']) {
+      const { text } = await ask(files, 'a passing train', { from: 'library' }, rejected)
+      expect(text).toContain('The nearest in the library:\n- lib:')
+      expect(text).toContain('"Passing By 02"')
+      expect(text).not.toMatch(/Only called so|Late Train/)
+    }
+  })
+})
+
+describe('a thing that is asked for by what happens to it', () => {
+  it('is not said to be there and not to tell which one it is', async () => {
+    const files: readonly File[] = [
+      ['Foley/Glass Clink 02'],
+      ['Foley/Wood Creak 01'],
+      ['Drums/Kick Alder'],
+      ['Pads/Warm Pad Birch'],
+    ]
+    const { text } = await ask(files, 'breaking glass')
+    expect(paragraphsOf(text)[0]).toMatch(/^There is no "breaking glass" in the library\./)
+    expect(text).not.toContain('does not tell which one it is')
   })
 })
 

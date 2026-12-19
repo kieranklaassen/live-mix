@@ -5,6 +5,7 @@
 
 import { type Card, type Searchable } from './search-card'
 import { NOT_MET, NOT_SAID, WEIGHT, type Wish } from './search-wish'
+import { isPlain } from './search-words'
 import { type LibraryEntry } from './types'
 
 // --- The turn of each ----------------------------------------------------------------------------
@@ -87,23 +88,46 @@ export const rounded = (share: number): number => Math.round(share * 1000) / 100
 /** A number has so many bits. No request has more wishes than that which are worth a bit. */
 const BITS = 31
 
+/** Which wishes something meets, each as one bit of a number, and how far it is the thing itself. */
+interface Bits {
+  readonly met: number
+  readonly goes: number
+  readonly known: number
+  readonly thing: number
+}
+
+/** Whether it says what thing is wanted. Where a kind of it is named as well, its name may be the only mark of that. */
+const isTheThing = ({ of, names }: Wish): boolean => of === 'thing' || names?.family !== undefined
+
+/**
+ * Whether what is wished for is known of a sound itself. Everything else a name has to say. What
+ * nobody asked for, such as that a kick is struck once, only sets an order. So do the tempo and
+ * the key of a piece, but those were asked for: a loop in another key, or one that cannot be
+ * brought to the tempo, is no other choice for one that goes in as it is.
+ */
+const ofItself = (wish: Wish): boolean =>
+  isTheThing(wish) ||
+  (wish.word === undefined ? wish.of !== 'order' || wish.weight === WEIGHT.fit : isPlain(wish.word))
+
 /**
  * Reads which wishes something meets that was graded so for each, as bits of a number: all of
- * them, and those that no word names. What weighs less than what is meant though nobody says it
- * only parts two that are alike, and is none of them.
+ * them, those that no word names, and those that are known of the sound itself. What weighs less
+ * than what is meant though nobody says it only parts two that are alike, and is none of them.
  */
-export function bitsOf(
-  wishes: readonly Wish[],
-): (grades: readonly number[]) => { readonly met: number; readonly goes: number } {
-  const counted = wishes.flatMap(({ weight, over = NOT_MET, word }, i) =>
-    weight < WEIGHT.unsaid ? [] : [{ i, over, isUnsaid: word === undefined }],
+export function bitsOf(wishes: readonly Wish[]): (grades: readonly number[]) => Bits {
+  const counted = wishes.flatMap((wish, i) =>
+    wish.weight < WEIGHT.unsaid ? [] : [{ i, over: wish.over ?? NOT_MET, wish }],
   )
   const all = counted.slice(0, BITS).map((each, at) => ({ ...each, bit: 1 << at }))
-  const unsaid = all.reduce((bits, { bit, isUnsaid }) => (isUnsaid ? bits | bit : bits), 0)
+  const those = (isOne: (wish: Wish) => boolean): number =>
+    all.reduce((bits, { bit, wish }) => (isOne(wish) ? bits | bit : bits), 0)
+  const [unsaid, known] = [those(({ word }) => word === undefined), those(ofItself)]
+  const things = wishes.flatMap((wish, i) => (isTheThing(wish) ? [i] : []))
   return (grades) => {
     let met = 0
     for (const { i, over, bit } of all) if (grades[i] > over) met |= bit
-    return { met, goes: met & unsaid }
+    const thing = things.reduce((least, i) => Math.min(least, grades[i]), 1)
+    return { met, goes: met & unsaid, known: met & known, thing }
   }
 }
 
