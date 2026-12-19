@@ -13,8 +13,9 @@ import { type PieceReport, type Remark, type SectionReport } from './types'
 
 /**
  * Rooms that are louder than this half a second later, in dB beside what is
- * played by then, ring too long. Of twenty finished pieces the owner called the
- * rooms of five too much and liked four others: it lies halfway between the two.
+ * played by then, ring too long. It lies 1 dB over the loudest rooms of four
+ * finished pieces that their owner liked. Of five whose rooms were too much it
+ * finds one: it tells a piece that drowns, and not a hall that is only too long.
  */
 export const WET = -27.5
 /** A section stands out when its rooms are so much louder than those of the whole piece, in dB. */
