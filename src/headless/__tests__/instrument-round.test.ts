@@ -49,3 +49,71 @@ describe('the part of a recording that is looked at for a stretch to go round in
     expect(await lookedAt({ fade: 960, letGo })).toEqual([3 * RATE])
   })
 })
+
+describe('takes that were chosen out of one recording', () => {
+  /** How many seconds a take lasts. Below nothing it is cut there while it sounds. */
+  type Takes = readonly number[]
+  /** What becomes of keys with some takes each, where a stretch is found in all that last for longer than two seconds. */
+  const madeOf = (keys: Readonly<Record<number, Takes>>, isChosen: boolean) => {
+    const silence = { channels: [new Float32Array(8 * RATE)], sampleRate: RATE }
+    const run = (name: keyof Jobs, input: unknown) => {
+      if (name !== 'round') throw new Error(`nobody asks for ${name}`)
+      const { to } = input as Parameters<Jobs['round']>[0]
+      return Promise.resolve(
+        to > 2 * RATE ? { start: RATE, end: 2 * RATE, fadeSec: 0.1 } : undefined,
+      )
+    }
+    return assembledInRounds(
+      Object.entries(keys).map(([key, takes]) => ({
+        key: Number(key),
+        takes: takes.map((sec, i) => ({
+          take: { sound: 'a', name: `${key} ${i}` },
+          stroke: {
+            ...{
+              ...STROKE,
+              to: (1 + Math.abs(sec)) * RATE,
+              note: { value: Number(key), sure: 0.9 },
+            },
+            ...(sec < 0 && { ringsOn: false }),
+          },
+        })),
+      })),
+      { isHeld: true, goesOn: true, isChosen, weak: ['the first'] },
+      undefined,
+      {
+        library: { audio: () => Promise.resolve(silence) },
+        workers: { ...inline, run: run as Workers['run'] },
+      },
+      { signal: new AbortController().signal, onProgress: () => {}, onKept: () => {} },
+    )
+  }
+  const countsOf = ({ keys }: Awaited<ReturnType<typeof madeOf>>): number[] =>
+    keys.map(({ takes }) => takes.length)
+
+  it('all go round where one of their key does: every other long note would end too soon', async () => {
+    const made = await madeOf({ 60: [3, 1.5, 4], 64: [1.5, 1.8], 67: [3, 1] }, true)
+    expect(countsOf(made)).toEqual([2, 2, 1])
+    expect(made.weak.slice(0, 2)).toEqual([
+      'the first',
+      '2 more are left out: they end by themselves, and what else there is of C4 and G4 goes round for as long as somebody holds it.',
+    ])
+    const [, one] = (await madeOf({ 60: [3, 1.5] }, true)).weak
+    expect(one).toBe(
+      '1 more is left out: it ends by itself, and what else there is of C4 goes round for as long as somebody holds it.',
+    )
+  })
+
+  it('are over by themselves where none of their key goes round: every other long note would stop dead', async () => {
+    const made = await madeOf({ 60: [1.2, -1.5], 64: [-1.8, -1.4], 67: [-3, 1, 4] }, true)
+    // The two of E4 are all that there is, and those of G4 that go round need no end.
+    expect(countsOf(made)).toEqual([1, 2, 2])
+    expect(made.weak.slice(1, 3)).toEqual([
+      '1 more is left out: it ends by itself, and what else there is of G4 goes round for as long as somebody holds it.',
+      '1 more is left out: it is cut while it sounds, and what else there is of C4 is over by itself.',
+    ])
+  })
+
+  it('are all there where somebody named them one by one', async () => {
+    expect(countsOf(await madeOf({ 60: [3, 1.5, 4], 64: [1.2, -1.5] }, false))).toEqual([3, 2])
+  })
+})

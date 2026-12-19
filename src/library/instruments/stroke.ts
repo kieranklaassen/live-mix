@@ -211,7 +211,38 @@ function isCutIn({ power, loudest }: Levels): boolean {
 function letGoOf(channels: readonly Float32Array[], sampleRate: number): Stroke['letGo'] {
   const levels = levelsOf(channels, channels[0].length, sampleRate)
   const sec = letGoIn(levels)
-  if (sec === undefined) return undefined
+  return sec === undefined ? undefined : goneAfter(channels, sampleRate, levels, sec)
+}
+
+/**
+ * A stroke that was let go at a second of it, as somebody else found out. How
+ * loud it is counts over what sounds of it then, also where that is short.
+ */
+export function letGoAfter(
+  stroke: Stroke,
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  sec: number,
+): Stroke {
+  const own = channels.map((channel) =>
+    atRest(channel.subarray(stroke.from, stroke.to), sampleRate),
+  )
+  const levels = levelsOf(own, own[0].length, sampleRate)
+  const short = Math.min(1, sec / (TOGETHER * WEIGHED_SEC))
+  return {
+    ...stroke,
+    db: loudness(own, sampleRate, short < 1 ? sec : undefined) - inDb(short),
+    letGo: movedOn(goneAfter(own, sampleRate, levels, sec), stroke.from),
+  }
+}
+
+/** What comes of a stroke that is let go at a second of it. */
+function goneAfter(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  levels: Levels,
+  sec: number,
+): NonNullable<Stroke['letGo']> {
   const at = Math.round(sec * sampleRate)
   const goneAt = Math.round(goneIn(levels, sec) * sampleRate)
   const stop = stopOf(

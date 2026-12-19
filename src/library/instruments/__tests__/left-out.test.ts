@@ -12,6 +12,7 @@ describe('what was left of a recording that somebody played', () => {
       ['s', 'short'],
       ['m', 'more'],
       ['b', 'beside'],
+      ['l', 'slides'],
     ])
     const strokesOf = (signs: string): FoundStroke[] =>
       [...signs].map((sign, i) => {
@@ -32,6 +33,10 @@ describe('what was left of a recording that somebody played', () => {
     expect(leftOutSaid('take 3', strokes.slice(5, 6))).toBe(
       'The only stroke of "take 3" is left out: it is over too soon (at 5.5 s).',
     )
+    expect(leftOutSaid('take 3', strokesOf('lsl.'))).toBe(
+      '3 of the 4 strokes of "take 3" are left out: 2 slide into their notes (at 0.5, 2.5 s), 1 is over too soon (at 1.5 s).',
+    )
+    expect(leftOutSaid('take 3', strokesOf('l'))).toMatch(/: it slides into its note \(at 0\.5 s\)/)
     // One note was read there, so nobody can say that it is several.
     expect(leftOutSaid('take 3', strokesOf('bb.'))).toBe(
       '2 of the 3 strokes of "take 3" are left out: in 2 something else sounds with their note (at 0.5, 1.5 s).',

@@ -21,6 +21,7 @@ const keptOn = (key: number, atSec: number, rung = false): FoundStroke => ({
   atSec,
   kept: {
     ...{ key, rung, isSure: true, isBare: false },
+    rest: { before: rung ? -12 : -40, beside: -90, all: rung ? -12 : -40 },
     stroke: {
       ...{ silent: false, from: atSec * RATE, to: (atSec + 1) * RATE },
       ...{ db: -20, soonDb: -20, loudestDb: -14, note: { value: key, sure: 0.9 } },

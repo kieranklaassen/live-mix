@@ -20,6 +20,7 @@ const WHY: Readonly<Record<LeftOut, readonly [one: string, several: string]>> = 
   short: ['1 is over too soon', '# are over too soon'],
   unsure: ['1 is of no sure note', '# are of no sure note'],
   bent: ['1 goes from its note to another', '# go from their note to another'],
+  slides: ['1 slides into its note', '# slide into their notes'],
   more: [
     '1 is one more than the four that a key takes',
     '# are more than the four that a key takes',

@@ -1,7 +1,8 @@
 // What there is to say of an instrument that was put together: what was put
 // right in its recordings, and what is weak in it still, with what would mend it
 // where something does. Its file has these sentences, so whoever asks for it
-// later is told the same. What is said of a kit alone is in ./told-kit.ts.
+// later is told the same. What is said of a kit alone is in ./told-kit.ts, and of
+// keys that others sound in, or that lie far apart, in ./told-keys.ts.
 
 import { noteName } from '../entry'
 import {
@@ -30,6 +31,7 @@ import {
 } from './sentences'
 import { HARDEST, SOFTEST } from './strengths'
 import { type Ending } from './struck'
+import { farApart, neverAlone, slideIn } from './told-keys'
 import { alone, broughtTogether, isOne, levelsSaid, noteSaid } from './told-kit'
 
 /** So many places are told, or keys with one and the same fault. */
@@ -43,8 +45,6 @@ const SHORT_BY_SEC = 0.5
 const LAST_SEC = 0.05
 /** From here on a recording that is turned up brings its noise up with it, in dB. */
 const SOFT_DB = 6
-/** Keys that lie further apart than this have notes between them that are far from both, in half steps. */
-const APART = 9
 
 /** What is said of an instrument. */
 export type Told = Pick<OwnInstrument, 'right' | 'weak' | 'levels' | 'note'>
@@ -88,6 +88,7 @@ export function told(
             ...ofAnotherNote(keys),
             ...ofNoNote(keys),
             ...neverAlone(keys),
+            ...slideIn(keys),
             ...struckSoftly(keys),
             ...ringShort(keys),
             ...ringUnevenly(keys),
@@ -365,14 +366,6 @@ function letGo(keys: readonly MeasuredKey[], { isStruck = false, isHeld }: Endin
   return [`${said} ${there} rings on from an end right before that: ${change} in a change.`]
 }
 
-/** Keys that have only strokes in which others still sound. */
-function neverAlone(keys: readonly MeasuredKey[]): string[] {
-  const those = keys.filter(({ takes }) => takes.every(({ take }) => take.rung)).map(nameOf)
-  if (those.length === 0) return []
-  const were = those.length === 1 ? 'it was' : 'they were'
-  return [`On ${inWords(those)} the notes before still sound, softer: ${were} never struck alone.`]
-}
-
 /** How long a recording rings, in seconds. Of one that was cut while it rings nobody can tell: it rings on from there. */
 function ringOf(one: Measured): number | undefined {
   const { stroke, sampleRate = 48_000 } = one
@@ -433,17 +426,4 @@ function ringUnevenly(keys: readonly MeasuredKey[]): string[] {
         `${more} more ${more === 1 ? 'recording rings' : 'recordings ring'} as much shorter than what comes in turn with ${more === 1 ? 'it' : 'them'}.`,
       ]
     : those
-}
-
-function farApart(keys: readonly MeasuredKey[]): string[] {
-  const those = keys.flatMap((own, i) => {
-    const next = keys.at(i + 1)
-    return next && next.key - own.key > APART ? [`${nameOf(own)} and ${nameOf(next)}`] : []
-  })
-  if (those.length === 0) return []
-  const between =
-    those.length > 1 ? `, between ${those.slice(1, PLACES).join(', and between ')}` : ''
-  return [
-    `There is no recording between ${those[0]}${between}, so notes far from both are less like it.`,
-  ]
 }
