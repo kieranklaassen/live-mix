@@ -378,19 +378,30 @@ describe('what is left out', () => {
     expect(keysOf(strokes)).not.toContain(52)
   })
 
+  /** A stroke at 52, so loud beside another one that was struck a second before it and rings on. */
+  const over = (db: number): FoundStroke => {
+    const { strokes } = found(
+      laid(4.5, [
+        [0.1, pluck({ key: 45, rings: 9 }, 4)],
+        [1.2, pluck({ key: 52, db }, 1.3)],
+        [2.9, pluck({ key: 57, db: 6 }, 1.4)],
+      ]),
+    )
+    return strokes[1]
+  }
+
   it('is one that the note before it is nearly as loud in, while a louder one is kept and told of', () => {
-    const over = (db: number): FoundStroke => {
-      const { strokes } = found(
-        laid(4.5, [
-          [0.1, pluck({ key: 45, rings: 9 }, 4)],
-          [1.2, pluck({ key: 52, db }, 1.3)],
-          [2.9, pluck({ key: 57, db: 6 }, 1.4)],
-        ]),
-      )
-      return strokes[1]
-    }
     expect(over(-6).left).toBe('rung')
     expect(over(0).kept).toMatchObject({ key: 52, rung: true })
+  })
+
+  it('is as good as alone where the note before it is no louder in it than a room is', () => {
+    // What a room leaves of the notes before is still there under the next one.
+    const [louder, softer] = [over(4), over(7)].map(({ kept }) => kept)
+    expect(Math.abs((louder?.rest.all ?? 0) + 13.6)).toBeLessThan(1)
+    expect(louder?.rung).toBe(true)
+    expect(Math.abs((softer?.rest.all ?? 0) + 16.7)).toBeLessThan(1)
+    expect(softer?.rung).toBe(false)
   })
 
   it('is one that a note far over it rings on in, right where its own partials lie', () => {

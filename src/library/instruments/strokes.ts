@@ -21,7 +21,7 @@ import {
   RINGING_SEC,
 } from './begins'
 import { chosen } from './chosen'
-import { type Rest, restIn } from './clear'
+import { type Rest, restIn, ROOM_DB } from './clear'
 import { type DrumCount, drumsAlone, drumsCounted, type FoundDrum } from './drums-heard'
 import { ANOTHER_NOTE, SURE } from './even'
 import { heldIn, type HeldStroke } from './held-notes'
@@ -104,8 +104,7 @@ const RINGS_SEC = 0.6
 const [ALONE_FROM, ALONE_TO, ALONE_PLACES] = [0.02, 0.45, 2]
 /** How far on it is tuned by its own partials where its note is not sure by itself, and at how many places. */
 const [TUNED_TO, TUNED_PLACES] = [1.1, 8]
-/** A stroke is alone where all else in it is so far under it, in dB: in chords and melodies it adds no note to them. It can still be used where nothing better is there. */
-const ALONE_DB = -20
+/** With something in it that is no further under it than this, in dB, a stroke is of no use. */
 const USABLE_DB = -5
 /** Another is struck with it where something is as loud as this in its first moment, and is no softer than the second after that. */
 const [BESIDE_DB, GOES_ON_DB] = [-14, -18]
@@ -151,7 +150,7 @@ export function strokesIn(
 
 /** A stroke as it is by itself, with what is wrong with it. */
 function judged(
-  { atSec, notes }: Moment,
+  { atSec, notes, fromMiddle }: HeldStroke,
   next: number | undefined,
   before: readonly Moment[],
   { channels, bare, mix, sampleRate }: Recorded,
@@ -230,8 +229,9 @@ function judged(
         ...(stopSec === undefined ? stroke : letGoAfter(stroke, channels, sampleRate, stopSec)),
         note: isSure ? stroke.note : { ...note, value: shareOf(all, note.value, rang).note },
         ...(next !== undefined && { fade: cut }),
+        ...(fromMiddle && { fromMiddle }),
       },
-      ...{ rung: rest.all > ALONE_DB || comesBack, rest },
+      ...{ rung: rest.all > ROOM_DB || comesBack, rest },
       ...(startsOff !== undefined && { startsOff }),
     },
   }

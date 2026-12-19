@@ -48,6 +48,12 @@ export interface Its {
   readonly note: number
 }
 
+/**
+ * What is so far under a note, in dB, is no more than what a room leaves of the
+ * notes before. A stroke is as good as alone with that.
+ */
+export const ROOM_DB = -15
+
 /** How loud all else in a stroke is, beside its own note, in dB. */
 export interface Rest {
   /** What sounded before it. */

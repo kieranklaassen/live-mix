@@ -107,6 +107,7 @@ describe('a bow that turns', () => {
       const strokes = found(turning(12), [note(66, 1, 6)], moments)
       expect(strokes).toHaveLength(2)
       expect(Math.abs(strokes[1].atSec - 3.1)).toBeLessThan(0.05)
+      expect(strokes.map(({ fromMiddle = false }) => fromMiddle)).toEqual([false, true])
     }
   })
 

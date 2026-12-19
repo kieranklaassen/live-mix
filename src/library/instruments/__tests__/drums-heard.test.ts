@@ -128,6 +128,29 @@ describe('the stroke of a drum that a kit is made of', () => {
     expect(first([0.1, ['snare'], snare()], [0.5, ['snare'], snare(), hat()])).toBe(0.09)
   })
 
+  it('is one that nothing else begins in, though nobody told that from it', () => {
+    /** A drum, and another one a tenth of a second later that is so loud. */
+    const then = (first: Float32Array, second: Float32Array, gain = 1) =>
+      laid(0.4, [
+        [0, first],
+        [0.1, second, gain],
+      ])
+    const soft = (sound: Float32Array) => sound.map((value) => 0.4 * value)
+    const firstOf = (its: DrumHeard, both: Float32Array, alone: Float32Array) =>
+      kitOf([
+        [0.1, [its], both],
+        [0.6, [its], alone],
+      ]).map(({ drum, fromSec }) => `${drum} ${fromSec}`)
+    // The softer one is taken, which would be the worse one if it were not for that.
+    expect(firstOf('snare', then(snare(), kick()), soft(snare()))).toEqual(['snare 0.59'])
+    expect(firstOf('hat', then(hat(), snare()), soft(hat()))).toEqual(['hat 0.59'])
+    expect(firstOf('kick', then(kick(), hat()), soft(kick()))).toEqual(['kick 0.59'])
+    // What is hardly heard beside it does no harm.
+    expect(firstOf('kick', then(kick(), hat(), 0.05), soft(kick()))).toEqual(['kick 0.09'])
+    // A kit has no such drum at all where there is no other.
+    expect(kitOf([[0.1, ['snare'], then(snare(), kick())]])).toEqual([])
+  })
+
   it('is a hat with no ring of a kick under it where there is one, however short that is', () => {
     const kit = kitOf([
       [0.1, ['kick'], kick(1.2)],

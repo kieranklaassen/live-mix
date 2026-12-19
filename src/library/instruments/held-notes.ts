@@ -12,6 +12,8 @@ import { type Moment, type Recorded } from './begins'
 export interface HeldStroke extends Moment {
   /** Where it goes over into something that nobody read as a note, in seconds. */
   readonly endSec?: number
+  /** Whether its note sounded before that: a bow turned there, or the note came back. */
+  readonly fromMiddle?: boolean
 }
 
 /** It is asked every so many seconds how loud the tones of a note are, and how loud all of it is. */
@@ -128,7 +130,7 @@ function strokesOf(
   { note, toSec }: Pick<Run, 'note' | 'toSec'>,
   [fromSec, untilSec]: readonly [fromSec: number, untilSec: number],
   heard: readonly number[],
-): readonly Pick<HeldStroke, 'atSec' | 'endSec'>[] {
+): readonly Omit<HeldStroke, 'notes' | 'isStruck'>[] {
   const loud = levelsIn(copy, fromSec, untilSec)
   const lost = lostIn(loudIn(copy, tonesOf(note), fromSec, untilSec), loud)
   // It gets softer as well where it ends, and what is lost there does not come back.
@@ -148,7 +150,7 @@ function strokesOf(
     return { from: at, to, isLost: its !== undefined, level: middle(loud.subarray(at, to)) }
   })
   const secOf = (step: number): number => fromSec + step * STEP_SEC
-  const strokes: Pick<HeldStroke, 'atSec' | 'endSec'>[] = []
+  const strokes: Omit<HeldStroke, 'notes' | 'isStruck'>[] = []
   let begins: Stretch | undefined
   all.forEach((one, i) => {
     const next = all[i + 1]
@@ -157,8 +159,12 @@ function strokesOf(
       begins ??= one
       return
     }
-    const atSec = secOf((begins ?? one).from)
-    strokes.push({ atSec, ...(one.isLost && { endSec: secOf(one.to) }) })
+    const { from: first } = begins ?? one
+    strokes.push({
+      atSec: secOf(first),
+      ...(one.isLost && { endSec: secOf(one.to) }),
+      ...(first > 0 && { fromMiddle: true }),
+    })
     begins = undefined
   })
   return strokes

@@ -1,10 +1,16 @@
 // Which strokes of a take an instrument is made of. In a melody or in chords
 // few are whole: many are stopped before they rang, still have in them what was
-// struck before, or slide into their note. The best ones of each key are taken,
-// and a key that has no whole one is left to the key beside it: a whole one that
-// is played a few half steps away from where it was recorded is less of a fault
-// than one that stops short, or has another note in it, each time.
+// struck before, or slide into their note. The best ones of each key are taken.
+// The room that a take was played in is in nearly all of them, so that is no
+// fault of one, and among those that are clean the longest goes first.
+//
+// What a person played is worth more than what stands in for it. So a key is
+// left to one beside it only where what rang before is about as loud as its note
+// in each of its strokes, or where each of them slides, or is over at once. A
+// whole one that is played a few half steps away from where it was recorded is
+// less of a fault than that, if it lasts nearly as long.
 
+import { type Rest } from './clear'
 import { LEAST_HELD_SEC } from './let-go'
 import { type Ending } from './struck'
 import { type FoundStroke, type KeptStroke, type LeftOut } from './strokes'
@@ -13,18 +19,16 @@ import { type FoundStroke, type KeptStroke, type LeftOut } from './strokes'
 const TAKES = 4
 /** One that lasts longer than this is no better for it, in seconds. */
 const LONG_SEC = 2
-/** What comes in turn lasts for this share of the longest at least: every other note would stop short. */
+/** What comes in turn lasts for this share of the longest at least: every other note would stop short. And no better one that is shorter than that takes the place of another. */
 const EVEN = 0.6
-/** With all else in it no further under it than this, in dB, most such strokes are read as two notes. */
-const TWO_NOTES_DB = -12
-/** Of those that others sound in, one comes in turn with the cleanest where they are no louder in it than this beside that, in dB. */
-const NEARLY_DB = 3
+/** With all else so far under it, in dB, a stroke goes before one that has more of the room in it. */
+const CLEAR_DB = -20
+/** What rang before is about as loud as the note where it is no further under it than this, in dB: such a stroke is heard as two notes. */
+const TWO_NOTES_DB = -8
 /** So far from its note in its first tenth of a second a stroke counts as one that slides, in cents. */
 const SLIDES_CENTS = 25
-/** What is wrong with a stroke, by how many half steps a whole one may be away and still be the better one. */
-const STOPS_SHORT = 2
-const SLIDES = 3
-const [NOT_ALONE, TWO_NOTES] = [3, 4]
+/** What is wrong with a key, by how many half steps a whole one may be away and still be better. */
+const [TWO_NOTES, SLIDES, STOPS_SHORT] = [4, 3, 2]
 /** One that is so many dB softer stands in for none: so far under the others, the hum of a room can be taken for a note. */
 const FAR_SOFTER_DB = 10
 
@@ -42,73 +46,113 @@ export function chosen(
   for (const { atSec, kept } of strokes) {
     if (!kept) continue
     const key = Math.round((kept.stroke.note?.value ?? kept.key) - off)
-    const faults = faultsOf(kept, sampleRate)
-    const one = { atSec, kept: { ...kept, key }, faults, costs: costsOf(faults) }
+    const one = { atSec, kept: { ...kept, key }, sec: rings(kept, sampleRate) }
     keys.set(key, [...(keys.get(key) ?? []), one])
   }
-  const all = [...keys].map(([key, its]) => ({ key, its, ...leastOf(its) }))
+  const all = [...keys].map(([key, its]) => keyOf(key, its, ending))
   const sorted = new Map<number, FoundStroke>()
-  for (const { key, its, costs, those, db } of all) {
-    const isLeft = all.some((other) => {
-      const reaches = other.key !== key && other.costs + Math.abs(other.key - key) <= costs
-      return reaches && other.db > db - FAR_SOFTER_DB
-    })
-    const best = isLeft ? [] : those
-    const cleanest = Math.min(...best.map(({ kept }) => kept.rest.all))
-    const whole = best.filter(({ kept: { rung, rest } }) => {
-      return !rung || rest.all <= cleanest + NEARLY_DB
-    })
-    for (const one of its) if (!whole.includes(one)) sorted.set(one.atSec, leftFor(one))
-    for (const one of inTurn(whole, sampleRate, ending)) sorted.set(one.atSec, one)
+  for (const own of all) {
+    const left = all.some((other) => standsIn(other, own)) ? own.fault?.left : undefined
+    for (const { atSec, kept, ...one } of own.strokes) {
+      sorted.set(atSec, kept && left ? { atSec, left } : { atSec, ...one, ...(kept && { kept }) })
+    }
   }
   return strokes.map((one) => sorted.get(one.atSec) ?? one)
 }
 
-/** A stroke of a key, with what is wrong with it. */
+/** A stroke of a key, with how long it rings, in seconds. */
 interface Of extends FoundStroke {
   readonly kept: KeptStroke
-  readonly faults: readonly Fault[]
-  readonly costs: number
+  readonly sec: number
 }
 
-/** Those strokes of a key that have the least wrong with them, what that costs, and how loud the loudest of them is, in dB. */
-function leastOf(its: readonly Of[]): {
-  readonly costs: number
-  readonly those: readonly Of[]
+/** A key with its strokes sorted: those that are played in turn, and why the others are not. */
+interface Key {
+  readonly key: number
+  readonly strokes: readonly FoundStroke[]
+  /** Whether those that are played are clean, and what is wrong with each of them that a key goes for, from how many half steps away. */
+  readonly isClean: boolean
+  readonly fault: Fault | undefined
+  /** How loud the loudest of them is, in dB, and how long the longest rings, in seconds, where it is no longer than makes it better. */
   readonly db: number
-} {
-  const costs = Math.min(...its.map((one) => one.costs))
-  const those = its.filter((one) => one.costs === costs)
-  return { costs, those, db: Math.max(...those.map(({ kept }) => kept.stroke.db)) }
+  readonly sec: number
 }
 
-/** What is wrong with a stroke, and what that costs, in half steps. */
-type Fault = readonly [why: LeftOut, costs: number]
-
-const costsOf = (faults: readonly Fault[]): number => faults.reduce((sum, [, one]) => sum + one, 0)
-
-function faultsOf(kept: KeptStroke, sampleRate: number): readonly Fault[] {
-  const { rung, rest, startsOff = 0 } = kept
-  const isOver = kept.stroke.letGo !== undefined && rings(kept, sampleRate) < LEAST_HELD_SEC
-  return [
-    ...(rung
-      ? [
-          [
-            rest.beside > rest.before ? 'beside' : 'rung',
-            rest.all > TWO_NOTES_DB ? TWO_NOTES : NOT_ALONE,
-          ] as const,
-        ]
-      : []),
-    ...(Math.abs(startsOff) > SLIDES_CENTS ? [['slides', SLIDES] as const] : []),
-    ...(isOver ? [['short', STOPS_SHORT] as const] : []),
-  ]
+/** Why a key is left to another one: from how many half steps away, and for how many seconds that one rings at least. */
+interface Fault {
+  readonly left: LeftOut
+  readonly from: number
+  readonly sec: number
 }
 
-/** One that is left out for what is the most wrong with it. */
-const leftFor = ({ atSec, faults }: Of): FoundStroke => ({
-  atSec,
-  left: [...faults].sort(([, a], [, b]) => b - a).at(0)?.[0] ?? 'more',
-})
+/** Whether a key is better than another one for the notes of that as well. */
+const standsIn = (other: Key, own: Key): boolean =>
+  own.fault !== undefined &&
+  other.isClean &&
+  other.fault === undefined &&
+  Math.abs(other.key - own.key) <= own.fault.from &&
+  other.db > own.db - FAR_SOFTER_DB &&
+  other.sec >= own.fault.sec
+
+function keyOf(key: number, its: readonly Of[], ending: Ending): Key {
+  const clean = its.filter(({ kept }) => !kept.rung)
+  const isClean = clean.length > 0
+  let best = isClean ? clean : [cleanestOf(its)]
+  const strokes: FoundStroke[] = its
+    .filter((one) => !best.includes(one))
+    .map(({ atSec, kept }) => ({ atSec, left: othersIn(kept.rest) }))
+  for (const { isSo, left } of BETTER) {
+    const better = best.filter(isSo)
+    if (longestOf(better) < EVEN * longestOf(best)) continue
+    for (const one of best) {
+      if (!better.includes(one)) strokes.push({ atSec: one.atSec, left: left(one) })
+    }
+    best = better
+  }
+  const db = Math.max(...best.map(({ kept }) => kept.stroke.db))
+  return {
+    ...{ key, isClean, db, sec: longestOf(best), fault: faultOf(best) },
+    strokes: [...strokes, ...inTurn(best, ending)],
+  }
+}
+
+/** The stroke that everything else is furthest under. Where none is clean it is taken alone: any other would be heard in turn with it. */
+const cleanestOf = (its: readonly Of[]): Of =>
+  its.reduce((best, one) => (one.kept.rest.all < best.kept.rest.all ? one : best))
+
+/** What is wrong with each of some strokes. */
+function faultOf(those: readonly Of[]): Key['fault'] {
+  const [{ kept }] = those
+  const sec = EVEN * longestOf(those)
+  if (those.every((one) => one.kept.rung && one.kept.rest.before > TWO_NOTES_DB)) {
+    return { left: othersIn(kept.rest), from: TWO_NOTES, sec }
+  }
+  if (those.every(slides)) return { left: 'slides', from: SLIDES, sec }
+  // Where a room rings on after a note that was stopped, it is heard for longer.
+  const isOver = ({ kept: { stroke } }: Of): boolean =>
+    stroke.letGo !== undefined && stroke.ringsSec < LEAST_HELD_SEC
+  if (!those.every(isOver)) return undefined
+  const heardSec = Math.max(...those.map((one) => one.kept.stroke.ringsSec))
+  return { left: 'short', from: STOPS_SHORT, sec: heardSec / EVEN }
+}
+
+/** How long the longest of some strokes rings, in seconds, where it is no longer than makes it better. */
+const longestOf = (those: readonly Of[]): number =>
+  Math.max(0, ...those.map(({ sec }) => Math.min(LONG_SEC, sec)))
+
+const slides = ({ kept: { startsOff = 0 } }: Of): boolean => Math.abs(startsOff) > SLIDES_CENTS
+
+/** Why one is left out that others are too loud in. */
+const othersIn = ({ before, beside }: Rest): LeftOut => (beside > before ? 'beside' : 'rung')
+
+/** Which strokes of a key go before the others, if they last nearly as long, and why the others are left out then. */
+const BETTER: readonly {
+  readonly isSo: (one: Of) => boolean
+  readonly left: (one: Of) => LeftOut
+}[] = [
+  { isSo: (one) => !slides(one), left: () => 'slides' },
+  { isSo: ({ kept }) => kept.rest.all <= CLEAR_DB, left: ({ kept }) => othersIn(kept.rest) },
+]
 
 /**
  * The strokes of a key that are played in turn: the longest, and those that last
@@ -119,7 +163,6 @@ const leftFor = ({ atSec, faults }: Of): FoundStroke => ({
  */
 function inTurn(
   those: readonly Of[],
-  sampleRate: number,
   { isStruck = false, isHeld = false }: Ending,
 ): readonly FoundStroke[] {
   const ends = ({ kept: { stroke } }: Of): boolean =>
@@ -128,11 +171,11 @@ function inTurn(
     stroke.ringsOn !== false ||
     stroke.letGo !== undefined
   const isEnded = those.some(ends)
-  const lasts = (one: Of): number => (isEnded && !ends(one) ? 0 : rings(one.kept, sampleRate))
+  const lasts = (one: Of): number => (isEnded && !ends(one) ? 0 : one.sec)
   const worth = (one: Of): number => Math.min(LONG_SEC, lasts(one))
   // The longer one is that is held, the better the place that it can go round in.
   const best = [...those].sort((a, b) => (isHeld ? lasts(b) - lasts(a) : worth(b) - worth(a)))
-  return best.map((one, i) => {
+  return best.map((one, i): FoundStroke => {
     const { atSec, kept } = one
     if (worth(one) < EVEN * worth(best[0])) return { atSec, left: 'short' }
     return i < TAKES ? { atSec, kept } : { atSec, left: 'more' }

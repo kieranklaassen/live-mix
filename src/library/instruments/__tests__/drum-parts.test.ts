@@ -200,6 +200,21 @@ describe('a part of a loop', () => {
     expect(drumsIn(['snare'], [AT, skin], [AT, thud], [AT, tick(0.02, 0.4, 5)])).toEqual([])
   })
 
+  it('is no snare where a knock is over at once, though something rattles on over it', () => {
+    const knock = (rings: number) =>
+      shaped(
+        tone(0.25, 420, [
+          [1, 0.5],
+          [1.7, 0.2],
+        ]),
+        dying(rings),
+      )
+    const shaker = tick(0.4, 0.12, 7)
+    expect(drumsIn(['snare'], [AT, knock(0.11)], [AT, shaker])).toEqual([])
+    expect(drumsFor(0.1, ['snare'], [AT, knock(0.06)], [AT, shaker])).toEqual([])
+    expect(drumsIn(['snare'], [AT, knock(0.3)], [AT, shaker])).toEqual(['snare'])
+  })
+
   it('is none of them where a tom is told, whatever is struck in it', () => {
     expect(drumsIn(['tom'], [AT, tom()])).toEqual([])
     expect(drumsIn(['tom'], [AT, kick()])).toEqual([])

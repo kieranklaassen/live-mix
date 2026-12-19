@@ -55,6 +55,7 @@ const UNDER_250: Stretch = [0, 3]
 /** The skin of a snare. */
 const FROM_150_TO_500: Stretch = [2, 4]
 const FROM_500_TO_2000: Stretch = [4, 5]
+const FROM_250_TO_2000: Stretch = [3, 5]
 /** Where a snare rattles and a stick clicks. */
 const FROM_2000_TO_6000: Stretch = [5, 6]
 /** Where a hat is. */
@@ -167,9 +168,16 @@ function brightOf({ begins }: DrumPart): number {
 const standsOut = ({ begins, before }: DrumPart): number =>
   dbOf(asHeard(begins), ALL) - dbOf(asHeard(before), ALL)
 
-/** How loud the skin of a snare is over the lows, where a kick would be, in dB. Its tone can lie over 500 Hz as well. */
-const skinOf = (part: DrumPart): number =>
-  Math.max(over(part, FROM_150_TO_500, UNDER_150), over(part, FROM_500_TO_2000, UNDER_150))
+/** How loud the skin of a snare is in a moment, in dB. Its tone can lie over 500 Hz as well. */
+const toneIn = (levels: Levels): number =>
+  Math.max(dbOf(levels, FROM_150_TO_500), dbOf(levels, FROM_500_TO_2000))
+
+/** How loud the skin of a snare is over the lows, where a kick would be, in dB. */
+const skinOf = ({ begins }: DrumPart): number => toneIn(begins) - dbOf(begins, UNDER_150)
+
+/** By how much its skin or its rattle is softer a tenth of a second later, whichever falls by more, in dB. */
+const isOverBy = ({ begins, later, falls }: DrumPart): number =>
+  Math.max(falls, toneIn(begins) - toneIn(later))
 
 /** Whether a part is told as these drums and as nothing else. */
 const isTold = ({ told }: DrumPart, ...drums: readonly KitDrum[]): boolean =>
@@ -220,7 +228,7 @@ function isKick(part: DrumPart): boolean {
   )
 }
 
-/** The skin of a snare is louder than any lows, with a rattle over it that is not over at once, as the click of a stick or of a hand is. */
+/** The skin of a snare is louder than any lows, with a rattle over it, and neither is over at once, as a knock and the click of a stick or of a hand are. */
 const SNARE = { skin: 7, rattle: -24, falls: 26 } as const
 /** The tone of a stick on the rim is louder than any skin under it by more than this, and is softer by more than this after a tenth of a second. */
 const RIM = { tone: 5, falls: 12 } as const
@@ -243,7 +251,7 @@ function isSnare(part: DrumPart): boolean {
     !isRim(part) &&
     skin >= SNARE.skin &&
     rattle >= SNARE.rattle &&
-    part.falls <= SNARE.falls &&
+    isOverBy(part) <= SNARE.falls &&
     rattle <= (part.told.has('snare') ? MOST_RATTLE : MOST_UNTOLD) &&
     hiss <= (isTold(part, 'snare') ? MOST_HISS : MOST_UNDER_HAT) &&
     part.ear().tonal <= CLEAR
@@ -279,6 +287,36 @@ export function isDrum(drum: KitDrum, part: DrumPart): boolean {
     case 'cymbal':
       return isTold(part, drum) && rings && isHiss(part)
   }
+}
+
+/** What a drum begins with is its own for so long, and after that it is looked at so often and for so long at a time, in seconds. */
+const [OWN_SEC, STEP_SEC, LOOK_SEC] = [0.05, 0.01, 0.024]
+/** Something else begins where some of the bands come up again by so much and are no softer than so much under the loudest that the drum begins with, in dB. */
+const [COMES_UP, SOFTER] = [12, 10]
+
+/**
+ * Whether nothing else begins in a stroke, such as a kick a tenth of a second after
+ * a hat. Two that are so near to each other can be told as one stroke, and a kit
+ * would play the second with the first each time.
+ */
+export function isByItself(
+  sound: OneSound,
+  { atSec, endSec }: Pick<StrokeHeard, 'atSec' | 'endSec'>,
+): boolean {
+  const frames = (sec: number): number => Math.round(sec * sound.sampleRate)
+  const from = Math.max(0, frames(atSec - BEFORE_SEC))
+  const count = Math.max(0, Math.floor((endSec - LOOK_SEC - from / sound.sampleRate) / STEP_SEC))
+  const looks = Array.from({ length: count }, (_, i) =>
+    asHeard(levelsAt(sound, from + frames(i * STEP_SEC), frames(LOOK_SEC))),
+  )
+  const own = Math.round(OWN_SEC / STEP_SEC)
+  const least = Math.max(...looks.slice(0, own).map((look) => dbOf(look, ALL))) - SOFTER
+  return [UNDER_250, FROM_250_TO_2000, OVER_2000].every((those) => {
+    const levels = looks.map((look) => dbOf(look, those))
+    return levels.every(
+      (db, i) => i < own || db < least || db - Math.min(...levels.slice(0, i)) < COMES_UP,
+    )
+  })
 }
 
 /** What makes a part better than another that is the same drum: that it is told as nothing else, and each dB that it stands out by and is loud. */

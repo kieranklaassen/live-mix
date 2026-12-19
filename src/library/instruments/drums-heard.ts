@@ -6,6 +6,7 @@
 import { type NoteHeard, type Playing, type StrokeHeard } from '../playing'
 import {
   BEFORE_SEC,
+  isByItself,
   isDrum,
   KIT_DRUMS,
   type KitDrum,
@@ -86,7 +87,8 @@ export const hasNotes = ({ kind, sure }: Pick<Playing, 'kind' | 'sure'>): boolea
 /**
  * Of each drum the best stroke that is that drum by itself, asked of what is cut
  * out there and not of what the stroke is told as. A drum that has none is left
- * out, and so is every stroke while a note sounds. No stroke is two of them.
+ * out, and so is every stroke while a note sounds or in which something else
+ * begins. No stroke is two of them.
  */
 export function drumsAlone(playing: Playing, sound: OneSound): readonly FoundDrum[] {
   const notes = hasNotes(playing) ? [...playing.notes, ...playing.chords] : []
@@ -98,7 +100,7 @@ export function drumsAlone(playing: Playing, sound: OneSound): readonly FoundDru
     const best = left
       .map((stroke) => ({ stroke, worth: worthOf(drum, stroke.part) }))
       .sort((a, b) => b.worth - a.worth)
-      .find(({ stroke }) => isDrum(drum, stroke.part))?.stroke
+      .find(({ stroke }) => isDrum(drum, stroke.part) && isByItself(sound, stroke))?.stroke
     if (best === undefined) continue
     left = left.filter((stroke) => stroke !== best)
     kit.push({

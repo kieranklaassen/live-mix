@@ -117,6 +117,13 @@ const STAYS = [
     rest: 'goes round for as long as somebody holds it',
   },
   {
+    // One that goes round is as good from there.
+    stays: (one: Measured): boolean => goesRound(one) || one.stroke?.fromMiddle !== true,
+    one: 'it begins in the middle of its note',
+    several: 'they begin in the middle of their notes',
+    rest: 'begins where its note does',
+  },
+  {
     // One that goes round needs no end.
     stays: (one: Measured): boolean =>
       goesRound(one) || one.stroke?.ringsOn !== false || one.stroke.letGo !== undefined,
@@ -128,8 +135,9 @@ const STAYS = [
 
 /**
  * The keys with those takes left out that stop before the others of their key do:
- * those that end where others go round, and of notes that are held those that are
- * cut where others end. In turn with them every other long note would stop short.
+ * those that end where others go round, and of notes that are held those that begin
+ * in the middle of one, and those that are cut where others end. In turn with them
+ * every other long note would stop short.
  */
 function goingAlike(
   keys: readonly PlacedKey[],

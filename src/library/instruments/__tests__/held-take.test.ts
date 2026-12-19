@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { hertz, laid, noise, RATE } from '../../__tests__/fixtures/made-audio'
+import { hertz, laid, noise, RATE, shaped } from '../../__tests__/fixtures/made-audio'
 import { hearSound } from '../../hear'
 import { strokesIn } from '../strokes'
 
@@ -81,5 +81,23 @@ describe('a note that is held with a vibrato', () => {
     )
     expect(strokes.map(({ atSec }) => Math.round(10 * atSec) / 10)).toEqual([0.5, 1.9, 3])
     expect(strokes[0].key).toBe(74)
+  })
+})
+
+describe('a note that is held with a bow', () => {
+  it('is known to go on where the bow turns in it, and to begin where it begins', () => {
+    // 14 dB softer for a tenth of a second in the middle of it.
+    const turns = shaped(blown(69, 5, [5, 0]), (at) => (Math.abs(at - 2.5) < 0.05 ? 0.2 : 1))
+    const audio = laid(6, [
+      [0, noise(6, 0.0005)],
+      [0.5, turns],
+    ])
+    const { strokes } = strokesIn(
+      { channels: [audio], sampleRate: RATE },
+      hearSound([audio], RATE),
+      { isHeld: true },
+    )
+    expect(strokes.map(({ kept }) => kept?.stroke.fromMiddle ?? false)).toEqual([false, true])
+    expect(Math.abs(strokes[1].atSec - 3.05)).toBeLessThan(0.07)
   })
 })

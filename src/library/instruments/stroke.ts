@@ -51,6 +51,8 @@ export interface Stroke extends Treatment {
    * is not stops dead in every note that is longer, unless it is only `held`.
    */
   readonly ringsOn?: boolean
+  /** Whether it begins in the middle of a note that somebody held, such as where a bow turned. */
+  readonly fromMiddle?: boolean
   /** Whether it can have been held until it was cut, as far as anybody hears. Where it is known to be struck, it was not, and rings on all the same. */
   readonly held?: boolean
   /**

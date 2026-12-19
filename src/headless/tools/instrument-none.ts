@@ -30,6 +30,8 @@ const EVEN_DB = 2
 const MIDDLE_C = 60
 /** A recording has drums in it from so many of them on. One stroke of a note can be taken for a drum. */
 const DRUMS = 4
+/** What drums leave as notes is on so many keys at most, and is no more than one stroke in so many. */
+const [FEW_KEYS, ONE_IN] = [3, 20]
 /** Where one of these is told in a loop and its kit has none, that is said. A tom is never sure enough for a kit. */
 const MAIN_DRUMS = ['kick', 'snare', 'hat', 'tom'] as const
 /** The drums that are in a loop nearly always where they are told in it. A hat that is told can be a ride or the ring of another drum. */
@@ -49,6 +51,16 @@ function keptOf({ strokes }: FoundStrokes): { readonly keys: number; readonly ar
 }
 
 /**
+ * Whether what is kept of a recording with drums in it are the tones of its drums.
+ * In a minute of them one or two ring on for long enough to pass as notes.
+ */
+function areTonesOfDrums(found: FoundStrokes): boolean {
+  const { strokes, struck } = found
+  const kept = strokes.filter((one) => one.kept).length
+  return hasDrums(struck) && keptOf(found).keys <= FEW_KEYS && ONE_IN * kept <= strokes.length
+}
+
+/**
  * Whether a recording is drums and nothing else, by what is heard in it and by
  * what the library has for it. A drum that rings on can be all of its notes. By
  * its sound alone a line of a bass can be taken for a beat, and that has no drums.
@@ -56,7 +68,7 @@ function keptOf({ strokes }: FoundStrokes): { readonly keys: number; readonly ar
 function isOfDrums({ family, heard }: LibrarySound, found: FoundStrokes): boolean {
   const { plays, sure, struck } = found
   if (plays === 'strokes') return true
-  if (keptOf(found).keys > 1) return false
+  if (keptOf(found).keys > 1 && !areTonesOfDrums(found)) return false
   const isCalled = family.value === 'beat' && family.from !== 'sound'
   const isHeard = heard.family.value === 'beat'
   if (isCalled && isHeard) return true
@@ -145,7 +157,8 @@ export function noneSaid(its: AskedRecording, found: FoundStrokes): string | und
   const whose = quoted(sound.name)
   if (silent) return `there is nothing to hear in ${whose}`
   if (isOfDrums(sound, found)) return drumsSaid(its, found)
-  if (keptOf(found).keys > 0 && !isOneChord(found)) return undefined
+  const hasKeys = keptOf(found).keys > 0 && !isOneChord(found)
+  if (hasKeys && !areTonesOfDrums(found)) return undefined
   const named = drumsNamed(found)
   switch (atOnceIn(found)) {
     case 'drums': {
@@ -171,8 +184,11 @@ export function noneSaid(its: AskedRecording, found: FoundStrokes): string | und
   return `${none}. As one note it is ${JSON.stringify({ name, notes: { [key]: asked } })}`
 }
 
-/** What sounds in a recording beside the notes that an instrument is made of. Undefined for one of single notes. */
-export function besideSaid({ name }: LibrarySound, found: FoundStrokes): string | undefined {
+/** What sounds in a recording beside the notes that an instrument is made of, or may do so. Undefined for one of single notes. */
+export function besideSaid(
+  { name, family }: LibrarySound,
+  found: FoundStrokes,
+): string | undefined {
   const named = drumsNamed(found)
   switch (atOnceIn(found)) {
     case 'drums':
@@ -180,7 +196,10 @@ export function besideSaid({ name }: LibrarySound, found: FoundStrokes): string 
     case 'notes':
       return `Several notes sound at once in ${quoted(name)} for the most part.`
     case undefined:
-      return undefined
+      // Drums that are softer than a line of notes are heard as no strokes of their own.
+      return family.value === 'beat'
+        ? `The library has ${quoted(name)} as a beat ${SOURCES[family.from]}: where drums are struck over its notes, its keys have those as well.`
+        : undefined
   }
 }
 

@@ -53,8 +53,12 @@ describe('the part of a recording that is looked at for a stretch to go round in
 describe('takes that were chosen out of one recording', () => {
   /** How many seconds a take lasts. Below nothing it is cut there while it sounds. */
   type Takes = readonly number[]
-  /** What becomes of keys with some takes each, where a stretch is found in all that last for longer than two seconds. */
-  const madeOf = (keys: Readonly<Record<number, Takes>>, isChosen: boolean) => {
+  /** What becomes of keys with some takes each, where a stretch is found in all that last for longer than two seconds. Those that last for as long as one of `later` begin in the middle of their note. */
+  const madeOf = (
+    keys: Readonly<Record<number, Takes>>,
+    isChosen: boolean,
+    later: readonly number[] = [],
+  ) => {
     const silence = { channels: [new Float32Array(8 * RATE)], sampleRate: RATE }
     const run = (name: keyof Jobs, input: unknown) => {
       if (name !== 'round') throw new Error(`nobody asks for ${name}`)
@@ -75,6 +79,7 @@ describe('takes that were chosen out of one recording', () => {
               note: { value: Number(key), sure: 0.9 },
             },
             ...(sec < 0 && { ringsOn: false }),
+            ...(later.includes(sec) && { fromMiddle: true }),
           },
         })),
       })),
@@ -110,6 +115,18 @@ describe('takes that were chosen out of one recording', () => {
     expect(made.weak.slice(1, 3)).toEqual([
       '1 more is left out: it ends by itself, and what else there is of G4 goes round for as long as somebody holds it.',
       '1 more is left out: it is cut while it sounds, and what else there is of C4 is over by itself.',
+    ])
+  })
+
+  it('begin with their note where any of their key does that, before it counts how they end', async () => {
+    // From where a bow turned a note goes on, and does not begin. One that goes round is as good from there.
+    const keys = { 60: [-1.2, -1.5, 1.6], 64: [-1.3, 1.6, 1.4], 67: [3, 4], 69: [-1.2, 1.6, 1.7] }
+    const made = await madeOf(keys, true, [1.6, 1.7, 4])
+    expect(countsOf(made)).toEqual([2, 1, 2, 1])
+    expect(made.keys.map(({ takes }) => takes[0].name)).toEqual(['60 0', '64 2', '67 0', '69 0'])
+    expect(made.weak.slice(1, 3)).toEqual([
+      '4 more are left out: they begin in the middle of their notes, and what else there is of C4, E4 and A4 begins where its note does.',
+      '1 more is left out: it is cut while it sounds, and what else there is of E4 is over by itself.',
     ])
   })
 

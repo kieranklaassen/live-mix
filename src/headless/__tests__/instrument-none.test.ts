@@ -47,6 +47,9 @@ const SNARE = { drum: 'snare', fromSec: 2.1, toSec: 2.4 } as const
 const HAT = { drum: 'hat', fromSec: 0.32, toSec: 0.41 } as const
 const A_BEAT = { family: { value: 'beat', sure: 0.8 } } as const
 
+/** Where the strokes of a minute of drums are, in seconds. */
+const MANY = Array.from({ length: 60 }, (_, i) => 3 + i)
+
 const CALLED = 'Loops/Attic Beat 92bpm.wav'
 const UNCALLED = 'Evening/third take.wav'
 
@@ -88,6 +91,19 @@ describe('a loop of drums', () => {
     const rings = { ...its, plays: 'line', sure: 0.4, strokes: [keptOn(36, 0), keptOn(36, 2)] }
     expect(noneSaid(asked(UNCALLED, A_BEAT), found({ ...rings, plays: 'line' }))).toMatch(
       /^"third take" is a drum loop/,
+    )
+  })
+
+  it('is one as well where hardly any of its strokes is kept, on whatever keys, as in a minute of it', () => {
+    const strokes = [keptOn(36, 0), keptOn(43, 2), ...left('short', ...MANY)]
+    const minute = found({ ...its, plays: 'line', sure: 0.4, strokes })
+    expect(noneSaid(asked(UNCALLED, A_BEAT), minute)).toMatch(/^"third take" is a drum loop/)
+    expect(noneSaid(asked(CALLED, A_BEAT), { ...minute, sure: 0.9 })).toMatch(
+      /^"Attic Beat 92bpm" is a drum loop/,
+    )
+    // With notes that are sure it is told as both, and what is kept is no instrument either.
+    expect(noneSaid(asked(UNCALLED, A_BEAT), { ...minute, sure: 0.9 })).toMatch(
+      /^drums and notes sound at once in "third take": hats, kicks and snares are heard over its notes/,
     )
   })
 
@@ -160,6 +176,16 @@ describe('what is taken for a beat by its sound', () => {
   it('and has more than one key that is kept makes an instrument', () => {
     const line = found({ sure: 0.4, struck: HATS, strokes: [keptOn(36, 0), keptOn(43, 2)] })
     expect(noneSaid(asked(CALLED, A_BEAT), line)).toBeUndefined()
+  })
+
+  it('and has a few keys that are kept out of many strokes makes an instrument where no drums are in it', () => {
+    const kept = [keptOn(36, 0), keptOn(43, 2)]
+    const line = found({ sure: 0.4, strokes: [...kept, ...left('short', ...MANY)] })
+    expect(noneSaid(asked(UNCALLED, A_BEAT), line)).toBeUndefined()
+    // So does a rehearsal, whose notes are on more keys than the drums of it have tones.
+    const keys = [36, 38, 40, 43].map((key, i) => keptOn(key, i))
+    const over = found({ struck: HATS, strokes: [...keys, ...left('short', ...MANY, ...MANY)] })
+    expect(noneSaid(asked(UNCALLED, A_BEAT), over)).toBeUndefined()
   })
 })
 
@@ -236,6 +262,24 @@ describe('drums over notes', () => {
     // One stroke of a string can be heard as a drum, and that is no reason to say so.
     const plucked = { ...some, struck: [{ drum: 'kick', times: 2 }] }
     expect(besideSaid(sound, plucked)).toBeUndefined()
+  })
+})
+
+describe('a beat that notes are heard in, and no drums over them', () => {
+  const line = found({ strokes: [keptOn(36, 0), keptOn(43, 2)] })
+
+  it('is told as what the library has it for, beside the instrument of its notes', () => {
+    expect(noneSaid(asked(UNCALLED, A_BEAT), line)).toBeUndefined()
+    expect(besideSaid(asked(UNCALLED, A_BEAT).sound, line)).toBe(
+      'The library has "third take" as a beat by its sound: where drums are struck over its notes, its keys have those as well.',
+    )
+    expect(besideSaid(asked(CALLED).sound, line)).toContain(' as a beat by its name: ')
+  })
+
+  it('is not told so where the library has something else for it, or the drums are told already', () => {
+    expect(besideSaid(asked(UNCALLED).sound, line)).toBeUndefined()
+    const over = { ...line, struck: HATS }
+    expect(besideSaid(asked(UNCALLED, A_BEAT).sound, over)).toMatch(/^Drums are heard over the /)
   })
 })
 
