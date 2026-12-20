@@ -518,9 +518,11 @@ where a later live-mix wrote it, `broken` where it was cut off or is no record, 
 where the program may not open it. `where` can be left out. It gives the path of a record by
 its kind and its name. With it an answer knows which record it is that cannot be read, and
 says nothing of one that counts all the same, such as a rejection that the library has too.
-Where other programs keep theirs there too, give it `alone`: it does what it is handed while
-no other program is at the same, so that nothing is lost of a record that is read, changed
-and kept again.
+`list` can be left out as well. It names each record of a kind without a look into it, so
+that `keep_verdict` reads all that was said before once and not twice. Where other programs
+keep theirs there too, give it `alone`: it does what it is handed while no other program is at
+the same, so that nothing is lost of a record that is read, changed and kept again, and what
+comes twice is kept once.
 
 A `library` of your own is of the type `ToolLibrary`. It can do without `roots`, which
 gives its folders with no count of what is in them, without `rejected`, which tells what
@@ -778,16 +780,30 @@ The answer says that with the call of `make_instrument` for it, which works as i
 that has notes and no beat.
 
 `make_music` says so too where a piece only lets such a take run, with `{"hold": true}` or cut into
-stretches of two notes or more. It is a numbered line with its change, after the problems of the
-report: where the first notes come in their bars, how many are cut off or are in no stretch, and the
-call. Of a take of over a minute it says after how many seconds it is cut off, and not how many
-notes. It is told with each version that still does it, as a problem of the report is. Stretches of
-one note each are told of nothing, since there every note comes where the piece has it. Nor are
-longer ones whose notes come on the beat and are whole, whatever else of the take is left out.
+stretches. It is a numbered line with its change, after the problems of the report: where the first
+notes come in their bars, how many are cut off or are in no stretch, and the call. Of a take of over
+a minute it says after how many seconds it is cut off, and not how many notes. It is told with each
+version that still does it, as a problem of the report is. Stretches that each begin with their only
+note are told where they come in the order of the recording, once or in rounds, three different
+notes or more: such a part plays the take, and no tune. The last of them can be any. In an order of
+their own, or where they turn back on the way, nothing is said of them, since there every note comes
+where somebody put it. Two or more that begin over half a second before their only note are told as
+longer ones are. Of those that come on the beat and are whole nothing is said, whatever else of the
+take is left out.
 Nothing is said of a take that somebody played from note to note, of one whose notes follow each
 other within a second and a half or turn up and down, as those of a tune do, or of one that goes by
 a beat. It goes by what was read of the recording for the MIDI file of the piece, so nothing is read
-twice for it.
+twice for it. That such a part comes by no beat, which the report has as `off_the_beat`, is not said
+once more beside it: the JSON has both.
+
+Two more things stand in that list. One is a beat that stops before the piece is half over and does
+not come back: a part plays only in the sections whose `play` has it, so a loop that is let run in
+the first of three sections is gone after it. The change gives the other sections what was last
+played. Where the piece is to go on without, write `"off"` for that part in one of them, or a rest,
+and it is told no more. A few strokes, such as a crash and a boom, are no beat, and no more is a
+recording with no beat of its own that is let run once. Nothing is said either where what follows
+was there without drums before. The other is a piece with the notes of an example of the guide,
+which shows only how a piece is written.
 
 A recording that is known to be of a cymbal, by how it was made or by what it is called, has
 no notes, and each of its strokes is told as `cymbal`. One that is only called so has them
@@ -1035,8 +1051,10 @@ Each record is a JSON file of its own, which can be read, carried to another com
 deleted. What was said is carried to a home that has none of it yet: two homes are not put
 together, since each counts for itself which word came after which. A folder is there from
 the first record in it on. Several programs can keep something there at once. While one of
-them changes a profile or a rejection it holds the file `records.lock` beside these
-folders, and the others wait. One that was ended meanwhile keeps nobody waiting.
+them keeps what was said, or changes a profile or a rejection, it holds the file
+`records.lock` beside these folders, and the others wait. One that was ended meanwhile
+keeps nobody waiting for longer than a minute. Computers that share a home need clocks that
+agree to within a minute, or one can take what another still holds for left.
 
 A record that cannot be read does not count, and nothing stops for it. A piece is made, a
 sound is found and a report is told all the same. The answer says in one line how much of
