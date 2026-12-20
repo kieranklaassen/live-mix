@@ -748,6 +748,20 @@ describe('what goes on from an older version than the newest of its title', () =
     expect(made).toEqual([3, 4, 5, 6, 7, 8])
   })
 
+  it('says nothing of it where that comes to the newest once a name in it is mended', async () => {
+    const mending: Craft<number> = {
+      ...tunes,
+      read: (sent, ...its) =>
+        tunes.read({ ...sent, ...(sent.about === 'skie' && { about: 'sky' }) }, ...its),
+    }
+    const change = { from: 'rain@1', change: { about: 'skie' } }
+    beginsOlder((await makeWith(mending, change, host, {})).text, [1, 3], 'rain@4 is made.')
+    for (const check of [true, false]) {
+      const { text } = await makeWith(mending, { ...change, check }, host, {})
+      expect(text).toMatch(check ? /^Nothing is wrong with it/ : /^It is the same as rain@4/)
+    }
+  })
+
   it('says it of one that is still to the letter what comes with the package', async () => {
     // It goes by the name of that as well, which is of no version.
     const comesAs = ({ number }: JsonObject) => (number === 3 ? 'drizzle' : undefined)
@@ -862,8 +876,10 @@ describe('a craft that has something to start from', () => {
     const asked = { from: 'drizzel', change: { number: 4 } }
     await done({ tune: { title: 'Harbour', number: 1 } })
     expect(await ask(asked)).toBe(`${nothing} Nearest: drizzle.`)
-    // What was made is told of where nothing is like it.
-    expect(await ask({ from: 'blorptang' })).toMatch(/ Nearest: harbour\.$/)
+    // What was made is told of where nothing is like it, and is not called near.
+    expect(await ask({ from: 'blorptang' })).toBe(
+      'There is nothing named "blorptang". No tune that comes with it has that name. There is: harbour.',
+    )
     await done({ tune: { title: 'Drizzling', number: 1 } })
     expect(await ask(asked)).toBe(`${nothing} Nearest: drizzling, drizzle.`)
     // A version is one of something that was made, and what comes with the package has none.

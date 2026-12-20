@@ -2,12 +2,12 @@
 // what they heard, everything that was said of one thing, and what {} says of
 // all they said and liked.
 
+import { type Liked, tallyOf } from '../listening/tally'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type JsonObject } from '../../core/json'
 import { setAssetReader } from '../../dsp/assets'
 import { questionOf } from '../listening/questions'
-import { type Liked, tallyOf } from '../listening/verdicts'
 import { type GameReport, PROBLEMS, type Remark, REMARKS, type Report, UNSEEN } from '../report'
 import { besideProfile, trackOf } from '../report/profile'
 import { toldBefore } from '../tools/heard'
@@ -59,7 +59,7 @@ const OF = 'harbour-at-six@1'
 
 /** What it says while nobody spoke of it, of something with a problem in its report. */
 const NOBODY =
-  'This was measured, and nobody has heard it. Answer the problems, in three rounds at most, then ask the person to listen.'
+  'This was measured, and nobody has heard it. Answer the problems, in three rounds at most, then ask the person to listen, and say what is left.'
 
 /** What a tool says last of a report, before how a change to it is sent. */
 async function lastOf(answer: Promise<ToolAnswer>): Promise<string> {
@@ -184,10 +184,10 @@ describe('the last line of a report', () => {
       const lineOf = async (): Promise<string | undefined> =>
         /^Nobody looked at .+$/m.exec((await callTool(measureAudio, { of: OF }, host)).text)?.[0]
       expect(await lineOf()).toBe(
-        'Nobody looked at its timing, its sound in mono or the tuning of its drums and hits.',
+        'Nobody looked at its timing, its parts in mono or the tuning of its drums and hits.',
       )
       await told({ of: OF, [how]: ['timing', 'hit_pitch: the snare'] })
-      expect(await lineOf()).toBe('Nobody looked at its sound in mono.')
+      expect(await lineOf()).toBe('Nobody looked at its parts in mono.')
     },
   )
 
@@ -406,7 +406,7 @@ describe('the last line of a report', () => {
     ])
     const { text } = await callTool(measureAudio, { of: name }, host)
     expect(text).toContain(
-      `worst at 0:12 (bar 5) (the person said of ${OF} that this is fine at 0:52 (bar 21))\n`,
+      `worst at 0:12 (bar 5) (the person said of ${OF} that this is fine, here at 0:52 (bar 21))\n`,
     )
   })
 
@@ -457,7 +457,7 @@ describe('the last line of a report', () => {
     const from = after.findIndex((line) => line.startsWith('worth a look'))
     expect(after.slice(from, from + 3)).toEqual([
       'worth a look (low_thirds and narrow):',
-      `- thirds this low blur (the person heard this in ${OF}, at 0:12 (bar 5), and said of ${OF} that it is fine at 0:52 (bar 21))`,
+      `- thirds this low blur (the person heard this in ${OF}, here at 0:12 (bar 5), and said of ${OF} that it is fine, here at 0:52 (bar 21))`,
       `- ${NARROW.said}`,
     ])
     expect(after.at(-1)).toMatch(
@@ -492,7 +492,7 @@ describe('the last line of a report', () => {
     const change = `   change: ${JSON.stringify(its.problems[0].try)}`
     expect(await problem()).toEqual([
       expect.stringMatching(
-        / \(the person said of harbour-at-six@1 that this is fine at 0:00 \(bar 1\), 0:40 \(bar 17\) and 1:20 \(bar 33\)\)$/,
+        / \(the person said of harbour-at-six@1 that this is fine, here at 0:00 \(bar 1\), 0:40 \(bar 17\) and 1:20 \(bar 33\)\)$/,
       ),
       expect.stringContaining(change),
     ])
@@ -595,6 +595,19 @@ describe('the last line of a report', () => {
     const third = await lines('harbour-at-six@3')
     expect(third).toContain(' (the person heard this in harbour-at-six@2)')
     expect(third).toContain(' (the person said of harbour-at-six@2 that this is fine)')
+  })
+
+  it('says so of one of its variations by the name of that one', async () => {
+    const { made, told, host } = talk(hostOf({ works: markedWorks() }))
+    const its = report('Steps', { piece: undefined, remarks: [NARROW] })
+    const two = { title: 'Steps', variations: 2 }
+    await made('Steps', its, { kind: 'sound', document: two, audio: [soundOf(1), soundOf(2)] })
+    await told({ of: 'steps@1-1', wrong: ['narrow'] })
+    const later = talk({ ...host, works: markedWorks() })
+    await later.made('Steps', its, { kind: 'sound', document: { title: 'Steps' } })
+    expect((await callTool(measureAudio, { of: 'steps@1' }, later.host)).text).toContain(
+      ' (the person heard this in steps@1-1 (thrown away since))',
+    )
   })
 
   it('is of no other piece that has its title, such as one that was made in another folder', async () => {
@@ -1414,8 +1427,8 @@ describe('the answer to what they said', () => {
     expect(first).toMatch(/^"harsh" has no code/)
     expect(lines.slice(0, 3)).toEqual([
       '- what the report said: silence_before',
-      '- what it did not say: silent, clipped, cut_ending, lopsided, dark, narrow, silence_inside, sudden_end and over_full_scale',
-      '- what a report looks at in part or not at all: one_speaker and material',
+      '- what it did not say: silent, clipped, cut_ending, one_sided, gone_in_mono, lopsided, dark, narrow, silence_inside, sudden_end and over_full_scale',
+      '- what a report looks at in part or not at all: material',
     ])
     // What they send in front of it is taken all the same.
     expect(await told({ of: 'owl@1', wrong: ['dry: harsh'] })).toContain(
@@ -1437,7 +1450,7 @@ describe('the answer to what they said', () => {
     expect(first).toMatch(/^"harsh" has no code/)
     expect(lines).toEqual([
       '- what the report said: covered_line',
-      '- what it did not say: silent, clipped, missing, never_heard, held_down, cut_music, lopsided, dark, narrow, silence_before, silence_inside, over_full_scale and as_made',
+      '- what it did not say: silent, clipped, missing, never_heard, held_down, cut_music, gap_in_music, lopsided, dark, narrow, silence_before, silence_inside, over_full_scale and as_made',
       '- what a report looks at in part or not at all: one_speaker and material',
       'A change that answers what is wrong goes to rehearse_game_audio: {"from": "quay@1", "change": {…}}',
     ])

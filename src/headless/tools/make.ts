@@ -10,7 +10,8 @@ import { refusedKeys } from '../change'
 import { DEEPEST, tooDeepAt } from '../fields'
 import { issueLine, type Issue, stops } from '../issues'
 import { compareReports, type Report, reportText } from '../report'
-import { counted, messageOf, quoted } from '../say'
+import { type ToMend } from '../report/game'
+import { messageOf, quoted } from '../say'
 import { changeNotMade, hasOtherDraft, keepAsDraft } from './drafts'
 import { toldBefore } from './heard'
 import { type ToolHost } from './host'
@@ -21,12 +22,23 @@ import { namesMeant, withMeant } from './names-meant'
 import { begunFrom, type PlayedAt, playedAsSent } from './played'
 import { playedAnew } from './played-anew'
 import { besideFor, type GoesBy, keepBeside, notBeside, toldBeside, toldNow } from './profiles'
-import { namesLeft, openLeft, rejectedIn } from './rejected'
+import { namesLeft, openLeft, rejectedIn } from './rejections-kept'
 import { nearLeft, playedAnyway } from './say-rejected'
+import {
+  asCall,
+  CHANGE,
+  changeTo,
+  dataOf,
+  fileLines,
+  isSameIfSaid,
+  isWhole,
+  nextOf,
+  olderReport,
+  variationLines,
+} from './say-work'
 import { nameAsked } from './sound-names'
 import { endedAfter, stillWrongAbove } from './still-wrong'
 import { type CallRun, refused, type ToolAnswer, type ToolRun } from './tool'
-import { levelsSaid } from './variations-report'
 import {
   type Draft,
   isAnswered,
@@ -35,13 +47,9 @@ import {
   nameOfTitle,
   readWorkName,
   versionName,
-  type WorkFiles,
   type WorkKind,
   type Works,
 } from './works'
-
-/** So many files of a work are named. */
-const MOST_FILES = 6
 
 /** What was made, before it is kept. */
 export interface Product {
@@ -53,6 +61,8 @@ export interface Product {
   readonly midi?: Uint8Array
   /** What the making of it took, in a sentence. Absent where there is nothing to say of that. */
   readonly took?: string
+  /** What is told of a recording that it only lets run. It is read off what is written, and is no part of the report. */
+  readonly runs?: readonly ToMend[]
 }
 
 /** A document that was read. */
@@ -184,6 +194,8 @@ interface Made {
   readonly plays?: ReadonlyMap<string, string>
   readonly picture?: Uint8Array
   readonly took?: string
+  /** What is told of what it only lets run. */
+  readonly runs?: readonly ToMend[]
   /** What it was made to be read beside, for where that could not be kept with it. */
   readonly beside?: GoesBy
   /** What it was made of, with each thing named as whoever sent it did. */
@@ -342,7 +354,7 @@ export async function makeWith<T>(
       const said = await earlierOf(undefined, true)
       const product = await craft.make(thing, document, host, making)
       await making.turn()
-      const { audio, report, picture: drawn, midi, took } = product
+      const { audio, report, picture: drawn, midi, took, runs } = product
       const work = await host.works.keep(
         { ...{ kind, title, document, report }, ...origin, liveMix, recordings },
         audio,
@@ -352,7 +364,7 @@ export async function makeWith<T>(
       await keepBeside(work, beside.name, host)
       const its = { work, older, issues, said, plays: read.plays }
       const before = start.before ?? newest
-      return { ...its, before, picture: drawn, took, beside, sent, begins }
+      return { ...its, before, picture: drawn, took, runs, beside, sent, begins }
     },
   }
   // What was made since the last call waited for it is answered as made, and not as there already.
@@ -559,11 +571,10 @@ async function baseOf<T>(
   if ('wrong' in starting) {
     // A version that is asked for is one of something that was made.
     if (version !== undefined) return refused(saidWhole(found))
-    // What was made is told of in any case, where nothing is like the name.
     const recipes = await namesLeft(starting.near, works, rejected)
     const near = [...(await namesMeant(from, found.near, works, rejected)), ...recipes]
     const wrong = `${found.wrong} ${starting.wrong}`
-    return refused(saidWhole({ wrong, near: near.length > 0 ? near : found.near }))
+    return refused(saidWhole({ ...found, wrong, near }))
   }
   return refused(
     `${saidWhole(found)} ${quoted(starting.name)} comes with the package, and has no versions: ${asCall({ from: starting.name })} starts from it.`,
@@ -593,9 +604,6 @@ const isSameWork = (
   isSameIfSaid(work.recordings?.join(' '), recordings?.join(' ')) &&
   isSameIfSaid(work.liveMix, liveMix)
 
-const isSameIfSaid = (one: string | undefined, other: string | undefined): boolean =>
-  one === undefined || other === undefined || one === other
-
 /**
  * What is said before all else of what goes on from an older version than the
  * newest of its title, also by way of a draft: what was changed in that is not in
@@ -618,10 +626,6 @@ async function olderStart(
       ]
     : []
 }
-
-/** Whether its sound is all there. A person may have deleted a file of it, and then it can be made again. */
-export const isWhole = ({ files, variations }: KeptWork): boolean =>
-  files === undefined || files.audio.length === variations
 
 // --- Answers -----------------------------------------------------------------------------
 
@@ -646,17 +650,6 @@ function earlierLines(lines: readonly string[], unread: readonly string[] = []):
   const all = [...unread.filter((line) => !lines.includes(line)), ...lines]
   return all.length === 0 ? [] : [...all, '']
 }
-
-/** What a call is sent with, as an answer writes it. */
-export const asCall = (args: JsonObject): string => JSON.stringify(args)
-
-/** The next call for something, with what is to be sent beside its name. */
-const nextOf = (name: string, ...fields: readonly string[]): string =>
-  `{${[`"from": "${name}"`, ...fields].join(', ')}}`
-const CHANGE = '"change": {…}'
-
-/** How a change to something is sent. */
-export const changeTo = (name: string): string => nextOf(name, CHANGE)
 
 /** The first name of a place in a document: `script` of "script[0].play". */
 const stepIn = (path: string): string => path.split(/[.[]/)[0]
@@ -751,27 +744,14 @@ const checked = (
   ].join('\n'),
 })
 
-/**
- * What there is to know of a report that another live-mix has written, which
- * can be silent of what is found today. Nothing where it is of this one, and
- * where nobody knows of which it is.
- */
-export const olderReport = (
-  { name, liveMix: its }: Pick<KeptWork, 'name' | 'liveMix'>,
-  liveMix: string | undefined,
-): string[] =>
-  isSameIfSaid(its, liveMix)
-    ? []
-    : [
-        `Its report is that of live-mix ${its}, and this is ${liveMix}: ${asCall({ from: name, change: {} })} makes it anew, with what is known today.`,
-      ]
-
 async function madeAnswer<T>(
   craft: Craft<T>,
-  { work, older, issues, said = [], before, plays, picture, took, beside, sent, begins }: Made,
+  made: Made,
   host: ToolHost,
   asked: Pick<Asked, 'picture' | 'profile'>,
 ): Promise<ToolAnswer> {
+  const { work, older, issues, said = [], before, plays, picture, took, runs = [] } = made
+  const { beside, sent, begins } = made
   const { report, lines } = await toldNow(work, host, asked.profile, beside)
   const { unread, ...told } = await toldBefore(work.name, host, { ...work, report })
   const other = before && craft.unlike?.(before.document, work.document)
@@ -800,7 +780,7 @@ async function madeAnswer<T>(
       ...(await anywayLines(craft, work.document, { issues, sent, begins }, host)),
       ...earlierLines(said, unread),
       ...mendedLines(issues),
-      reportText(report, { since, kept: work.files !== undefined, ...told }),
+      reportText(report, { since, kept: work.files !== undefined, toMend: runs, ...told }),
       ...(before && other !== undefined
         ? [`It is not set beside ${before.name}, which ${other}.`]
         : []),
@@ -849,26 +829,6 @@ async function toldAgain<T>(
   }
 }
 
-/** A work for a program: where it is, and all that was measured of it. */
-export const dataOf = ({
-  name,
-  files,
-  report,
-}: Pick<KeptWork, 'name' | 'files' | 'report'>): JsonObject => ({
-  name,
-  ...(files
-    ? {
-        files: {
-          audio: [...files.audio],
-          document: files.document,
-          ...(files.midi === undefined ? {} : { midi: files.midi }),
-          ...(files.picture === undefined ? {} : { picture: files.picture }),
-        },
-      }
-    : {}),
-  report: report as unknown as JsonObject,
-})
-
 /** Where the sounds of a work are, what each is called where there are several, and what is in it. */
 const workLines = <T>(craft: Craft<T>, work: KeptWork): string[] => [
   ...fileLines(work.files),
@@ -879,29 +839,6 @@ const workLines = <T>(craft: Craft<T>, work: KeptWork): string[] => [
 /** What a change to it can name, where its craft says so. */
 const heldLines = <T>(craft: Craft<T>, { document }: Pick<Draft, 'document'>): string[] =>
   craft.holds ? [craft.holds(document)] : []
-
-/** What each of its sounds is called, where there are several, and which of them its report is on. */
-export const variationLines = ({ name, variations, report }: KeptWork): string[] =>
-  variations > 1
-    ? [
-        `It has ${variations} variations, ${name}-1 to ${name}-${variations}. The figures here are of the first, and measure_audio measures another by its name.`,
-        ...levelsSaid(report),
-      ]
-    : []
-
-/** Where a work is, for the person it was made for. */
-export function fileLines(files: WorkFiles | undefined): string[] {
-  if (!files) return []
-  const { audio, midi, picture } = files
-  return [
-    ...audio.slice(0, MOST_FILES).map((path) => `file: ${path}`),
-    ...(audio.length > MOST_FILES
-      ? [`and ${counted(audio.length - MOST_FILES, 'more file')} beside them`]
-      : []),
-    ...(midi === undefined ? [] : [`midi: ${midi}`]),
-    ...(picture === undefined ? [] : [`picture: ${picture}`]),
-  ]
-}
 
 /**
  * What was sent is asked for by the name it is kept under: that is waited for while it is made, and

@@ -15,7 +15,8 @@ import { TONE_CODES } from './harmony-groups'
 import { hasTones, isWorseNow, tonesApart } from './harmony-words'
 import { canSay, type ReportOn, reportOn } from './of-sound'
 import { type OtherField, otherFields, ownersSaid } from './otherwise'
-import { BESIDE, besideEvenMix, figureRemarks, type ProfileReport } from './profile'
+import { BESIDE, besideEvenMix, figureRemarks } from './profile'
+import { type ProfileReport } from './profile-figures'
 import { listedShort, rounded, signed } from './say'
 import {
   BALANCE_BANDS,
@@ -100,9 +101,18 @@ export const SAID_FROM: Readonly<Partial<Record<ProblemCode | RemarkCode, number
   held_down: 8,
   // Nobody measured what the rooms of a piece still give back half a second later.
   wet: 9,
+  // Nobody looked at what a dial leaves of each section, or at how far a whole leans.
+  gap_in_music: 10,
+  one_sided: 10,
 }
-/** What is only said of a piece whose tones were held against each other. */
-const OF_TONES: readonly (ProblemCode | RemarkCode)[] = [...TONE_CODES, 'close_tones']
+/** What is only said of a piece whose tones were held against each other. What is gone on one speaker is said of any sound. */
+const OF_TONES: readonly (ProblemCode | RemarkCode)[] = [
+  ...TONE_CODES.filter((code) => code !== 'gone_in_mono'),
+  'close_tones',
+]
+/** Whether a report was made since the two sides of a whole are looked at. Of the parts of a piece it was said before that what is gone on one speaker. */
+const looksAtSides = ({ whole, piece }: Report, code: ProblemCode | RemarkCode): boolean =>
+  whole.lean !== undefined || !(code === 'one_sided' || (code === 'gone_in_mono' && !piece))
 
 /** The format that a report is in. The first ones were called 1 as well, and had nothing of what came near. */
 const formatOf = ({ format, close }: Report): number => (close ? format : 0)
@@ -114,7 +124,8 @@ const formatOf = ({ format, close }: Report): number => (close ? format : 0)
 const couldSay = (report: Report, code: ProblemCode | RemarkCode, other: Report): boolean =>
   (areOfOneKind(report, other) || looksFor(reportOn(report), code)) &&
   formatOf(report) >= Math.min(SAID_FROM[code] ?? 0, formatOf(other)) &&
-  (hasTones(report) || !OF_TONES.includes(code))
+  (hasTones(report) || !OF_TONES.includes(code)) &&
+  looksAtSides(report, code)
 
 /** Whether both are on a piece, both on a rehearsal, or both on neither. */
 const areOfOneKind = (one: Report, other: Report): boolean => reportOn(one) === reportOn(other)
