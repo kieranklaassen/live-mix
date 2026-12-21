@@ -39,13 +39,15 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 live-mix --version
 ```
 
-The last line prints the version and which build of it this is, as `0.1.0+1a2b3c4d`. The
+The last line prints the version and which build of it this is, as `0.2.1+1a2b3c4d`. The
 third one fetches the repository and builds the package on the spot, which takes a
 minute or two and 2 GB of memory. npm 12 takes a package from a repository only when it
 is told to, as `--allow-git=root` does. It may warn at the end that a script of the
-package was blocked: that script has run by then. This is the way that works today: the
-package is not on the public npm registry, and `npx live-mix` would ask there for a name
-that is not this one.
+package was blocked: that script has run by then.
+
+A release from npm comes built, so `npm install @kieranklaassen/live-mix@latest` in place
+of the third line needs neither the wait nor the 2 GB, from the first release on.
+`npx live-mix`, without the scope, would ask npm for a name that is not this program's.
 
 `export PATH` holds for the terminal it is typed in. Without it the program is
 `./node_modules/.bin/live-mix`.
@@ -1119,12 +1121,16 @@ An instrument is named with the preset it plays, as in `ladder-bass: Sequence ba
 where that is the one it comes with: by that name [a person's no](./report.md#left-out-of-every-search)
 turns down that one alone, and by `ladder-bass` all of its presets.
 
+How loud a part is has a second figure where it is heard [through its spaces
+alone](./report.md#when-it-is-heard): `-57.6, -33.9 with its spaces`.
+
 `bars` of a part ends with `2-bar figure` where its rhythm goes round, whatever its notes
 are ([what counts as one](./report.md#whether-the-chords-go-round)).
 
 `since` names whatever is another in what was written: the parts that have another sound or
 play something else, a pedal, a range and a move, and every other field by its key. It tells
 each figure that moved by more than a little, and the problems and remarks that came or went.
+Of a part that moved because another came into the place of its role, or left it, it says so.
 Of a note it tells where it is heard for more or less of the time, and of a problem between
 notes that is still there how much of it is left. It ends with `no other figure moved by much`
 ([from how much on each is told](./report.md#what-is-different-since-the-version-before)).
@@ -1135,7 +1141,7 @@ and where there is one a change that answers it:
 | Code              | What is wrong                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------- |
 | `silent`          | Nothing is heard in it at all                                                         |
-| `silent_part`     | A part plays and is not heard: it lies more than 35 dB under the whole                |
+| `silent_part`     | A part plays and is not heard: with its spaces it lies over 35 dB under the whole     |
 | `hidden_part`     | A part is covered by others that play in its place at the same time                   |
 | `far_part`        | Moves or stepping back take 15 dB or more from a part most of the time                |
 | `crowded_low_end` | A part is as strong as the bass, down where the bass is                               |
@@ -1330,6 +1336,6 @@ push the added lines, the names of files and the messages of commits were held a
 list of words that is kept outside the repository, so that nothing private gets into it:
 last on 20 December 2026, and nothing private was in them.
 
-Also run on an Apple M4 with 32 GB and Node 26. Not tried: Windows, a computer
-with less than 14 GB of memory, the package from a registry. Nobody has listened
-to the pieces on this page.
+Also run on an Apple M4 with 32 GB and Node 26. The package was installed from a registry
+as well, from one on the same Linux machine and not from npm. Not tried: Windows, a
+computer with less than 14 GB of memory. Nobody has listened to the pieces on this page.
