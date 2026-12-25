@@ -37,6 +37,7 @@ export { absoluteEvent, triggerEvent, type ControlEvent } from './event'
 export {
   MIDI_14BIT_MAX,
   MidiDecoder,
+  MidiSplitter,
   RELATIVE_ENCODINGS,
   controlEventsFromMidi,
   decodeRelative,
@@ -150,6 +151,7 @@ export {
   type BrowserMidiAccessLike,
   type BrowserMidiInputLike,
   type MidiAccessLike,
+  type MidiBytesListener,
   type MidiStateChangeEventLike,
   type MidiAccessRequest,
   type MidiInputOptions,
@@ -168,4 +170,21 @@ export {
   type WebSocketFactory,
   type WebSocketLike,
 } from './OscInput'
+export {
+  FINGER_AT_REST,
+  FINGER_BEND_MAX,
+  clampFinger,
+  nextFinger,
+  playFingers,
+  type FingerEvent,
+  type FingerPlayer,
+} from './fingers'
+export {
+  MPE_BEND_RANGE,
+  MPE_MASTER_BEND_RANGE,
+  MPE_MOST_MEMBERS,
+  MpeReader,
+  type MpeReaderOptions,
+  type MpeZones,
+} from './mpe'
 export * from './push'
