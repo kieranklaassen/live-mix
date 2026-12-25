@@ -11,7 +11,7 @@
 //    6  newTime: 100..1500 ms, default 360
 //    7  newHeads: 0 Far, 1 Across, 2 Dotted, 3 All, default 1
 //    8  newRepeats: 0..1.1, default 0.4
-//    9  newThrow: 0..1, default 0.8
+//    9  newThrow: 0..1, default 0.9
 //   10  newAge: 0..1, default 0.1
 //   11  newTone: 0..1, default 0.5
 //   12  tie: 0 Free, 1 Equal, 2 Two thirds, 3 Three quarters, 4 Half, 5 One and a half, default 0
@@ -20,7 +20,7 @@
 //   15  sides: 0 Old left, 1 Old right, 2 Both middle, 3 Both wide, default 0
 //   16  chorus: 0..1, default 0.25
 //   17  spring: 0..1, default 0.15
-//   18  mix: 0..1, default 0.35
+//   18  mix: 0..1, default 0.4
 //   19  output: -24..12 dB, default 0
 
 #pragma once
@@ -54,7 +54,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {120.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {1200.0f, 6.0f, 1.1f, 1.0f, 1.0f, 1.0f, 1500.0f, 3.0f, 1.1f, 1.0f, 1.0f, 1.0f, 5.0f, 1.0f, 1.0f, 3.0f, 1.0f, 1.0f, 1.0f, 12.0f};
-inline constexpr float kParamDefault[kNumParams] = {480.0f, 2.0f, 0.45f, 0.4f, 0.35f, 0.5f, 360.0f, 1.0f, 0.4f, 0.8f, 0.1f, 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.25f, 0.15f, 0.35f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {480.0f, 2.0f, 0.45f, 0.4f, 0.35f, 0.5f, 360.0f, 1.0f, 0.4f, 0.9f, 0.1f, 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.25f, 0.15f, 0.4f, 0.0f};
 
 }  // namespace two_echoes
 }  // namespace livemix

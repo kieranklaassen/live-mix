@@ -173,26 +173,32 @@ class FrontAmp {
     stage_.set(spec());
     first_.set_cutoff(kBendHz, rate);
     second_.set_cutoff(1.5f * kBendHz, rate);
+    body_.set_cutoff(kBodyHz, rate);
     supply_.init(0.02f, 0.26f, rate);
-    drive_ = -1.0f;
+    amount_ = -1.0f;
     reset();
   }
   void reset() {
     stage_.reset();
     first_.reset();
     second_.reset();
+    body_.reset();
     supply_.reset();
   }
 
-  // 0 to 1: from hardly touched to a supply on its knees. What a sound at
-  // home level loses by it is given back.
+  // 0 to 1: from hardly touched to a supply on its knees. The supply sinks
+  // long before the wave is bent. The more current, the more body the sound
+  // has and the less edge. What one at home level loses is given back.
   void push(float amount) {
-    const float drive = kLeast * std::pow(kMost / kLeast, amount);
-    if (drive == drive_) return;
-    drive_ = drive;
-    heat_ = kit::Heat::at(drive);
-    sink_ = drive * drive / (kSupply * kSupply);
-    back_ = std::sqrt(1.0f + sink_ * kHome * kHome);
+    if (amount == amount_) return;
+    amount_ = amount;
+    heat_ = kit::Heat::at(kLeast * std::pow(kMost / kLeast, amount));
+    const float current = kLeastCurrent * std::pow(kMostCurrent / kLeastCurrent, amount);
+    sink_ = current * current;
+    const float lean = amount - kEven;
+    low_gain_ = kit::db_to_gain(5.0f * lean);
+    high_gain_ = kit::db_to_gain(-8.0f * lean);
+    back_ = std::sqrt(1.0f + sink_ * kHome * kHome) / (1.0f + 0.6f * (low_gain_ - 1.0f));
   }
 
   float process(float x) {
@@ -201,20 +207,25 @@ class FrontAmp {
     const float low = second_.lowpass(first_.lowpass(x));
     float bent = low, other = 0.0f;
     stage_.process(&bent, &other, heat_);
-    return back_ * (x + (bent - low));
+    const float whole = x + (bent - low);
+    const float body = body_.lowpass(whole);
+    return back_ * (low_gain_ * body + high_gain_ * (whole - body));
   }
 
  private:
   static constexpr float kLeast = 0.12f, kMost = 7.0f;
   static constexpr float kHome = 0.126f;    // -18 dBFS, RMS
-  static constexpr float kSupply = 0.75f;    // RMS after the drive that costs 3 dB
+  // The level that costs 3 dB is one over the current: RMS 1.6 at least, 0.13 at most.
+  static constexpr float kLeastCurrent = 0.6f, kMostCurrent = 7.7f;
+  static constexpr float kEven = 0.4f;       // where the tone is as it came
+  static constexpr float kBodyHz = 700.0f;
   static constexpr float kBendHz = 1500.0f;
 
   kit::Stage stage_;
-  kit::OnePole first_, second_;
+  kit::OnePole first_, second_, body_;
   Load supply_;
   kit::Heat heat_;
-  float drive_ = -1.0f, sink_ = 0.0f, back_ = 1.0f;
+  float amount_ = -1.0f, sink_ = 0.0f, back_ = 1.0f, low_gain_ = 1.0f, high_gain_ = 1.0f;
 };
 
 // Playback for up to four tracks at once: gap, distance and amplifier. All

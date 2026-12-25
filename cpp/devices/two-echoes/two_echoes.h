@@ -82,7 +82,7 @@ inline OldMachine::Build old_build() {
   build.fresh = old_fresh(), build.worn = old_worn();
   build.at[0] = 1.0 / 3.4, build.at[1] = 2.1 / 3.4, build.at[2] = 1.0;
   build.wheels = {0.53, 4.37, 0.17f, 0.26f, 4.2};
-  build.low_hz = 45.0f, build.loop_low_hz = 105.0f, build.loop_high_hz = 2800.0f;
+  build.low_hz = 80.0f, build.loop_low_hz = 105.0f, build.loop_high_hz = 2800.0f;
   build.seed = 0x51ED270Bu;
   return build;
 }
@@ -92,21 +92,22 @@ inline NewMachine::Build new_build() {
   for (int h = 0; h < 4; ++h) build.at[h] = 0.25 * (h + 1);
   // A smaller, quicker transport with a motor that is told its speed.
   build.wheels = {0.71, 5.39, 0.07f, 0.09f, 5.3};
-  build.low_hz = 30.0f, build.loop_low_hz = 60.0f, build.loop_high_hz = 4800.0f;
+  build.low_hz = 48.0f, build.loop_low_hz = 60.0f, build.loop_high_hz = 4800.0f;
   build.seed = 0x7F4A7C15u;
   return build;
 }
 
-// near, middle, far: heard, and recorded again. The last set is none: the
-// tape stands by.
+// near, middle, far: heard, and recorded again. With two heads the last one
+// alone goes round again, so the pair repeats as a pair; with all three each
+// does, and the repeats run together. The last set is none: the tape stands by.
 constexpr int kOldSets = 7;
 constexpr HeadSet kOldHeadSets[kOldSets] = {
     {{1.0f}, {1.0f}, {}},
     {{0.0f, 1.0f}, {0.0f, 1.0f}, {}},
     {{0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f}, {}},
-    {{0.68f, 0.0f, 0.75f}, {0.5f, 0.0f, 0.55f}, {}},
-    {{0.0f, 0.68f, 0.75f}, {0.0f, 0.5f, 0.55f}, {}},
-    {{0.55f, 0.5f, 0.6f}, {0.38f, 0.36f, 0.4f}, {}},
+    {{0.8f, 0.0f, 0.74f}, {0.0f, 0.0f, 1.0f}, {}},
+    {{0.0f, 0.84f, 0.68f}, {0.0f, 0.0f, 1.0f}, {}},
+    {{0.5f, 0.55f, 0.6f}, {0.42f, 0.36f, 0.36f}, {}},
     {{}, {}, {}},
 };
 // A quarter, a half, three quarters, the whole. The third row is what a head

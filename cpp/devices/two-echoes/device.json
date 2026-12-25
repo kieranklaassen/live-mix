@@ -60,15 +60,7 @@
     {
       "key": "oldHeads",
       "name": "Old Heads",
-      "choices": [
-        "Near",
-        "Middle",
-        "Far",
-        "Near and far",
-        "Middle and far",
-        "All",
-        "None"
-      ],
+      "choices": ["Near", "Middle", "Far", "Near and far", "Middle and far", "All", "None"],
       "default": 2,
       "description": "Which of its three heads play. They stand unevenly, so two or three make a limping pattern. None leaves the chorus and the spring alone."
     },
@@ -117,12 +109,7 @@
     {
       "key": "newHeads",
       "name": "New Heads",
-      "choices": [
-        "Far",
-        "Across",
-        "Dotted",
-        "All"
-      ],
+      "choices": ["Far", "Across", "Dotted", "All"],
       "default": 1,
       "description": "Which of its four even heads play: the last, one at half the way to the other side, one at three quarters, or all of them in a run."
     },
@@ -139,7 +126,7 @@
       "name": "New Throw",
       "min": 0,
       "max": 1,
-      "default": 0.8,
+      "default": 0.9,
       "description": "How far the new machine throws its heads and its repeats from side to side. Down, all of them stay in the middle of its place."
     },
     {
@@ -161,14 +148,7 @@
     {
       "key": "tie",
       "name": "Tie",
-      "choices": [
-        "Free",
-        "Equal",
-        "Two thirds",
-        "Three quarters",
-        "Half",
-        "One and a half"
-      ],
+      "choices": ["Free", "Equal", "Two thirds", "Three quarters", "Half", "One and a half"],
       "default": 0,
       "description": "Ties the time of the new machine to that of the old one, as a share of it. Free leaves each its own time."
     },
@@ -191,12 +171,7 @@
     {
       "key": "sides",
       "name": "Sides",
-      "choices": [
-        "Old left",
-        "Old right",
-        "Both middle",
-        "Both wide"
-      ],
+      "choices": ["Old left", "Old right", "Both middle", "Both wide"],
       "default": 0,
       "description": "Where the machines stand: one on each side, the other way round, both close to the middle, or both across the whole width."
     },
@@ -221,7 +196,7 @@
       "name": "Mix",
       "min": 0,
       "max": 1,
-      "default": 0.35,
+      "default": 0.4,
       "description": "Balance between the dry signal and the two machines."
     },
     {
