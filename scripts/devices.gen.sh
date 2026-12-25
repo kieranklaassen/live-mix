@@ -56,6 +56,8 @@ build_generated_devices() {
     cpp/devices/cascade/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device chamber-strings \
     cpp/devices/chamber-strings/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device channel-strip \
+    cpp/devices/channel-strip/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device choir \
     cpp/devices/choir/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device chord-clock \
@@ -425,6 +427,8 @@ test_generated_devices() {
     cpp/test/cascade_test.cpp
   native_test chamber_strings_test \
     cpp/test/chamber_strings_test.cpp
+  native_test channel_strip_test \
+    cpp/test/channel_strip_test.cpp
   native_test choir_test \
     cpp/test/choir_test.cpp
   native_test chord_clock_test \
