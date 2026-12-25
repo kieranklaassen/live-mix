@@ -51,6 +51,7 @@ enum Glide : int {
   kNoise1,   // the breath into filter 1
   kNoise2,
   kBare,     // the breath that passes the filters by
+  kTick,     // how much of the stroke's own click does
   kFeed,     // what a pressing finger gives back, in the unit of the losses
   kHold,     // how much of the ring's own loss it makes good, 0..1
   kGlides
@@ -66,7 +67,7 @@ struct alignas(16) Bank {
   static constexpr float kShakeStop = 1.0f / (0.93f * 0.93f);
 
   // One over the square of where the listener over the pitch rounds off.
-  static constexpr float kRound = 1.0f / (1.6f * 1.6f);
+  static constexpr float kRound = 1.0f / (0.55f * 0.55f);
 
   float glide[kGlides][kDrums];
   float step[kGlides][kDrums];
@@ -194,7 +195,7 @@ struct alignas(16) Bank {
       const float over2 = x2 - q2[d] * v2 - w2;
       const float y1 = tap_low * w1 + tap_band * v1 + tap_high * over1 / std::sqrt(1.0f + kRound * over1 * over1);
       const float y2 = tap_low * w2 + tap_band * v2 + tap_high * over2 / std::sqrt(1.0f + kRound * over2 * over2);
-      bare[d] = click[d] * tick[d] + glide[kBare][d] * dull[d];
+      bare[d] = glide[kTick][d] * click[d] * tick[d] + glide[kBare][d] * dull[d];
       mix_left[d] = y1 + glide[kSide2L][d] * y2;
       mix_right[d] = y1 + glide[kSide2R][d] * y2;
     }

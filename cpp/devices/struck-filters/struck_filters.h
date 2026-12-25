@@ -31,8 +31,12 @@
 //   they lose, so that a pressed drum goes on singing, as strongly as it is
 //   pressed, until the key is let go. Its place on the key goes from the
 //   middle of a skin (front) to the rim (back): Shake and the second filter.
+// - No two strokes are alike. Each falls on a place of its own on the skin,
+//   with a force, a click, a pitch and a ring of its own, as far as Drift lets
+//   it, and the hand of the row comes a few milliseconds late by chance.
 // - The row is kit::StepPlayer. As a kit, the lowest held key is the first
-//   drum of the row and the ones above it are the others (rows.h).
+//   drum of the row and the ones above it are the others: a hand drum, metal,
+//   wood and a drop, octaves over their keys (rows.h).
 //
 // Eight drums at twice the rate, controls every sixth of a millisecond on a
 // clock that starts with the first stroke after silence.
@@ -81,6 +85,8 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     draw_.seed(0x57A1CEEDu);
     steps_.init(sr, 0x0DD5EED5u);
     steps_.set_gate(kStepGate);
+    for (Late& late : late_) late = Late();
+    waiting_strokes_ = 0;
     down_[0].init();
     down_[1].init();
     for (kit::DcBlocker& block : block_) {
@@ -119,11 +125,15 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     finger = Finger();
     finger.id = note_id;
     finger.stamp = ++stamp_;
-    if (play_ == kByHand) strike({note_id, frequency, gain, -1.0f}, Finger());
+    if (play_ == kByHand) strike({note_id, frequency, gain}, Finger());
   }
 
   void note_off(int note_id) {
     steps_.note_off(note_id);
+    // A stroke of the row that is still on its way falls with its key.
+    for (Late& late : late_) {
+      if (late.left > 0 && late.stroke.id == note_id) drop(&late);
+    }
     if (Finger& finger = finger_of(note_id, false); finger.id == note_id) finger = Finger();
     let_go(note_id);
   }
@@ -177,6 +187,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     clear_input(frames);
     for (int i = 0; i < frames; ++i) {
       if (steps_.tick()) play_step(steps_.event());
+      if (waiting_strokes_ > 0) play_late();
       if (until_tick_ == 0) {
         tick();
         until_tick_ = period_;
@@ -202,7 +213,14 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     float frequency = 0.0f;
     float gain = 0.0f;
     float accent = -1.0f;  // of the row, 0..1; below zero a hand's own
-    int part = 0;          // in a kit: 0 the bass drum, 1 what answers it, 2 and on the small ones
+    float place = 0.0f;    // where on the skin the row struck it, -1 the middle .. 1 the rim
+    int part = 0;          // in a kit: which of its drums this is (rows.h)
+  };
+
+  // A stroke of the row that a hand brings a few milliseconds late.
+  struct Late {
+    int left = 0;  // samples until it lands; none is no stroke
+    Stroke stroke;
   };
 
   // Where a finger is: how far it bends, how hard it presses, and its place
@@ -230,6 +248,10 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     float cents = 0.0f;      // what is by chance in this stroke, in cents
     float cents2 = 0.0f;
     float longer = 1.0f;
+    float rough = 0.0f, rough_now = 0.0f;  // what force adds to Grit
+    float shake = 0.0f, level2 = 0.0f;     // Shake and Second Level with all that moves them
+    float place = 0.0f;      // where on the skin this stroke fell, beside the finger's own
+    struck_filters_rows::Part part;
     // The finger, where it is and where it goes.
     float bend = 0.0f, bend_to = 0.0f;
     float press = 0.0f, press_to = 0.0f;
@@ -240,7 +262,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   };
 
   // One drum struck at gain 0.7 peaks near -21 dBFS at the default volume.
-  static constexpr float kDrumGain = 0.1f;
+  static constexpr float kDrumGain = 0.095f;
   static constexpr float kRingHz = 65.406f;
   static constexpr float kRingSlope = 0.6f;
   static constexpr float kSecondRing = 0.85f;  // the second filter's ring by the same law, a little shorter
@@ -255,13 +277,21 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   static constexpr float kBlockHz = 7.0f;
   // The stage: how hard an ordinary stroke is driven with Grit at rest, how
   // much of that it gives way, how far it leans, and what goes in and comes out.
-  static constexpr float kLeastDrive = 0.1f;
+  static constexpr float kLeastDrive = 0.13f;
   static constexpr float kGiveWay = 0.35f;
   static constexpr float kLeanMost = 0.35f;
   static constexpr float kDeepHz = 1500.0f;
-  static constexpr float kBentHz = 4000.0f;
+  static constexpr float kBentHz = 3000.0f;
   static constexpr float kSilent = 1.0e-6f;
   static constexpr float kFeedPerSecond = 30.0f;
+  // The lowest pitch a drum has: under it there is a push and no note.
+  static constexpr float kLowestHz = 26.0f;
+  static constexpr float kSmallestHz = 1300.0f;  // of what a kit moves up by itself
+  // How late the hand of the row may be with Drift all the way up, and the
+  // part of a step it is never later than.
+  static constexpr float kLateSeconds = 0.03f;
+  static constexpr float kLateSteps = 0.2f;
+  static constexpr int kLates = 16;
 
   // --- controls ----------------------------------------------------------------------------------
 
@@ -273,8 +303,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
         static constexpr int kOrder[5] = {kit::kNewest, kit::kTogether, kit::kLowest, kit::kUp, kit::kByChance};
         steps_.set_order(kOrder[play_]);
         // A run and a game of chance go on into the octave above.
-        steps_.set_octaves(play_ >= kUpward ? 2 : 1);
+        steps_.set_octaves(play_ == kUpward ? 3 : (play_ == kByChance ? 2 : 1));
         steps_.set_on(play_ != kByHand);
+        for (Late& late : late_) drop(&late);
         set_row();
         break;
       }
@@ -335,11 +366,44 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   void play_step(const kit::StepEvent& event) {
     for (int i = 0; i < event.offs; ++i) let_go(event.off[i].id);
     const int part = play_ == kAsKit ? struck_filters_rows::kRows[row_].step[event.step].offset : 0;
+    // By chance it is not only which drum, but where on it as well.
+    const float place = play_ == kByChance ? 1.7f * event.random - 0.85f : 0.0f;
+    // The first stroke answers the hand that pressed the key: it is never late.
+    const float latest = event.count == 0 ? 0.0f
+                                          : kit::min(kLateSeconds * param(struck_filters::kDrift),
+                                                     kLateSteps * 15.0f / param(struck_filters::kRate));
     for (int i = 0; i < event.ons; ++i) {
       const kit::StepNote& note = event.on[i];
-      const Finger& finger = finger_of(note.id, false);
-      strike({note.id, note.frequency, note.gain, event.accent, part}, finger.id == note.id ? finger : Finger());
+      const Stroke stroke{note.id, note.frequency, note.gain, event.accent, place, part};
+      const int late = static_cast<int>(latest * draw_.uniform() * sample_rate());
+      Late* free = nullptr;
+      for (Late& slot : late_) free = slot.left <= 0 ? &slot : free;
+      if (late > 0 && free != nullptr) {
+        free->left = late;
+        free->stroke = stroke;
+        ++waiting_strokes_;
+      } else {
+        strike(stroke, finger_on(note.id));
+      }
     }
+  }
+
+  void play_late() {
+    for (Late& late : late_) {
+      if (late.left <= 0 || --late.left > 0) continue;
+      --waiting_strokes_;
+      strike(late.stroke, finger_on(late.stroke.id));
+    }
+  }
+
+  void drop(Late* late) {
+    if (late->left > 0) --waiting_strokes_;
+    late->left = 0;
+  }
+
+  Finger finger_on(int id) {
+    const Finger& finger = finger_of(id, false);
+    return finger.id == id ? finger : Finger();
   }
 
   // The finger on a key; with none, the one that came down longest ago when
@@ -448,7 +512,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     }
     // The finger is where it is as the stroke lands.
     drum.bend = drum.bend_to;
-    drum.slide = drum.slide_to;
+    if (fresh) drum.slide = drum.slide_to;
     drum.let_go = 0.0f;
     drum.active = true;
     drum.id = stroke.id;
@@ -457,21 +521,24 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     drum.stamp = ++stamp_;
     last_ = d;
 
-    // Six draws a stroke whatever Drift says, so that turning it does not
+    // Nine draws a stroke whatever Drift says, so that turning it does not
     // deal another hand.
     const float drift = param(kDrift);
     const float loose = drift * drift;
-    float by_chance[6];
-    for (float& value : by_chance) value = draw_.gaussian();
-    drum.cents = 70.0f * loose * by_chance[0];
+    float by_chance[9];
+    for (float& value : by_chance) value = kit::clamp(draw_.gaussian(), -2.5f, 2.5f);
+    drum.part = play_ == kAsKit && stroke.accent >= 0.0f ? struck_filters_rows::part_of(stroke.part)
+                                                         : struck_filters_rows::Part();
+    // No drum of a kit is moved up to where it would whistle.
+    while (drum.part.up > 0.0f &&
+           stroke.frequency * kit::semitones_to_ratio(param(kTune) + drum.part.up) > kSmallestHz) {
+      drum.part.up -= 12.0f;
+    }
+    drum.cents = 40.0f * loose * by_chance[0];
     drum.cents2 = 150.0f * loose * by_chance[1];
-    drum.longer = std::exp2(0.45f * drift * by_chance[2]);
-    // The parts of a kit: what answers the bass drum is drier and has breath
-    // in it, the small ones are ticks.
-    const bool answers = stroke.part == 1, ticks = stroke.part > 1;
-    if (answers) drum.longer *= 0.7f;
-    if (ticks) drum.longer *= 0.3f;
-    const float weaker = kit::db_to_gain(-3.0f * drift * std::fabs(by_chance[3]));
+    drum.longer = drum.part.longer * std::exp2(0.45f * drift * by_chance[2]);
+    drum.place = kit::clamp(stroke.place + 0.6f * drift * by_chance[6], -1.0f, 1.0f);
+    const float weaker = kit::db_to_gain(-2.5f * drift * std::fabs(by_chance[3]));
 
     float force = stroke.gain;
     float lean_on = 0.0f;
@@ -482,16 +549,19 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     }
     const float touch = param(kTouch);
     const float over = force - 0.7f;
-    const float level = std::pow(kit::max(force, 1.0e-4f), 0.6f + 0.9f * touch) * weaker * (ticks ? 0.7f : 1.0f);
-    drum.supply = kit::max(0.0f, 1.0f + 1.5f * touch * over + 0.25f * lean_on);
+    const float level = std::pow(kit::max(force, 1.0e-4f), 0.6f + 0.9f * touch) * weaker * drum.part.level;
+    drum.supply = drum.part.bend * std::exp2(0.6f * drift * by_chance[7]) *
+                  kit::max(0.0f, 1.0f + 2.1f * touch * over + 0.4f * lean_on);
     drum.given = 0.0f;
-    const float hit = kit::clamp(param(kHit) + 0.9f * touch * over + 0.3f * lean_on + 0.12f * drift * by_chance[4] +
-                                     (ticks ? 0.2f : 0.0f), 0.0f, 1.0f);
+    drum.rough = 0.6f * touch * over + 0.15f * lean_on;
+    const float hit = kit::clamp(param(kHit) + 1.2f * touch * over + 0.4f * lean_on + 0.25f * drift * by_chance[4] +
+                                     drum.part.hit, 0.0f, 1.0f);
 
-    const float n = kit::min(1.0f, param(kNoise) + (answers ? 0.4f : (ticks ? 0.3f : 0.0f)));
-    drum.breath = level * std::pow(n, 1.3f) * (1.0f + touch * over) * kit::db_to_gain(1.5f * drift * by_chance[5]);
+    const float n = kit::clamp(param(kNoise) + drum.part.noise, 0.0f, 1.0f);
+    drum.breath = level * std::pow(n, 1.3f) * (1.0f - 0.3f * n) * kit::max(0.0f, 1.0f + 1.5f * touch * over) *
+                  kit::db_to_gain(4.0f * drift * by_chance[5]);
 
-    update(d, true);
+    update(d, fresh);
     const float length = kit::clamp(kPulseLongest * std::exp(hit * kLogPulse), 6.0f / rate2_, kPulsePeriods / rest_hz_);
     float kept1, kept2;
     weigh(drum, length, hit, &kept1, &kept2);
@@ -500,8 +570,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     bank_.pace[d] = 1.0f / (length * rate2_);
     bank_.sharp[d] = hit;
     bank_.push1[d] = level * kept1;
-    bank_.push2[d] = level * kept2;
-    bank_.click[d] = 1.6f * level * hit * hit;
+    // A hard stroke wakes more of what is over the note, a soft one less.
+    bank_.push2[d] = level * kept2 * std::exp2(1.6f * touch * over + 0.5f * drift * by_chance[8]);
+    bank_.click[d] = 1.3f * level * hit * hit;
     if (fresh) bank_.dice[d] = draw_.next_u32() | 1u;
   }
 
@@ -562,7 +633,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
         const Stroke next = drum.next;
         land(d, next, true);
       }
-      drum.charge = drum.charge < 1.0e-5f ? 0.0f : drum.charge * fade;
+      drum.charge = std::fabs(drum.charge) < 1.0e-5f ? 0.0f : drum.charge * fade;
       if (drum.given < 1.0f && !drum.waiting) {
         const float at = kit::min(1.0f, bank_.phase[d]);
         const float now = at * at * (3.0f - 2.0f * at);
@@ -598,7 +669,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     // Low and high are half a turn apart, so the way leads through the band.
     // It turns the whole sound over, so it is eased once more than the others.
     tap_place_ = at_once ? knob_[kTap] : follow(tap_place_, knob_[kTap], knob_ease_);
-    const float t = tap_place_ * 2.0f;
+    const float t = 2.0f * std::pow(tap_place_, 0.75f);
     const float turn = kit::kHalfPi * (t < 1.0f ? t : t - 1.0f);
     const float high = t < 1.0f ? 0.0f : std::sin(turn);
     const float band = t < 1.0f ? std::sin(turn) : std::cos(turn);
@@ -609,6 +680,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     const float low = (t < 1.0f ? std::cos(turn) : 0.0f) + notch;
     tap_back_ = (1.0f + 0.8f * notch) * (1.0f - 0.45f * high * high);
     open_ = high * high;
+    // Under the pitch the click and the breath are heard through the skin,
+    // from the band on they come as they are.
+    veil_ = t < 1.0f ? 0.42f * std::exp(-std::log(0.42f) * t) : 1.0f;
     if (at_once) {
       bank_.tap_low = low;
       bank_.tap_band = band;
@@ -636,7 +710,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     float seconds = knob_[kRing] * drum.longer * std::exp(kRingSlope * std::log(kRingHz / hz));
     seconds = kit::clamp(seconds, 0.012f, 20.0f);
     // The hand on the skin: from its own ring to a dead stroke of a turn or two.
-    const float hand = drum.let_go * knob_[kChoke] * knob_[kChoke];
+    const float hand = drum.let_go * knob_[kChoke];
     if (hand > 0.0f) {
       const float dead = kit::min(seconds, 0.02f + 1.5f / hz);
       seconds *= std::exp(hand * std::log(dead / seconds));
@@ -663,10 +737,10 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     }
     const float ceiling = this->ceiling();
     const float cents = drum.cents + 25.0f * loose * wander;
-    const float semis = knob_[kTune] + drum.bend + 0.01f * cents;
-    const float rest_hz = kit::clamp(drum.key * kit::semitones_to_ratio(semis), 12.0f, ceiling);
+    const float semis = knob_[kTune] + drum.part.up + drum.bend + 0.01f * cents;
+    const float rest_hz = kit::clamp(drum.key * kit::semitones_to_ratio(semis), kLowestHz, ceiling);
     const float up = kit::semitones_to_ratio(drum.charge * knob_[kBend]);
-    const float apart = kit::semitones_to_ratio(knob_[kSecond] + 0.01f * (drum.cents2 + 35.0f * loose * wander2));
+    const float apart = kit::semitones_to_ratio(knob_[kSecond] + drum.part.second + 0.01f * (drum.cents2 + 35.0f * loose * wander2));
     const float rest2_hz = kit::clamp(rest_hz * apart, 12.0f, ceiling);
     rest_hz_ = rest_hz;
     rest2_hz_ = rest2_hz;
@@ -689,10 +763,15 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     }
 
     // From the middle of the skin to its rim.
-    const float place = drum.slide;
+    const float place = kit::clamp(drum.slide + drum.place, -1.0f, 1.0f);
     float shake = knob_[kShake], level2 = knob_[kSecondLevel];
+    shake += drum.part.shake * (1.0f - shake);
+    level2 += drum.part.level2 * (1.0f - level2);
     shake += place > 0.0f ? 0.8f * place * (1.0f - shake) : place * shake;
     level2 += place > 0.0f ? 0.7f * place * (1.0f - level2) : 0.9f * place * level2;
+    // A drum struck again somewhere else while it rings goes there and does not jump.
+    shake = drum.shake = at_once ? shake : follow(drum.shake, shake, ease_);
+    level2 = drum.level2 = at_once ? level2 : follow(drum.level2, level2, ease_);
     const float hard = shake * std::sqrt(shake);
     aim[kShake12] = 6.0f * hard;
     aim[kShake21] = 2.0f * hard;
@@ -708,9 +787,11 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     aim[kSide2L] = level2 * (1.0f - part);
     aim[kSide2R] = level2 * (1.0f + part);
 
-    const float grit = knob_[kGrit] + 0.25f * drum.press * (1.0f - knob_[kGrit]);
-    // How far the ordinary stroke is driven, slow at first and then faster.
-    const float drive = kLeastDrive * std::exp2(grit * (4.3f + 1.6f * grit));
+    drum.rough_now = at_once ? drum.rough : follow(drum.rough_now, drum.rough, ease_);
+    const float set = kit::clamp(knob_[kGrit] + drum.rough_now, 0.0f, 1.0f);
+    const float grit = set + 0.25f * drum.press * (1.0f - set);
+    // How far the ordinary stroke is driven.
+    const float drive = kLeastDrive * std::exp2(grit * (7.4f - 1.9f * grit));
     // The stage gives way before it bends: how loud the drum rings moves its
     // working point, in a few milliseconds and back over a long breath.
     const float rings = (bank_.swing1(d) + level2 * bank_.swing2(d)) / kStrokeSwing;
@@ -724,8 +805,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     // Behind it is made up what an ordinary stroke has lost.
     const float full = drive / (1.0f + kGiveWay * drive);
     aim[kFat] = kStrokeSwing * std::sqrt(1.0f + full * full) / full;
-    // A small drum is a little softer than a large one.
-    const float smaller = std::exp2(-0.07f * kit::clamp(octave, 0.0f, 5.0f));
+    // A small drum is a little softer than a large one, and two filters
+    // together are not to be louder than one by all that the second gives.
+    const float smaller = std::exp2(-0.07f * kit::clamp(octave, 0.0f, 5.0f)) * 1.1f / (1.0f + 0.35f * level2);
     aim[kOutL] = kit::kSqrtHalf * 2.0f * pan_left * smaller * tap_back_;
     aim[kOutR] = kit::kSqrtHalf * 2.0f * pan_right * smaller * tap_back_;
 
@@ -740,7 +822,8 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
       const float filled = 1.0f - std::exp(-2.0f * fall * (0.15f * knob_[kNoiseTime] + 0.002f));
       aim[kNoise1 + f] = breath / std::sqrt(0.333f * (g * g / loss * filled + 0.3f * open + 1.0e-4f));
     }
-    aim[kBare] = 1.2f * breath;
+    aim[kBare] = 1.2f * veil_ * breath;
+    aim[kTick] = veil_;
 
     // A pressing finger: over the first quarter it comes to hold the ring,
     // and how far it presses is the swing it holds.
@@ -757,7 +840,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
       const float hush = 0.5f - 0.5f * std::cos(kit::kPi * kit::clamp(left, 0.0f, 1.0f));
       aim[kOutL] *= hush;
       aim[kOutR] *= hush;
-      aim[kNoise1] = aim[kNoise2] = aim[kBare] = 0.0f;
+      aim[kNoise1] = aim[kNoise2] = aim[kBare] = aim[kTick] = 0.0f;
     }
     const float share = 1.0f / static_cast<float>(period_);
     for (int g = 0; g < kGlides; ++g) {
@@ -773,6 +856,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   struck_filters_bank::Bank bank_;
   Drum drums_[kVoices];
   Finger fingers_[kFingers];
+  Late late_[kLates];
   kit::StepPlayer<16> steps_;
   kit::Rng draw_;
   kit::Halfband2x down_[2];
@@ -787,12 +871,13 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   float ease_ = 0.03f, knob_ease_ = 0.06f, let_go_ease_ = 0.04f;
   float sag_in_ = 0.02f, sag_out_ = 0.001f;
   float air_level_ = 1.0f;
-  float tap_place_ = 0.0f, tap_back_ = 1.0f, open_ = 0.0f;  // what tap() last worked out
+  float tap_place_ = 0.0f, tap_back_ = 1.0f, open_ = 0.0f, veil_ = 1.0f;  // what tap() last worked out
   float volume_after_ = 0.1f, volume_ease_ = 0.004f;
   int hush_ticks_ = 18;
   int period_ = 8;
   int until_tick_ = 0;
   int sounding_ = 0;
+  int waiting_strokes_ = 0;
   int play_ = kByHand;
   int row_ = 0;
   int last_ = 0;

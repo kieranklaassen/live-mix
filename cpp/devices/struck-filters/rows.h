@@ -23,6 +23,35 @@ constexpr kit::RowStep hit(int drum, float accent, float chance = 1.0f) {
 }
 constexpr kit::RowStep rest() { return {kit::RowStep::kRest, 0, 0.0f, 1.0f}; }
 
+// The drums of a kit. Each is the drum the knobs make, moved some way towards
+// another: what it adds is added to what the knobs leave free. The small ones
+// stand one or two octaves over their keys, where wood and metal are.
+struct Part {
+  float longer = 1.0f;  // times the ring
+  float bend = 1.0f;    // times the bend, below zero turned round
+  float level = 1.0f;
+  float noise = 0.0f;
+  float hit = 0.0f;
+  float shake = 0.0f;
+  float level2 = 0.0f;
+  float second = 0.0f;  // semitones further up for the second filter
+  float up = 0.0f;      // the whole drum, in semitones: octaves, so that a kit stays the chord it is held as
+};
+
+inline Part part_of(int number) {
+  switch (number) {
+    case 0: return {};
+    // What answers the bass drum: drier, a hand on the skin.
+    case 1: return {0.6f, 0.6f, 0.9f, 0.4f, 0.05f, 0.05f, 0.2f, 0.0f, 0.0f};
+    // A small closed piece of metal.
+    case 2: return {0.8f, 0.15f, 0.55f, 0.25f, 0.2f, 0.4f, 0.5f, 5.3f, 24.0f};
+    // A block of wood.
+    case 3: return {0.6f, 0.1f, 0.7f, -0.1f, 0.1f, 0.07f, 0.5f, 2.6f, 24.0f};
+    // A drop, which rises where the others fall.
+    default: return {1.3f, -0.6f, 0.75f, -0.2f, -0.15f, 0.0f, 0.0f, 4.0f, 12.0f};
+  }
+}
+
 constexpr int kNumRows = 8;
 
 constexpr Row kRows[kNumRows] = {

@@ -3,7 +3,7 @@
 // force that is heard, two filters that shake each other, a pulse of its own),
 // then fingers, then the faults instruments have had.
 
-#include "struck_filters_measure.h"
+#include "struck_filters_life.h"
 
 #include <ctime>
 
@@ -106,6 +106,7 @@ static void check_grit() {
     const double hz = note_hz(38.0f);
     return db(tone_level(x, order * hz, kRate, at(0.06), at(0.4)) / tone_level(x, hz, kRate, at(0.06), at(0.4)));
   };
+  const float home = p::kParamDefault[p::kGrit];
   double before = 0.0, least = 100.0, most = 0.0;
   for (int i = 0; i <= 10; ++i) {
     const double now = odd(0.1f * i, 3);
@@ -113,7 +114,7 @@ static void check_grit() {
     before = now;
   }
   HOLDS(least > 1.0 && most < 8.0, "Grit climbs without a stair (%.1f to %.1f dB a tenth, %.1f dB at the top)", least, most, before);
-  HOLDS(odd(0.35f, 3) < -44.0 && odd(0.35f, 5) < -72.0, "at rest it is smooth (third %.1f, fifth %.1f dB)", odd(0.35f, 3), odd(0.35f, 5));
+  HOLDS(odd(home, 3) < -44.0 && odd(home, 5) < -72.0, "at rest it is smooth (third %.1f, fifth %.1f dB)", odd(home, 3), odd(home, 5));
   HOLDS(odd(1.0f, 5) < odd(1.0f, 3) - 10.0 && odd(1.0f, 7) < odd(1.0f, 5) - 5.0, "and round at the top (%.1f, %.1f, %.1f dB)",
         odd(1.0f, 3), odd(1.0f, 5), odd(1.0f, 7));
   // The lows are bent and the click is not: over 4 kHz, where no harmonic of
@@ -544,6 +545,11 @@ int main() {
   check_shake();
   check_row();
   check_choke();
+  check_life();
+  check_swing();
+  check_touch_and_tap();
+  check_kit();
+  check_chance_of_place();
   check_bends();
   check_press_and_slide();
   check_one_finger_alone();
