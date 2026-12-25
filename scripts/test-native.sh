@@ -114,6 +114,7 @@ native_test stft_test cpp/test/stft_test.cpp
 native_test beat_test cpp/test/beat_test.cpp
 native_test colour_test cpp/test/colour_test.cpp
 native_test band_test cpp/test/band_test.cpp
+native_test studio_kit_test cpp/test/studio_kit_test.cpp
 
 source scripts/devices.gen.sh
 test_generated_devices
