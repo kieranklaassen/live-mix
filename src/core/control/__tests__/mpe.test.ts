@@ -247,18 +247,20 @@ describe('MpeReader', () => {
       return seed % most
     }
     const held = new Set<number>()
+    // Counted and asked for once: there are a great many of them.
+    const wrong: FingerEvent[] = []
     const take = (events: FingerEvent[]) => {
       for (const event of events) {
         if (event.type === 'down') held.add(event.finger)
-        else expect(held.has(event.finger)).toBe(true)
+        else if (!held.has(event.finger)) wrong.push(event)
         if (event.type === 'up') held.delete(event.finger)
         if (event.type !== 'move') continue
-        const most = event.axis === 'bend' ? 48 : 1
-        expect(event.value).toBeGreaterThanOrEqual(event.axis === 'bend' ? -most : 0)
-        expect(event.value).toBeLessThanOrEqual(most)
+        const [least, most] = event.axis === 'bend' ? [-48, 48] : [0, 1]
+        if (!(event.value >= least && event.value <= most)) wrong.push(event)
       }
     }
     for (let i = 0; i < 20000; i += 1) take(mpe.read([next(256), next(128)]))
+    expect(wrong).toEqual([])
     expect([...held].sort()).toEqual([...mpe.fingers].sort())
     take(mpe.release())
     expect(held.size).toBe(0)

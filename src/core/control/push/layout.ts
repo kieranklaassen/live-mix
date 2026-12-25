@@ -44,6 +44,20 @@ export function pushLayoutBase(root: number, octave: number): number {
   return pitchClass(root) + 12 * (octave + 1)
 }
 
+function stepsOf(options: PushPadScale): readonly number[] {
+  return options.steps.length > 0 ? options.steps : [0]
+}
+
+/** The note `column` steps along a row, past either end of it as well. */
+function noteAlong(options: PushPadLayoutOptions, row: number, column: number): number {
+  const base = pushLayoutBase(options.root, options.octave)
+  if (options.layout !== 'in-key') return base + column + row * (options.rowSemitones ?? 5)
+  const steps = stepsOf(options)
+  const index = column + row * (options.rowSteps ?? 3)
+  const octave = Math.floor(index / steps.length)
+  return base + 12 * octave + steps[index - octave * steps.length]
+}
+
 /**
  * The pitch of one pad, or null when it falls outside MIDI's 0 to 127 or the
  * rows the layout fills. Row 0 is the bottom row, column 0 the left one.
@@ -55,16 +69,9 @@ export function pushPadPitch(
 ): PushPadPitch | null {
   const rows = options.rows ?? PUSH_PAD_ROWS
   if (row < 0 || row >= rows || column < 0 || column >= PUSH_PAD_COLUMNS) return null
-  const base = pushLayoutBase(options.root, options.octave)
-  const steps = options.steps.length > 0 ? options.steps : [0]
-  let note: number
-  if (options.layout === 'in-key') {
-    const index = column + row * (options.rowSteps ?? 3)
-    note = base + 12 * Math.floor(index / steps.length) + steps[index % steps.length]
-  } else {
-    note = base + column + row * (options.rowSemitones ?? 5)
-  }
+  const note = noteAlong(options, row, column)
   if (note < 0 || note > 127) return null
+  const steps = stepsOf(options)
   const degree = pitchClass(note - options.root)
   return { note, role: degree === 0 ? 'root' : steps.includes(degree) ? 'scale' : 'outside' }
 }
@@ -81,6 +88,25 @@ export function pushPadPitches(options: PushPadLayoutOptions): (PushPadPitch | n
     }
   }
   return pads
+}
+
+/**
+ * How far a finger that struck a pad and slid `pads` along its row has bent
+ * the note, in semitones: a whole number of pads lands on the note of the pad
+ * it has come to, and between two pads it is between their notes. What
+ * `pad-bend` says is in pads, which are semitones only where the layout is
+ * chromatic.
+ */
+export function pushPadBend(
+  options: PushPadLayoutOptions,
+  row: number,
+  column: number,
+  pads: number,
+): number {
+  const whole = Math.floor(pads)
+  const from = noteAlong(options, row, column + whole)
+  const to = noteAlong(options, row, column + whole + 1)
+  return from + (to - from) * (pads - whole) - noteAlong(options, row, column)
 }
 
 /** The octaves `octave` can take with at least the bottom-left pad still inside MIDI's range. */
