@@ -184,7 +184,7 @@ class LeftHand {
 
   // What the ear heard, in cents over the note; `patience` is the share of it
   // that is mended at once.
-  void mend(float cents, float patience) { mend_ = clamp(mend_ - cents * patience, -70.0f, 70.0f); }
+  void mend(float cents, float patience) { mend_ = clamp(mend_ - cents * patience, -60.0f, 140.0f); }
   float mended() const { return mend_; }
   void expect(float cents) { mend_ = cents; }
 

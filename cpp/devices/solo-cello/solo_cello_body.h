@@ -131,7 +131,7 @@ class Body {
 
   void init(float rate) {
     static constexpr float low[11] = {97.0f, 138.0f, 174.0f, 219.0f, 292.0f, 368.0f, 455.0f, 570.0f, 655.0f, 760.0f, 880.0f};
-    static constexpr float low_db[11] = {0.0f, -9.0f, -1.0f, 1.0f, -3.0f, 0.5f, 2.0f, 0.0f, -4.0f, -7.0f, -7.0f};
+    static constexpr float low_db[11] = {-2.0f, -7.0f, -3.5f, -2.0f, -2.0f, 0.5f, 2.0f, 1.0f, -3.0f, -5.0f, -5.0f};
     Rng rng;
     rng.seed(0x0CE110u);
     for (int k = 0; k < kModes; ++k) {
@@ -139,15 +139,15 @@ class Body {
       float hz = k < 11 ? low[k] : 1000.0f * std::pow(6.6f, t);
       if (k >= 11) hz *= 1.0f + 0.022f * rng.bipolar();
       const float db = k < 11 ? low_db[k] : hill(hz) + 3.5f * rng.bipolar();
-      const float q = k < 11 ? 16.0f + 1.2f * static_cast<float>(k) : 26.0f - 10.0f * t;
+      const float q = k < 11 ? 9.0f + 1.1f * static_cast<float>(k) : 22.0f - 9.0f * t;
       const float gain = db_to_gain(db) / q;
       // Low down a box this size throws everywhere alike; higher up each part of
       // the top throws its own way.
       const float wide = clamp((hz - 250.0f) / 1200.0f, 0.0f, 1.0f) * 0.75f;
       const float side = wide * rng.bipolar();
-      // Neighbours move against each other every other time, so the valleys
-      // between them do not all go to the bottom.
-      const float sign = (k % 3 == 1) ? -1.0f : 1.0f;
+      // Neighbours swing against each other, so that between two of them, where one
+      // lags and the other leads, they help and the valleys stay shallow.
+      const float sign = (k & 1) ? -1.0f : 1.0f;
       modes_.set(k, hz, q, rate);
       left_[k] = sign * gain * (1.0f + side);
       right_[k] = sign * gain * (1.0f - side);

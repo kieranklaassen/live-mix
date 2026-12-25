@@ -169,7 +169,7 @@ class RightArm {
     const float edge = 2.0f * impedance * v / (place * max(drop, 0.02f));
     const float p = clamp(ask.press + 0.22f * (touch - 0.7f) + 0.10f * bite, -0.05f, 1.05f) - 0.5f;
     // The heavier the string and the nearer the bridge, the higher the lower edge.
-    const float middle = 0.27f + 0.05f * clamp(impedance - 0.7f, 0.0f, 0.8f) + 0.5f * max(0.0f, 0.07f - place);
+    const float middle = 0.27f + 0.1f * clamp(impedance - 0.7f, 0.0f, 0.8f) + 0.5f * max(0.0f, 0.07f - place);
     share_ = middle * (p < 0.0f ? std::exp2(8.4f * p) : std::exp2(4.6f * p));
     // A player who hears the note break up leans in, one who hears it groan lets
     // up; whoever asks for a whisper or a crack gets it.
@@ -237,7 +237,7 @@ class RightArm {
     }
     const float quick = clamp(1.0f - (ask.attack - 0.02f) / 0.4f, 0.0f, 1.0f);
     *least = joined_ ? 0.3f : (0.06f + 0.4f * quick) * (1.0f - 0.6f * ask.swell * (1.0f - quick));
-    *bite = (joined_ ? 0.2f : quick * (0.45f + 0.8f * strength_)) * std::exp(-max(since_, 0.0f) / (0.05f + 3.0f * period));
+    *bite = (joined_ ? 0.2f : quick * (0.75f + 1.2f * strength_)) * std::exp(-max(since_, 0.0f) / (0.05f + 5.0f * period));
   }
 
   // The bow bites, runs and is off again, and the string rings.

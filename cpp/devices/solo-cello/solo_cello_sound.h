@@ -23,6 +23,7 @@ inline void SoloCello::init(float sample_rate) {
   room_.init(rate);
   bare_low_.set_cutoff(2600.0f, rate);
   bare_high_.set_cutoff(55.0f, rate);
+  near_.set_cutoff(2200.0f, rate);
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
   for (kit::Smoother* s : smoothers) s->set_time(kSmoothingSeconds, rate);
   for (int v = 0; v < kVoices; ++v) {
@@ -102,6 +103,7 @@ inline void SoloCello::wake() {
     mute_.reset();
     bare_low_.reset();
     bare_high_.reset();
+    near_.reset();
     slept_ = false;
   }
   for (int v = 0; v < kVoices; ++v) {
@@ -247,11 +249,11 @@ inline void SoloCello::step_voice(int v) {
   // The ear: every few periods, while the bow is on.
   voice.ear.listen(meant, sample_rate());
   voice.ear_time += dt_;
-  if (voice.ear_time > kit::max(0.012f, 1.5f / meant)) {
+  if (voice.ear_time > kit::min(5.0f / meant, kit::max(0.02f, 1.5f / meant))) {
     float cents = 0.0f;
     if (voice.ear.judge(meant, voice.ear_time, &cents) && bow_on && !dragged && !voice.hand.travelling() &&
-        std::fabs(cents) < 150.0f) {
-      voice.hand.mend(cents, 0.1f);
+        std::fabs(cents) < 170.0f) {
+      voice.hand.mend(cents, kit::min(0.35f, 9.0f * voice.ear_time));
     }
     voice.ear.settle();
     voice.ear_time = 0.0f;
@@ -261,7 +263,9 @@ inline void SoloCello::step_voice(int v) {
   // fingerboard, and the player draws it less far. How hard the string hangs on
   // the bridge is what the others feel of it.
   const float balance = plucked ? 1.0f : std::pow(voice.place * 10.0f, 0.72f);
-  const float gain = balance / std::pow(make.impedance, 0.55f);
+  // The highest notes would thin out: up there a player gives more bow.
+  const float high = std::exp2(0.5f * kit::clamp(std::log2(hz * (1.0f / 260.0f)), 0.0f, 2.5f));
+  const float gain = balance * high / std::pow(make.impedance, 0.55f);
   voice.gain_step = (gain - voice.gain) * n;
   const float hang = voice.free ? 1.5f * std::sqrt(sympathy) : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;
@@ -333,6 +337,10 @@ inline void SoloCello::process(int frames) {
     float left, right;
     body_.process(x, &left, &right);
     const float bare = bare_high_.process(bare_low_.lowpass(x)) * 0.16f;
+    // Above the last of the resonances there is a little of hair and string themselves.
+    const float hair = near_.highpass(x) * 0.07f;
+    left += hair;
+    right += hair;
     const float mix = body_mix_.next();
     left = bare + (left - bare) * mix;
     right = bare + (right - bare) * mix;

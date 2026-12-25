@@ -123,8 +123,8 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
   // C, G, D and A, a pure fifth from one to the next as they are tuned by ear.
   static constexpr solo_cello::BowedString::Make makes_[kVoices] = {
-      {65.186f, 1.5f, 4.2f, 5.0f, 8.0e-5f, 420.0f, 190.0f, 3600.0f, 2600.0f},
-      {97.778f, 1.0f, 3.8f, 5.0f, 6.0e-5f, 420.0f, 180.0f, 4600.0f, 3200.0f},
+      {65.186f, 1.5f, 4.2f, 5.0f, 8.0e-5f, 420.0f, 190.0f, 2200.0f, 1700.0f},
+      {97.778f, 1.0f, 3.8f, 5.0f, 6.0e-5f, 420.0f, 180.0f, 3600.0f, 2700.0f},
       {146.667f, 0.72f, 3.4f, 5.0f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f},
       {220.0f, 0.55f, 3.2f, 5.0f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f}};
 
@@ -138,6 +138,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   kit::Svf mute_;
   kit::OnePole bare_low_;
   kit::DcBlocker bare_high_;
+  kit::OnePole near_;
   kit::ControlClock clock_;
   kit::IdleGate idle_;
   kit::Rng hands_, hair_;
