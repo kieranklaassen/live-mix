@@ -349,6 +349,7 @@ static void test_glide_and_keys() {
   for (float hz : {220.0f, 330.0f, 220.0f}) device.note_on(7, hz, 0.7f), go(0.05);
   device.note_off(7), go(6.0);
   EXPECT(peak(go(0.2)) == 0.0, "one id thrice and let go once is silent");
+  EXPECT(device.meter(2) == 0.0f, "and then it is asleep");
 }
 
 static void test_life() {
@@ -384,8 +385,8 @@ static void test_life() {
     crossed = k, high = 0.0;
   }
   auto spread = [](const std::vector<double>& v) { return *std::max_element(v.begin(), v.end()) / *std::min_element(v.begin(), v.end()); };
-  check(widest(0.15, 0.3) < 3.0 && widest(1.2, 2.5) > 9.0 && std::fabs(middle) < 2.0 && lengths.size() > 20 && spread(lengths) > 1.1 && spread(tops) > 1.2,
-        "vibrato: %.1f ct at first, %.1f later, middle %.2f, lengths by %.2f, depths by %.2f", widest(0.15, 0.3), widest(1.2, 2.5), middle, spread(lengths), spread(tops));
+  check(widest(0.05, 0.34) < 0.5 && widest(1.2, 2.5) > 9.0 && std::fabs(middle) < 2.0 && lengths.size() > 20 && spread(lengths) > 1.1 && spread(tops) > 1.2,
+        "vibrato: %.1f ct at first, %.1f later, middle %.2f, lengths by %.2f, depths by %.2f", widest(0.05, 0.34), widest(1.2, 2.5), middle, spread(lengths), spread(tops));
   // A loud start sags, a soft one hardly.
   double sag[2];
   for (int hard = 0; hard < 2; ++hard) {

@@ -375,7 +375,7 @@ export const THREE_WAVES_DESCRIPTOR = wasmDeviceDescriptor(THREE_WAVES_DEVICE, {
       sustain: 0.3,
       glide: 0.012,
       life: 0.2,
-      volume: 4,
+      volume: -1,
     },
     'Slow drone of three': {
       wave3: 2,
@@ -480,7 +480,7 @@ export const THREE_WAVES_DESCRIPTOR = wasmDeviceDescriptor(THREE_WAVES_DEVICE, {
       sustain: 0.75,
       glide: 0.06,
       life: 0.1,
-      volume: 2,
+      volume: -3,
     },
     'Torn loop': {
       wave1: 3,
@@ -535,7 +535,7 @@ export const THREE_WAVES_DESCRIPTOR = wasmDeviceDescriptor(THREE_WAVES_DEVICE, {
       modTo: 0,
       modDepth: 0.4082,
       life: 0.2,
-      volume: -6,
+      volume: -8,
     },
     'Wind in a pipe': {
       wave1: 0,

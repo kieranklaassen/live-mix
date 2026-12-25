@@ -320,7 +320,7 @@
       "sustain": 0.3,
       "glide": 0.012,
       "life": 0.2,
-      "volume": 4.0
+      "volume": -1
     },
     "Slow drone of three": {
       "wave3": 2,
@@ -425,7 +425,7 @@
       "sustain": 0.75,
       "glide": 0.06,
       "life": 0.1,
-      "volume": 2.0
+      "volume": -3
     },
     "Torn loop": {
       "wave1": 3,
@@ -480,7 +480,7 @@
       "modTo": 0,
       "modDepth": 0.4082,
       "life": 0.2,
-      "volume": -6.0
+      "volume": -8
     },
     "Wind in a pipe": {
       "wave1": 0,
