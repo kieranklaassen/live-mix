@@ -104,7 +104,7 @@ static void check_swing() {
   const Sets ring = with(kBare, {{p::kRing, 8.0f}, {p::kTouch, 0.0f}, {p::kHit, 0.3f}});
   const Mono x = stroke(ring, 50, 1.0f, 1.2f);
   const auto falls = [&](double from) { return db(rms(x, at(from), at(from + 0.05)) / rms(x, at(from + 0.3), at(from + 0.35))); };
-  HOLDS(falls(0.05) > falls(0.8) + 0.8, "a hard stroke falls faster at first (%.1f dB, then %.1f)", falls(0.05), falls(0.8));
+  HOLDS(falls(0.05) > falls(0.8) + 1.3, "a hard stroke falls faster at first (%.1f dB, then %.1f)", falls(0.05), falls(0.8));
   strike(ring, note_hz(50), 1.0f);
   const double one = loudest(render(device, 0.1f, kRate));
   double piled = 0.0;

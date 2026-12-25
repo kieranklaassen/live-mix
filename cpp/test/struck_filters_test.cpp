@@ -166,6 +166,10 @@ static void check_shake() {
     HOLDS(shake == 0.0f ? side < -40.0 : side > before + 5.0, "Shake %.2f puts sidebands at %.1f dB", shake, side);
     before = side;
   }
+  // All the way up it is a clang of the two and no spray of noise far over them.
+  const Mono clang = stroke({{p::kShake, 1.0f}, {p::kDrift, 0.0f}, {p::kNoise, 0.0f}, {p::kRing, 3.0f}}, 62, 1.0f, 0.4f);
+  const double spray = db(over(clang, 1000.0, 0.03, 0.3) / rms(clang, at(0.03), at(0.3)));
+  HOLDS(spray < -42.0, "all of Shake stays a clang (%.1f dB over 1 kHz)", spray);
 }
 
 // --- the row -------------------------------------------------------------------------------------

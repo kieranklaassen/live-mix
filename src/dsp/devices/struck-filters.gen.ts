@@ -421,7 +421,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       accent: 0.55,
       swing: 0.35,
       spread: 0.8,
-      volume: -4.5,
+      volume: -5.3,
     },
     'Broken machine': {
       tune: -7,
