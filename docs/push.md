@@ -33,7 +33,8 @@ drivers that work with the hardware, and is marked "Push 3" in the code:
 - The jog wheel as a relative encoder (`jog`, controller 70).
 - `New` moved to controller 92, and controller 111 is the volume encoder's
   mode button, not `Browse`.
-- MPE as a third pressure mode (`aftertouch: 'mpe'`).
+- MPE as a third pressure mode (`aftertouch: 'mpe'`), and what the pads send
+  in it ([Fingers on the pads](#fingers-on-the-pads)).
 
 **Nothing in this module has run against a physical Push.** It is tested
 against the examples the manual prints and against `VirtualPush`, which is
@@ -109,16 +110,18 @@ the LED animations run on, and darkens every LED. `close()` undoes all of it.
 
 Events (`on(listener)`):
 
-| Event          | Fields                               |                                                |
-| -------------- | ------------------------------------ | ---------------------------------------------- |
-| `pad`          | `row`, `column`, `on`, `velocity`    | Row 0 is the bottom row, column 0 the left one |
-| `pad-pressure` | `row`, `column`, `pressure` (0 to 1) | With `aftertouch: 'poly'`                      |
-| `pressure`     | `pressure`                           | With `aftertouch: 'channel'`                   |
-| `button`       | `button`, `down`                     | Names in `PUSH_BUTTONS` and `PUSH_3_BUTTONS`   |
-| `encoder`      | `encoder`, `steps`                   | Relative; about 210 steps to a turn            |
-| `touch`        | `control`, `touched`                 | A finger on an encoder or the strip            |
-| `strip`        | `value` (0 to 1)                     | Bottom to top                                  |
-| `pedal`        | `pedal` (1 or 2), `value`            |                                                |
+| Event          | Fields                               |                                                                             |
+| -------------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| `pad`          | `row`, `column`, `on`, `velocity`    | Row 0 is the bottom row, column 0 the left one                              |
+| `pad-pressure` | `row`, `column`, `pressure` (0 to 1) | With `aftertouch: 'poly'` or `'mpe'`                                        |
+| `pad-bend`     | `row`, `column`, `pads`              | Push 3 with `aftertouch: 'mpe'`: how far the finger is to the side, in pads |
+| `pad-slide`    | `row`, `column`, `place` (0 to 1)    | Push 3 with `aftertouch: 'mpe'`: how high it is on the pad                  |
+| `pressure`     | `pressure`                           | With `aftertouch: 'channel'`                                                |
+| `button`       | `button`, `down`                     | Names in `PUSH_BUTTONS` and `PUSH_3_BUTTONS`                                |
+| `encoder`      | `encoder`, `steps`                   | Relative; about 210 steps to a turn                                         |
+| `touch`        | `control`, `touched`                 | A finger on an encoder or the strip                                         |
+| `strip`        | `value` (0 to 1)                     | Bottom to top                                                               |
+| `pedal`        | `pedal` (1 or 2), `value`            |                                                                             |
 
 LEDs:
 
@@ -158,6 +161,36 @@ two layouts: `in-key` (only the scale's notes; rows three scale steps apart,
 a fourth in a seven-note scale) and `chromatic` (every semitone; rows five
 semitones apart). `rows` fills only the bottom rows, for a split layout.
 
+## Fingers on the pads
+
+`PushFingers` turns the pads' events into notes with fingers for an instrument
+([fingers.md](./fingers.md)). `pushPadBend(layout, row, column, pads)` is how far
+a finger is bent when it lies `pads` pads to the side: as far as the layout's note
+there, so in a scale one pad may be one semitone or two.
+
+`aftertouch: 'mpe'` asks a Push 3 for its fingers. What is known of the answer
+comes from the source of an open driver that works with the device, and from the
+user manual Ableton publishes, which names no messages:
+
+- Each finger on a pad has a channel of its own, from 2 to 16. The touch strip
+  stays on channel 1.
+- The press is that channel's pressure, the slide its controller 74.
+- The bend is its pitch bend over 48 semitones either way. One pad to the side is
+  one of those semitones, about 171 steps of the bend. The driver divides by that,
+  and `pads` is the outcome.
+- The manual has settings for all this on the device: whether pads bend at all, how
+  wide the middle of a pad is that counts as in tune, and how high a slide reaches.
+  **Bending has to be on there.** The open driver switches it by a sysex
+  command that is in no published document. This one does not send it, by the rule
+  that nothing reserved or undocumented is sent.
+- `close()` puts the device in channel pressure, the documented default of a
+  Push 2. A Push 3 comes in MPE, so it has to be set again on the device.
+
+A Push 2 has no bend and no slide. Asked for `'mpe'`, the driver sets it to `poly`,
+and `pad-pressure` is all it gives.
+
+Nobody has tried any of this on a device, of either kind.
+
 ## Testing without a Push
 
 `VirtualPush` is the device's side of the protocol. It stands in for the
@@ -172,6 +205,8 @@ const device = new PushDevice(findPushPorts(push.midiAccess())!)
 await device.open({ colors })
 
 push.hitPad(0, 0, 100) // → { type: 'pad', row: 0, column: 0, on: true, velocity: 100 }
+push.bendPad(0, 0, 1) // a finger slid to the next pad, on a model 3 in MPE
+push.slidePad(0, 0, 0.8)
 push.turn('track1', 4)
 push.tap('play')
 
@@ -194,7 +229,7 @@ up: what an app's reconnect is tested against.
 
 - The sysex commands the manual marks reserved (pad calibration and
   sensitivity, pedal configuration) are not sent; `pushSysex` throws for them.
-- MPE on Push 3 is switched on by `aftertouch: 'mpe'`, and pads are read on
-  every channel, but per-pad slide and bend are not turned into events yet.
+- Whether a pad of Push 3 bends is a setting on the device, which the driver does
+  not change ([Fingers on the pads](#fingers-on-the-pads)).
 - Push 1 is a different device (a text display over sysex) and is not matched.
 - The device's statistics command (power source, uptime) is not exposed.

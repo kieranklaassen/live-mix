@@ -11,6 +11,8 @@
 
 import { type Breakpoint, ParamLane, segmentValue } from '../core/automation/ParamLane'
 import { type DeviceDescriptor } from '../core/devices'
+import { FINGER_AXES } from '../core/devices/Device'
+import { FingerWalk, type NoteFingers } from '../core/devices/finger-lines'
 import {
   type Patch,
   type PatchDevice,
@@ -40,6 +42,13 @@ export interface PhraseNote {
   gain?: number
   /** The part of the patch's note maker that plays it; absent, the patch's own instrument. */
   part?: string
+  /**
+   * What the finger on it does while it sounds, held or ringing on: lines of
+   * bend, press and slide, set anew every 128 frames at least. An instrument
+   * without fingers plays the note as it was struck, and a note maker writes
+   * notes of its own, which have none.
+   */
+  fingers?: NoteFingers
 }
 
 /** What is played on a patch's instrument. */
@@ -327,6 +336,15 @@ interface NoteEvent {
   id: number
   frequency: number
   gain: number
+  fingers?: NoteFingers
+}
+
+/** A note on its way through what its finger does. */
+interface Walking {
+  readonly id: number
+  readonly stage: Stage
+  readonly frame: number
+  readonly walk: FingerWalk
 }
 
 /** A phrase played round again: every pass `sec` long, laid on `frames` whole frames. */
@@ -357,7 +375,7 @@ function phraseEvents(
     const frequency = noteFrequency(keyTuning ? tuneKey(note.note, keyTuning) : note.note)
     const gain = note.gain ?? DEFAULT_PHRASE_GAIN
     const part = note.part
-    events.push({ frame, part, on: true, id, frequency, gain })
+    events.push({ frame, part, on: true, id, frequency, gain, fingers: note.fingers })
     events.push({
       part,
       frame: frame + Math.max(1, Math.round(note.durSec * sampleRate)),
@@ -548,6 +566,7 @@ export async function renderPatch(patch: Patch, options: RenderPatchOptions): Pr
   let sliceStart = performance.now()
   let cursor = 0
   let nextEvent = 0
+  let walking: Walking[] = []
 
   while (cursor < total) {
     while (nextEvent < events.length && events[nextEvent].frame <= cursor) {
@@ -555,8 +574,17 @@ export async function renderPatch(patch: Patch, options: RenderPatchOptions): Pr
       const played = (event.part === undefined ? undefined : parts.get(event.part)) ?? instrument
       if (event.on) played?.device.device_note_on?.(event.id, event.frequency, event.gain)
       else played?.device.device_note_off?.(event.id)
+      if (event.on && event.fingers && played?.device.device_note_finger) {
+        const { id, frame, fingers } = event
+        walking.push({ id, stage: played, frame, walk: new FingerWalk(fingers) })
+      }
       nextEvent += 1
     }
+    walking = walking.filter(({ id, stage, frame, walk }) =>
+      walk.follow((cursor - frame) / sampleRate, (axis, value) =>
+        stage.device.device_note_finger?.(id, FINGER_AXES.indexOf(axis), value),
+      ),
+    )
     for (const move of moving) move.follow(cursor / sampleRate)
     const untilEvent = nextEvent < events.length ? events[nextEvent].frame - cursor : BLOCK
     const count = Math.min(BLOCK, total - cursor, untilEvent)

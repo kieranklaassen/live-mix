@@ -70,6 +70,7 @@ export {
 export {
   clampPushOctave,
   pushLayoutBase,
+  pushPadBend,
   pushPadPitch,
   pushPadPitches,
   type PushNoteLayout,
@@ -115,3 +116,4 @@ export {
   type PushOpenOptions,
   type PushPorts,
 } from './PushDevice'
+export { PushFingers, type PushFingersOptions } from './PushFingers'

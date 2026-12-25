@@ -185,6 +185,10 @@ velocity from gain) as `wam-midi` events, so a WAM synth goes into
 `scheduleEvents(...events)` pass raw MIDI, transport, sysex or OSC events
 through. Effects ignore MIDI.
 
+With `mpe: true` each note is sent on a channel of its own and `noteFinger`
+bends, presses and slides it ([fingers.md](./fingers.md)). It is for a plugin that
+reads MPE; without it the device has no `noteFinger`.
+
 ## GUI
 
 ```ts

@@ -338,6 +338,32 @@ describe('Engine instrument tracks', () => {
     expect(notes).toHaveLength(2)
   })
 
+  it('hands what a finger does on a track to its instrument, if that has fingers', () => {
+    const ctx = createMockContext()
+    const engine = createEngine({ context: asAudioContext(ctx) })
+    const node = ctx.createGain() as unknown as AudioNode
+    const plain = {
+      ...{ id: 'plain', input: node, output: node, params: {}, bypass: false, latencySec: 0 },
+      ...{ setParam: () => {}, getParam: () => 0, dispose: vi.fn() },
+      ...{ noteOn: () => {}, noteOff: () => {} },
+    }
+    const noteFinger = vi.fn()
+    const track = engine.addInstrumentTrack('keys', { device: { ...plain, noteFinger } })
+    track.noteOn(1, 440)
+    track.noteFinger(1, 'bend', -2)
+    track.noteOff(1)
+    // It rings on, and can be moved while it does.
+    track.noteFinger(1, 'press', 0.5)
+    track.setDevice(plain)
+    track.noteFinger(1, 'slide', 1)
+    expect(noteFinger.mock.calls).toEqual([
+      [1, 'bend', -2],
+      [1, 'press', 0.5],
+    ])
+    engine.dispose()
+    expect(() => track.noteFinger(1, 'bend', 1)).not.toThrow()
+  })
+
   it('swaps the instrument on a track, releasing held notes and keeping the strip', () => {
     const ctx = createMockContext()
     const engine = createEngine({ context: asAudioContext(ctx) })

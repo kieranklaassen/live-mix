@@ -48,7 +48,7 @@ export function parseMidiMessage(data: ArrayLike<number>): MidiMessage | null {
     case 0xc0:
       return { type: 'program', channel, program: first }
     default:
-      // Polyphonic aftertouch (0xA0) has no control meaning here.
+      // Polyphonic aftertouch (0xA0) has no control meaning here; `MpeReader` reads it.
       return null
   }
 }
@@ -130,30 +130,22 @@ interface PendingMsb {
   timeMs: number | null
 }
 
-/** Stateful stream decoder: running status and 14-bit CC pairing. */
-export class MidiDecoder {
-  readonly pair14Bit: boolean
-  readonly pairWindowMs: number
+/**
+ * Splits a stream into whole channel messages, byte by byte: running status
+ * is honoured, real-time bytes (`0xF8`–`0xFF`) may sit anywhere and are
+ * skipped, system common and sysex end running status and are skipped, stray
+ * data bytes without a status are dropped, and a message split across two
+ * buffers completes on the second. Every channel message comes out as its
+ * bytes, those `parseMidiMessage` has no word for (pressure of one key) too.
+ */
+export class MidiSplitter {
   private runningStatus: number | null = null
   /** Data bytes of the message in progress (carried across buffers). */
   private pending: number[] = []
   private inSysex = false
-  private readonly msb = new Map<number, PendingMsb>()
 
-  constructor(options: MidiDecoderOptions = {}) {
-    this.pair14Bit = options.pair14Bit ?? true
-    this.pairWindowMs = options.pairWindowMs ?? 50
-  }
-
-  /**
-   * Split a stream into complete channel messages, byte by byte: running
-   * status is honoured, real-time bytes (`0xF8`–`0xFF`) may sit anywhere and
-   * are skipped, system common and sysex end running status and are skipped,
-   * stray data bytes without a status are dropped, and a message split
-   * across two buffers completes on the second.
-   */
-  messages(data: ArrayLike<number>): MidiMessage[] {
-    const out: MidiMessage[] = []
+  split(data: ArrayLike<number>): number[][] {
+    const out: number[][] = []
     for (const byte of Array.from(data)) {
       if (byte >= 0xf8) continue
       if (byte >= 0xf0) {
@@ -171,12 +163,36 @@ export class MidiDecoder {
       if (this.inSysex || this.runningStatus === null) continue
       this.pending.push(byte)
       if (this.pending.length === midiDataLength(this.runningStatus)) {
-        const message = parseMidiMessage([this.runningStatus, ...this.pending])
+        out.push([this.runningStatus, ...this.pending])
         this.pending = []
-        if (message) out.push(message)
       }
     }
     return out
+  }
+
+  /** Forget running status and a message in progress (port change, reconnect). */
+  reset(): void {
+    this.runningStatus = null
+    this.pending = []
+    this.inSysex = false
+  }
+}
+
+/** Stateful stream decoder: running status and 14-bit CC pairing. */
+export class MidiDecoder {
+  readonly pair14Bit: boolean
+  readonly pairWindowMs: number
+  private readonly splitter = new MidiSplitter()
+  private readonly msb = new Map<number, PendingMsb>()
+
+  constructor(options: MidiDecoderOptions = {}) {
+    this.pair14Bit = options.pair14Bit ?? true
+    this.pairWindowMs = options.pairWindowMs ?? 50
+  }
+
+  /** The channel messages of a buffer, split as `MidiSplitter` splits them. */
+  messages(data: ArrayLike<number>): MidiMessage[] {
+    return this.splitter.split(data).flatMap((bytes) => parseMidiMessage(bytes) ?? [])
   }
 
   /** Control events for a buffer, with 14-bit pairs folded (`timeMs` from the port's `timeStamp`). */
@@ -212,9 +228,7 @@ export class MidiDecoder {
 
   /** Forget running status and pending MSBs (port change, reconnect). */
   reset(): void {
-    this.runningStatus = null
-    this.pending = []
-    this.inSysex = false
+    this.splitter.reset()
     this.msb.clear()
   }
 

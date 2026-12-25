@@ -48,6 +48,15 @@ export {
   type SampleWatchDevice,
   type StatefulDevice,
 } from './core/devices/Device'
+export {
+  FINGER_TOLERANCE,
+  FingerWalk,
+  fingersAtTempo,
+  thinFinger,
+  thinFingers,
+  type FingerPoint,
+  type NoteFingers,
+} from './core/devices/finger-lines'
 export { Emitter, type Listener } from './core/events'
 export {
   canonicalJson,

@@ -7,6 +7,7 @@
 
 import { Emitter } from '../../events'
 import { type MidiMessageEventLike } from '../MidiInput'
+import { MpeReader } from '../mpe'
 import {
   PUSH_AFTERTOUCH_MODES,
   PUSH_COMMANDS,
@@ -113,8 +114,15 @@ export function findPushPorts(access: PushMidiAccessLike): PushPorts | null {
 export type PushEvent =
   /** A pad was hit or let go. Row 0 is the bottom row, column 0 the left one. */
   | { type: 'pad'; row: number; column: number; on: boolean; velocity: number }
-  /** How hard a held pad is pressed, 0 to 1 (with poly aftertouch). */
+  /** How hard a held pad is pressed, 0 to 1 (with poly aftertouch or MPE). */
   | { type: 'pad-pressure'; row: number; column: number; pressure: number }
+  /**
+   * How far the finger on a held pad has slid along its row since, in pads:
+   * 1 is the pad to the right (MPE). `pushPadBend` says what that is in semitones.
+   */
+  | { type: 'pad-bend'; row: number; column: number; pads: number }
+  /** Where the finger is on a held pad, from its lower edge, 0, to its upper, 1 (MPE). */
+  | { type: 'pad-slide'; row: number; column: number; place: number }
   /** How hard the hardest-held pad is pressed, 0 to 1 (with channel aftertouch). */
   | { type: 'pressure'; pressure: number }
   | { type: 'button'; button: PushButton; down: boolean }
@@ -155,7 +163,11 @@ export interface PushDeviceOptions {
 export interface PushOpenOptions {
   /** The app's colours by name; each gets an entry in the device's palette. */
   colors?: Readonly<Record<string, PushRgb>>
-  /** What held pads send; default `poly`, one pressure per pad. */
+  /**
+   * What held pads send; default `poly`, one pressure per pad. `mpe` adds
+   * where the finger is and how far it slid, on Push 3. A Push 2 asked for it
+   * sends one pressure per pad.
+   */
   aftertouch?: PushAftertouchMode
   /** What the touch strip does; default as the device ships. */
   touchStrip?: PushTouchStripConfiguration
@@ -185,6 +197,8 @@ function isSysexRefusal(error: unknown): boolean {
   return (error as { name?: unknown } | null)?.name === 'InvalidAccessError'
 }
 
+type PushPad = NonNullable<ReturnType<typeof pushPadAt>>
+
 interface PendingReply {
   matches: (data: readonly number[]) => boolean
   resolve: (data: readonly number[] | null) => void
@@ -211,6 +225,9 @@ export class PushDevice {
   private sysexBuffer: number[] | null = null
   private runningStatus = 0
   private partial: number[] = []
+  /** With MPE on every pad plays on a channel of its own, where this reads what its finger does. */
+  private readonly hands = new MpeReader({ lower: 15, upper: 0, pedal: 'pass' })
+  private readonly padOf = new Map<number, PushPad>()
   private open_ = false
   /** Counts every `open` and `close`: what was still on its way when it moves on stops there. */
   private turn = 0
@@ -264,6 +281,8 @@ export class PushDevice {
     const turn = (this.turn += 1)
     // A port that refused sysex last time may be a healthy one now.
     this.sysex = true
+    this.hands.reset()
+    this.padOf.clear()
     this.input.onmidimessage = (event) => {
       if (event.data) this.receive(event.data)
     }
@@ -276,7 +295,7 @@ export class PushDevice {
     if (turn !== this.turn) return
     this.sendSysex(
       pushSysex(PUSH_COMMANDS.setAftertouchMode, [
-        PUSH_AFTERTOUCH_MODES[options.aftertouch ?? 'poly'],
+        PUSH_AFTERTOUCH_MODES[this.aftertouchFor(options.aftertouch ?? 'poly')],
       ]),
     )
     this.setTouchStrip(options.touchStrip ?? PUSH_TOUCH_STRIP_DEFAULT)
@@ -314,6 +333,10 @@ export class PushDevice {
     this.settle(null)
     this.open_ = false
     this.input.onmidimessage = null
+  }
+
+  private aftertouchFor(asked: PushAftertouchMode): PushAftertouchMode {
+    return asked === 'mpe' && this.model < 3 ? 'poly' : asked
   }
 
   // Colours -----------------------------------------------------------------------
@@ -598,6 +621,7 @@ export class PushDevice {
         // With MPE on, Push 3 spreads the pads over the channels; a pad is a pad on any of them.
         if (pad) {
           this.events.emit({ type: 'pad', ...pad, on, velocity: on ? second : 0 })
+          if (channel !== CHANNEL_1) this.finger([command | channel, first, second])
           return
         }
         if (channel !== CHANNEL_1) return
@@ -612,15 +636,19 @@ export class PushDevice {
       }
       case 0xd0:
         if (channel === CHANNEL_1) this.events.emit({ type: 'pressure', pressure: first / 127 })
+        else this.finger([command | channel, first])
         return
       case 0xe0:
-        // Channel 1 is the strip; on other channels it is a pad sliding (MPE), which has its own meaning.
+        // Channel 1 is the strip; on other channels it is a finger sliding along the pads (MPE).
         if (channel === CHANNEL_1) {
           this.events.emit({ type: 'strip', value: Math.min(1, ((second << 7) | first) / 16320) })
-        }
+        } else this.finger([command | channel, first, second])
         return
       case 0xb0: {
-        if (channel !== CHANNEL_1) return
+        if (channel !== CHANNEL_1) {
+          this.finger([command | channel, first, second])
+          return
+        }
         const encoder = pushEncoderAt(this.model, first)
         if (encoder) {
           const steps = pushEncoderSteps(second)
@@ -642,6 +670,26 @@ export class PushDevice {
       }
       default:
         return
+    }
+  }
+
+  /** What the finger of a pad did, on the pad's own channel, as events of that pad. */
+  private finger(message: readonly number[]): void {
+    for (const event of this.hands.read(message)) {
+      if (event.type === 'down') {
+        const pad = pushPadAt(event.note)
+        if (pad) this.padOf.set(event.finger, pad)
+        continue
+      }
+      const pad = this.padOf.get(event.finger)
+      if (event.type === 'up') this.padOf.delete(event.finger)
+      if (event.type !== 'move' || !pad) continue
+      const { axis, value } = event
+      // A full bend is 48 semitones, and the device sends one semitone for each pad's width.
+      if (axis === 'bend') this.events.emit({ type: 'pad-bend', ...pad, pads: value })
+      else if (axis === 'press') {
+        this.events.emit({ type: 'pad-pressure', ...pad, pressure: value })
+      } else this.events.emit({ type: 'pad-slide', ...pad, place: value })
     }
   }
 }

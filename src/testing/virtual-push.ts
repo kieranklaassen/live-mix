@@ -19,7 +19,7 @@
 //
 // It is a reading of the manual, not a recording of a device: it cannot show
 // that the manual was read right. Push 3's additions (its product id, its
-// extra buttons, MPE as a third pressure mode) come from open-source drivers.
+// extra buttons, MPE as a third pressure mode and what a pad then sends) come from open-source drivers.
 
 import { type MidiMessageEventLike } from '../core/control/MidiInput'
 import {
@@ -435,6 +435,21 @@ export class VirtualPush {
     const value = Math.max(0, Math.min(127, Math.round(pressure * 127)))
     if (this.aftertouch === 1) this.toHost([0xa0, note, Math.max(1, value)])
     else this.toHost([0xd0 | channel, value])
+  }
+
+  /** Slides the finger on a held pad along the row, by pads from where it struck (MPE). */
+  bendPad(row: number, column: number, pads: number): void {
+    const channel = this.heldPads.get(pushPadNote(row, column))
+    if (channel === undefined || this.aftertouch !== 2) return
+    const bend = Math.max(0, Math.min(16383, Math.round(8192 + (pads * 8192) / 48)))
+    this.toHost([0xe0 | channel, bend & 0x7f, bend >> 7])
+  }
+
+  /** Puts the finger on a held pad at a place, 0 (its lower edge) to 1 (MPE). */
+  slidePad(row: number, column: number, place: number): void {
+    const channel = this.heldPads.get(pushPadNote(row, column))
+    if (channel === undefined || this.aftertouch !== 2) return
+    this.toHost([0xb0 | channel, 74, Math.max(0, Math.min(127, Math.round(place * 127)))])
   }
 
   releasePad(row: number, column: number): void {

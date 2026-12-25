@@ -333,6 +333,8 @@ devices again.
 - Stereo in, stereo out on the plug-in's main bus (the host asks the plug-in
   for a stereo layout). No side-chain input, no extra output buses.
 - MIDI goes to the plug-in; what a plug-in sends out is dropped.
+- A note has a finger of its own ([fingers.md](./fingers.md)) only with
+  `mpe: true`, for a plug-in that reads MPE.
 - A plug-in's state is carried as it comes, in the document and in its
   operation log. A plug-in whose state is megabytes and reads differently
   every time grows the log while its window is open; `statePollMs: 0` leaves
