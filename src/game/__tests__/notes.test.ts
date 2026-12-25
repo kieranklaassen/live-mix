@@ -4,6 +4,7 @@ import { type DeviceDescriptor } from '../../core/devices'
 import { type NoteDevice } from '../../core/devices/Device'
 import { FILTER_DESCRIPTOR } from '../../core/devices/native/Filter'
 import { createEngine } from '../../core/Engine'
+import { type KeyTuningId } from '../../core/music/tuning'
 import { setAssetReader } from '../../dsp/assets'
 import { FM_BASS_DESCRIPTOR } from '../../dsp/devices/fm-bass.gen'
 import { asAudioContext } from '../../headless/context'
@@ -380,6 +381,7 @@ describe('what an instrument is told', () => {
   async function toldAt(
     times: readonly number[] | number,
     notes: BankNote[],
+    tuning?: KeyTuningId,
   ): Promise<[time: number, what: string][]> {
     let time = 0
     const log: [time: number, what: string][] = []
@@ -420,8 +422,9 @@ describe('what an instrument is told', () => {
       say: () => {},
     })
     const turns = [{ dial: 'near', param: 'volume', from: 0, to: 1 }]
+    const lead = partOf({ turns }, { deviceId: 'written' })
     const music: BankMusic = {
-      parts: { lead: partOf({ turns }, { deviceId: 'written' }) },
+      parts: { lead: { ...lead, patch: lead.patch && { ...lead.patch, tuning } } },
       phrases: [{ section: 'A', seconds: 4, notes: { lead: notes } }],
     }
     const out = context.createGain()
@@ -452,6 +455,17 @@ describe('what an instrument is told', () => {
       const log = await toldAt([0.5, 1], notes)
       expect(log.map(([, what]) => what)).toEqual(['on 220', 'off', 'on 220', 'off'])
     }
+  })
+
+  it('is each key at its pitch in the tuning of its own patch, on C', async () => {
+    const notes = [note(0, 0.5, 60), note(0.5, 0.5, E4)]
+    const pitches = async (tuning?: KeyTuningId): Promise<string[]> =>
+      (await toldAt([0.5, 1], notes, tuning)).flatMap(([, what]) => (what === 'off' ? [] : [what]))
+    expect(await pitches()).toEqual(['on 262', 'on 330'])
+    expect(await pitches('equal')).toEqual(['on 262', 'on 330'])
+    // 5/4 and 11/9 above the same C.
+    expect(await pitches('just')).toEqual(['on 262', 'on 327'])
+    expect(await pitches('neutral')).toEqual(['on 262', 'on 320'])
   })
 
   it('is to let a key go that was struck for no time at all', async () => {

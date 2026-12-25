@@ -20,8 +20,10 @@ import { type PatchDevice, patchDeviceParams } from '../core/devices/patch'
 import { type DeviceDescriptor } from '../core/devices/registry'
 import { clampParam } from '../core/params'
 import { canHoldRender, holdFrame, holdRenderAt } from '../core/render/hold'
+import { tuneKey } from '../core/music/tuning'
 import { type InstrumentTrack } from '../core/tracks/InstrumentTrack'
 import { noteFrequency } from '../dsp/note-frequency'
+import { tuningOf } from '../dsp/tuning-of'
 import { layerWith } from './layers'
 import { createPhraseClock, HAIR, type PhraseTime } from './phrase-clock'
 import { type SectionPlayer } from './phrases'
@@ -70,6 +72,8 @@ interface Part {
   readonly track: InstrumentTrack
   readonly layer: string | undefined
   readonly turnings: readonly Turning[]
+  /** How high a note of it sounds, in hertz: in the tuning of its patch, where that has one. */
+  hzOf(note: number): number
   dispose(): void
 }
 
@@ -120,6 +124,7 @@ export function createNotePlayers(
       throw failed ? failed.reason : new Error(`"${instrument.deviceId}" is no instrument`)
     }
 
+    const tuning = tuningOf(bank.patch ?? {})
     return () => {
       tracks += 1
       const called = `${stage.name} ${name} ${tracks}`
@@ -138,6 +143,7 @@ export function createNotePlayers(
         track,
         layer: bank.layer ?? layerWith(music.layers ?? {}, name),
         turnings: turningsOf(bank, devices),
+        hzOf: (note) => noteFrequency(tuning ? tuneKey(note, tuning) : note),
         dispose() {
           engine.removeInstrumentTrack(called)
           for (const insert of inserts) insert.dispose()
@@ -216,7 +222,7 @@ function playerOf(stage: MusicStage, parts: readonly Part[], clock: GameClock): 
         if (from >= over - HAIR) continue
         notes += 1
         const to = from + Math.max(NOTES.least, seconds)
-        due.push({ at: from, part, id: notes, on: { hz: noteFrequency(note), velocity } })
+        due.push({ at: from, part, id: notes, on: { hz: part.hzOf(note), velocity } })
         due.push({ at: to, part, id: notes })
         for (const each of [from, to]) blocks.add(holdFrame(each, context.sampleRate))
       }

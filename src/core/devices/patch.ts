@@ -9,6 +9,7 @@
 
 import { describeMaker } from '../makers/table'
 import { type MakerKey } from '../makers/types'
+import { isKeyTuningId, KEY_TUNINGS, type KeyTuningId } from '../music/tuning'
 import { type Device } from './Device'
 import { hasPreset, presetParams, resolvePreset } from './presets'
 import { type DeviceCreateRequest, type DeviceDescriptor, type DeviceRegistry } from './registry'
@@ -61,6 +62,12 @@ export interface Patch {
   instrument?: PatchDevice
   /** What stands in front of the instrument and writes its notes; absent, nothing does. */
   maker?: PatchMaker
+  /**
+   * The tuning its notes are played in whatever the piece's is, on the root of
+   * the piece. `'equal'` keeps it equal in a piece that is tuned. Absent, it is
+   * played in the piece's. The notes of a kit are never tuned.
+   */
+  tuning?: KeyTuningId
   /** The inserts in signal order: after the instrument, or the whole chain. */
   effects: readonly PatchDevice[]
 }
@@ -190,6 +197,15 @@ export function validatePatch(patch: Patch, registry: DeviceRegistry): PatchIssu
   if (!patch.name) issues.push({ path: 'name', message: 'expected a non-empty name' })
   if (patch.instrument) checkDevice(patch.instrument, 'instrument', registry, 'instrument', issues)
   if (patch.maker) checkMaker(patch.maker, registry, patch.instrument !== undefined, issues)
+  if (patch.tuning !== undefined && !isKeyTuningId(patch.tuning)) {
+    issues.push({
+      path: 'tuning',
+      message: `unknown tuning "${String(patch.tuning)}", which is one of ${KEY_TUNINGS.join(', ')}`,
+    })
+  }
+  if (patch.tuning !== undefined && !patch.instrument) {
+    issues.push({ path: 'tuning', message: 'a tuning needs an instrument to play' })
+  }
   patch.effects.forEach((device, index) =>
     checkDevice(device, `effects[${index}]`, registry, 'effect', issues),
   )
@@ -306,6 +322,8 @@ export interface CapturePatchOptions {
   instrument?: Device
   /** The note maker in front of it, as it stands. */
   maker?: PatchMaker
+  /** The tuning of its own that it is played in, where it has one. */
+  tuning?: KeyTuningId
   /** The effects in signal order (a strip's inserts after its pinned ones). */
   effects: readonly Device[]
 }
@@ -319,6 +337,7 @@ export function capturePatch(options: CapturePatchOptions): Patch {
     description: options.description ?? '',
     ...(options.instrument ? { instrument: capturePatchDevice(options.instrument) } : {}),
     ...(options.instrument && options.maker ? { maker: options.maker } : {}),
+    ...(options.instrument && options.tuning ? { tuning: options.tuning } : {}),
     effects: options.effects.map(capturePatchDevice),
   }
 }
@@ -366,5 +385,6 @@ export function isPatch(value: unknown): value is Patch {
   if (typeof value.category !== 'string' || typeof value.description !== 'string') return false
   if (value.instrument !== undefined && !isPatchDevice(value.instrument)) return false
   if (value.maker !== undefined && !isPatchMaker(value.maker)) return false
+  if (value.tuning !== undefined && typeof value.tuning !== 'string') return false
   return Array.isArray(value.effects) && value.effects.every(isPatchDevice)
 }

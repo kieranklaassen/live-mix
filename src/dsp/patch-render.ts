@@ -26,7 +26,8 @@ import { isWasmDescriptor, type WasmDeviceDescriptor } from './descriptor'
 import { noteFrequency } from './note-frequency'
 import { describeStockWasmDevice } from './registry'
 import { isKitInstrument } from './factory/kits'
-import { type KeyTuning, tuneKey } from './tuning'
+import { type KeyTuning, type KeyTuningFrom, tuneKey } from '../core/music/tuning'
+import { tuningOf } from './tuning-of'
 import { loadDeviceZones } from './zones/device'
 import { type PreparedZoneLoad } from './zones/zone-map'
 
@@ -78,11 +79,20 @@ export interface RenderPatchOptions {
   /** The phrase is what the patch's note maker wrote already (`madePhrase`), and is played as it is. */
   made?: boolean
   /**
-   * The tuning the phrase is played in (`tuneKey`): each note at its pitch in
-   * the piece's tuning. Absent or Equal, the notes as written. A kit's notes
-   * are never tuned, since its keys pick drums and not pitches.
+   * The piece's tuning, which the phrase is played in (`tuneKey`): each note
+   * at its pitch there. A patch with a tuning of its own is played in that one
+   * on the root given here, C where none is (`tuningOf`). Absent or Equal, the
+   * notes as written. A kit's notes are never tuned, since its keys pick drums
+   * and not pitches.
    */
   keyTuning?: KeyTuning
+  /**
+   * The same for a phrase whose key or whose chord changes: one tuning after
+   * another, each from a second of the phrase on, in their order. A note is in
+   * the one that stands when it begins, and keeps its pitch. They go before
+   * `keyTuning`.
+   */
+  keyTunings?: readonly KeyTuningFrom[]
   /**
    * Controls that move while the patch plays, on the clock of the phrase: each
    * is set anew every 128 frames at least. One of an effect meets the sound
@@ -339,7 +349,7 @@ function phraseEvents(
   phrase: Phrase | undefined,
   sampleRate: number,
   round?: Round,
-  keyTuning?: KeyTuning,
+  tunedAt?: (sec: number) => KeyTuning | undefined,
 ): NoteEvent[] {
   const events: NoteEvent[] = []
   phrase?.notes.forEach((note, id) => {
@@ -354,6 +364,7 @@ function phraseEvents(
       ? pass * round.frames +
         Math.max(0, Math.floor((note.atSec - pass * round.sec) * sampleRate + 0.5 + 1e-6))
       : Math.max(0, Math.round(note.atSec * sampleRate))
+    const keyTuning = tunedAt?.(note.atSec)
     const frequency = noteFrequency(keyTuning ? tuneKey(note.note, keyTuning) : note.note)
     const gain = note.gain ?? DEFAULT_PHRASE_GAIN
     const part = note.part
@@ -371,17 +382,14 @@ function phraseEvents(
   return events.sort((a, b) => a.frame - b.frame)
 }
 
-/**
- * The tuning a patch's notes are played in: none for Equal, whose notes are
- * as written, and none for a kit, whose keys pick drums.
- */
-export function playedTuning(
-  keyTuning: KeyTuning | undefined,
+/** What the notes of a phrase are tuned against at each second of it. */
+function tunedIn(
   patch: Patch,
-): KeyTuning | undefined {
-  return keyTuning?.tuning !== 'equal' && !isKitInstrument(patch.instrument?.deviceId ?? '')
-    ? keyTuning
-    : undefined
+  { keyTuning, keyTunings = [] }: Pick<RenderPatchOptions, 'keyTuning' | 'keyTunings'>,
+): (sec: number) => KeyTuning | undefined {
+  const [first = keyTuning] = keyTunings
+  return (sec) =>
+    tuningOf(patch, keyTunings.filter(({ fromSec }) => fromSec <= sec).at(-1) ?? first)
 }
 
 /** The first `count` samples of a block: the block itself where it is that long, which nearly every one is. */
@@ -530,9 +538,7 @@ export async function renderPatch(patch: Patch, options: RenderPatchOptions): Pr
     options.phrase && !options.made
       ? madePhrase(patch, options.phrase, total / sampleRate)
       : options.phrase
-  const events = instrument
-    ? phraseEvents(phrase, sampleRate, round, playedTuning(options.keyTuning, patch))
-    : []
+  const events = instrument ? phraseEvents(phrase, sampleRate, round, tunedIn(patch, options)) : []
   // The input as long as the render: what it lacks is the silence its tail rings into. An instrument has none.
   const padded = (channel: Float32Array | undefined): Float32Array => {
     const out = new Float32Array(instrument ? 0 : total)

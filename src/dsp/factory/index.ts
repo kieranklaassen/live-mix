@@ -3,17 +3,17 @@
 // renderers, so a host can list the bank before audio starts and render a
 // preview or a sound only when someone asks for it.
 
-import { type PatchCategory } from '../../core/devices/patch'
+import { type KeyTuning, tuneKey } from '../../core/music/tuning'
+import { type Patch, type PatchCategory } from '../../core/devices/patch'
 import { type PlanarAudio } from '../../core/render/encode'
 import {
   type Phrase,
   madePhrase,
   peakOf,
-  playedTuning,
   renderPatch,
   type RenderPatchOptions,
 } from '../patch-render'
-import { type KeyTuning, tuneKey } from '../tuning'
+import { tuningOf } from '../tuning-of'
 import { FACTORY_CHAINS } from './chains'
 import { type GeneratedSound } from './generate'
 import { transposePatch, transposePhrase, transposeWords } from './key'
@@ -220,9 +220,11 @@ export type FactorySoundRenderOptions = FactoryRenderOptions & {
   /**
    * The piece's tuning (`tuneKey`), applied to the notes once they are in the
    * key and before a steady tone is nudged to whole cycles, so it loops whole
-   * at its tuned pitch. Absent or Equal, the notes as written. A kit's notes
-   * and those of a sound made from another one are not tuned; the sound it is
-   * made from is.
+   * at its tuned pitch. Absent or Equal, the notes as written. A patch with a
+   * tuning of its own is played in that one, on the root given here, and where
+   * none is given on the bank's C moved by `transpose`. A kit's notes and those
+   * of a sound made from another one are not tuned; the sound it is made from
+   * is.
    */
   keyTuning?: KeyTuning
 }
@@ -237,7 +239,9 @@ export type GeneratedSoundRenderOptions = FactoryRenderOptions & {
   plays?: WayPlaying
   /**
    * The piece's tuning (`tuneKey`). A steady sound is nudged to whole cycles
-   * again at its tuned pitches; its pure fifth is the tuning's fifth.
+   * again at its tuned pitches; its pure fifth is the tuning's fifth. A patch
+   * with a tuning of its own is played in that one, on the root given here, and
+   * where none is given on that of the sound's key.
    */
   keyTuning?: KeyTuning
 }
@@ -384,6 +388,12 @@ function settledPhrase(phrase: Phrase, keyTuning?: KeyTuning, loopSec?: number):
   }
 }
 
+/** A patch whose notes are at their tuned pitches already, so that nothing tunes them again. */
+const tunedAlready = (patch: Patch): Patch =>
+  patch.tuning === undefined ? patch : { ...patch, tuning: undefined }
+
+const pitchClass = (note: number): number => ((Math.round(note) % 12) + 12) % 12
+
 /**
  * Render a factory sound: its phrase on its patch, looped without a seam
  * when the recipe asks for it, in the bank's own key or `transpose`
@@ -433,10 +443,12 @@ export async function renderFactorySound(
   )
   const phrase = settledPhrase(
     played,
-    sound.source === undefined ? playedTuning(keyTuning, patch) : undefined,
+    sound.source === undefined
+      ? tuningOf(patch, keyTuning ?? { tuning: 'equal', root: pitchClass(transpose) })
+      : undefined,
     inKey.tuning === 'whole-cycles' ? inKey.durationSec : undefined,
   )
-  return renderPatch(patch, {
+  return renderPatch(tunedAlready(patch), {
     ...render,
     sample,
     phrase,
@@ -473,12 +485,12 @@ export function renderGeneratedSound(
 ): Promise<PlanarAudio> {
   const { plays, keyTuning, ...render } = options
   const played = playSound(sound, plays && { ...plays, key: plays.key ?? sound.key }).phrase
-  const tuning = playedTuning(keyTuning, sound.patch)
+  const tuning = tuningOf(sound.patch, keyTuning ?? { tuning: 'equal', root: sound.key.root })
   // Its steady tones were nudged to whole cycles at their equal pitches: the
   // tuning drops that nudge, so it is laid again on the tuned ones.
   const steady = sound.steady && played === sound.phrase ? sound.durationSec : undefined
   const phrase = tuning ? settledPhrase(played, tuning, steady) : played
-  return renderPatch(sound.patch, {
+  return renderPatch(tunedAlready(sound.patch), {
     ...render,
     phrase,
     durationSec: sound.durationSec,
