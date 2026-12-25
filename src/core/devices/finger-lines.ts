@@ -15,7 +15,7 @@ export type FingerPoint = readonly [atSec: number, value: number]
  * Before the first the axis is as the note was struck, and after the last it
  * stays, also once the key is let go.
  */
-export type NoteFingers = { readonly [axis in FingerAxis]?: readonly FingerPoint[] }
+export type NoteFingers = Readonly<Partial<Record<FingerAxis, readonly FingerPoint[]>>>
 
 /** How far a thinned line may be from what was sent: 2 cents, and a hundredth of a press or a slide. */
 export const FINGER_TOLERANCE: Readonly<Record<FingerAxis, number>> = {
@@ -77,7 +77,7 @@ export function thinFingers(
   fingers: NoteFingers,
   tolerance: Partial<Record<FingerAxis, number>> = {},
 ): NoteFingers {
-  const thinned: { [axis in FingerAxis]?: readonly FingerPoint[] } = {}
+  const thinned: Partial<Record<FingerAxis, readonly FingerPoint[]>> = {}
   for (const axis of FINGER_AXES) {
     const points = thinFinger(fingers[axis] ?? [], tolerance[axis] ?? FINGER_TOLERANCE[axis])
     if (points.length > 0) thinned[axis] = points

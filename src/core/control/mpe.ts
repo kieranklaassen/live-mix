@@ -316,6 +316,8 @@ export class MpeReader {
       case CONTROLLER.allNotesOff:
         this.end((note) => note.channel === channel || this.hand(note) === channel)
         return
+      default:
+        return
     }
   }
 
