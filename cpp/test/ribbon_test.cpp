@@ -321,21 +321,21 @@ static void test_other_hand() {
 
 // A slow line as it is delivered: what a teacher would hear.
 static void test_line() {
-  // Forty joins of near notes and then of octaves, up and down: the middle half
+  // Forty joins of whole tones and then of octaves, up and down: the middle half
   // of each slide in ms, how soon it is half way, and how far the hand eases off.
   auto middling = [](std::vector<double> v) {
     std::sort(v.begin(), v.end());
     return v[v.size() / 2];
   };
-  double takes[2], ways[2] = {}, half[2], ease = 0.0;
+  double takes[2], ways[2], half[2], ease = 0.0;
   for (int far = 0; far < 2; ++far) {
     std::vector<double> times, shares, dips, times_apart, dips_apart;
     device.init(kRate);
     set({{p::kStrings, 0.0f}, {p::kVibrato, 0.0f}});
-    const float steps[8] = {62, 64, 65, 67, 69, 67, 65, 64}, wide[8] = {57, 69, 57, 69, 57, 69, 57, 69};
+    const float steps[8] = {60, 62, 64, 66, 68, 66, 64, 62}, wide[8] = {57, 69, 57, 69, 57, 69, 57, 69};
     double stood = 0.0;
     for (int i = 0; i < (far ? 17 : 41); ++i) {
-      const float from = (far ? wide : steps)[(i + 7) % 8], to = (far ? wide : steps)[i % 8];
+      const float *line_up = far ? wide : steps, from = line_up[(i + 7) % 8], to = line_up[i % 8];
       device.note_on(i, key_hz(to), 0.6f);
       double when[5] = {};
       std::vector<float> x;
@@ -363,7 +363,7 @@ static void test_line() {
     ways[far] = middling(times_apart);
     if (!far) {
       ease = middling(dips);
-      check(ways[0] > 1.4 && ways[0] < 3.5 && middling(dips_apart) > 1.0, "one join and the next differ by %.2f in time and %.1f dB in how the hand eases off", ways[0], middling(dips_apart));
+      check(ways[0] > 1.4 && ways[0] < 3.5 && middling(dips_apart) > 1.2, "one join and the next differ by %.2f in time and %.1f dB in how the hand eases off", ways[0], middling(dips_apart));
       check(*std::min_element(times.begin(), times.end()) > 5.0 && *std::max_element(times.begin(), times.end()) < 160.0, "no join is a step and none a drawl (%.0f to %.0f ms)", *std::min_element(times.begin(), times.end()), *std::max_element(times.begin(), times.end()));
     }
   }

@@ -459,6 +459,7 @@ export const RIBBON_DESCRIPTOR = wasmDeviceDescriptor(RIBBON_DEVICE, {
       grain: 0.08,
       warmth: 0.3,
       strings: 0.7,
+      volume: -9,
     },
     'Wet glass': {
       shape: 0.1,
