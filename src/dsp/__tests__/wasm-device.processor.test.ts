@@ -180,6 +180,7 @@ describe('WasmDeviceProcessor', () => {
   it('ignores note messages on an effect module (no device_note_on export)', () => {
     const { processor, port } = construct([[PLATE_REVERB_PARAMS.mix.id, 0]])
     port.receive({ type: 'note-on', noteId: 1, frequency: 440, gain: 0.5 })
+    port.receive({ type: 'note-finger', noteId: 1, axis: 0, value: 2 })
     port.receive({ type: 'note-off', noteId: 1 })
     const out = outputs()
     processor.process(block(0.25), out)

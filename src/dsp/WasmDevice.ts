@@ -11,6 +11,8 @@ import {
   type ParamTravel,
 } from '../core/automation/param-modulation'
 import {
+  FINGER_AXES,
+  type FingerAxis,
   type DeviceChange,
   type DeviceChangeListener,
   type DeviceMeterSpec,
@@ -400,6 +402,12 @@ export class WasmDevice<P extends Record<string, ParamSpec> = Record<string, Par
   noteOn(noteId: number, frequency: number, gain = 0.5): void {
     this.post({ type: 'note-on', noteId, frequency, gain })
     this.remember(noteId, frequency, gain)
+  }
+
+  /** Moves a note that sounds; an instrument whose module has no `device_note_finger` ignores it. */
+  noteFinger(noteId: number, axis: FingerAxis, value: number): void {
+    if (!Number.isFinite(value)) return
+    this.post({ type: 'note-finger', noteId, axis: FINGER_AXES.indexOf(axis), value })
   }
 
   noteOff(noteId: number): void {

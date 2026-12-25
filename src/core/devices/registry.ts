@@ -115,6 +115,8 @@ export interface DeviceDescriptor<P extends Record<string, ParamSpec> = Record<s
   dynamicParams?: boolean
   /** Readings the device reports about its own work (see `MeteredDevice`), by name. Absent means none. */
   meters?: Readonly<Record<string, DeviceMeterSpec>>
+  /** An instrument whose notes a finger can bend, press and slide one by one (`NoteDevice.noteFinger`). */
+  fingers?: true
   /** Factory presets: name → partial param map. */
   presets?: PresetTable<P>
   /**

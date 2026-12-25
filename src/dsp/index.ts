@@ -34,7 +34,13 @@ export {
   type WasmDeviceOptions,
   type WorkletNodeFactory,
 } from './WasmDevice'
-export { isNoteDevice, type Device, type NoteDevice } from '../core/devices/Device'
+export {
+  FINGER_AXES,
+  isNoteDevice,
+  type Device,
+  type FingerAxis,
+  type NoteDevice,
+} from '../core/devices/Device'
 export { clampParam, type ParamSpec, type ParamTaper } from '../core/params'
 export {
   PLATE_REVERB_DEVICE,

@@ -44,10 +44,24 @@ export interface Device {
   dispose(): void
 }
 
+/**
+ * What a finger does to a note it lies on, each apart from every other note:
+ * `bend` in semitones from where it was struck (-48 to 48), `press` from
+ * lying on it (0) to as hard as it goes (1), and `slide` from the front of the
+ * key (0) to its back (1). In the order a device module counts them in.
+ */
+export const FINGER_AXES = ['bend', 'press', 'slide'] as const
+export type FingerAxis = (typeof FINGER_AXES)[number]
+
 /** A device that plays notes — an instrument. */
 export interface NoteDevice extends Device {
   noteOn(noteId: number, frequency: number, gain?: number): void
   noteOff(noteId: number): void
+  /**
+   * Moves a note while a finger is on it, or while it rings on after its key.
+   * Optional: an instrument that has none plays each note as it was struck.
+   */
+  noteFinger?(noteId: number, axis: FingerAxis, value: number): void
   /**
    * Resolves once every note sent so far is with the part of the device that
    * makes the sound. Optional: a device whose notes take a path of their own

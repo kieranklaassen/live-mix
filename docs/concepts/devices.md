@@ -105,6 +105,7 @@ float* device_out_left(void); float* device_out_right(void);
 int    device_max_block_frames(void);
 void   device_process(int frames);   // allocation-free
 // instruments add: device_note_on(id, frequency, gain), device_note_off(id)
+// those with "fingers" add: device_note_finger(id, axis, value)
 // devices with meters add: float device_meter(int index)
 ```
 

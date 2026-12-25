@@ -89,6 +89,10 @@ const params = manifest.params.map((param, index) => ({
   }
   expect(exported.includes('device_note_on') === instrument, 'note exports must match the category')
   expect(
+    exported.includes('device_note_finger') === (manifest.fingers === true),
+    'the finger export must match "fingers" in the manifest',
+  )
+  expect(
     exported.includes('device_sample_commit') === (manifest.samples === true),
     'sample exports must match "samples" in the manifest',
   )

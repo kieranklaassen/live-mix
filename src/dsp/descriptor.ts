@@ -22,6 +22,8 @@ export interface WasmDeviceMeta<P extends Record<string, ParamSpec>> {
   retiredPresets?: PresetTable<P>
   /** Over the CPU budget (docs/devices.md) or otherwise not cleared for production. */
   experimental?: boolean
+  /** An instrument whose notes a finger can bend, press and slide one by one. */
+  fingers?: true
 }
 
 /**
@@ -60,6 +62,7 @@ export function wasmDeviceDescriptor<P extends Record<string, ParamSpec>>(
     version: meta.version ?? 1,
     params: definition.params,
     ...(definition.meters ? { meters: definition.meters } : {}),
+    ...(meta.fingers ? { fingers: true as const } : {}),
     presets: meta.presets,
     ...(meta.formerPresets ? { formerPresets: meta.formerPresets } : {}),
     ...(meta.retiredPresets ? { retiredPresets: meta.retiredPresets } : {}),
