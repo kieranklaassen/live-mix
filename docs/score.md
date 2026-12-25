@@ -241,6 +241,22 @@ parameters: `ScoreDevice.state`, opaque text only the device can read (a
 hosted plug-in's own chunk as base64, see [`docs/native.md`](./native.md)).
 A device is created from its state with its `params` on top.
 
+### A whole mix on one desk
+
+`deskOperations(score, { desk: 'iron-desk', params })` gives the operations that mix all of a
+score on one desk: a strip of it last on every track and every group, and its sum first on the
+master. `DESKS` lists the desks. Every strip has the instance id `deskDeviceId(owner)`, its
+`place` (0 a channel, 1 a group, 2 the sum) and a `strip` number of its own from 1 to 32, from which
+the device draws how far its parts are off. `null` in place of the desk takes all of it off again.
+
+- The same desk laid again adds the strips of tracks that came since, and leaves alone what a hand
+  or a lane set on the others. It gives no operation where nothing is to change.
+- Another desk takes the place of the one there is, strip by strip, with `device.replace`. What was
+  bound to the old one goes with it and comes back on undo.
+- `deskOf(score)` says which desk a score is on.
+
+Apply them as one `batch` for one step of undo.
+
 `OPERATION_TYPES` lists the vocabulary, `isOperation` recognises a record,
 `describeOperation` gives a short label for history lists.
 
