@@ -4,7 +4,7 @@
 // src/dsp/devices/iron-desk.gen.ts:
 //    0  place: 0 Channel, 1 Group, 2 Sum, default 0
 //    1  strip: 1..32, default 1
-//    2  gain: -12..18 dB, default 0
+//    2  gain: -6..24 dB, default 0
 //    3  amount: 0..2, default 1
 //    4  lowCut: 0 Off, 1 50 Hz, 2 80 Hz, 3 160 Hz, 4 300 Hz, default 0
 //    5  low: -16..16 dB, default 0
@@ -38,8 +38,8 @@ enum Param : int {
   kNumParams = 13,
 };
 
-inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -12.0f, 0.0f, 0.0f, -16.0f, 0.0f, -18.0f, 0.0f, -16.0f, 0.0f, 0.0f, -24.0f};
-inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 18.0f, 2.0f, 4.0f, 16.0f, 3.0f, 18.0f, 5.0f, 16.0f, 1.0f, 1.0f, 12.0f};
+inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -6.0f, 0.0f, 0.0f, -16.0f, 0.0f, -18.0f, 0.0f, -16.0f, 0.0f, 0.0f, -24.0f};
+inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 24.0f, 2.0f, 4.0f, 16.0f, 3.0f, 18.0f, 5.0f, 16.0f, 1.0f, 1.0f, 12.0f};
 inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 2.0f, 0.0f, 0.5f, 0.0f, 0.0f};
 
 }  // namespace iron_desk

@@ -28,8 +28,8 @@
     {
       "key": "gain",
       "name": "Gain",
-      "min": -12,
-      "max": 18,
+      "min": -6,
+      "max": 24,
       "default": 0,
       "unit": "dB",
       "description": "Level into the desk, given back behind it. More makes lows bloom, thickens the middle and rounds strokes; less keeps the sound open."
@@ -72,7 +72,7 @@
       "max": 18,
       "default": 0,
       "unit": "dB",
-      "description": "Lifts or lowers a band of the middle. Its coil gives way to loud peaks, so a large lift stays round. Small moves are wide, large ones grip."
+      "description": "Lifts or lowers a band of the middle. Its coil gives way to what is loud, so a large lift stays round. Small moves are wide, large ones grip."
     },
     {
       "key": "middleAt",
@@ -138,7 +138,7 @@
   ],
   "presets": {
     "Bass that holds": {
-      "gain": 8,
+      "gain": 9,
       "low": 4,
       "lowAt": 1,
       "middle": 4,
@@ -167,7 +167,7 @@
       "high": 6
     },
     "Guitar up front": {
-      "gain": 12,
+      "gain": 11,
       "lowCut": 2,
       "middle": 7,
       "middleAt": 3
@@ -204,11 +204,12 @@
     "Drum group": {
       "place": 1,
       "gain": 10,
-      "low": 5,
+      "low": 6,
       "lowAt": 1,
-      "middle": -4,
+      "middle": -7,
       "middleAt": 1,
-      "high": 6
+      "high": 7,
+      "iron": 0.7
     },
     "Music group": {
       "place": 1,
@@ -228,7 +229,7 @@
     },
     "Thick sum": {
       "place": 2,
-      "gain": 9,
+      "gain": 7,
       "low": 3,
       "lowAt": 1,
       "iron": 0.8
@@ -245,13 +246,13 @@
     },
     "All of it hot": {
       "place": 2,
-      "gain": 15,
+      "gain": 13,
       "amount": 1.6,
       "high": 3,
       "iron": 0.7
     },
     "Small speaker": {
-      "gain": 14,
+      "gain": 11,
       "lowCut": 4,
       "middle": 13,
       "middleAt": 2,

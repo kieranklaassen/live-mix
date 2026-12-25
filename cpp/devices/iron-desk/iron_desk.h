@@ -5,7 +5,7 @@
 // coils.
 //
 //   channel   input iron > coils > pair > output iron (at half its work)
-//   group     coils > resistor bus > pair > output iron
+//   group     coils > resistor bus > pair > output iron (at most of it)
 //   sum       coils > resistor bus > output iron (at the whole of it)
 //
 // Everything runs at twice the rate in kit::Twice, whose way back carries
@@ -38,9 +38,14 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     for (kit::Smoother* smooth : {&gain_, &iron_, &output_, &own_[0], &own_[1]}) {
       smooth->set_time(kSmoothingSeconds, rate);
     }
+    // A jump of the gain through a stage that bends is heard in the bending.
+    gain_.set_time(0.012f, rate);
     coils_.init(rate);
     input_.init(2.0f * rate);
     load_.init(2.0f * rate);
+    point_.init(2.0f * rate);
+    bleed_.init(2.0f * rate);
+    bleed_.set(iron_desk::kBusBleedDb, iron_desk::kBusBleedHz);
     bus_.init(2.0f * rate);
     pair_.init(2.0f * rate);
     out_.init(2.0f * rate);
@@ -75,19 +80,17 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
 
       const kit::Heat heat = amount_.tick();
       const kit::PlaceParts& at = places_.tick();
-      const float iron = iron_.next();
-      const kit::Heat first = heat.times(at.input * iron), strip = heat.times(at.strip),
-                      sum = heat.times(at.sum), last = iron_desk::work_of(heat, at.output * iron);
+      share_out(heat, at, iron_.next());
       const float gain = gain_.next();
       const float back = give_back(gain) * output_.next();
       coils_.tick();
 
       float left = in[0] * gain, right = in[1] * gain;
       twice_.process(&left, &right, [&](float* a, float* b) {
-        input_.process(a, b, first);
+        input_.process(a, b, first_);
         coils_.process(a, b, heat);
-        amplify(a, b, sum, strip);
-        out_.process(a, b, last);
+        amplify(a, b, sum_, strip_);
+        out_.process(a, b, last_);
       });
 
       const float size = kit::max(std::fabs(left), std::fabs(right));
@@ -123,12 +126,31 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     return gain_back_;
   }
 
+  // How hot each part runs: worked out again only while something moves.
+  void share_out(const kit::Heat& heat, const kit::PlaceParts& at, float iron) {
+    if (heat.in == heat_was_ && iron == iron_was_ && at.input == at_was_.input && at.sum == at_was_.sum &&
+        at.strip == at_was_.strip) {
+      return;
+    }
+    heat_was_ = heat.in;
+    iron_was_ = iron;
+    at_was_ = at;
+    first_ = heat.times(at.input * iron);
+    // A group and the sum carry many, and run cooler than a channel. The two
+    // pairs of a group share the bending.
+    strip_ = heat.times(at.strip * (1.0f - 0.55f * at.sum));
+    sum_ = heat.times(at.sum * (0.75f - 0.2f * at.strip));
+    drive_ = heat.in * (1.0f - 0.25f * at.sum);
+    last_ = iron_desk::work_of(heat, (0.35f + 0.65f * at.output) * iron);
+  }
+
   // The bus and the pair behind it, bent by the current that the iron asks of
   // them. What does not bend passes as it came, to the last bit.
   void amplify(float* left, float* right, const kit::Heat& sum, const kit::Heat& strip) {
     if (sum.none() && strip.none()) {
       if (!cold_) {
         load_.reset();
+        point_.reset();
         bus_.process(left, right, sum);
         pair_.process(left, right, strip);
         cold_ = true;
@@ -136,13 +158,16 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
       return;
     }
     cold_ = false;
+    bleed_.process(left, right, sum);
     const kit::Two x = {*left, *right};
     const kit::Two current = load_.current(x);
-    float a = static_cast<float>(current[0]), b = static_cast<float>(current[1]);
-    const kit::Two before = {a, b};
+    const kit::Two held = point_.process(x, current, drive_, kit::max(sum.share, strip.share));
+    const kit::Two before = current * point_.gain();
+    float a = static_cast<float>(before[0]), b = static_cast<float>(before[1]);
+    const kit::Two into = {a, b};
     bus_.process(&a, &b, sum);
     pair_.process(&a, &b, strip);
-    const kit::Two y = x + load_.volts(kit::Two{a, b} - before);
+    const kit::Two y = held + load_.volts(kit::Two{a, b} - into);
     *left = static_cast<float>(y[0]);
     *right = static_cast<float>(y[1]);
   }
@@ -155,6 +180,8 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     coils_.reset();
     input_.reset();
     load_.reset();
+    point_.reset();
+    bleed_.reset();
     bus_.reset();
     pair_.reset();
     out_.reset();
@@ -195,8 +222,10 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   }
 
   // None is no iron at all, the middle is the desk as it was built, and the
-  // whole is a core a third as large: 10 dB more into it.
-  static float iron_drive(float knob) { return std::pow(2.0f * knob, 1.7f); }
+  // whole is a core a quarter as large: 12 dB more into it.
+  static float iron_drive(float knob) {
+    return knob <= 0.5f ? 2.0f * knob : std::exp2(4.0f * (knob - 0.5f));
+  }
 
   void set_strip(bool glide) {
     using namespace iron_desk;
@@ -206,8 +235,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     input_.set(own.side[0].bend(input_iron()), own.side[1].bend(input_iron()));
     out_.set(own.side[0].bend(output_iron()), own.side[1].bend(output_iron()));
     pair_.set(own.side[0].bend(pair_of_transistors()), own.side[1].bend(pair_of_transistors()));
-    const kit::SumSpec bus = resistor_bus();
-    bus_.set(bus, own.side[0].bend(bus.stage), own.side[1].bend(bus.stage));
+    bus_.set(own.side[0].bend(bus_pair()), own.side[1].bend(bus_pair()));
     for (int s = 0; s < 2; ++s) own_[s].set(own.side[s].gain - 1.0f, glide);
   }
 
@@ -227,12 +255,18 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   iron_desk::Coils coils_;
   kit::Iron input_;
   iron_desk::Load load_;
-  kit::SumBus bus_;
+  iron_desk::WorkingPoint point_;
+  kit::Bleed bleed_;
+  kit::Stage bus_;
   kit::Stage pair_;
   iron_desk::OutputIron out_;
   kit::Hiss hiss_[2];
   kit::IdleGate idle_;
   uint32_t hiss_seed_ = 1;
+  kit::Heat first_, strip_, sum_, last_;
+  kit::PlaceParts at_was_ = {};
+  float drive_ = 0.0f;  // how hard the working point is moved
+  float heat_was_ = -1.0f, iron_was_ = -1.0f;
   float gain_was_ = 1.0f, gain_back_ = 1.0f;
   float level_ = 0.0f, level_fall_ = 0.0f;
   bool asleep_ = false, cold_ = true;
