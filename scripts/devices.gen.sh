@@ -324,6 +324,8 @@ build_generated_devices() {
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device thesis \
     cpp/devices/thesis/device_api.gen.cpp \
     cpp/devices/stereo-widener/StereoWidener.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device three-waves \
+    cpp/devices/three-waves/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device tierce-bells \
     cpp/devices/tierce-bells/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device tine-piano \
@@ -693,6 +695,8 @@ test_generated_devices() {
   native_test thesis_test \
     cpp/test/thesis_test.cpp \
     cpp/devices/stereo-widener/StereoWidener.cpp
+  native_test three_waves_test \
+    cpp/test/three_waves_test.cpp
   native_test tierce_bells_test \
     cpp/test/tierce_bells_test.cpp
   native_test tine_piano_test \
