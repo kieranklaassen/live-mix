@@ -549,6 +549,9 @@ Each plate there carries a `DevicePresetCell` on its foot, and the cell at the
 top of the page is a `PickCell` that finds a plate by name, so the list and the
 preset cell are looked at where the plates are.
 
+`playground/fingers.html` is a bare surface of keys for a touch screen, which
+says what each finger does ([fingers.md](./fingers.md)).
+
 ### Lists to pick from, and the preset cell
 
 A preset, an effect to add and a chain for a strip are all picked the same
