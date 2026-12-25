@@ -11,6 +11,7 @@ namespace solo_cello {
 class RightArm {
  public:
   static constexpr float kHair = 0.66f;  // metres
+  static constexpr float kPush = 8.0f, kListen = 12.0f;  // periods
 
   void reset() {
     fed_ = false;
@@ -23,7 +24,8 @@ class RightArm {
     since_ = 0.0f;
     since_turn_ = 0.0f;
     hair_ = 0.0f;
-    lean_ = 0.0f;
+    lean_ = lost_ = 0.0f;
+    tries_ = 0;
     slips_ = 1.0f;
     waver_speed_ = waver_weight_ = 0.0f;
     waver_to_speed_ = waver_to_weight_ = 0.0f;
@@ -46,7 +48,8 @@ class RightArm {
     joined_ = joined;
     on_ = true;
     slips_ = 1.0f;
-    lean_ = 0.0f;
+    lean_ = lost_ = 0.0f;
+    tries_ = 0;
     if (!joined) hair_ = 0.03f * hand * (rng.uniform());
     bounce_at_ = 0.0f;
     bounce_ = 0;
@@ -118,7 +121,7 @@ class RightArm {
       touch = lerp(touch, fed_now_, fed_share_);
       loud = lerp(loud, 1.35f * (fed_now_ - 0.7f), fed_share_);
     }
-    const float full = ask.speed * std::pow(10.0f, loud);
+    const float full = ask.speed * ask.among * std::pow(10.0f, loud);
     float draw = 0.0f;    // share of the full speed, with its way
     float lay = 1.0f;     // share of the weight that goes with that speed
     float least = 0.35f;  // the weight never falls under what this share of the speed asks for
@@ -169,20 +172,28 @@ class RightArm {
     const float edge = 2.0f * impedance * v / (place * max(drop, 0.02f));
     const float p = clamp(ask.press + 0.22f * (touch - 0.7f) + 0.10f * bite, -0.05f, 1.05f) - 0.5f;
     // The heavier the string and the nearer the bridge, the higher the lower edge.
-    const float middle = 0.27f + 0.1f * clamp(impedance - 0.7f, 0.0f, 0.8f) + 0.5f * max(0.0f, 0.07f - place);
-    share_ = middle * (p < 0.0f ? std::exp2(8.4f * p) : std::exp2(4.6f * p));
+    // Over the board a player lets the bow float, at the bridge it has to dig in.
+    const float out = ask.stands - 0.4f;
+    const float heavy = 0.1f * clamp(impedance - 0.7f, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f);
+    const float middle = (0.27f + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
+    share_ = middle * (p < 0.0f ? std::exp2(7.0f * p) : std::exp2(4.2f * p));
+    share_ = min(share_, 0.95f);
     // A player who hears the note break up leans in, one who hears it groan lets
     // up; whoever asks for a whisper or a crack gets it.
     const float care = 1.0f - smooth_step((std::fabs(p) - 0.24f) * 6.0f);
     slips_ += static_cast<float>(slips) * (1.0f / 7.0f) - slips_ * min(1.0f, dt / (7.0f * period));
     if (since_turn_ > 4.0f * period && !lifting_) {
-      const float over = slips_ - 1.0f;
-      if (over > 0.3f) {
-        lean_ += min(over, 1.0f) * 0.32f * dt / (6.0f * period);
-      } else {
-        lean_ -= lean_ * 0.1f * dt / (6.0f * period);
+      // One firm push of a few periods, and then a moment to hear what it did. A
+      // push that lasts would only find another way of slipping twice.
+      const float periods = dt / period;
+      lost_ -= periods;
+      if (lost_ <= 0.0f && slips_ > 1.35f) {
+        lost_ = kPush + kListen;
+        firm_ = tries_ == 0 ? 0.62f : (tries_ == 1 ? 0.95f : -0.6f);
+        tries_ = (tries_ + 1) % 3;
       }
-      lean_ = min(lean_, 0.45f);
+      if (slips_ < 1.1f && lost_ <= 0.0f) tries_ = 0;
+      lean_ += ((lost_ > kListen ? firm_ : 0.0f) - lean_) * min(1.0f, 0.7f * periods);
     }
     weight_ = edge * share_ * lay * (1.0f + 0.5f * bite) * (1.0f + waver_weight_) * std::exp2(1.44f * lean_ * care);
   }
@@ -297,10 +308,10 @@ class RightArm {
   bool fed_ = false;
   float fed_to_ = 0.7f, fed_now_ = 0.7f, fed_share_ = 0.0f;
   bool on_ = false, lifting_ = false, joined_ = false, turning_ = false, pluck_ready_ = false;
-  int stroke_ = kLong, bounce_ = 0;
+  int stroke_ = kLong, bounce_ = 0, tries_ = 0;
   float way_ = 1.0f, strength_ = 0.7f, speed_ = 0.0f, weight_ = 0.0f, share_ = 0.0f, from_ = 0.0f;
   float since_ = 0.0f, since_turn_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, odd_ = 1.0f;
-  float lean_ = 0.0f, slips_ = 1.0f, away_ = 0.0f, hurry_ = 0.0f, pluck_ = 0.0f;
+  float lean_ = 0.0f, firm_ = 0.0f, lost_ = 0.0f, slips_ = 1.0f, away_ = 0.0f, hurry_ = 0.0f, pluck_ = 0.0f;
   float bounce_at_ = 0.0f, beat_left_ = 0.0f, beat_long_ = 1.0f;
   float waver_speed_ = 0.0f, waver_weight_ = 0.0f, waver_to_speed_ = 0.0f, waver_to_weight_ = 0.0f, waver_left_ = 0.0f;
 };

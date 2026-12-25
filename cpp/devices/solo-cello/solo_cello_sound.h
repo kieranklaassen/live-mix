@@ -15,6 +15,7 @@ inline void SoloCello::init(float sample_rate) {
   inner_rate_ = rate * static_cast<float>(times_);
   lowest_hz_ = kit::max(26.0f, inner_rate_ / static_cast<float>(BowedString::kLine - 64));
   grain_scale_ = std::sqrt(inner_rate_ / 96000.0f);
+  dull_a_ = std::exp(-kit::kTwoPi * 600.0f / inner_rate_);
   clock_.reset(static_cast<int>(rate / 1500.0f + 0.5f));
   dt_ = static_cast<float>(clock_.period) / rate;
   half_.init();
@@ -94,6 +95,7 @@ inline void SoloCello::wake() {
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
   for (kit::Smoother* s : smoothers) s->snap(s->target);
   clock_.counter = 0;
+  ask_.among = 1.0f;
   hands_.seed(0x5E110u + 7919u * order_);
   hair_.seed(0xB0A12u + 104729u * order_);
   if (slept_) {
@@ -120,10 +122,11 @@ inline void SoloCello::wake() {
     voice.held = 1.0f;
     voice.open_hz = voice.hz = makes_[v].open_hz;
     voice.designed_hz = voice.designed_ring = 0.0f;
-    voice.designed_open = true;
+    voice.designed_edge = 0.0f;
     voice.level = voice.bowed = voice.ear_time = 0.0f;
     voice.place = 0.1f;
     voice.speed = voice.speed_step = voice.weight = voice.weight_step = 0.0f;
+    voice.sharp = voice.sharp_step = voice.dull = 0.0f;
     voice.gain = voice.gain_step = voice.hang = voice.hang_step = 0.0f;
     voice.runs = false;
     voice.free = true;
@@ -133,6 +136,13 @@ inline void SoloCello::wake() {
 
 inline void SoloCello::control() {
   give_strings();
+  // One arm feeds all the strings that lie under the bow, and each gets less.
+  int under = 0;
+  for (const Voice& voice : voices_) under += voice.arm.on() && !voice.arm.lifting() ? 1 : 0;
+  if (under > 0) {
+    const float share = under == 1 ? 1.0f : (under == 2 ? 0.8f : (under == 3 ? 0.68f : 0.62f));
+    ask_.among += (share - ask_.among) * kit::min(1.0f, dt_ * 30.0f);
+  }
   bool alive = false;
   for (int v = 0; v < kVoices; ++v) {
     step_voice(v);
@@ -194,6 +204,7 @@ inline void SoloCello::step_voice(int v) {
   const bool plucked = voice.arm.on() ? stroke() == kPlucked : voice.pull.left > 0;
   const float shorter = std::exp2(0.45f * std::log2(kit::max(hz / make.open_hz, 1.0f)));
   const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f), 0.0f, 1.0f);
+  ask_.stands = knob;
   const float stands = plucked ? 0.42f * std::pow(0.14f, knob) : 0.21f * std::pow(0.135f, knob);
   const float place = kit::min(stands * shorter, plucked ? 0.46f : 0.3f);
   voice.place += (place - voice.place) * (voice.level < 1.0e-4f ? 1.0f : kit::min(1.0f, dt_ * 50.0f));
@@ -210,12 +221,14 @@ inline void SoloCello::step_voice(int v) {
     if (voice.felt.pressed && !bow_on) voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
     ring *= voice.held;
   }
+  // The hair lies in the way of the finest waves, the more the farther out it stands.
+  const float edge = (open ? make.edge_open : make.edge_stopped) * (bow_on ? std::exp2(1.6f * (knob - 0.4f)) : 1.0f);
   if (std::fabs(hz - voice.designed_hz) > 0.004f * hz || std::fabs(ring - voice.designed_ring) > 0.02f * ring ||
-      open != voice.designed_open) {
+      std::fabs(edge - voice.designed_edge) > 0.02f * edge) {
     voice.designed_hz = hz;
     voice.designed_ring = ring;
-    voice.designed_open = open;
-    voice.string.set_end(std::pow(10.0f, -3.0f / (hz * ring)), open ? make.edge_open : make.edge_stopped);
+    voice.designed_edge = edge;
+    voice.string.set_end(std::pow(10.0f, -3.0f / (hz * ring)), edge);
     voice.string.set_stiffness(hz);
   }
   const float trim = voice.string.bridge_lag() + bridge_.lag(hz, make.impedance) * inner_rate_;
@@ -262,11 +275,20 @@ inline void SoloCello::step_voice(int v) {
   // Into the body: a bow near the bridge moves it far more than one over the
   // fingerboard, and the player draws it less far. How hard the string hangs on
   // the bridge is what the others feel of it.
-  const float balance = plucked ? 1.0f : std::pow(voice.place * 10.0f, 0.72f);
+  const float balance = plucked ? 1.0f : std::pow(voice.place * 10.0f, 0.95f);
   // The highest notes would thin out: up there a player gives more bow.
   const float high = std::exp2(0.5f * kit::clamp(std::log2(hz * (1.0f / 260.0f)), 0.0f, 2.5f));
   const float gain = balance * high / std::pow(make.impedance, 0.55f);
   voice.gain_step = (gain - voice.gain) * n;
+  // Near the bridge the short end of the string is stiff and hands the box the
+  // hair's own scratch; over the board, on a thick string or high up on it, the
+  // corner that runs along the string is round and little of it is left.
+  const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
+  const float edges = voice.free ? 0.0f
+                                 : 15.0f * (knob - 0.4f) + 5.0f * (ask_.press - 0.5f) + 9.0f * ask_.touch * (strength - 0.7f) + make.tone -
+                                       make.dull * kit::max(0.0f, high_up - 7.0f);
+  const float sharp = kit::db_to_gain(kit::clamp(edges, -15.0f, 12.0f)) - 1.0f;
+  voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
   const float hang = voice.free ? 1.5f * std::sqrt(sympathy) : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;
   if (voice.hang < 1.0e-3f && hang == 0.0f) voice.hang_step = -voice.hang * n;
@@ -308,7 +330,8 @@ inline void SoloCello::process(int frames) {
           const float wave = 2.0f * z * voice.string.arriving();
           pull += voice.hang * wave;
           load += voice.hang * voice.hang * z;
-          out += voice.gain * voice.hang * wave;
+          voice.dull = flush_denormal(wave + (voice.dull - wave) * dull_a_);
+          out += voice.gain * voice.hang * (wave + voice.sharp * (wave - voice.dull));
         }
         const float speed = bridge_.move(pull, load);
         const float grain = hair_.bipolar();
@@ -327,6 +350,7 @@ inline void SoloCello::process(int frames) {
         voice.speed += voice.speed_step;
         voice.weight += voice.weight_step;
         voice.gain += voice.gain_step;
+        voice.sharp += voice.sharp_step;
         voice.hang += voice.hang_step;
       }
     }

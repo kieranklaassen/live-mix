@@ -17,8 +17,8 @@ inline float smooth_step(float x) {
 struct Asked {
   float press = 0.5f, place = 0.4f, touch = 0.6f, attack = 0.09f, release = 0.4f, swell = 0.35f;
   float speed = 0.14f;         // metres a second at a middling touch
-  float bow_place = 0.09f;     // from the bridge, as a share of the open string
-  float pluck_place = 0.2f;
+  float among = 1.0f;          // what is left of it when more strings lie under the bow
+  float stands = 0.4f;         // `place` with what a finger on the key adds to it
   float stroke_rate = 8.5f;
   float vibrato = 0.45f, vibrato_rate = 5.3f, vibrato_delay = 0.32f, slide = 0.14f;
   float hand = 0.3f;

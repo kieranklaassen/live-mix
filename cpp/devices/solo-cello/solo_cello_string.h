@@ -46,6 +46,8 @@ class BowedString {
     float ring_stopped;  // and under a finger
     float edge_open;    // where one trip along the string costs 3 dB
     float edge_stopped;
+    float tone;         // dB: the foot of the bridge it stands over moves low or high better
+    float dull;         // dB of its edge lost for each semitone high up
   };
 
   void reset(const Make& make, float rate) {

@@ -49,7 +49,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
  private:
   static constexpr int kKeys = 64;
   static constexpr float kStill = 3.0e-7f;  // metres a second: a string that does not move
-  static constexpr float kOutput = 1.0f;
+  static constexpr float kOutput = 0.62f;
 
   enum LeftHandWay { kSlides = 0, kSlurs, kNewFinger };
 
@@ -86,12 +86,12 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
     Felt felt;
     float bend = 0.0f, slide = 0.5f, held = 1.0f;  // the same, as far as the hand has followed
     float open_hz = 0.0f;   // the string as it is tuned for this note
-    float designed_hz = 0.0f, designed_ring = 0.0f;
-    bool designed_open = true;
+    float designed_hz = 0.0f, designed_ring = 0.0f, designed_edge = 0.0f;
     float level = 0.0f;     // of the wave at the bridge, over the last step
     float place = 0.1f;     // of the bow, as a share of the sounding length
     float speed = 0.0f, speed_step = 0.0f, weight = 0.0f, weight_step = 0.0f;
     float gain = 0.0f, gain_step = 0.0f;  // into the body
+    float sharp = 0.0f, sharp_step = 0.0f, dull = 0.0f;  // how much more of its edge
     float hang = 0.0f, hang_step = 0.0f;  // how firmly it hangs on the bridge
     float ear_time = 0.0f;
     float bowed = 0.0f;     // how much of what the ear mends is owed to the bow
@@ -123,10 +123,10 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
   // C, G, D and A, a pure fifth from one to the next as they are tuned by ear.
   static constexpr solo_cello::BowedString::Make makes_[kVoices] = {
-      {65.186f, 1.5f, 4.2f, 5.0f, 8.0e-5f, 420.0f, 190.0f, 2200.0f, 1700.0f},
-      {97.778f, 1.0f, 3.8f, 5.0f, 6.0e-5f, 420.0f, 180.0f, 3600.0f, 2700.0f},
-      {146.667f, 0.72f, 3.4f, 5.0f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f},
-      {220.0f, 0.55f, 3.2f, 5.0f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f}};
+      {65.186f, 1.5f, 4.2f, 5.0f, 8.0e-5f, 420.0f, 190.0f, 2200.0f, 1700.0f, -4.0f, 1.0f},
+      {97.778f, 1.0f, 3.8f, 5.0f, 6.0e-5f, 420.0f, 180.0f, 3600.0f, 2700.0f, -2.0f, 0.75f},
+      {146.667f, 0.72f, 3.4f, 5.0f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f, 0.5f, 0.45f},
+      {220.0f, 0.55f, 3.2f, 5.0f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f, 3.0f, 0.1f}};
 
   Voice voices_[kVoices];
   Key keys_[kKeys];
@@ -143,7 +143,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   kit::IdleGate idle_;
   kit::Rng hands_, hair_;
   kit::Smoother volume_, body_mix_, room_mix_, mute_hz_, mute_gain_;
-  float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f;
+  float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f, dull_a_ = 0.9f;
   float lowest_hz_ = 26.0f;
   int times_ = 2;
   long now_ = 0;

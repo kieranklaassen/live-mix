@@ -98,7 +98,8 @@ inline float SoloCello::cost(int v, float hz, bool can_take_held) const {
     const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + 5.0f ? up - hand_at_ - 5.0f : 0.0f);
     sum += 0.7f * away + kit::max(0.0f, up - 12.0f) * (v == 3 ? 0.2f : 0.6f) + kit::max(0.0f, up - 31.0f) * 4.0f;
   }
-  if (v == chosen && up >= -0.35f) sum -= 60.0f;
+  // A string that is asked for gets the note, let down when the note lies under it.
+  if (v == chosen && up > -15.0f) sum -= 90.0f;
   if (voice.key >= 0) {
     sum += can_take_held ? 70.0f : 1000.0f;
   } else if (voice.arm.on()) {
