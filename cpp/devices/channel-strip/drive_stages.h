@@ -36,7 +36,8 @@
 // With the knob at nothing the output is the input, bit for bit, kLatency
 // samples late.
 //
-// Cost for both sides at 48 kHz: 110 ns a sample at none, 340 at full.
+// It is the dearest part: compiled for the browser the whole strip takes 1.1 %
+// of the time at rest, 2 with the drive as it comes and 3.6 with it full up.
 
 #include "../../kit/desk.h"
 #include "../../kit/kit.h"
