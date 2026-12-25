@@ -1,0 +1,215 @@
+#pragma once
+
+// Eight drums side by side, each two filters that are struck together: the
+// work of one sample at twice the rate, the same for every drum, written so
+// that four drums are worked out at a time.
+//
+//   pulse ─┬► filter 1 ─ tap ─┬─► + ─► a stage that bends ─► left, right
+//   noise ─┤     ▲│           │
+//          │     ││ Shake     │
+//          │     │▼           │
+//          └► filter 2 ─ tap ─┘
+//
+// A filter here is two integrators in a loop, solved with the trapezoidal
+// rule. What each holds is a charge, and the two charges squared and added
+// are what the filter has to ring with. Written out, one step changes that
+// sum by exactly -4·damping·band², whatever the tuning is and however it
+// moves. So one filter may shake the other's tuning as hard and as fast as it
+// likes: it moves the pitch and can never pump the ring up. Only a finger
+// that presses feeds a filter, and that is held by its own measure of the
+// charge.
+//
+// The damping is not one number. Beside the loss that sets the ring there is
+// one that grows with the swing: a pair of diodes across the loop, open at
+// the level of one stroke and firmly shut at three. Strokes piled on a ring
+// that has not died settle there, and a hard one loses its first bloom
+// sooner, with odd harmonics in it, than the ring that follows.
+
+#include "../../kit/kit.h"
+
+namespace livemix {
+namespace struck_filters_bank {
+
+constexpr int kDrums = 8;
+
+// What moves smoothly between two ticks of the control clock, for each drum.
+enum Glide : int {
+  kG1 = 0,   // tan(w/2) of filter 1, at twice the rate
+  kG2,       // of filter 2
+  kLoss1,    // its damping times its g: the same at any tuning for one ring
+  kLoss2,
+  kShake12,  // how far filter 1 moves the tuning of filter 2, in parts of it
+  kShake21,
+  kSide2L,   // filter 2 beside filter 1, left and right
+  kSide2R,
+  kDrive,    // into the stage behind
+  kOutL,     // out of it
+  kOutR,
+  kNoise1,   // the breath into filter 1
+  kNoise2,
+  kBare,     // the breath that passes the filters by
+  kFeed,     // what a pressing finger gives back, in the unit of the losses
+  kHold,     // how much of the ring's own loss it makes good, 0..1
+  kGlides
+};
+
+struct alignas(16) Bank {
+  // The diodes: their part in proportion to the ring's own loss, so that a
+  // long ring and a short one keep their length, and the part that shuts.
+  static constexpr float kDiode = 0.8f;
+  static constexpr float kShut = 0.012f;
+  // How far one filter may take the other's tuning, down and up.
+  static constexpr float kShakeLow = -0.93f;
+  static constexpr float kShakeHigh = 3.0f;
+
+  float glide[kGlides][kDrums];
+  float step[kGlides][kDrums];
+  // Charges of the filters, and their last low and band outputs.
+  float c1a[kDrums], c1b[kDrums], c2a[kDrums], c2b[kDrums];
+  float low1[kDrums], band1[kDrums], low2[kDrums], band2[kDrums];
+  // The stroke: where it is in its pulse, how fast it goes, its shape, its
+  // height into each filter and past them.
+  float phase[kDrums], pace[kDrums], sharp[kDrums];
+  float push1[kDrums], push2[kDrums], click[kDrums];
+  // A pulse cut off by the next one is let down instead of dropped.
+  float left_over[kDrums];
+  float pulse[kDrums];
+  float coupled[kDrums];  // what the capacitor on the click's way holds
+  // For the high tap: damping over g, held between ticks.
+  float q1[kDrums], q2[kDrums];
+  // One over the square of the swing a finger's feed aims at.
+  float aim[kDrums];
+  uint32_t dice[kDrums];
+  float air[kDrums], dull[kDrums];
+  // The same for every drum, new each output sample.
+  float tap_low = 1.0f, tap_band = 0.0f, tap_high = 0.0f;
+  float tap_low_step = 0.0f, tap_band_step = 0.0f, tap_high_step = 0.0f;
+  float lean = 0.0f, lean_step = 0.0f;  // the stage is not the same both ways
+  float air_coeff = 0.5f, dull_coeff = 0.1f, couple_coeff = 0.06f, let_down = 0.9f;
+
+  void clear(int d) {
+    for (int g = 0; g < kGlides; ++g) glide[g][d] = step[g][d] = 0.0f;
+    c1a[d] = c1b[d] = c2a[d] = c2b[d] = 0.0f;
+    low1[d] = band1[d] = low2[d] = band2[d] = 0.0f;
+    phase[d] = 1.0f;
+    pace[d] = 0.0f;
+    sharp[d] = 0.0f;
+    push1[d] = push2[d] = click[d] = 0.0f;
+    left_over[d] = pulse[d] = coupled[d] = 0.0f;
+    q1[d] = q2[d] = 0.0f;
+    aim[d] = 1.0f;
+    dice[d] = 0x9E3779B9u + static_cast<uint32_t>(d);
+    air[d] = dull[d] = 0.0f;
+  }
+
+  float swing1(int d) const { return std::sqrt(c1a[d] * c1a[d] + c1b[d] * c1b[d]); }
+  float swing2(int d) const { return std::sqrt(c2a[d] * c2a[d] + c2b[d] * c2b[d]); }
+
+  // Once an output sample, before its two steps.
+  void move() {
+    tap_low += tap_low_step;
+    tap_band += tap_band_step;
+    tap_high += tap_high_step;
+    lean += lean_step;
+    for (int g = 0; g < kGlides; ++g) {
+      for (int d = 0; d < kDrums; ++d) glide[g][d] += step[g][d];
+    }
+  }
+
+  // One step at twice the rate: what all drums give, left and right.
+  void run(float* left, float* right) {
+    float p[kDrums], tick[kDrums], breath[kDrums];
+    for (int d = 0; d < kDrums; ++d) {
+      // The pulse: a bell, and leaning forward the harder the stroke. Both
+      // shapes rise from nothing with no corner and reach 1.
+      const float at = phase[d] < 1.0f ? phase[d] : 1.0f;
+      const float to_go = 1.0f - at;
+      const float bell = 16.0f * at * at * to_go * to_go;
+      const float snap = 9.4814815f * at * to_go * to_go * to_go;
+      left_over[d] *= let_down;
+      p[d] = bell + (snap - bell) * sharp[d] + left_over[d];
+      pulse[d] = p[d];
+      coupled[d] += couple_coeff * (p[d] - coupled[d]);
+      tick[d] = p[d] - coupled[d];
+      phase[d] = at + pace[d];
+    }
+    for (int d = 0; d < kDrums; ++d) {
+      uint32_t s = dice[d];
+      s ^= s << 13;
+      s ^= s >> 17;
+      s ^= s << 5;
+      dice[d] = s;
+      const float white = static_cast<float>(static_cast<int32_t>(s)) * (1.0f / 2147483648.0f);
+      air[d] += air_coeff * (white - air[d]);
+      breath[d] = air[d];
+      dull[d] += dull_coeff * (air[d] - dull[d]);
+    }
+    float mix_left[kDrums], mix_right[kDrums];
+    for (int d = 0; d < kDrums; ++d) {
+      const float x1 = push1[d] * p[d] + glide[kNoise1][d] * breath[d];
+      const float x2 = push2[d] * p[d] + glide[kNoise2][d] * breath[d];
+      float shake1 = glide[kShake21][d] * low2[d];
+      float shake2 = glide[kShake12][d] * low1[d];
+      shake1 = shake1 < kShakeLow ? kShakeLow : shake1;
+      shake1 = shake1 > kShakeHigh ? kShakeHigh : shake1;
+      shake2 = shake2 < kShakeLow ? kShakeLow : shake2;
+      shake2 = shake2 > kShakeHigh ? kShakeHigh : shake2;
+      const float g1 = glide[kG1][d] * (1.0f + shake1);
+      const float g2 = glide[kG2][d] * (1.0f + shake2);
+      // Losses, with the diodes'.
+      const float sq1 = band1[d] * band1[d];
+      const float sq2 = band2[d] * band2[d];
+      const float own1 = glide[kLoss1][d] * (1.0f + kDiode * sq1) + glide[kG1][d] * kShut * sq1 * sq1;
+      const float own2 = glide[kLoss2][d] * (1.0f + kDiode * sq2) + glide[kG2][d] * kShut * sq2 * sq2;
+      // A finger that presses makes good what is lost, up to the swing it aims at.
+      float lack1 = 1.0f - (sq1 + low1[d] * low1[d]) * aim[d];
+      float lack2 = 1.0f - (sq2 + low2[d] * low2[d]) * aim[d];
+      lack1 = lack1 > 0.0f ? lack1 : 0.0f;
+      lack2 = lack2 > 0.0f ? lack2 : 0.0f;
+      const float hold1 = glide[kHold][d] * (lack1 < 0.05f ? lack1 * 20.0f : 1.0f);
+      const float hold2 = glide[kHold][d] * (lack2 < 0.05f ? lack2 * 20.0f : 1.0f);
+      const float loss1 = own1 * (1.0f - hold1) - glide[kFeed][d] * lack1;
+      const float loss2 = own2 * (1.0f - hold2) - glide[kFeed][d] * lack2;
+      const float v1 = (c1a[d] + g1 * (x1 - c1b[d])) / (1.0f + loss1 + g1 * g1);
+      const float w1 = c1b[d] + g1 * v1;
+      const float v2 = (c2a[d] + g2 * (x2 - c2b[d])) / (1.0f + loss2 + g2 * g2);
+      const float w2 = c2b[d] + g2 * v2;
+      c1a[d] = 2.0f * v1 - c1a[d];
+      c1b[d] = 2.0f * w1 - c1b[d];
+      c2a[d] = 2.0f * v2 - c2a[d];
+      c2b[d] = 2.0f * w2 - c2b[d];
+      band1[d] = v1;
+      low1[d] = w1;
+      band2[d] = v2;
+      low2[d] = w2;
+      const float y1 = tap_low * w1 + tap_band * v1 + tap_high * (x1 - q1[d] * v1 - w1);
+      const float y2 = tap_low * w2 + tap_band * v2 + tap_high * (x2 - q2[d] * v2 - w2);
+      const float bare = click[d] * tick[d] + glide[kBare][d] * dull[d];
+      mix_left[d] = y1 + glide[kSide2L][d] * y2 + bare;
+      mix_right[d] = y1 + glide[kSide2R][d] * y2 + bare;
+    }
+    // The stage behind: a pair of transistors, leaning to one side.
+    float out_left[kDrums], out_right[kDrums];
+    const float lean_back = kit::fast_tanh(lean);
+    for (int d = 0; d < kDrums; ++d) {
+      float a = glide[kDrive][d] * mix_left[d] + lean;
+      float b = glide[kDrive][d] * mix_right[d] + lean;
+      a = a < -3.0f ? -3.0f : a;
+      a = a > 3.0f ? 3.0f : a;
+      b = b < -3.0f ? -3.0f : b;
+      b = b > 3.0f ? 3.0f : b;
+      const float aa = a * a;
+      const float bb = b * b;
+      out_left[d] = glide[kOutL][d] * (a * (27.0f + aa) / (27.0f + 9.0f * aa) - lean_back);
+      out_right[d] = glide[kOutR][d] * (b * (27.0f + bb) / (27.0f + 9.0f * bb) - lean_back);
+    }
+    float l = 0.0f, r = 0.0f;
+    for (int d = 0; d < kDrums; ++d) l += out_left[d];
+    for (int d = 0; d < kDrums; ++d) r += out_right[d];
+    *left = l;
+    *right = r;
+  }
+};
+
+}  // namespace struck_filters_bank
+}  // namespace livemix
