@@ -168,6 +168,7 @@ import { TWIN_BARS_DESCRIPTOR, TWIN_BARS_DEVICE } from './twin-bars.gen'
 import { UNDERVOICE_DESCRIPTOR, UNDERVOICE_DEVICE } from './undervoice.gen'
 import { UNDERWATER_DESCRIPTOR, UNDERWATER_DEVICE } from './underwater.gen'
 import { UNSUNG_VOICE_DESCRIPTOR, UNSUNG_VOICE_DEVICE } from './unsung-voice.gen'
+import { VALVE_DESK_DESCRIPTOR, VALVE_DESK_DEVICE } from './valve-desk.gen'
 import { VESSEL_DESCRIPTOR, VESSEL_DEVICE } from './vessel.gen'
 import { VINTAGE_DIGITAL_DESCRIPTOR, VINTAGE_DIGITAL_DEVICE } from './vintage-digital.gen'
 import { VINYL_DESCRIPTOR, VINYL_DEVICE } from './vinyl.gen'
@@ -350,6 +351,7 @@ export * from './twin-bars.gen'
 export * from './undervoice.gen'
 export * from './underwater.gen'
 export * from './unsung-voice.gen'
+export * from './valve-desk.gen'
 export * from './vessel.gen'
 export * from './vintage-digital.gen'
 export * from './vinyl.gen'
@@ -534,6 +536,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   UNDERVOICE_DESCRIPTOR,
   UNDERWATER_DESCRIPTOR,
   UNSUNG_VOICE_DESCRIPTOR,
+  VALVE_DESK_DESCRIPTOR,
   VESSEL_DESCRIPTOR,
   VINTAGE_DIGITAL_DESCRIPTOR,
   VINYL_DESCRIPTOR,
@@ -719,6 +722,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   UNDERVOICE_DEVICE,
   UNDERWATER_DEVICE,
   UNSUNG_VOICE_DEVICE,
+  VALVE_DESK_DEVICE,
   VESSEL_DEVICE,
   VINTAGE_DIGITAL_DEVICE,
   VINYL_DEVICE,
@@ -925,6 +929,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'undervoice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'underwater', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'unsung-voice', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'valve-desk', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'vessel', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   {
     id: 'vintage-digital',
