@@ -100,7 +100,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Vibrato',
     min: 0,
     max: 1,
-    default: 0.45,
+    default: 0.4,
     taper: 'linear',
     unit: '',
     description:
@@ -111,7 +111,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Vibrato rate',
     min: 3,
     max: 8,
-    default: 5.3,
+    default: 5,
     taper: 'linear',
     unit: 'Hz',
     description:
@@ -122,7 +122,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Vibrato delay',
     min: 0.03,
     max: 3,
-    default: 0.32,
+    default: 0.22,
     taper: 'log',
     unit: 's',
     description:
@@ -136,20 +136,20 @@ export const SOLO_CELLO_PARAMS = {
     default: 0,
     taper: 'linear',
     unit: '',
-    choices: ['Slides', 'Slurs', 'New finger'],
+    choices: ['Sings', 'Clean slurs', 'Fresh bow'],
     description:
-      'What a key does while another is held: the finger slides to it, a finger falls on it in the same bow, or it is a note of its own and moves nothing.',
+      'What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a note of its own with a bow of its own.',
   },
   slide: {
     id: 12,
-    name: 'Slide',
-    min: 0.02,
-    max: 1.5,
-    default: 0.14,
-    taper: 'log',
-    unit: 's',
+    name: 'Slides',
+    min: 0,
+    max: 1,
+    default: 0.35,
+    taper: 'linear',
+    unit: '',
     description:
-      'How long the hand takes to travel to a new note. Short, it slides only between positions and lets the fingers fall inside one; long, the whole way is heard.',
+      'How often the hand slides to a note so that one hears it, and how long it takes. At none it never does, at the full every joined note is slid to.',
   },
   string: {
     id: 13,

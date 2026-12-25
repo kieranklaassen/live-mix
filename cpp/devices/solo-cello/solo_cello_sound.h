@@ -16,6 +16,8 @@ inline void SoloCello::init(float sample_rate) {
   lowest_hz_ = kit::max(26.0f, inner_rate_ / static_cast<float>(BowedString::kLine - 64));
   grain_scale_ = std::sqrt(inner_rate_ / 96000.0f);
   dull_a_ = std::exp(-kit::kTwoPi * 600.0f / inner_rate_);
+  scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
+  rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 3500.0f / inner_rate_);
   clock_.reset(static_cast<int>(rate / 1500.0f + 0.5f));
   dt_ = static_cast<float>(clock_.period) / rate;
   half_.init();
@@ -25,6 +27,7 @@ inline void SoloCello::init(float sample_rate) {
   bare_low_.set_cutoff(2600.0f, rate);
   bare_high_.set_cutoff(55.0f, rate);
   near_.set_cutoff(2200.0f, rate);
+  top_.set_cutoff(9000.0f, rate);
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
   for (kit::Smoother* s : smoothers) s->set_time(kSmoothingSeconds, rate);
   for (int v = 0; v < kVoices; ++v) {
@@ -69,6 +72,9 @@ inline void SoloCello::apply(int id) {
       const float cold = 0.72f + 0.4f * x, warm = 0.3f, slide = 4.0e-5f, set = 1.0e-4f;
       const float grain = 0.015f + 0.5f * x * x;
       for (Voice& voice : voices_) voice.string.set_rosin(cold, warm, slide, set, grain * grain_scale_);
+      roughness_ = (0.05f + 0.35f * x) * grain_scale_;
+      grit_ = 0.3f + 2.0f * x;
+      ask_.patchy = 0.03f + 0.12f * x;
       ask_.grip_drop = cold - warm;
       ask_.soften = set / slide;
       break;
@@ -97,6 +103,8 @@ inline void SoloCello::wake() {
   clock_.counter = 0;
   ask_.among = ask_.pace = 1.0f;
   last_on_ = now_;
+  slid_ = false;
+  last_far_ = 0.0f;
   hands_.seed(0x5E110u + 7919u * order_);
   hair_.seed(0xB0A12u + 104729u * order_);
   if (slept_) {
@@ -107,6 +115,7 @@ inline void SoloCello::wake() {
     bare_low_.reset();
     bare_high_.reset();
     near_.reset();
+    top_.reset();
     slept_ = false;
   }
   for (int v = 0; v < kVoices; ++v) {
@@ -121,12 +130,14 @@ inline void SoloCello::wake() {
     voice.bend = 0.0f;
     voice.slide = 0.5f;
     voice.held = 1.0f;
-    voice.open_hz = voice.hz = makes_[v].open_hz;
+    voice.open_hz = voice.hz = voice.meant = makes_[v].open_hz;
     voice.designed_hz = voice.designed_ring = 0.0f;
     voice.designed_edge = 0.0f;
     voice.level = voice.bowed = voice.ear_time = 0.0f;
     voice.place = 0.1f;
     voice.speed = voice.speed_step = voice.weight = voice.weight_step = 0.0f;
+    rough_ = scrape_ = 0.0f;
+    voice.rasp = voice.rasp_step = 0.0f;
     voice.sharp = voice.sharp_step = voice.dull = 0.0f;
     voice.gain = voice.gain_step = voice.hang = voice.hang_step = 0.0f;
     voice.runs = false;
@@ -150,6 +161,7 @@ inline void SoloCello::control() {
     const Voice& voice = voices_[v];
     alive = alive || voice.key >= 0 || voice.arm.on() || voice.level > kStill || voice.pull.left > 0;
   }
+  body_.sway(ask_.hand * kSway, dt_, hands_);
   bridge_.settle();
   body_.settle();
   if (alive) return;
@@ -199,6 +211,7 @@ inline void SoloCello::step_voice(int v) {
   voice.bowed += ((bow_on ? 1.0f : 0.0f) - voice.bowed) * kit::min(1.0f, dt_ * 40.0f);
   const float hz = meant * std::exp2(voice.hand.mended() * voice.bowed * (1.0f / 1200.0f));
   voice.hz = hz;
+  voice.meant = meant;
 
   // The bow keeps its distance from the bridge, or nearly, while the string
   // gets shorter: up there it stands in the middle of what is left.
@@ -207,7 +220,7 @@ inline void SoloCello::step_voice(int v) {
   const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f), 0.0f, 1.0f);
   ask_.stands = knob;
   const float stands = plucked ? 0.42f * std::pow(0.14f, knob) : 0.21f * std::pow(0.135f, knob);
-  const float place = kit::min(stands * shorter, plucked ? 0.46f : 0.3f);
+  const float place = kit::min(stands * shorter * (1.0f + 0.5f * voice.arm.astray()), plucked ? 0.46f : 0.3f);
   voice.place += (place - voice.place) * (voice.level < 1.0e-4f ? 1.0f : kit::min(1.0f, dt_ * 50.0f));
 
   // How the string loses what it has.
@@ -277,18 +290,22 @@ inline void SoloCello::step_voice(int v) {
   // fingerboard, and the player draws it less far. How hard the string hangs on
   // the bridge is what the others feel of it.
   const float balance = plucked ? 1.0f : std::pow(voice.place * 10.0f, 0.95f);
-  // The highest notes would thin out: up there a player gives more bow.
-  const float high = std::exp2(0.5f * kit::clamp(std::log2(hz * (1.0f / 260.0f)), 0.0f, 2.5f));
-  const float gain = balance * high / std::pow(make.impedance, 0.55f);
+  // Where the wood gives little of a note the player gives it more.
+  const float evened = kEven * std::pow(kit::max(body_.answer(hz), 1.0e-3f), -1.0f);
+  const float gain = balance * evened / std::pow(make.impedance, 0.55f);
   voice.gain_step = (gain - voice.gain) * n;
   // Near the bridge the short end of the string is stiff and hands the box the
   // hair's own scratch; over the board, on a thick string or high up on it, the
   // corner that runs along the string is round and little of it is left.
   const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
   const float edges = voice.free ? 0.0f
-                                 : 15.0f * (knob - 0.4f) + 5.0f * (ask_.press - 0.5f) + 9.0f * ask_.touch * (strength - 0.7f) + 6.0f * (voice.arm.opened() - 0.8f) + make.tone -
+                                 : 15.0f * (knob - 0.4f) + 5.0f * (ask_.press - 0.5f) + 9.0f * ask_.touch * (strength - 0.7f) + 6.0f * (voice.arm.opened() - 0.8f) - 8.0f * voice.arm.changing() + make.tone -
                                        make.dull * kit::max(0.0f, high_up - 7.0f);
   const float sharp = kit::db_to_gain(kit::clamp(edges, -15.0f, 12.0f)) - 1.0f;
+  const float moving = std::fabs(voice.arm.speed()) * (voice.arm.weight() > 0.0f ? 1.0f : 0.0f);
+  const float rasp = kRasp * grit_ * std::sqrt(moving) * (0.4f + 6.0f * moving) * voice.arm.scratch() * evened * grain_scale_ *
+                     (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f));
+  voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
   voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
   const float hang = voice.free ? 1.5f * std::sqrt(sympathy) : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;
@@ -336,14 +353,20 @@ inline void SoloCello::process(int frames) {
         }
         const float speed = bridge_.move(pull, load);
         const float grain = hair_.bipolar();
+        float rasp = 0.0f;
+        rough_ += (grain - rough_) * rough_a_;
+        const float hiss = rough_ * roughness_;
         for (int v = 0; v < kVoices; ++v) {
           Voice& voice = voices_[v];
           if (!voice.runs) continue;
           float push = 0.0f, flesh = 0.0f;
           if (voice.pull.left > 0) push = pulled(voice.pull, &flesh);
-          voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain * voice.arm.scratch());
+          voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain * voice.arm.scratch(), hiss * voice.speed);
+          rasp += voice.rasp * (0.6f + 1.8f * voice.string.slides());
         }
-        inner[k] = out;
+        // The hair goes by with a noise of its own, louder while the string slips.
+        scrape_ += (rasp * grain - scrape_) * scrape_a_;
+        inner[k] = out + scrape_;
       }
       for (int v = 0; v < kVoices; ++v) {
         Voice& voice = voices_[v];
@@ -353,6 +376,7 @@ inline void SoloCello::process(int frames) {
         voice.gain += voice.gain_step;
         voice.sharp += voice.sharp_step;
         voice.hang += voice.hang_step;
+        voice.rasp += voice.rasp_step;
       }
     }
     float x = times_ == 2 ? half_.down(inner[0], inner[1]) : inner[0];
@@ -363,7 +387,7 @@ inline void SoloCello::process(int frames) {
     body_.process(x, &left, &right);
     const float bare = bare_high_.process(bare_low_.lowpass(x)) * 0.16f;
     // Above the last of the resonances there is a little of hair and string themselves.
-    const float hair = near_.highpass(x) * 0.2f;
+    const float hair = near_.highpass(x) * kHair + top_.highpass(x) * kAir;
     left += hair;
     right += hair;
     const float mix = body_mix_.next();

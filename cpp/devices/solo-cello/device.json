@@ -127,7 +127,7 @@
       "name": "Vibrato",
       "min": 0,
       "max": 1,
-      "default": 0.45,
+      "default": 0.4,
       "description": "How wide the finger rolls. It rolls back from the note more than over it, a little differently each time, and an open string has none."
     },
     {
@@ -135,7 +135,7 @@
       "name": "Vibrato rate",
       "min": 3,
       "max": 8,
-      "default": 5.3,
+      "default": 5,
       "unit": "Hz",
       "description": "How fast the finger rolls. It drifts a little by itself and quickens slightly as a note is played harder."
     },
@@ -144,7 +144,7 @@
       "name": "Vibrato delay",
       "min": 0.03,
       "max": 3,
-      "default": 0.32,
+      "default": 0.22,
       "taper": "log",
       "unit": "s",
       "description": "How long a note stands still before the finger begins to roll. The rolling then grows for about as long again."
@@ -153,22 +153,20 @@
       "key": "leftHand",
       "name": "Left hand",
       "choices": [
-        "Slides",
-        "Slurs",
-        "New finger"
+        "Sings",
+        "Clean slurs",
+        "Fresh bow"
       ],
       "default": 0,
-      "description": "What a key does while another is held: the finger slides to it, a finger falls on it in the same bow, or it is a note of its own and moves nothing."
+      "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a note of its own with a bow of its own."
     },
     {
       "key": "slide",
-      "name": "Slide",
-      "min": 0.02,
-      "max": 1.5,
-      "default": 0.14,
-      "taper": "log",
-      "unit": "s",
-      "description": "How long the hand takes to travel to a new note. Short, it slides only between positions and lets the fingers fall inside one; long, the whole way is heard."
+      "name": "Slides",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How often the hand slides to a note so that one hears it, and how long it takes. At none it never does, at the full every joined note is slid to."
     },
     {
       "key": "string",

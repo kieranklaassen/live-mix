@@ -14,7 +14,10 @@ class RightArm {
   static constexpr float kPush = 8.0f, kListen = 12.0f;  // periods
 
   void reset() {
-    note_ = sunk_ = leans_ = 0.0f;
+    note_ = sunk_ = leans_ = noise_ = changing_ = own_ = own_to_ = 0.0f;
+    from_db_ = 8.0f;
+    peak_at_ = 1.0f;
+    falls_db_ = 10.0f;
     dig_ = haste_ = brisk_ = arch_ = 1.0f;
     strength_to_ = 0.7f;
     fed_ = false;
@@ -30,10 +33,11 @@ class RightArm {
     lean_ = lost_ = 0.0f;
     tries_ = 0;
     slips_ = 1.0f;
-    waver_speed_ = waver_weight_ = 0.0f;
+    waver_speed_ = waver_weight_ = waver_place_ = waver_to_place_ = 0.0f;
     waver_to_speed_ = waver_to_weight_ = 0.0f;
     waver_left_ = 0.0f;
     away_ = 0.0f;
+    patch_ = patch_to_ = patch_left_ = 0.0f;
     pluck_ = 0.0f;
     stroke_ = kLong;
     share_ = 0.0f;
@@ -57,6 +61,8 @@ class RightArm {
     note_ = -wait;
     sunk_ = 0.0f;
     strength_to_ = strength;
+    noise_ = changing_ = own_ = own_to_ = 0.0f;
+    plan(rng, hand, false);
     // No two starts are alike: this one a little more from the string, the next
     // a little more out of the air.
     dig_ = 1.0f + 0.9f * hand * rng.bipolar();
@@ -80,20 +86,32 @@ class RightArm {
     fed_to_ = press;
   }
 
-  // Another note in the same stroke. The bow gives a little where the finger
-  // changes and leans into what comes, and when enough hair has gone by it turns
-  // there, where it is least heard.
-  void next(float strength, float far, Rng& rng, float hand) {
+  // Another note in the same stroke, joined to the last as `join` has it. When
+  // enough hair has gone by the bow turns there, where it is least heard.
+  void next(float strength, const Join& join, Rng& rng, float hand) {
     strength_to_ = strength;
     note_ = 0.0f;
-    sunk_ = (0.16f + 0.012f * min(far, 9.0f)) * (1.0f + 1.2f * hand * rng.bipolar());
     dig_ = 1.0f + 0.9f * hand * rng.bipolar();
-    if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > kHair * (0.36f + 0.5f * hand * rng.bipolar())) turn(rng, hand);
+    take(join, rng, hand);
+    if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > kHair * (0.36f + 0.5f * hand * rng.bipolar())) {
+      turn(rng, hand);
+      noise_ = max(noise_, 1.6f);
+    }
+  }
+  // What a join does to the bow.
+  void take(const Join& join, Rng& rng, float hand) {
+    sunk_ = 1.0f - db_to_gain(-join.dip);
+    sinks_at_ = join.dip_at;
+    noise_ = db_to_gain(join.noise) - 1.0f;
+    own_to_ = join.level;
+    changing_ = 1.0f;
+    plan(rng, hand, join.far > 0.0f);
   }
   // A string crossed to: the hair that is used stays used.
   void carry(const RightArm& other) {
     hair_ = other.hair_;
-    sunk_ = 0.22f;
+    strength_ = other.strength_;
+    own_ = other.own_;
   }
 
   void let_go() {
@@ -114,6 +132,8 @@ class RightArm {
   bool on() const { return on_; }
   bool lifting() const { return lifting_; }
   bool waiting() const { return since_ < 0.0f; }
+  // How far from its place the bow stands: it is never led quite straight.
+  float astray() const { return waver_place_; }
   float speed() const { return speed_; }
   float weight() const { return weight_; }
   float share() const { return share_; }
@@ -125,6 +145,8 @@ class RightArm {
   // How much of the rosin's grain is heard: where the bow bites and where it
   // turns, and only a breath of it while the string sings.
   float scratch() const { return scratch_; }
+  // 1 where a note goes over into the next and its edge is gone for a moment.
+  float changing() const { return changing_; }
   bool take_pluck() {
     if (!pluck_ready_ || since_ < 0.0f) return false;
     pluck_ready_ = false;
@@ -169,7 +191,11 @@ class RightArm {
       case kTremolo: tremolo(ask, dt, rng, &draw, &lay, &least); break;
       default: draw = 0.0f; lay = 0.0f; break;
     }
-    scratch_ = 0.45f + 1.6f * bite + (turning_ ? 0.9f : 0.0f) + (stroke_ == kTremolo ? 0.8f : 0.0f);
+    const float t = max(note_, 0.0f);
+    scratch_ = (0.45f + 1.6f * bite + (turning_ ? 1.4f : 0.0f) + (stroke_ == kTremolo ? 0.8f : 0.0f)) *
+               (1.0f + noise_ * smooth_step(t * 120.0f) * (1.0f - smooth_step((t - 0.02f) * 16.0f)));
+    changing_ -= changing_ * min(1.0f, dt * (t < 0.03f ? 0.0f : 26.0f));
+    own_ += (own_to_ - own_) * min(1.0f, dt * 12.0f);
     if (!on_) return;
     if (stroke_ == kPlucked) {
       speed_ = weight_ = share_ = 0.0f;
@@ -197,7 +223,17 @@ class RightArm {
     }
 
     // From whatever the bow was doing to what is asked of it now.
-    speed_ = full * draw * (1.0f + waver_speed_) * (1.0f - 0.26f * easing);
+    speed_ = full * draw * (1.0f + waver_speed_) * (1.0f - 0.08f * easing);
+
+    // Rosin lies on the hair in patches of a few millimetres, and they go by as
+    // fast as the bow does: no two periods are quite alike.
+    const float by = std::fabs(speed_) * dt * 330.0f;
+    patch_ += (patch_to_ - patch_) * min(1.0f, 2.0f * by);
+    patch_left_ -= by;
+    if (patch_left_ <= 0.0f) {
+      patch_left_ += 1.0f;
+      patch_to_ = rng.bipolar();
+    }
 
     // How heavily: between the two edges. Under the lower one the string slips
     // twice in a period, over the upper one it is not let go in time.
@@ -232,7 +268,7 @@ class RightArm {
       if (slips_ < 1.1f && lost_ <= 0.0f) tries_ = 0;
       lean_ += ((lost_ > kListen ? firm_ : 0.0f) - lean_) * min(1.0f, 0.7f * periods);
     }
-    weight_ = edge * share_ * lay * (1.0f + 0.5f * bite) * (1.0f + waver_weight_) * std::exp2(1.44f * lean_ * care);
+    weight_ = edge * share_ * lay * (1.0f + 0.5f * bite) * (1.0f + waver_weight_ + ask.patchy * patch_) * std::exp2(1.44f * lean_ * care);
   }
 
  private:
@@ -246,30 +282,41 @@ class RightArm {
     odd_ = 1.0f + 0.5f * hand * rng.bipolar();
   }
 
+  // What becomes of a note: how far under its best it begins, when it is at its
+  // best and how far it falls. Every note has a way of its own.
+  void plan(Rng& rng, float hand, bool joined) {
+    const float loose = min(hand * 3.3333f, 2.0f);
+    from_db_ = (joined ? 7.0f : 9.0f) * clamp(1.0f + 0.6f * loose * rng.bipolar(), 0.0f, 2.0f);
+    peak_at_ = std::exp(0.75f * loose * rng.bipolar());
+    falls_db_ = 10.0f * clamp(1.0f + 0.5f * loose * rng.bipolar(), 0.0f, 2.0f);
+  }
+
   // The breath of a note: it speaks, it opens, it gives way. How long it takes
   // to open goes with the pace of the line. A finger that presses on the glass
   // does this itself, and then the arm keeps out of it.
-  float shape(const Asked& ask, float dt) {
-    const float open = 0.35f + 0.85f * clamp(ask.pace, 0.1f, 1.3f);
+  float shape(const Asked& ask) {
+    const float open = (0.2f + 0.55f * clamp(ask.pace, 0.1f, 1.6f)) * peak_at_;
     const float t = max(note_, 0.0f);
-    const float spoken = 1.0f - std::exp(-t / (0.12f * open));
-    const float opened = smooth_step(t / open);
-    const float gone = smooth_step((t - 1.25f * open) / (2.2f * open));
+    const float opened = smooth_step(0.15f + 0.85f * t / open);
+    const float gone = smooth_step((t - 1.05f * open) / (0.7f + 1.3f * open));
     const float hold = 1.0f - 0.8f * fed_share_;
-    const float down = ask.swell * hold * (4.0f * (1.0f - spoken) + 9.0f * (1.0f - opened) + 9.0f * gone);
-    sunk_ -= sunk_ * min(1.0f, dt * 7.0f);
-    const float arch = db_to_gain(-down) * (1.0f - sunk_ * smooth_step(t * 40.0f));
-    leans_ = 0.14f * ask.swell * hold * (2.0f * opened - 1.0f - gone);
-    return arch;
+    const float down = ask.swell * hold * (from_db_ * (1.0f - opened) * 1.6f + falls_db_ * gone);
+    // The breath of a join: deepest at its own moment, healed some 70 ms later.
+    const float off = (t - sinks_at_) * (t < sinks_at_ ? 1.0f / (sinks_at_ + 0.012f) : 1.0f / 0.075f);
+    const float dip = t > 0.0f || changing_ > 0.0f ? sunk_ * (1.0f - smooth_step(std::fabs(off))) : 0.0f;
+    leans_ = 0.14f * ask.swell * hold * (1.5f * opened - 0.4f - gone);
+    return db_to_gain(own_ * hold - down) * (1.0f - dip);
   }
 
   void waver(float hand, float dt, Rng& rng) {
     waver_left_ -= dt;
     if (waver_left_ <= 0.0f) {
       waver_left_ = 0.09f + 0.16f * rng.uniform();
+      if (rng.uniform() < 0.3f) waver_to_place_ = clamp(1.1f * hand * rng.gaussian(), -0.7f, 0.7f);
       waver_to_speed_ = 0.11f * hand * rng.bipolar();
       waver_to_weight_ = 0.26f * hand * rng.bipolar();
     }
+    waver_place_ += (waver_to_place_ - waver_place_) * min(1.0f, dt * 2.5f);
     const float k = min(1.0f, dt * 9.0f);
     waver_speed_ += (waver_to_speed_ - waver_speed_) * k;
     waver_weight_ += (waver_to_weight_ - waver_weight_) * k;
@@ -289,7 +336,7 @@ class RightArm {
     const float turn_seconds = 0.09f + 0.05f * odd_;
     const float up = speeding(since_ / seconds);
     const float start = from_ / max(full, 1.0e-4f);
-    const float arch = shape(ask, dt);
+    const float arch = shape(ask);
     arch_ = arch;
     float going = way_ * arch;
     if (turning_) {
@@ -302,7 +349,10 @@ class RightArm {
     *draw = start + (going - start) * up;
     if (since_ >= seconds || start * way_ <= 0.0f) hair_ += (*draw * way_ > 0.0f ? *draw * way_ : 0.0f) * full * dt;
     if (!turning_ && hair_ > kHair * (0.93f + 0.06f * odd_ - 0.06f) && !lifting_) {
-      note_ = 0.3f * (0.4f + ask.pace);  // the note goes on, and grows once more
+      note_ = 0.15f * (0.4f + ask.pace);  // the note goes on, and grows once more
+      noise_ = 0.0f;
+      sunk_ = 0.0f;
+      plan(rng, ask.hand, true);
       turn(rng, ask.hand);
     }
     const float quick = clamp(1.0f - (ask.attack - 0.02f) / 0.4f, 0.0f, 1.0f);
@@ -366,6 +416,9 @@ class RightArm {
 
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;
+  float waver_place_ = 0.0f, waver_to_place_ = 0.0f;
+  float sinks_at_ = 0.03f, noise_ = 0.0f, changing_ = 0.0f, own_ = 0.0f, own_to_ = 0.0f;
+  float from_db_ = 8.0f, peak_at_ = 1.0f, falls_db_ = 10.0f;
   bool fed_ = false;
   float fed_to_ = 0.7f, fed_now_ = 0.7f, fed_share_ = 0.0f;
   bool on_ = false, lifting_ = false, joined_ = false, turning_ = false, pluck_ready_ = false;
@@ -373,6 +426,7 @@ class RightArm {
   float way_ = 1.0f, strength_ = 0.7f, speed_ = 0.0f, weight_ = 0.0f, share_ = 0.0f, from_ = 0.0f;
   float since_ = 0.0f, since_turn_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, odd_ = 1.0f;
   float lean_ = 0.0f, firm_ = 0.0f, lost_ = 0.0f, slips_ = 1.0f, away_ = 0.0f, hurry_ = 0.0f, pluck_ = 0.0f;
+  float patch_ = 0.0f, patch_to_ = 0.0f, patch_left_ = 0.0f;
   float bounce_at_ = 0.0f, beat_left_ = 0.0f, beat_long_ = 1.0f;
   float waver_speed_ = 0.0f, waver_weight_ = 0.0f, waver_to_speed_ = 0.0f, waver_to_weight_ = 0.0f, waver_left_ = 0.0f;
 };

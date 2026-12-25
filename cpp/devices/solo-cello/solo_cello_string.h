@@ -165,7 +165,8 @@ class BowedString {
   // One sample: the bridge moves at `bridge_speed`; the bow at `bow_speed` with
   // `weight` newtons; `push` is a finger's own force on the string at the same
   // place and `damp` its flesh there (kg/s). `grain` is noise from -1 to 1.
-  void tick(float bridge_speed, float bow_speed, float weight, float push, float damp, float grain) {
+  // `rough` is how unevenly the hair itself goes by, in metres a second.
+  void tick(float bridge_speed, float bow_speed, float weight, float push, float damp, float grain, float rough) {
     float x = read(nut_, nut_delay_);
     if (fade_ > 0.0f) {
       x += (read(nut_, old_nut_) - x) * fade_;
@@ -187,18 +188,20 @@ class BowedString {
     if (weight > 0.0f) {
       const float tn = -kTwistKeep * twist_nut_[(write_ - twist_nut_delay_) & kTwistMask];
       const float tb = -kTwistKeep * twist_bridge_[(write_ - twist_bridge_delay_) & kTwistMask];
-      const float skin = still + f * a_ + tn + tb - bow_speed;
+      const float skin = still + f * a_ + tn + tb - bow_speed - rough;
       const float hold = -skin * inverse_;
       const float grip = weight * (warm_ + extra_ / (1.0f + heat_ + heat_ * heat_)) * (1.0f + grain_ * grain);
       const float pull = hold > grip ? grip : (hold < -grip ? -grip : hold);
       const float slip = skin + pull * (a_ + at_);
       const float warmed = pull != hold ? heat_rate_ * (slip < 0.0f ? -slip : slip) : 0.0f;
+      slides_ = pull != hold ? 1.0f : 0.0f;
       heat_ = flush_denormal((heat_ + warmed) * cool_);
       f += pull;
       const float twist = pull * at_;
       twist_nut_[write_ & kTwistMask] = flush_denormal(tb + twist);
       twist_bridge_[write_ & kTwistMask] = flush_denormal(tn + twist);
     } else {
+      slides_ = 0.0f;
       heat_ = flush_denormal(heat_ * cool_);
       twist_nut_[write_ & kTwistMask] = twist_bridge_[write_ & kTwistMask] = 0.0f;
     }
@@ -218,6 +221,8 @@ class BowedString {
     bridge_delay_ += bridge_step_;
   }
 
+  // 1 while the string slips under the hair.
+  float slides() const { return slides_; }
   float speed() const { return speed_; }  // of the string under the bow
 
   // How fast a string snaps back that is drawn at `bow_speed`, for counting.
@@ -275,6 +280,7 @@ class BowedString {
   float nut_delay_ = 100.0f, nut_step_ = 0.0f, bridge_delay_ = 10.0f, bridge_step_ = 0.0f;
   float old_nut_ = 100.0f, old_bridge_ = 10.0f, fade_ = 0.0f, fade_step_ = 0.0f;
   int twist_nut_delay_ = 10, twist_bridge_delay_ = 2;
+  float slides_ = 0.0f;
   float speed_ = 0.0f, snap_way_ = 1.0f, snap_low_ = -1.0f, level_ = 0.0f;
   int snaps_ = 0;
   bool snapping_ = false;

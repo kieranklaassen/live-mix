@@ -136,7 +136,7 @@ inline void SoloCello::give_strings() {
   }
   if (count == 0) return;
 
-  if (static_cast<int>(param(kLeftHand) + 0.5f) != kNewFinger) {
+  if (static_cast<int>(param(kLeftHand) + 0.5f) != kFreshBow) {
     // A key that comes while another has been held takes the nearest finger.
     int key = -1, from = -1;
     float nearest = 1.0e9f;
@@ -239,12 +239,23 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
 inline void SoloCello::move(int v, Key& key) {
   using namespace solo_cello;
   Voice& voice = voices_[v];
-  const bool slides = static_cast<int>(param(kLeftHand) + 0.5f) == kSlides;
+  const bool sings = static_cast<int>(param(kLeftHand) + 0.5f) == kSings;
   const float up = semitones(v, key.hz);
-  const float far = 12.0f * std::fabs(std::log2(key.hz / kit::max(voice.hz, 1.0f)));
+  const float goes = 12.0f * std::log2(key.hz / kit::max(voice.meant, 1.0f));
+  Join join;
+  if (sings) {
+    join.draw(ask_.slide, goes, last_far_ > 5.5f || key.gain > voice.arm.strength() + 0.04f, slid_, ask_.hand, hands_);
+  } else {
+    join.far = std::fabs(goes);
+    join.seconds = 0.016f;
+  }
+  slid_ = join.sings;
+  last_far_ = join.far;
   int to = v;
-  if (!slides || up < -0.3f || up > 36.0f) {
-    float least = slides ? 1.0e9f : cost(v, key.hz, true) - 70.0f;
+  if (!join.sings || up < -0.3f || up > 36.0f) {
+    // Over more than a fourth another string is nearer, and the old one rings on.
+    float least = cost(v, key.hz, true) - 70.0f + (sings && join.far > 5.5f ? 9.0f : 0.0f);
+    if (up >= -0.3f && sings && join.far <= 5.5f) least -= 6.0f;
     for (int other = 0; other < kVoices; ++other) {
       if (other == v || voices_[other].key >= 0) continue;
       const float price = cost(other, key.hz, false);
@@ -258,9 +269,11 @@ inline void SoloCello::move(int v, Key& key) {
     // The keys under the old finger come along, or there would be no way back.
     const float way = voice.arm.way();
     voice.key = -1;
-    voice.arm.leave(0.07f);
+    voice.arm.leave(0.05f);
     start(to, key, 0.0f, true, way);
     voices_[to].arm.carry(voice.arm);
+    voices_[to].hand.carry(voice.hand, join);
+    voices_[to].arm.take(join, hands_, ask_.hand);
     for (Key& other : keys_) {
       if (other.id >= 0 && other.string == v) other.string = to;
     }
@@ -269,8 +282,8 @@ inline void SoloCello::move(int v, Key& key) {
   key.string = v;
   feel(voice, key);
   const float there = reach(v, key.hz);
-  voice.hand.move(there, there == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), ask_.slide, slides, ask_.hand, hands_);
-  voice.arm.next(key.gain, far, hands_, ask_.hand);
+  voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join);
+  voice.arm.next(key.gain, join, hands_, ask_.hand);
   newest_ = v;
   if (!sustains()) {
     way_ = -way_;
