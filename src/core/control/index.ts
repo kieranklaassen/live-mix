@@ -180,6 +180,16 @@ export {
   type FingerPlayer,
 } from './fingers'
 export { FingerTake, type TakenNote } from './FingerTake'
+export { glassKeys, glassPitch, type GlassKeys, type GlassKeysOptions } from './glass-keys'
+export {
+  GlassFingers,
+  glassPointer,
+  type GlassFinger,
+  type GlassFingersOptions,
+  type GlassPointer,
+  type GlassSettle,
+  type PointerEventLike,
+} from './GlassFingers'
 export {
   MPE_BEND_RANGE,
   MPE_MASTER_BEND_RANGE,
