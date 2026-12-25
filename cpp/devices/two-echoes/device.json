@@ -1,0 +1,458 @@
+{
+  "id": "two-echoes",
+  "name": "Two Echoes",
+  "category": "delay",
+  "description": "Two tape machines at once: an old one that thickens, wavers and swims on one side, and a clear new one that throws its repeats about on the other.",
+  "class": "TwoEchoes",
+  "header": "two_echoes.h",
+  "sources": [],
+  "memoryMb": 8,
+  "vector": true,
+  "meters": [
+    {
+      "key": "oldLoop",
+      "name": "Old loop",
+      "display": true
+    },
+    {
+      "key": "newLoop",
+      "name": "New loop",
+      "display": true
+    },
+    {
+      "key": "oldSpeed",
+      "name": "Old speed",
+      "display": true
+    },
+    {
+      "key": "newSpeed",
+      "name": "New speed",
+      "display": true
+    },
+    {
+      "key": "oldLevel",
+      "name": "Old level",
+      "display": true
+    },
+    {
+      "key": "newLevel",
+      "name": "New level",
+      "display": true
+    },
+    {
+      "key": "newTimeNow",
+      "name": "New time",
+      "unit": "ms",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "oldTime",
+      "name": "Old Time",
+      "min": 120,
+      "max": 1200,
+      "default": 480,
+      "taper": "log",
+      "unit": "ms",
+      "description": "The way to the last head of the old machine, and so the beat of its repeats. Turned while it sounds, the motor takes its time and all on the tape bends in pitch."
+    },
+    {
+      "key": "oldHeads",
+      "name": "Old Heads",
+      "choices": [
+        "Near",
+        "Middle",
+        "Far",
+        "Near and far",
+        "Middle and far",
+        "All",
+        "None"
+      ],
+      "default": 2,
+      "description": "Which of its three heads play. They stand unevenly, so two or three make a limping pattern. None leaves the chorus and the spring alone."
+    },
+    {
+      "key": "oldRepeats",
+      "name": "Old Repeats",
+      "min": 0,
+      "max": 1.1,
+      "default": 0.45,
+      "description": "How much the old machine records again of what it plays. Near the top it no longer dies away and sings on, held by the tape."
+    },
+    {
+      "key": "oldInput",
+      "name": "Old Input",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "How hard the sound is pushed into the old amplifier. It thickens on one side of the wave, and loud notes make it sink and swell back."
+    },
+    {
+      "key": "oldAge",
+      "name": "Old Age",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How worn the old machine is. The tape wavers and loses its highs, thin places and the join come round, and a trace of the last turn stays."
+    },
+    {
+      "key": "oldTone",
+      "name": "Old Tone",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "What the old machine passes on each turn. Down it gets darker, up it loses its lows and turns thin and near."
+    },
+    {
+      "key": "newTime",
+      "name": "New Time",
+      "min": 100,
+      "max": 1500,
+      "default": 360,
+      "taper": "log",
+      "unit": "ms",
+      "description": "The way to the last head of the new machine, and so the beat of its repeats. Its motor finds a new speed quickly. Tie can take this over."
+    },
+    {
+      "key": "newHeads",
+      "name": "New Heads",
+      "choices": [
+        "Far",
+        "Across",
+        "Dotted",
+        "All"
+      ],
+      "default": 1,
+      "description": "Which of its four even heads play: the last, one at half the way to the other side, one at three quarters, or all of them in a run."
+    },
+    {
+      "key": "newRepeats",
+      "name": "New Repeats",
+      "min": 0,
+      "max": 1.1,
+      "default": 0.4,
+      "description": "How much the new machine records again of what its last head plays. Near the top it no longer dies away and sings on, held by the tape."
+    },
+    {
+      "key": "newThrow",
+      "name": "New Throw",
+      "min": 0,
+      "max": 1,
+      "default": 0.8,
+      "description": "How far the new machine throws its heads and its repeats from side to side. Down, all of them stay in the middle of its place."
+    },
+    {
+      "key": "newAge",
+      "name": "New Age",
+      "min": 0,
+      "max": 1,
+      "default": 0.1,
+      "description": "How worn the new machine is. Fresh it is clear and steady, and as it wears it turns into an old one."
+    },
+    {
+      "key": "newTone",
+      "name": "New Tone",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "What the new machine passes on each turn. Down it gets darker, up it loses its lows and turns light and glassy."
+    },
+    {
+      "key": "tie",
+      "name": "Tie",
+      "choices": [
+        "Free",
+        "Equal",
+        "Two thirds",
+        "Three quarters",
+        "Half",
+        "One and a half"
+      ],
+      "default": 0,
+      "description": "Ties the time of the new machine to that of the old one, as a share of it. Free leaves each its own time."
+    },
+    {
+      "key": "balance",
+      "name": "Balance",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "Which machine is heard. Down only the old one with its chorus and spring, up only the new one, and both alike between them."
+    },
+    {
+      "key": "cross",
+      "name": "Cross",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "Sends what each machine plays to the record head of the other, so that their repeats weave into a cloud. High, it can keep itself alive."
+    },
+    {
+      "key": "sides",
+      "name": "Sides",
+      "choices": [
+        "Old left",
+        "Old right",
+        "Both middle",
+        "Both wide"
+      ],
+      "default": 0,
+      "description": "Where the machines stand: one on each side, the other way round, both close to the middle, or both across the whole width."
+    },
+    {
+      "key": "chorus",
+      "name": "Chorus",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "description": "A short moving line behind the heads of the old machine. It doubles the repeats and makes them swim."
+    },
+    {
+      "key": "spring",
+      "name": "Spring",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "A pair of springs in the old machine that hear its amplifier and its heads. They leave a short metal tail that chirps."
+    },
+    {
+      "key": "mix",
+      "name": "Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "Balance between the dry signal and the two machines."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "The level of everything that leaves, dry and wet."
+    }
+  ],
+  "presets": {
+    "One on each side": {},
+    "Slap pair": {
+      "oldTime": 310,
+      "oldHeads": 0,
+      "oldRepeats": 0.12,
+      "oldInput": 0.6,
+      "newTime": 128,
+      "newHeads": 0,
+      "newRepeats": 0.08,
+      "newThrow": 0.2,
+      "chorus": 0,
+      "spring": 0.08,
+      "mix": 0.42
+    },
+    "Dub that sings": {
+      "oldTime": 620,
+      "oldHeads": 4,
+      "oldRepeats": 1.02,
+      "oldInput": 0.65,
+      "oldAge": 0.45,
+      "oldTone": 0.4,
+      "newHeads": 0,
+      "newRepeats": 0.5,
+      "tie": 3,
+      "balance": 0.32,
+      "cross": 0.2,
+      "sides": 3,
+      "spring": 0.45,
+      "mix": 0.36,
+      "output": -1
+    },
+    "Ping across": {
+      "newTime": 560,
+      "newHeads": 1,
+      "newRepeats": 0.62,
+      "newThrow": 1,
+      "newAge": 0,
+      "balance": 1,
+      "sides": 3,
+      "mix": 0.38
+    },
+    "Worn lullaby": {
+      "oldTime": 720,
+      "oldHeads": 2,
+      "oldRepeats": 0.55,
+      "oldInput": 0.5,
+      "oldAge": 0.9,
+      "oldTone": 0.45,
+      "newHeads": 0,
+      "newAge": 0.95,
+      "newTone": 0.35,
+      "tie": 4,
+      "balance": 0.3,
+      "sides": 2,
+      "chorus": 0.4,
+      "spring": 0.2,
+      "mix": 0.45
+    },
+    "Crisp dotted": {
+      "newTime": 500,
+      "newHeads": 2,
+      "newRepeats": 0.42,
+      "newThrow": 0.9,
+      "newAge": 0,
+      "newTone": 0.62,
+      "balance": 0.9,
+      "sides": 3,
+      "chorus": 0,
+      "spring": 0,
+      "mix": 0.36
+    },
+    "Crossed cloud": {
+      "oldTime": 830,
+      "oldHeads": 5,
+      "oldRepeats": 0.6,
+      "oldAge": 0.55,
+      "oldTone": 0.42,
+      "newHeads": 3,
+      "newRepeats": 0.5,
+      "newAge": 0.3,
+      "newTone": 0.4,
+      "tie": 2,
+      "cross": 0.75,
+      "sides": 3,
+      "chorus": 0.6,
+      "spring": 0.2,
+      "mix": 0.46
+    },
+    "Chorus and spring": {
+      "oldHeads": 6,
+      "oldInput": 0.45,
+      "balance": 0,
+      "sides": 3,
+      "chorus": 0.85,
+      "spring": 0.6,
+      "mix": 0.5,
+      "output": 1
+    },
+    "Short room of heads": {
+      "oldTime": 210,
+      "oldHeads": 5,
+      "oldRepeats": 0.55,
+      "oldAge": 0.25,
+      "newTime": 172,
+      "newHeads": 3,
+      "newRepeats": 0.6,
+      "newThrow": 1,
+      "newTone": 0.4,
+      "cross": 0.35,
+      "sides": 3,
+      "chorus": 0.3,
+      "spring": 0.12,
+      "mix": 0.34
+    },
+    "Runaway, held": {
+      "oldTime": 440,
+      "oldHeads": 2,
+      "oldRepeats": 1.1,
+      "oldAge": 0.4,
+      "newHeads": 0,
+      "newRepeats": 1.08,
+      "tie": 5,
+      "cross": 0.3,
+      "sides": 3,
+      "chorus": 0.35,
+      "mix": 0.32,
+      "output": -3
+    },
+    "Thick old mono": {
+      "oldTime": 390,
+      "oldHeads": 2,
+      "oldRepeats": 0.5,
+      "oldInput": 0.95,
+      "oldAge": 0.4,
+      "oldTone": 0.55,
+      "balance": 0,
+      "sides": 2,
+      "chorus": 0.1,
+      "spring": 0.1,
+      "mix": 0.42
+    },
+    "Two against three": {
+      "oldTime": 900,
+      "oldHeads": 1,
+      "oldRepeats": 0.35,
+      "newHeads": 1,
+      "newRepeats": 0.5,
+      "tie": 2,
+      "sides": 1,
+      "chorus": 0.15,
+      "spring": 0,
+      "mix": 0.4
+    },
+    "Same time, two tapes": {
+      "oldTime": 430,
+      "oldHeads": 2,
+      "oldRepeats": 0.5,
+      "oldAge": 0.6,
+      "newHeads": 0,
+      "newRepeats": 0.5,
+      "newThrow": 0,
+      "newAge": 0.55,
+      "tie": 1,
+      "sides": 3,
+      "chorus": 0.5,
+      "spring": 0,
+      "mix": 0.4
+    },
+    "Thin and far off": {
+      "oldTime": 560,
+      "oldHeads": 3,
+      "oldRepeats": 0.62,
+      "oldTone": 0.95,
+      "oldAge": 0.5,
+      "newTime": 940,
+      "newHeads": 0,
+      "newRepeats": 0.4,
+      "newTone": 0.95,
+      "balance": 0.45,
+      "sides": 3,
+      "chorus": 0.2,
+      "spring": 0.35,
+      "mix": 0.5,
+      "output": 1
+    },
+    "Long and low": {
+      "oldTime": 1180,
+      "oldHeads": 2,
+      "oldRepeats": 0.72,
+      "oldTone": 0.15,
+      "oldAge": 0.3,
+      "newTime": 1460,
+      "newHeads": 1,
+      "newRepeats": 0.6,
+      "newTone": 0.12,
+      "sides": 3,
+      "chorus": 0.45,
+      "spring": 0.05,
+      "mix": 0.44
+    },
+    "Swimming double": {
+      "oldTime": 120,
+      "oldHeads": 0,
+      "oldRepeats": 0,
+      "oldAge": 0.7,
+      "newTime": 104,
+      "newHeads": 0,
+      "newRepeats": 0,
+      "newAge": 0.6,
+      "newThrow": 0.3,
+      "sides": 3,
+      "chorus": 1,
+      "spring": 0,
+      "mix": 0.5
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit, with its bucket line, its spring tank and its amplifier stage. Tape is modelled as a place that heads read at fixed distances. Not a model of any unit."
+  }
+}
