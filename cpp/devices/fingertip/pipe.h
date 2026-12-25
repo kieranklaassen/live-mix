@@ -1,0 +1,100 @@
+#pragma once
+
+// A stopped pipe that is blown. At the back of the surface a jet of air
+// crosses its mouth, as over the neck of a bottle: the jet is drawn in and out
+// by the pipe and can give no more than there is of it, so the tone is round
+// and most of what is heard beside it is air. At the front a reed sits on the
+// mouth: a valve that the breath presses shut, with a mass of its own, letting
+// through what a slit lets through (the flow goes with the square root of the
+// pressure). Pressed hard it beats against its seat, and that is where its
+// edge comes from. Between the two both feed the one pipe.
+
+#include "parts.h"
+
+namespace livemix {
+namespace fingertip {
+
+class Pipe {
+ public:
+  void begin(uint32_t seed) {
+    air_.clear();
+    low_ = apart_low_ = noise_low_ = dc_x_ = dc_y_ = 0.0f;
+    noise_.seed(seed);
+  }
+
+  void aim(const Touch& t, float sr) {
+    const float w = kit::kTwoPi * t.hz / sr;
+    const float period = sr / t.hz;
+    const float x = kit::clamp((t.front - 0.15f) * (1.0f / 0.7f), 0.0f, 1.0f);
+    const float reed = x * x * (3.0f - 2.0f * x);
+    // A wide neck swallows all but the lowest; a narrow bore keeps them.
+    const float open = t.hz * std::exp2(-0.5f + 1.4f * t.front + 2.9f * t.press) + 2600.0f * t.front * t.front * std::exp2(1.6f * (t.tip - 0.4f) + 2.2f * (t.press - 0.55f));
+    const float pole = pole_of(open, sr);
+    const float loss = kit::lerp(0.9f, 0.96f, t.front);
+    const float reed_pole = pole_of(1300.0f + 3600.0f * t.tip + 0.5f * t.hz, sr);
+    const float late = pole_delay(pole, w);
+    delay_.aim(kit::clamp(0.5f * period - late, 2.0f, kLongest), t.first);
+    pole_ = pole;
+    loss_ = loss / kit::max(pole_gain(pole, w), 0.55f);
+    loss_ = kit::min(loss_, 1.25f);
+    reed_pole_ = reed_pole;
+    reed_.aim(reed, t.first);
+    // The jet: as much of it as there is breath, and it bends more sharply the
+    // harder it is blown.
+    jet_.aim(0.3f * t.reach, t.first);
+    bend_ = (0.3f + 0.25f * std::exp2(3.6f * t.press)) / kit::max(0.3f * t.reach, 1.0e-3f);
+    // The reed: breath over what shuts it, and how much the slit lets through.
+    blow_.aim((0.41f + 0.42f * t.press) * kit::min(t.reach * 3.0f, 1.0f), t.first);
+    slit_ = 0.34f + 0.3f * t.press + 0.12f * t.tip;
+    // A reed gives a smaller wave than a jet does.
+    level_.aim(t.loud * (1.0f + 3.6f * reed), t.first);
+    reach_.aim(t.reach, t.first);
+    grain_ = t.air * (0.3f + 0.7f * t.air) * std::sqrt(sr / 48000.0f) * kit::lerp(0.5f, 0.12f, reed);
+    hiss_ = kit::lerp(0.5f, 0.05f, reed) * t.air * t.air * std::sqrt(sr / 48000.0f);
+    noise_pole_ = pole_of(kit::clamp(2.2f * t.hz + 900.0f + 2500.0f * t.tip, 300.0f, 9000.0f), sr);
+    dc_ = 1.0f - kit::kTwoPi * 0.25f * t.hz / sr;
+  }
+
+  void render(int n, float* out, float* feed) {
+    for (int i = 0; i < n; ++i) {
+      const float end = air_.read(delay_.next());
+      low_ = flush_denormal(end + (low_ - end) * pole_);
+      const float in = -low_ * loss_;
+      const float white = noise_.bipolar();
+      noise_low_ = white + (noise_low_ - white) * noise_pole_;
+      const float loud = level_.next(), reach = reach_.next(), jet = jet_.next(), reed = reed_.next();
+      // Air over the mouth.
+      const float blown = in + jet * kit::fast_tanh(bend_ * in);
+      // Air through the slit: opening by the reed's own slow answer.
+      const float c = blow_.next() - 2.0f * in;
+      const float slit = slit_ * kit::max(1.0f - kit::max(apart_low_, -0.3f), 0.0f);
+      const float root = 0.5f * (std::sqrt(slit * slit + 4.0f * std::fabs(c)) - slit);
+      const float flow = c < 0.0f ? -slit * root : slit * root;
+      const float apart = c - flow;
+      apart_low_ = flush_denormal(apart + (apart_low_ - apart) * reed_pole_);
+      const float valve = in + flow;
+      const float turbulence = noise_low_ * grain_ * (0.45f * reach + 0.4f * std::fabs(flow) * reed);
+      const float away = kit::clamp(kit::lerp(blown, valve, reed) + turbulence, -4.0f, 4.0f);
+      air_.write(away);
+      // Out of the mouth comes the pressure there, out of the bell what does
+      // not turn back.
+      const float mouth = away + in;
+      const float bell = (end - low_) * 1.5f + 0.5f * end;
+      const float heard = (kit::lerp(1.25f * mouth, 2.6f * mouth + 2.4f * bell, reed) + hiss_ * noise_low_ * reach) * loud;
+      dc_y_ = flush_denormal(heard - dc_x_ + dc_ * dc_y_);
+      dc_x_ = heard;
+      out[i] = dc_y_;
+      feed[i] = dc_y_;
+    }
+  }
+
+ private:
+  Wave air_;
+  kit::Rng noise_;
+  Line delay_, jet_, blow_, reed_, level_, reach_;
+  float pole_ = 0.0f, loss_ = 0.9f, bend_ = 1.0f, slit_ = 0.3f, reed_pole_ = 0.0f, grain_ = 0.0f, hiss_ = 0.0f, noise_pole_ = 0.0f;
+  float low_ = 0.0f, apart_low_ = 0.0f, noise_low_ = 0.0f, dc_ = 0.99f, dc_x_ = 0.0f, dc_y_ = 0.0f;
+};
+
+}  // namespace fingertip
+}  // namespace livemix
