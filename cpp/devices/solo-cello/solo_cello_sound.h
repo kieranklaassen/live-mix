@@ -95,7 +95,8 @@ inline void SoloCello::wake() {
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
   for (kit::Smoother* s : smoothers) s->snap(s->target);
   clock_.counter = 0;
-  ask_.among = 1.0f;
+  ask_.among = ask_.pace = 1.0f;
+  last_on_ = now_;
   hands_.seed(0x5E110u + 7919u * order_);
   hair_.seed(0xB0A12u + 104729u * order_);
   if (slept_) {
@@ -191,7 +192,7 @@ inline void SoloCello::step_voice(int v) {
   const bool dragged = std::fabs(drag) > 0.02f;
 
   const float strength = voice.arm.strength();
-  const float up = voice.hand.step(ask_, strength, std::fabs(drag) / dt_, dt_, hands_) + voice.bend;
+  const float up = voice.hand.step(ask_, strength, voice.arm.opened(), std::fabs(drag) / dt_, dt_, hands_) + voice.bend;
   const float meant = kit::clamp(voice.open_hz * std::exp2(up * (1.0f / 12.0f)), lowest_hz_, 3600.0f);
   // What the ear mends is owed to the bow; a string that rings by itself needs less.
   const bool bow_on = voice.arm.on() && voice.weight > 0.0f;
@@ -233,7 +234,7 @@ inline void SoloCello::step_voice(int v) {
   }
   const float trim = voice.string.bridge_lag() + bridge_.lag(hz, make.impedance) * inner_rate_;
   if (voice.hand.take_fall() && !voice.string.falling()) {
-    if (voice.level > 1.0e-5f) voice.string.fall(static_cast<int>(0.009f * inner_rate_));
+    if (voice.level > 1.0e-5f) voice.string.fall(static_cast<int>(voice.hand.falls_in() * inner_rate_));
     voice.string.jump_length(hz, voice.place, trim);
   } else {
     voice.string.set_length(hz, voice.place, trim, clock_.period * times_);
@@ -242,7 +243,7 @@ inline void SoloCello::step_voice(int v) {
   // The bow.
   const int snaps = voice.string.take_snaps();
   const float t = voice.hand.travel();
-  const float easing = voice.hand.travelling() ? 4.0f * t * (1.0f - t) : 0.0f;
+  const float easing = voice.hand.travelling() ? 4.0f * t * (1.0f - t) * kit::min(1.0f, 0.3f + 0.1f * voice.hand.far()) : 0.0f;
   voice.arm.step(ask_, make.impedance, voice.place, 1.0f / hz, snaps, easing, dt_, hands_);
   voice.string.expect_snap(voice.arm.speed(), voice.place);
   voice.speed_step = (voice.arm.speed() - voice.speed) * n;
@@ -285,7 +286,7 @@ inline void SoloCello::step_voice(int v) {
   // corner that runs along the string is round and little of it is left.
   const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
   const float edges = voice.free ? 0.0f
-                                 : 15.0f * (knob - 0.4f) + 5.0f * (ask_.press - 0.5f) + 9.0f * ask_.touch * (strength - 0.7f) + make.tone -
+                                 : 15.0f * (knob - 0.4f) + 5.0f * (ask_.press - 0.5f) + 9.0f * ask_.touch * (strength - 0.7f) + 6.0f * (voice.arm.opened() - 0.8f) + make.tone -
                                        make.dull * kit::max(0.0f, high_up - 7.0f);
   const float sharp = kit::db_to_gain(kit::clamp(edges, -15.0f, 12.0f)) - 1.0f;
   voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
@@ -340,7 +341,7 @@ inline void SoloCello::process(int frames) {
           if (!voice.runs) continue;
           float push = 0.0f, flesh = 0.0f;
           if (voice.pull.left > 0) push = pulled(voice.pull, &flesh);
-          voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain);
+          voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain * voice.arm.scratch());
         }
         inner[k] = out;
       }
@@ -362,7 +363,7 @@ inline void SoloCello::process(int frames) {
     body_.process(x, &left, &right);
     const float bare = bare_high_.process(bare_low_.lowpass(x)) * 0.16f;
     // Above the last of the resonances there is a little of hair and string themselves.
-    const float hair = near_.highpass(x) * 0.07f;
+    const float hair = near_.highpass(x) * 0.2f;
     left += hair;
     right += hair;
     const float mix = body_mix_.next();

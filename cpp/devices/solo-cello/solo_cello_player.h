@@ -22,6 +22,7 @@ struct Asked {
   float stroke_rate = 8.5f;
   float vibrato = 0.45f, vibrato_rate = 5.3f, vibrato_delay = 0.32f, slide = 0.14f;
   float hand = 0.3f;
+  float pace = 1.0f;           // seconds from note to note, as the line has gone lately
   // The rosin, for the law of the two edges.
   float grip_drop = 0.6f, soften = 3.0f;
 };
@@ -98,6 +99,9 @@ class LeftHand {
     rolled_ = 0.0f;
     rate_drift_ = depth_drift_ = 0.0f;
     fall_ = false;
+    falls_in_ = 0.009f;
+    far_ = wander_ = 0.0f;
+    rises_ = true;
     open_ = true;
     bend_ = 0.0f;
   }
@@ -108,6 +112,8 @@ class LeftHand {
     travel_ = 1.0f;
     travel_step_ = 0.0f;
     fall_ = true;
+    falls_in_ = 0.009f;
+    far_ = 0.0f;
     open_ = open;
     miss_ = open ? 0.0f : miss;
     since_ = 0.0f;
@@ -118,18 +124,25 @@ class LeftHand {
   // Moves the sounding finger. Inside a position the fingers lie ready and one
   // of them just falls; over a longer way the hand travels with the finger still
   // down, and the finger that is meant falls when it is nearly there.
-  void move(float semitones, bool open, float miss, float seconds, bool slides) {
+  void move(float semitones, bool open, float miss, float seconds, bool slides, float hand, Rng& rng) {
     const float way = semitones - at_;
     const float far = way < 0.0f ? -way : way;
-    const bool inside = far < 4.6f;
-    const float share = !slides ? 0.0f
-                        : inside ? clamp((seconds - 0.1f) * 3.6f, 0.0f, 1.0f)
-                                 : clamp(0.45f + seconds * 3.0f, 0.0f, 1.0f);
+    const bool inside = far < 4.6f, up = way > 0.0f;
+    const float odd = 1.0f + hand * rng.bipolar();
     from_ = at_;
     to_ = semitones;
     open_ = open;
     miss_ = open ? 0.0f : miss;
-    if (share * far < 0.35f) {
+    // A finger that falls is on the string sooner than one that lifts is off it.
+    falls_in_ = (up ? 0.026f : 0.036f) * odd;
+    // Inside a position the finger rolls over to the next one; a shift takes the
+    // longer the farther it goes, and the hand comes down quicker than it went up.
+    const float share = !slides ? 0.0f
+                        : inside ? clamp(0.3f + 1.4f * seconds * odd, 0.0f, 1.0f)
+                                 : clamp(0.7f + 1.2f * seconds, 0.0f, 1.0f);
+    const float takes = inside ? (up ? 0.052f : 0.066f) * (0.5f + 3.6f * seconds) * (0.7f + 0.15f * far)
+                               : seconds * (0.7f + 0.11f * min(far, 30.0f)) * (up ? 1.0f : 0.84f);
+    if (share * far < 0.2f) {
       at_ = semitones;
       travel_ = 1.0f;
       travel_step_ = 0.0f;
@@ -137,14 +150,17 @@ class LeftHand {
     } else {
       travel_ = 0.0f;
       share_ = share;
-      travel_step_ = 1.0f / max(seconds * (0.6f + 0.4f * min(far / 12.0f, 1.5f)), 0.012f);
+      rises_ = up;
+      travel_step_ = 1.0f / max(takes * odd, 0.012f);
     }
-    since_ = min(since_, 0.1f);  // the roll dies away on the way and grows again
+    far_ = far;
+    // The roll dies away on the way and comes back sooner than after a rest.
+    since_ = min(since_, 0.12f);
   }
 
   // One control step of `dt` seconds; `hurry` is how fast the hand is being
   // dragged along, semitones a second, and a hand that travels does not roll. Says where the finger is, in semitones.
-  float step(const Asked& ask, float strength, float hurry, float dt, Rng& rng) {
+  float step(const Asked& ask, float strength, float opened, float hurry, float dt, Rng& rng) {
     since_ += dt;
     if (travel_ < 1.0f) {
       travel_ += travel_step_ * dt;
@@ -153,13 +169,15 @@ class LeftHand {
         at_ = to_;
         if (share_ < 0.985f) fall_ = true;
       } else {
-        const float u = travel_;
-        at_ = from_ + (to_ - from_) * share_ * u * u * u * (u * (6.0f * u - 15.0f) + 10.0f);
+        // Up it gathers speed towards the note, down it leaves at once and settles.
+        const float u = rises_ ? travel_ * (0.72f + 0.28f * travel_) : travel_ * (1.32f - 0.32f * travel_);
+        at_ = from_ + (to_ - from_) * share_ * smooth_step(u);
       }
     }
     miss_ *= 1.0f - dt / (0.11f + 0.1f * ask.hand);
     // The roll: slow to begin, each turn a little unlike the last.
-    const float grown = open_ ? 0.0f : smooth_step((since_ - ask.vibrato_delay) / (0.18f + ask.vibrato_delay));
+    const float delay = ask.vibrato_delay * clamp(0.25f + 0.85f * ask.pace, 0.4f, 1.0f);
+    const float grown = open_ ? 0.0f : smooth_step((since_ - delay) / (0.22f + 1.3f * delay));
     const float still = 1.0f / (1.0f + 0.12f * hurry * hurry);
     rolled_ += (grown * still - rolled_) * min(1.0f, dt * (still < 0.5f ? 40.0f : 14.0f));
     if (rolled_ > 1.0e-4f && ask.vibrato > 0.0f) {
@@ -170,11 +188,13 @@ class LeftHand {
         rate_drift_ = 0.6f * rate_drift_ + 0.045f * rng.bipolar();
         depth_drift_ = 0.5f * depth_drift_ + 0.16f * rng.bipolar();
       }
-      const float width = 0.52f * ask.vibrato * rolled_ * (1.0f + depth_drift_) * (0.75f + 0.36f * strength);
+      // A hand is never quite where a clean wave would have it.
+      wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
+      const float width = 0.66f * ask.vibrato * rolled_ * (1.0f + depth_drift_) * (0.55f + 0.36f * strength) * (0.55f + 0.7f * opened);
       const float sway = SineTable::lookup(turn_);
-      // Quicker up than down, and mostly under the note.
+      // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);
-      bend_ = width * (0.5f * roll - 0.3f);
+      bend_ = width * (0.5f * roll - 0.06f + 0.9f * wander_);
     } else {
       bend_ = 0.0f;
       turn_ = 0.0f;
@@ -197,12 +217,15 @@ class LeftHand {
   bool travelling() const { return travel_ < 1.0f; }
   float travel() const { return travel_; }
   float at() const { return at_; }
+  float far() const { return far_; }
+  float falls_in() const { return falls_in_; }  // seconds
 
  private:
   float at_ = 0.0f, from_ = 0.0f, to_ = 0.0f, travel_ = 1.0f, travel_step_ = 0.0f, share_ = 1.0f;
   float miss_ = 0.0f, mend_ = 0.0f, since_ = 0.0f, turn_ = 0.0f, rolled_ = 0.0f, bend_ = 0.0f;
   float rate_drift_ = 0.0f, depth_drift_ = 0.0f;
-  bool fall_ = false, open_ = true;
+  float falls_in_ = 0.01f, far_ = 0.0f, wander_ = 0.0f;
+  bool fall_ = false, open_ = true, rises_ = true;
 };
 
 }  // namespace solo_cello

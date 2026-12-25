@@ -146,7 +146,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f, dull_a_ = 0.9f;
   float lowest_hz_ = 26.0f;
   int times_ = 2;
-  long now_ = 0;
+  long now_ = 0, last_on_ = 0;
   uint32_t order_ = 0;
   bool live_ = false, slept_ = false;
   float way_ = -1.0f;

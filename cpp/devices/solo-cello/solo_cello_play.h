@@ -27,6 +27,12 @@ inline void SoloCello::note_on(int note_id, float frequency, float gain) {
     if (key.order < place->order) place = &key;
   }
   if (place->id >= 0) note_off(place->id);
+  // How the line goes: keys of one chord do not count.
+  const float gap = static_cast<float>(now_ - last_on_) / sample_rate();
+  if (gap > kChordSeconds) {
+    ask_.pace += 0.6f * (kit::clamp(gap, 0.08f, 1.6f) - ask_.pace);
+    last_on_ = now_;
+  }
   *place = Key();
   place->id = note_id;
   place->hz = frequency;
@@ -235,6 +241,7 @@ inline void SoloCello::move(int v, Key& key) {
   Voice& voice = voices_[v];
   const bool slides = static_cast<int>(param(kLeftHand) + 0.5f) == kSlides;
   const float up = semitones(v, key.hz);
+  const float far = 12.0f * std::fabs(std::log2(key.hz / kit::max(voice.hz, 1.0f)));
   int to = v;
   if (!slides || up < -0.3f || up > 36.0f) {
     float least = slides ? 1.0e9f : cost(v, key.hz, true) - 70.0f;
@@ -253,6 +260,7 @@ inline void SoloCello::move(int v, Key& key) {
     voice.key = -1;
     voice.arm.leave(0.07f);
     start(to, key, 0.0f, true, way);
+    voices_[to].arm.carry(voice.arm);
     for (Key& other : keys_) {
       if (other.id >= 0 && other.string == v) other.string = to;
     }
@@ -261,7 +269,8 @@ inline void SoloCello::move(int v, Key& key) {
   key.string = v;
   feel(voice, key);
   const float there = reach(v, key.hz);
-  voice.hand.move(there, there == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), ask_.slide, slides);
+  voice.hand.move(there, there == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), ask_.slide, slides, ask_.hand, hands_);
+  voice.arm.next(key.gain, far, hands_, ask_.hand);
   newest_ = v;
   if (!sustains()) {
     way_ = -way_;
