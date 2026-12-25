@@ -1,0 +1,268 @@
+{
+  "id": "solo-cello",
+  "name": "Solo Cello",
+  "category": "instrument",
+  "description": "One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along.",
+  "class": "SoloCello",
+  "header": "solo_cello.h",
+  "sources": [],
+  "vector": true,
+  "memoryMb": 4,
+  "meters": [
+    {
+      "key": "bow",
+      "name": "Place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "draw",
+      "name": "Speed of the bow, down or up",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "weight",
+      "name": "Weight on the string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "string",
+      "name": "String of the newest note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "finger",
+      "name": "Finger along the string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "swing",
+      "name": "String under the bow",
+      "unit": "",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "stroke",
+      "name": "Stroke",
+      "choices": [
+        "Long bow",
+        "Short strokes",
+        "Thrown bow",
+        "Tremolo",
+        "Plucked"
+      ],
+      "default": 0,
+      "description": "What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks."
+    },
+    {
+      "key": "strokeRate",
+      "name": "Stroke rate",
+      "min": 3,
+      "max": 14,
+      "default": 8.5,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "How fast the bow goes to and fro in Tremolo, and how fast a thrown bow bounces at first. No two strokes are quite the same length."
+    },
+    {
+      "key": "press",
+      "name": "Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How heavily the hair lies on the string, for its speed and its place. The middle sings; far down it only whispers, far up it groans and cracks."
+    },
+    {
+      "key": "speed",
+      "name": "Bow speed",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How fast the bow is drawn. Faster is louder and airier, and the bow is used up sooner, so it turns more often under a held note."
+    },
+    {
+      "key": "place",
+      "name": "Bow place",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "Where the string is touched, from over the fingerboard, round and hollow, to beside the bridge, thin and glassy. It moves the plucking finger as well."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.02,
+      "max": 3,
+      "default": 0.09,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.03,
+      "max": 6,
+      "default": 0.4,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bow takes to leave the string when a key is let go, and how long the string may ring after it."
+    },
+    {
+      "key": "swell",
+      "name": "Swell",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How far each bow grows from its start and falls away before it turns. At none every bow is drawn evenly from end to end."
+    },
+    {
+      "key": "vibrato",
+      "name": "Vibrato",
+      "min": 0,
+      "max": 1,
+      "default": 0.45,
+      "description": "How wide the finger rolls. It rolls back from the note more than over it, a little differently each time, and an open string has none."
+    },
+    {
+      "key": "vibratoRate",
+      "name": "Vibrato rate",
+      "min": 3,
+      "max": 8,
+      "default": 5.3,
+      "unit": "Hz",
+      "description": "How fast the finger rolls. It drifts a little by itself and quickens slightly as a note is played harder."
+    },
+    {
+      "key": "vibratoDelay",
+      "name": "Vibrato delay",
+      "min": 0.03,
+      "max": 3,
+      "default": 0.32,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a note stands still before the finger begins to roll. The rolling then grows for about as long again."
+    },
+    {
+      "key": "leftHand",
+      "name": "Left hand",
+      "choices": [
+        "Slides",
+        "Slurs",
+        "New finger"
+      ],
+      "default": 0,
+      "description": "What a key does while another is held: the finger slides to it, a finger falls on it in the same bow, or it is a note of its own and moves nothing."
+    },
+    {
+      "key": "slide",
+      "name": "Slide",
+      "min": 0.02,
+      "max": 1.5,
+      "default": 0.14,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the hand takes to travel to a new note. Short, it slides only between positions and lets the fingers fall inside one; long, the whole way is heard."
+    },
+    {
+      "key": "string",
+      "name": "String",
+      "choices": [
+        "Nearest",
+        "C string",
+        "G string",
+        "D string",
+        "A string"
+      ],
+      "default": 0,
+      "description": "The string a note is played on: the one nearest to where the hand is, or one of the four wherever the note can be found on it."
+    },
+    {
+      "key": "sympathy",
+      "name": "Open strings",
+      "min": 0,
+      "max": 1,
+      "default": 0.45,
+      "description": "How freely the strings that are not played ring along through the bridge. They answer the notes they hold in themselves; at none they are damped."
+    },
+    {
+      "key": "wolf",
+      "name": "Wolf",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "How far the wood gives way at its main note, near F below middle C. High up the note there stutters and growls as string and wood fight over it."
+    },
+    {
+      "key": "rosin",
+      "name": "Rosin",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How much rosin is on the hair. More of it grips harder and lets go with a grain that is heard in every slip; none is silky."
+    },
+    {
+      "key": "body",
+      "name": "Body",
+      "min": 0,
+      "max": 1,
+      "default": 0.8,
+      "description": "How much is heard of the wood and the air inside it, against the bare pull of the strings on the bridge."
+    },
+    {
+      "key": "mute",
+      "name": "Mute",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "A weight on the bridge, from none to a heavy practice mute. The more it weighs, the darker, softer and farther away the sound."
+    },
+    {
+      "key": "room",
+      "name": "Room",
+      "min": 0,
+      "max": 1,
+      "default": 0.22,
+      "description": "The wooden room it is played in, from none to a small hall. It is always a short one."
+    },
+    {
+      "key": "touch",
+      "name": "Touch",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "description": "How much the strength of a key changes the bow: a hard key draws faster and leans in, a soft one hardly touches the string. At none every key is alike."
+    },
+    {
+      "key": "hand",
+      "name": "Human hand",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -9,
+      "unit": "dB",
+      "description": "Output level of the instrument. A soft clip after it rounds off the peaks when several strings are played hard."
+    }
+  ],
+  "presets": {
+    "Slow solo": {}
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit. Four digital waveguide strings with a twisting wave beside the sideways one, a bow whose grip follows the warmth of the rosin (after the published studies of rosin that softens as it is warmed), solved exactly at every sample at twice the rate, one bridge that all strings share and eight resonances of the body that move it, and forty resonances that are heard. The bow is kept in the playable range of weight for its speed and place by the known law of its two edges. A player with two hands and an ear works the controls. The figures are voiced by measurement and are not those of a particular instrument."
+  },
+  "fingers": true
+}
