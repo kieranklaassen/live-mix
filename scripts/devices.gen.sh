@@ -74,6 +74,8 @@ build_generated_devices() {
     cpp/devices/closed-eyes/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device club-kit \
     cpp/devices/club-kit/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device club-mixer \
+    cpp/devices/club-mixer/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device coloured-noise \
     cpp/devices/coloured-noise/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device common-air \
@@ -443,6 +445,8 @@ test_generated_devices() {
     cpp/test/closed_eyes_test.cpp
   native_test club_kit_test \
     cpp/test/club_kit_test.cpp
+  native_test club_mixer_test \
+    cpp/test/club_mixer_test.cpp
   native_test coloured_noise_test \
     cpp/test/coloured_noise_test.cpp
   native_test common_air_test \

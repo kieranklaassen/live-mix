@@ -36,6 +36,7 @@ import { CLIMBING_GONG_DESCRIPTOR, CLIMBING_GONG_DEVICE } from './climbing-gong.
 import { CLOCK_ROOM_DESCRIPTOR, CLOCK_ROOM_DEVICE } from './clock-room.gen'
 import { CLOSED_EYES_DESCRIPTOR, CLOSED_EYES_DEVICE } from './closed-eyes.gen'
 import { CLUB_KIT_DESCRIPTOR, CLUB_KIT_DEVICE } from './club-kit.gen'
+import { CLUB_MIXER_DESCRIPTOR, CLUB_MIXER_DEVICE } from './club-mixer.gen'
 import { COLOURED_NOISE_DESCRIPTOR, COLOURED_NOISE_DEVICE } from './coloured-noise.gen'
 import { COMMON_AIR_DESCRIPTOR, COMMON_AIR_DEVICE } from './common-air.gen'
 import { COMMON_TONES_DESCRIPTOR, COMMON_TONES_DEVICE } from './common-tones.gen'
@@ -218,6 +219,7 @@ export * from './climbing-gong.gen'
 export * from './clock-room.gen'
 export * from './closed-eyes.gen'
 export * from './club-kit.gen'
+export * from './club-mixer.gen'
 export * from './coloured-noise.gen'
 export * from './common-air.gen'
 export * from './common-tones.gen'
@@ -402,6 +404,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   CLOCK_ROOM_DESCRIPTOR,
   CLOSED_EYES_DESCRIPTOR,
   CLUB_KIT_DESCRIPTOR,
+  CLUB_MIXER_DESCRIPTOR,
   COLOURED_NOISE_DESCRIPTOR,
   COMMON_AIR_DESCRIPTOR,
   COMMON_TONES_DESCRIPTOR,
@@ -587,6 +590,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   CLOCK_ROOM_DEVICE,
   CLOSED_EYES_DEVICE,
   CLUB_KIT_DEVICE,
+  CLUB_MIXER_DEVICE,
   COLOURED_NOISE_DEVICE,
   COMMON_AIR_DEVICE,
   COMMON_TONES_DEVICE,
@@ -779,6 +783,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'clock-room', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'closed-eyes', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'club-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'coloured-noise', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'common-air', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'common-tones', instrument: false, samples: false, zones: false, meters: 72, memoryMb: 8 },

@@ -1,0 +1,300 @@
+{
+  "id": "club-mixer",
+  "name": "Club Mixer",
+  "category": "drive",
+  "description": "A mixer to play with both hands: three big knobs that take the lows, the middle or the highs out of a track and bring them back, a sweep, and a push that stays smooth.",
+  "class": "ClubMixer",
+  "header": "club_mixer.h",
+  "sources": [],
+  "vector": true,
+  "latencySamples": 31,
+  "meters": [
+    {
+      "key": "held",
+      "name": "Held back",
+      "unit": "dB"
+    },
+    {
+      "key": "lowsHeld",
+      "name": "Lows held",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleHeld",
+      "name": "Middle held",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "highsHeld",
+      "name": "Highs held",
+      "unit": "dB",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "place",
+      "name": "Place",
+      "choices": ["Channel", "Group", "Sum"],
+      "default": 0,
+      "description": "Where on the mixer the sound is. A channel has its own fader stage, a group adds the three amplifiers and light iron, and the sum has the slow booth limiter too."
+    },
+    {
+      "key": "strip",
+      "name": "Strip",
+      "min": 1,
+      "max": 32,
+      "default": 1,
+      "step": 1,
+      "description": "Which strip of the mixer it is. Each number has its own small errors in level and in where the knobs part the sound, always the same ones, so give every track its own."
+    },
+    {
+      "key": "gain",
+      "name": "Gain",
+      "min": -12,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "description": "How hard the sound drives the mixer, with the level given back behind it. Up is thicker and more held together, down is cleaner."
+    },
+    {
+      "key": "amount",
+      "name": "Amount",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "description": "How much of the circuit there is. At the bottom only the filters and the push are left, in the middle it is the mixer as it is, and above that it runs hotter."
+    },
+    {
+      "key": "lows",
+      "name": "Lows",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "description": "The kick and the bass. All the way down they are gone, in the middle they are as they came in, and up they get big. Drop them out and bring them back on the beat."
+    },
+    {
+      "key": "middle",
+      "name": "Middle",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "description": "The voices, the chords and the snare. All the way down only the floor and the air are left, in the middle nothing is changed, and up they come to the front."
+    },
+    {
+      "key": "highs",
+      "name": "Highs",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "description": "The hats and the air. All the way down the sound is dark and close, in the middle nothing is changed, and up it glitters."
+    },
+    {
+      "key": "lowCorner",
+      "name": "Low Corner",
+      "min": 80,
+      "max": 800,
+      "default": 300,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where the lows end and the middle begins. Low leaves the bass line when the lows go, high takes the body of the chords with them."
+    },
+    {
+      "key": "highCorner",
+      "name": "High Corner",
+      "min": 1500,
+      "max": 10000,
+      "default": 4000,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where the middle ends and the highs begin. Low takes the words of a voice with the highs, high touches only the shine of the cymbals."
+    },
+    {
+      "key": "sweep",
+      "name": "Sweep",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "description": "One filter for a hand. Left closes the sound from the top down to the bass, right empties it from the bottom up to the hats, and in the middle it is not there."
+    },
+    {
+      "key": "sweepPeak",
+      "name": "Sweep Peak",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How much the filter sings where it stands. Down it only closes, up it whistles along with the notes it passes, and it damps itself when they are loud."
+    },
+    {
+      "key": "push",
+      "name": "Push",
+      "min": 0,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Makes everything louder. What is quiet comes up by all of it, and what is loud already is held softly by the amplifiers, so the peak of a night stays smooth."
+    },
+    {
+      "key": "hold",
+      "name": "Hold",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far the three amplifiers give way to loud sound, each for its own part. Up keeps the lows, the middle and the highs in their places, down lets them run free."
+    },
+    {
+      "key": "hiss",
+      "name": "Hiss",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The soft noise of the circuit behind the sound. It is there only while something plays and fades a moment after it. At the bottom there is none."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "The level that leaves the mixer, after everything else. It changes nothing in the sound but its loudness."
+    }
+  ],
+  "presets": {
+    "Warm floor": {
+      "place": 2,
+      "gain": 7,
+      "lows": 0.25,
+      "highs": -0.1,
+      "lowCorner": 160,
+      "output": -1
+    },
+    "All night long": {
+      "place": 2,
+      "gain": 4,
+      "middle": -0.12,
+      "highs": 0.12,
+      "hold": 0.7,
+      "push": 3,
+      "output": -2
+    },
+    "Full house": {
+      "place": 2,
+      "gain": 6,
+      "lows": 0.35,
+      "middle": 0.1,
+      "highs": 0.3,
+      "push": 8,
+      "hold": 0.85,
+      "output": -7
+    },
+    "The bass drops out": {
+      "place": 2,
+      "lows": -1,
+      "lowCorner": 220
+    },
+    "Only the floor": {
+      "place": 2,
+      "middle": -1,
+      "highs": -1,
+      "lows": 0.2,
+      "lowCorner": 180,
+      "output": 2
+    },
+    "Voices only": {
+      "lows": -1,
+      "highs": -0.7,
+      "middle": 0.35,
+      "lowCorner": 260,
+      "highCorner": 3400,
+      "output": 2
+    },
+    "Hats and air": {
+      "lows": -1,
+      "middle": -1,
+      "highs": 0.6,
+      "highCorner": 3000,
+      "output": 5
+    },
+    "Hollow": {
+      "place": 2,
+      "middle": -0.85,
+      "lows": 0.15,
+      "highs": 0.2,
+      "lowCorner": 240,
+      "highCorner": 5200
+    },
+    "Next room": {
+      "sweep": -0.66,
+      "sweepPeak": 0.15,
+      "gain": 6,
+      "output": 3
+    },
+    "Under water": {
+      "sweep": -0.78,
+      "sweepPeak": 0.8,
+      "gain": 5,
+      "output": 1
+    },
+    "Rising": {
+      "sweep": 0.52,
+      "sweepPeak": 0.65,
+      "output": 3
+    },
+    "From a telephone": {
+      "sweep": 0.62,
+      "sweepPeak": 0.25,
+      "highs": -1,
+      "highCorner": 2600,
+      "middle": 0.3,
+      "gain": 10,
+      "amount": 1.5,
+      "output": 5
+    },
+    "Drums with weight": {
+      "place": 1,
+      "gain": 9,
+      "lows": 0.4,
+      "middle": -0.25,
+      "highs": 0.2,
+      "lowCorner": 130,
+      "hold": 0.3,
+      "output": -2
+    },
+    "Keys run warm": {
+      "gain": 16,
+      "amount": 1.6,
+      "hold": 0.25,
+      "highs": -0.3,
+      "highCorner": 3000,
+      "lowCorner": 200,
+      "output": 0
+    },
+    "Bass that stays": {
+      "gain": 10,
+      "hold": 1,
+      "lows": 0.3,
+      "middle": 0.1,
+      "highs": -0.55,
+      "lowCorner": 120,
+      "output": 2
+    },
+    "Old booth": {
+      "place": 2,
+      "gain": 14,
+      "amount": 1.4,
+      "lows": 0.3,
+      "middle": 0.1,
+      "highs": -0.45,
+      "highCorner": 5200,
+      "hiss": 0.45,
+      "output": 3
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for this library. The stages, the iron and the way to twice the rate are the kit's; the isolator, the sweep, the three amplifiers and the booth limiter are this device's own."
+  }
+}
