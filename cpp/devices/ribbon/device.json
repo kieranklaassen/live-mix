@@ -1,0 +1,261 @@
+{
+  "id": "ribbon",
+  "name": "Ribbon",
+  "category": "instrument",
+  "fingers": true,
+  "description": "A singing voice under one finger: the pitch slides along a ribbon by a hand that is never quite still, the other hand presses the loudness, and a pedal shifts it all by an interval.",
+  "class": "Ribbon",
+  "header": "ribbon.h",
+  "sources": [],
+  "params": [
+    {
+      "key": "shape",
+      "name": "Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "Wave of both oscillators, from a soft round triangle to a full bright saw. Overtones come and go on the way between them."
+    },
+    {
+      "key": "second",
+      "name": "Second",
+      "choices": ["Unison", "Octave below", "Fifth above", "Fixed hertz", "Second finger"],
+      "default": 0,
+      "description": "What the second oscillator follows. With Second finger another held key has a finger of its own and moves none. In all others a held key slides to the next."
+    },
+    {
+      "key": "secondLevel",
+      "name": "Second level",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How loud the second oscillator is beside the first, from none to equal."
+    },
+    {
+      "key": "apart",
+      "name": "Apart",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How far the second oscillator stands from its place: a slow beat, a faster one, and with Fixed hertz a clang that changes with the note."
+    },
+    {
+      "key": "bend",
+      "name": "Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.12,
+      "description": "How much the two oscillators bend each other: first a grain in the tone, then a voice, then a growl. The pitch stays."
+    },
+    {
+      "key": "cutoff",
+      "name": "Cutoff",
+      "min": 50,
+      "max": 6000,
+      "default": 260,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where the filter closes when the key is hardly pressed. Low is a hum behind closed lips, high is open. High notes open it a little by themselves."
+    },
+    {
+      "key": "resonance",
+      "name": "Resonance",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "description": "A peak where the filter closes, from none through a vowel to a whistle that follows the pressure."
+    },
+    {
+      "key": "open",
+      "name": "Open",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "description": "How far the pressure of the other hand opens the filter and sharpens the wave, so that a hard touch and a swelling note grow brighter as they grow louder."
+    },
+    {
+      "key": "glide",
+      "name": "Glide",
+      "min": 0.025,
+      "max": 3,
+      "default": 0.17,
+      "taper": "log",
+      "unit": "s",
+      "description": "Time the arm takes for an octave from a held key to the next. Short ways take less, long ways more. It starts and stops softly."
+    },
+    {
+      "key": "settle",
+      "name": "Settle",
+      "min": 0,
+      "max": 1,
+      "default": 0.65,
+      "description": "How sure the hand is. At the top it lands on the note, lower it goes past and takes time to find it, and at none it stays where it landed."
+    },
+    {
+      "key": "vibrato",
+      "name": "Vibrato",
+      "min": 0,
+      "max": 120,
+      "default": 20,
+      "unit": "ct",
+      "description": "How far the finger rolls once it has come to rest. It starts late, grows, and no two turns are the same."
+    },
+    {
+      "key": "vibratoRate",
+      "name": "Vibrato rate",
+      "min": 1.5,
+      "max": 9,
+      "default": 5.2,
+      "unit": "Hz",
+      "description": "How fast the finger rolls. Each turn is a little faster or slower than the last."
+    },
+    {
+      "key": "tremor",
+      "name": "Tremor",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How unsteady both hands are: a fine shake and a slow wander in pitch and loudness. None is a hand of stone."
+    },
+    {
+      "key": "swell",
+      "name": "Swell",
+      "min": 0.008,
+      "max": 5,
+      "default": 0.12,
+      "taper": "log",
+      "unit": "s",
+      "description": "Time the other hand takes to press its key down. A light touch takes longer. There is never an edge to the start."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.05,
+      "max": 8,
+      "default": 0.35,
+      "taper": "log",
+      "unit": "s",
+      "description": "Time the sound takes to be gone after the last key is let go."
+    },
+    {
+      "key": "pedal",
+      "name": "Pedal",
+      "choices": [
+        "Octave up",
+        "Two octaves up",
+        "Fifth up",
+        "Second down",
+        "Fourth down",
+        "Octave down",
+        "Dive"
+      ],
+      "default": 0,
+      "description": "The interval the pedal shifts to with the foot all the way down. Dive falls three octaves."
+    },
+    {
+      "key": "pedalFoot",
+      "name": "Foot",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "description": "How far the foot goes down. At none the pedal gives back the note it hears, and on the way every pitch up to its interval."
+    },
+    {
+      "key": "pedalMove",
+      "name": "Foot moves",
+      "choices": ["Still", "Down on each note", "Up on each note", "Down and up"],
+      "default": 0,
+      "description": "What the foot does: it stands still, goes down or comes up again with every note, or rocks without end."
+    },
+    {
+      "key": "footTime",
+      "name": "Foot time",
+      "min": 0.05,
+      "max": 12,
+      "default": 0.7,
+      "taper": "log",
+      "unit": "s",
+      "description": "Time the foot takes from one end to the other when it moves."
+    },
+    {
+      "key": "pedalMix",
+      "name": "Pedal mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "Balance between the ribbon itself and what the pedal makes of it."
+    },
+    {
+      "key": "grain",
+      "name": "Grain",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How badly the pedal joins the pieces it reads: with little it is smooth, with much it flutters and stutters. The interval stays true."
+    },
+    {
+      "key": "warmth",
+      "name": "Warmth",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How hard the sound is sent into the pedal. Loud notes grow thick and warm, and long loud ones fuller still. Soft notes stay clean."
+    },
+    {
+      "key": "strings",
+      "name": "Strings",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "Strings stretched over the speaker, tuned to the last notes played. They ring on behind the melody where it rests, and leave slides alone."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -6,
+      "unit": "dB",
+      "description": "Overall output level of the instrument."
+    }
+  ],
+  "meters": [
+    {
+      "key": "finger",
+      "name": "Finger",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "other",
+      "name": "Second oscillator",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "pressure",
+      "name": "Pressure",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "foot",
+      "name": "Foot",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "roll",
+      "name": "Roll",
+      "unit": "ct",
+      "display": true
+    }
+  ],
+  "presets": {
+    "Wordless singer": {}
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit."
+  }
+}

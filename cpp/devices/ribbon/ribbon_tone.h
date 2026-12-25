@@ -1,0 +1,122 @@
+#pragma once
+
+// What makes the sound of Ribbon before the pedal: two oscillators that can
+// bend each other, a round filter of two poles, and an input that warms.
+//
+// An oscillator of this kind charges a capacitor at one speed and empties it at
+// another. Equal speeds are a triangle, and the faster it empties the nearer it
+// is to a saw. Shape is where in the cycle it turns over, so everything between
+// the two is a wave of its own, with overtones that come and go on the way.
+//
+// Each sample is the mean of the wave over the stretch of phase the sample
+// covers, worked out from the integral of the wave. That holds whatever the
+// phase does, also when the other oscillator pushes it backwards, and it puts
+// what would fold back at a very low level at four times the sample rate.
+
+#include "../../kit/kit.h"
+
+namespace livemix {
+namespace ribbon {
+
+class RampOsc {
+ public:
+  void reset(double phase) {
+    phase_ = phase;
+    bent_ = phase;
+  }
+  double phase() const { return phase_; }
+
+  void advance(double increment) {
+    phase_ += increment;
+    if (phase_ >= 1.0) {
+      phase_ -= 1.0;
+      bent_ -= 1.0;
+    }
+  }
+
+  // The wave with its phase pushed by `push` cycles. `turn` is where it turns
+  // over, 0.5 a triangle, towards 1 a saw.
+  float wave(double push, double turn) {
+    const double to = phase_ + push;
+    const double from = bent_;
+    bent_ = to;
+    const double way = to - from;
+    if (way < 1.0e-7 && way > -1.0e-7) return static_cast<float>(height(to - std::floor(to), turn));
+    return static_cast<float>((area(to, turn) - area(from, turn)) / way);
+  }
+
+ private:
+  static double height(double t, double turn) {
+    return t < turn ? 2.0 * t / turn - 1.0 : 1.0 - 2.0 * (t - turn) / (1.0 - turn);
+  }
+  // The integral of the wave from the start of its cycle. A whole cycle is 0.
+  static double area(double t, double turn) {
+    t -= std::floor(t);
+    if (t < turn) return t * (t / turn - 1.0);
+    const double past = t - turn;
+    return past * (1.0 - past / (1.0 - turn));
+  }
+
+  double phase_ = 0.0, bent_ = 0.0;
+};
+
+// A state-variable low-pass whose resonance tires: the louder it rings the more
+// it is damped, so a peak stays round and a whistle does not run away.
+class RoundFilter {
+ public:
+  void reset() { one_ = two_ = band_ = 0.0f; }
+
+  // `g` is the tangent of the corner, `damping` one over its sharpness.
+  float process(float x, float g, float damping) {
+    const float k = damping + kTires * band_ * band_;
+    const float a1 = 1.0f / (1.0f + g * (g + k));
+    const float v3 = x - two_;
+    const float v1 = a1 * (one_ + g * v3);
+    const float v2 = two_ + g * v1;
+    one_ = flush_denormal(2.0f * v1 - one_);
+    two_ = flush_denormal(2.0f * v2 - two_);
+    band_ = v1;
+    return v2;
+  }
+
+ private:
+  static constexpr float kTires = 0.02f;
+  float one_ = 0.0f, two_ = 0.0f, band_ = 0.0f;
+};
+
+// One stage of a valve amplifier, as far as it is heard: it bends one side of
+// the wave before the other, and while it is played loud its bias slides, so a
+// long loud note grows fuller than it began.
+class WarmStage {
+ public:
+  void reset() {
+    slid_ = 0.0f;
+    set(0.0f);
+  }
+  void set_rate(float inner_rate) {
+    slide_in_ = 1.0f - kit::time_to_coeff(0.09f, inner_rate);
+    slide_out_ = 1.0f - kit::time_to_coeff(0.35f, inner_rate);
+  }
+
+  void set(float warmth) {
+    drive_ = 0.22f * std::exp2(5.8f * warmth);
+    lean_ = 0.55f * warmth;
+    // The level a middling note had is the level it keeps.
+    const float soft = 0.3f;
+    after_ = soft / kit::fast_tanh(soft * drive_);
+  }
+
+  float process(float x) {
+    const float size = x < 0.0f ? -x : x;
+    slid_ = flush_denormal(slid_ + (size - slid_) * (size > slid_ ? slide_in_ : slide_out_));
+    const float bias = lean_ * (0.5f + 1.7f * slid_);
+    return after_ * (kit::fast_tanh(x * drive_ + bias) - kit::fast_tanh(bias));
+  }
+
+ private:
+  float drive_ = 0.2f, lean_ = 0.0f, after_ = 1.0f;
+  float slid_ = 0.0f, slide_in_ = 0.001f, slide_out_ = 0.001f;
+};
+
+}  // namespace ribbon
+}  // namespace livemix
