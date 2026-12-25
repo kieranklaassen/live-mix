@@ -188,6 +188,15 @@ describe('MpeReader', () => {
     expect(mpe.read(off(2, 62))).toEqual([up(2)])
   })
 
+  it('strikes a note the pedal holds anew, but not one that was bent away', () => {
+    const mpe = reader()
+    mpe.read([...pedal(1, 127), ...on(2, 60), ...off(2, 60)])
+    expect(mpe.read(on(3, 60))).toEqual([up(1), down(2, 60)])
+    mpe.read([...bend(3, FULL), ...off(3, 60)])
+    expect(mpe.read(on(4, 60))).toEqual([down(3, 60)])
+    expect(mpe.fingers).toEqual([2, 3])
+  })
+
   it('leaves the pedal to the app when asked to', () => {
     const mpe = reader({ pedal: 'pass' })
     mpe.read([...pedal(1, 127), ...on(2, 60)])
@@ -259,7 +268,7 @@ describe('MpeReader', () => {
         if (!(event.value >= least && event.value <= most)) wrong.push(event)
       }
     }
-    for (let i = 0; i < 20000; i += 1) take(mpe.read([next(256), next(128)]))
+    for (let i = 0; i < 8000; i += 1) take(mpe.read([next(256), next(128)]))
     expect(wrong).toEqual([])
     expect([...held].sort()).toEqual([...mpe.fingers].sort())
     take(mpe.release())

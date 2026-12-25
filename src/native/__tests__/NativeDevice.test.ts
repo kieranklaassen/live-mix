@@ -500,6 +500,30 @@ describe('NativeDevice behaviour', () => {
     expect(midiNoteFromFrequency(0)).toBe(0)
   })
 
+  it('has fingers only for a plug-in that reads MPE, each note on a channel of its own', async () => {
+    const plain = await makeDevice(FAKE_SYNTH)
+    expect(plain.device.noteFinger).toBeUndefined()
+    const { device, worker } = await makeDevice(FAKE_SYNTH, { mpe: true })
+    const from = worker.posted.length
+    worker.emit({ type: 'open' })
+    device.noteOn(7, 440, 1)
+    device.noteOn(8, 220, 1)
+    device.noteFinger?.(8, 'press', 1)
+    device.noteOff(7)
+    const sent = worker.posted.slice(from).map((message) => (message as { bytes: number[] }).bytes)
+    expect(sent.slice(0, 3)).toEqual([
+      [0xb0, 100, 6],
+      [0xb0, 101, 0],
+      [0xb0, 6, 15],
+    ])
+    expect(sent).toContainEqual([0x91, 69, 127])
+    expect(sent).toContainEqual([0x92, 57, 127])
+    expect(sent.slice(-2)).toEqual([
+      [0xd2, 127],
+      [0x81, 69, 0],
+    ])
+  })
+
   it('status follows the pump, and a lost host leaves the dry signal passing', async () => {
     const { device, worker, ctx } = await makeDevice()
     const [, , dry, wet] = ctx.gains

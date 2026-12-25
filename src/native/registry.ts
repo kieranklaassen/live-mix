@@ -75,6 +75,7 @@ export function nativeDeviceDescriptor(
     params: {},
     dynamicParams: true,
     plugin,
+    ...(deviceDefaults.mpe ? { fingers: true as const } : {}),
     create: async (context, options) => {
       try {
         return await NativeDevice.create(context, client, plugin.id, {

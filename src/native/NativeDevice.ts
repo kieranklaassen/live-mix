@@ -20,11 +20,13 @@ import {
   type DeviceChange,
   type DeviceChangeListener,
   type EditorDevice,
+  type FingerAxis,
   type NoteDevice,
   type ObservableDevice,
   type ParamTextDevice,
   type StatefulDevice,
 } from '../core/devices/Device'
+import { MpeWriter } from '../core/control/MpeWriter'
 import { NODE_DEVICE_RAMP_SECONDS } from '../core/devices/native/NodeDevice'
 import { Emitter } from '../core/events'
 import { LoadProbe, type LoadClaim } from '../core/load'
@@ -111,6 +113,13 @@ export interface NativeDeviceOptions {
   pumpUrl?: URL | string
   /** Bypass crossfade length; defaults to the node-device ramp (5 ms). */
   rampSec?: number
+  /**
+   * The plug-in reads MPE: each note is sent on a channel of its own at its
+   * exact pitch, and `noteFinger` bends, presses and slides it. Off by
+   * default, when the device has no `noteFinger`: whether a plug-in reads MPE
+   * cannot be asked, and one that does not would bend everything it plays.
+   */
+  mpe?: boolean
   createNode?: NativeNodeFactory
   createWorker?: (url: string) => PumpWorker
 }
@@ -212,6 +221,7 @@ interface NativeDeviceInit {
   bridgeLatencyFrames: number
   rampSec: number
   panelParamCount: number
+  mpe: boolean
 }
 
 export class NativeDevice
@@ -254,6 +264,9 @@ export class NativeDevice
   private stateLoads = 0
   private editorShown = false
   private readonly notes = new Map<number, number>()
+  private readonly mpe: MpeWriter | null = null
+  /** Moves a held note under a finger. There for a plug-in that was said to read MPE (`mpe`). */
+  readonly noteFinger?: (noteId: number, axis: FingerAxis, value: number) => void
   private readonly unsubscribe: (() => void)[] = []
   private pluginLatencySamples: number
   private currentStatus: NativeDeviceStatus = 'connecting'
@@ -327,6 +340,11 @@ export class NativeDevice
       }),
       client.on('close', () => this.setStatus('stopped')),
     )
+    if (init.mpe) {
+      const mpe = new MpeWriter((bytes) => this.sendMidi(bytes))
+      this.mpe = mpe
+      this.noteFinger = (noteId, axis, value) => mpe.noteFinger(noteId, axis, value)
+    }
     this.worker.onmessage = (event) => this.onPumpEvent(event.data)
   }
 
@@ -397,6 +415,7 @@ export class NativeDevice
         bridgeLatencyFrames,
         rampSec: options.rampSec ?? NODE_DEVICE_RAMP_SECONDS,
         panelParamCount: options.panelParamCount ?? DEFAULT_PANEL_PARAM_COUNT,
+        mpe: options.mpe ?? false,
       })
       made = device
       worker.postMessage({ type: 'start', memory, url: client.audioUrl(slot.slot, 2) })
@@ -566,6 +585,10 @@ export class NativeDevice
 
   /** Note events for instruments, as MIDI note on/off; effects ignore them. */
   noteOn(noteId: number, frequency: number, gain = 0.5): void {
+    if (this.mpe) {
+      this.mpe.noteOn(noteId, frequency, gain)
+      return
+    }
     const note = midiNoteFromFrequency(frequency)
     const velocity = Math.min(127, Math.max(1, Math.round(Math.min(1, Math.max(0, gain)) * 127)))
     this.notes.set(noteId, note)
@@ -573,6 +596,10 @@ export class NativeDevice
   }
 
   noteOff(noteId: number): void {
+    if (this.mpe) {
+      this.mpe.noteOff(noteId)
+      return
+    }
     const note = this.notes.get(noteId)
     if (note === undefined) return
     this.notes.delete(noteId)
@@ -746,6 +773,8 @@ export class NativeDevice
   private onPumpEvent(event: PumpEvent): void {
     switch (event.type) {
       case 'open':
+        // Sent earlier it would be lost: the pump drops what comes before the host listens.
+        this.mpe?.announce()
         this.setStatus('running')
         break
       case 'close':

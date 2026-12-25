@@ -198,4 +198,5 @@ export {
   type MpeReaderOptions,
   type MpeZones,
 } from './mpe'
+export { MpeWriter } from './MpeWriter'
 export * from './push'

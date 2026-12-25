@@ -236,7 +236,7 @@ export class MpeReader {
         state.range = this.masterOf(channel) === null ? MPE_MASTER_BEND_RANGE : MPE_BEND_RANGE
       }
     }
-    this.say()
+    this.say(master)
   }
 
   // The messages ---------------------------------------------------------------------
@@ -271,7 +271,7 @@ export class MpeReader {
       default:
         return
     }
-    this.say()
+    this.say(channel)
   }
 
   private controller(channel: number, controller: number, value: number): void {
@@ -279,7 +279,7 @@ export class MpeReader {
     switch (controller) {
       case CONTROLLER.slide:
         state.slide = slideOf(value)
-        this.say()
+        this.say(channel)
         return
       case CONTROLLER.pedal:
         // The pedal is the zone's: on a member it means nothing.
@@ -310,7 +310,7 @@ export class MpeReader {
         Object.assign(state, { bend: 0, press: 0 })
         for (const note of this.notes) if (note.channel === channel) note.keyPress = null
         this.controller(channel, CONTROLLER.pedal, 0)
-        this.say()
+        this.say(channel)
         return
       case CONTROLLER.allSoundOff:
       case CONTROLLER.allNotesOff:
@@ -340,7 +340,7 @@ export class MpeReader {
         state.range = semitones
       }
     })
-    this.say()
+    this.say(master ?? channel)
   }
 
   // The notes ------------------------------------------------------------------------
@@ -351,13 +351,19 @@ export class MpeReader {
   }
 
   private strike(channel: number, key: number, velocity: number): void {
-    // The key can only come down again once it was up, whether or not that was heard.
-    this.end((note) => note.channel === channel && note.key === key && !note.left)
+    const hand = this.masterOf(channel) ?? channel
+    this.end((note) => {
+      if (note.key !== key) return false
+      // The key can only come down again once it was up, whether or not that was heard.
+      if (!note.left) return note.channel === channel
+      // One the pedal holds is struck anew, as a string is, unless it was bent to another pitch.
+      return this.hand(note) === hand && Math.abs(note.left.hand.bend) < 0.5
+    })
     const finger = this.number()
     const said = { ...FINGER_AT_REST }
     this.notes.push({ finger, key, channel, keyPress: null, left: null, said })
     this.out.push({ type: 'down', finger, note: key, velocity })
-    this.say()
+    this.say(channel)
   }
 
   private lift(channel: number, key: number, velocity: number): void {
@@ -407,9 +413,10 @@ export class MpeReader {
     }
   }
 
-  /** Says of every note what has changed about it. */
-  private say(): void {
+  /** Says what has changed about the notes of a channel, and of its zone where it is a master. */
+  private say(channel: number): void {
     for (const note of this.notes) {
+      if (note.channel !== channel && this.hand(note) !== channel) continue
       const now = this.together(note)
       for (const axis of FINGER_AXES) {
         const value = clampFinger(axis, now[axis])
