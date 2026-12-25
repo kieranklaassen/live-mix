@@ -232,6 +232,8 @@ build_generated_devices() {
     cpp/devices/reverse-delay/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device rewind \
     cpp/devices/rewind/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device ribbon \
+    cpp/devices/ribbon/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device ridge-lines \
     cpp/devices/ridge-lines/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device ring \
@@ -601,6 +603,8 @@ test_generated_devices() {
     cpp/test/reverse_delay_test.cpp
   native_test rewind_test \
     cpp/test/rewind_test.cpp
+  native_test ribbon_test \
+    cpp/test/ribbon_test.cpp
   native_test ridge_lines_test \
     cpp/test/ridge_lines_test.cpp
   native_test ring_test \

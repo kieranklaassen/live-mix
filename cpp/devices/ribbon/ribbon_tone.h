@@ -84,25 +84,32 @@ class RoundFilter {
   float one_ = 0.0f, two_ = 0.0f, band_ = 0.0f;
 };
 
-// One stage of a valve amplifier, as far as it is heard: it bends one side of
-// the wave before the other, and while it is played loud its bias slides, so a
-// long loud note grows fuller than it began.
+// One stage of a valve amplifier, as far as it is heard. It gives way before it
+// bends: a loud note draws its supply down within a few hundredths of a second,
+// so most of what it holds back it holds back by its gain, and the supply takes
+// its time to come up again. What the valve bends beyond that it bends over a
+// long way and more on one side than on the other, only in the lows and the
+// middle, as the coil behind it lets nothing else through. While it is played
+// loud its bias slides, so a long loud note grows fuller than it began.
 class WarmStage {
  public:
   void reset() {
-    slid_ = 0.0f;
+    slid_ = drawn_ = low_ = 0.0f;
     set(0.0f, 0.0f);
   }
   void set_rate(float inner_rate) {
     slide_in_ = 1.0f - kit::time_to_coeff(0.09f, inner_rate);
     slide_out_ = 1.0f - kit::time_to_coeff(0.35f, inner_rate);
+    draw_in_ = 1.0f - kit::time_to_coeff(0.018f, inner_rate);
+    draw_out_ = 1.0f - kit::time_to_coeff(0.24f, inner_rate);
+    coil_ = 1.0f - std::exp(-kit::kTwoPi * 1900.0f / inner_rate);
   }
 
   // It gets there in so many samples, none for at once.
   void set(float warmth, float samples) {
-    const float drive = 0.22f * std::exp2(5.8f * warmth), lean = 0.55f * warmth;
+    const float drive = kLeast * std::exp2(4.6f * warmth), lean = 0.34f * warmth;
     // The level a middling note had is the level it keeps.
-    const float soft = 0.3f, after = soft / kit::fast_tanh(soft * drive);
+    const float middling = 0.2f, after = (1.0f + kGives * drive * middling) / drive;
     if (samples < 1.0f) drive_ = drive, lean_ = lean, after_ = after;
     const float part = samples < 1.0f ? 0.0f : 1.0f / samples;
     drive_step_ = (drive - drive_) * part;
@@ -116,14 +123,23 @@ class WarmStage {
     after_ += after_step_;
     const float size = x < 0.0f ? -x : x;
     slid_ = flush_denormal(slid_ + (size - slid_) * (size > slid_ ? slide_in_ : slide_out_));
-    const float bias = lean_ * (0.5f + 1.7f * slid_);
-    return after_ * (kit::fast_tanh(x * drive_ + bias) - kit::fast_tanh(bias));
+    drawn_ = flush_denormal(drawn_ + (size - drawn_) * (size > drawn_ ? draw_in_ : draw_out_));
+    const float push = drive_ / (1.0f + kGives * drive_ * drawn_);
+    low_ = flush_denormal(low_ + (x - low_) * coil_);
+    const float bias = lean_ * (0.4f + 1.5f * slid_);
+    const float stands = kit::fast_tanh(bias);
+    const float deep = low_ * push;
+    const float bent = kit::fast_tanh(deep + bias) - stands - deep * (1.0f - stands * stands);
+    return after_ * (x * push * (1.0f - stands * stands) + bent);
   }
 
  private:
+  static constexpr float kLeast = 0.16f, kGives = 1.0f;
   float drive_ = 0.2f, lean_ = 0.0f, after_ = 1.0f;
   float drive_step_ = 0.0f, lean_step_ = 0.0f, after_step_ = 0.0f;
   float slid_ = 0.0f, slide_in_ = 0.001f, slide_out_ = 0.001f;
+  float drawn_ = 0.0f, draw_in_ = 0.001f, draw_out_ = 0.001f;
+  float low_ = 0.0f, coil_ = 0.1f;
 };
 
 }  // namespace ribbon

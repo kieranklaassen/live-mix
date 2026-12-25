@@ -6,18 +6,21 @@
 // one place to another does it along the path with the least jerk: slow, fast,
 // slow, a polynomial of the fifth degree. Reach is that path, begun from
 // wherever the arm is and however fast it is moving, so a new key in the middle
-// of a slide bends the path and does not break it. An arm has weight, so on its
-// way up it sets off slowly and makes the time good later; on its way down it
-// lets itself fall and lands softly.
+// of a slide bends the path and does not break it. A hand on its way to a note
+// leaves quickly and takes its time to settle, more so going down, where it
+// falls, than going up, where it has its own weight to lift.
 //
 // A long way takes longer than a short one, but not in proportion: a hand that
-// has far to go goes faster. It also goes faster under a hard touch and in the
-// middle of quick notes, and never twice alike.
+// has far to go goes faster. It also goes faster under a hard touch, from a note
+// it has not been on for long, and in the middle of quick notes. And no hand
+// goes the same way twice: one slide takes twice as long as the next or half,
+// and after a slow one comes rather a quick one.
 //
 // An arm that is quick misses. It lands mostly a little past its note, now and
 // then short of it, the ear hears it, and a second, smaller path brings it
 // home. Then the finger begins to roll for vibrato: late, wider by and by, with
-// the swell of the other hand, no two turns of one size or one speed.
+// the swell of the other hand, no two turns of one size or one speed. Between
+// two near notes it mostly rolls on.
 //
 // The other hand presses a key that is all the loudness there is. ExpressionKey
 // follows it through three equal lags, so that nothing begins or ends with an
@@ -33,32 +36,34 @@
 namespace livemix {
 namespace ribbon {
 
-// A path of least jerk from where it is now to a place, in a given time.
+// A path of least jerk from where it is now to a place, in a given time. With
+// `keen` above none its clock runs fast at first and slow at the end, so it
+// leaves quickly and settles slowly.
 class Reach {
  public:
   void snap(double place) {
     c_[0] = place;
     for (int i = 1; i < 6; ++i) c_[i] = 0.0;
     place_ = goal_ = place;
-    speed_ = push_ = lag_ = 0.0;
+    speed_ = push_ = 0.0;
     time_ = length_ = 0.0;
   }
 
   // To `goal` in `seconds`, taking the speed and the push it has along.
-  // `weight` sets off slowly and hurries later, up to 10; less than none the
-  // other way round.
-  void go(double goal, double seconds, double weight = 0.0) {
+  void go(double goal, double seconds, double keen = 0.0) {
     const double t = seconds < 1.0e-3 ? 1.0e-3 : seconds;
+    keen_ = keen < 0.05 ? 0.0 : keen;
+    whole_ = keen_ > 0.0 ? 1.0 / (1.0 - std::exp(-keen_)) : 1.0;
+    // What speed and push are on a clock that begins this fast.
+    const double fast = keen_ > 0.0 ? keen_ * whole_ : 1.0;
     const double way = goal - place_;
-    const double v = speed_ * t, a = push_ * t * t;
+    const double v = speed_ * t / fast, a = (push_ * t * t + v * keen_ * fast) / (fast * fast);
     c_[0] = place_;
     c_[1] = v;
     c_[2] = 0.5 * a;
     c_[3] = 10.0 * way - 6.0 * v - 1.5 * a;
     c_[4] = -15.0 * way + 8.0 * v + 1.5 * a;
     c_[5] = 6.0 * way - 3.0 * v - 0.5 * a;
-    // Nothing of this is felt at either end, in place, speed or push.
-    lag_ = weight * way;
     goal_ = goal;
     time_ = 0.0;
     length_ = t;
@@ -78,14 +83,19 @@ class Reach {
       snap(goal_);
       return;
     }
-    const double u = time_ / length_, rate = 1.0 / length_;
+    const double rate = 1.0 / length_;
+    double u = time_ * rate, fast = 1.0, slows = 0.0;
+    if (keen_ > 0.0) {
+      const double left = std::exp(-keen_ * u);
+      u = (1.0 - left) * whole_;
+      fast = keen_ * left * whole_;
+      slows = -keen_ * fast;
+    }
+    const double first = c_[1] + u * (2.0 * c_[2] + u * (3.0 * c_[3] + u * (4.0 * c_[4] + u * 5.0 * c_[5])));
+    const double then = 2.0 * c_[2] + u * (6.0 * c_[3] + u * (12.0 * c_[4] + u * 20.0 * c_[5]));
     place_ = c_[0] + u * (c_[1] + u * (c_[2] + u * (c_[3] + u * (c_[4] + u * c_[5]))));
-    speed_ = rate * (c_[1] + u * (2.0 * c_[2] + u * (3.0 * c_[3] + u * (4.0 * c_[4] + u * 5.0 * c_[5]))));
-    push_ = rate * rate * (2.0 * c_[2] + u * (6.0 * c_[3] + u * (12.0 * c_[4] + u * 20.0 * c_[5])));
-    const double w = u * (1.0 - u), turn = 1.0 - 2.0 * u;
-    place_ -= lag_ * w * w * w;
-    speed_ -= rate * lag_ * 3.0 * w * w * turn;
-    push_ -= rate * rate * lag_ * 6.0 * w * (turn * turn - w);
+    speed_ = rate * first * fast;
+    push_ = rate * rate * (then * fast * fast + first * slows);
   }
 
   bool moving() const { return time_ < length_; }
@@ -95,9 +105,8 @@ class Reach {
 
  private:
   double c_[6] = {};
-  double lag_ = 0.0;
   double place_ = 0.0, speed_ = 0.0, push_ = 0.0, goal_ = 0.0;
-  double time_ = 0.0, length_ = 0.0;
+  double time_ = 0.0, length_ = 0.0, keen_ = 0.0, whole_ = 1.0;
 };
 
 // How long an arm takes for `octaves` when it takes `glide` for one: a semitone
@@ -138,7 +147,7 @@ class Finger {
     rest_ = 0.0;
     bend_.snap(0.0);
     began_ = 0.0;
-    pace_ = 0.0;
+    pace_ = drawn_ = 0.0;
   }
 
   // The player's finger is `octaves` from where the key was struck.
@@ -182,14 +191,16 @@ class Finger {
     const double far = way < 0.0 ? -way : way;
     const double miss = (4.0 + 34.0 * std::sqrt(far > 1.0 ? 1.0 : far)) * (life > 0.0 ? 1.0 - life * (0.85 - 1.5 * rng.uniform()) : 1.0);
     error_ = (way < 0.0 ? -1.0 : 1.0) * (1.0 - settle) * miss / 1200.0;
-    double seconds = reach_seconds(way, glide) * (1.0 + 0.2 * life * rng.bipolar());
+    double seconds = reach_seconds(way, glide) * std::exp2(life * draw(rng) * (far > 0.6 ? 0.65 : 1.0));
     if (seconds < kHopSeconds) seconds = kHopSeconds;
-    // Up the arm has its own weight to lift, down it falls.
-    const double weight = life * ((way > 0.0 ? 6.0 : -3.0) + 2.5 * rng.bipolar());
-    reach_.go(note + error_, seconds, reach_.moving() ? 0.3 * weight : weight);
-    pace_ = far > 1.0e-4 ? seconds / (1.875 * far) : 0.0;
+    const double keen = life * ((way > 0.0 ? 2.0 : 3.0) + 1.2 * rng.bipolar());
+    // Glide is the time in which most of the way is done, however it ends.
+    seconds *= 1.0 + 0.2 * keen;
+    reach_.go(note + error_, seconds, keen);
+    pace_ = far > 1.0e-4 ? seconds / (1.875 * far * (1.0 + 0.35 * keen)) : 0.0;
     after_landing(settle);
-    rest_ = 0.0;
+    const bool rolls_on = rest_ > 0.6 && far < 0.45 && life * rng.uniform() > 0.25;
+    rest_ = rolls_on ? (rest_ < 1.6 ? rest_ : 1.6) * (0.5 + 0.4 * rng.uniform()) : 0.0;
   }
 
   void advance(double seconds, double settle, double follow) {
@@ -229,6 +240,15 @@ class Finger {
     bend_.value = bend_.target = 0.0;
     began_ = 0.0;
   }
+  // How many times slower than the middling slide this one is, in octaves: a
+  // bell about none, seldom twice the same way.
+  double draw(kit::Rng& rng) {
+    const double bell = static_cast<double>(rng.bipolar() + rng.bipolar() + rng.bipolar()) * 0.75;
+    drawn_ = bell - 0.45 * drawn_;
+    if (drawn_ > 1.15) drawn_ = 1.15;
+    if (drawn_ < -1.6) drawn_ = -1.6;
+    return drawn_;
+  }
   void after_landing(double settle) {
     correcting_ = false;
     wait_ = 0.17 - 0.13 * settle;
@@ -238,7 +258,7 @@ class Finger {
   Follow bend_;
   double began_ = 0.0;
   double note_ = 8.0, error_ = 0.0, wait_ = 0.0, rest_ = 0.0;
-  double pace_ = 0.0;
+  double pace_ = 0.0, drawn_ = 0.0;
   bool correcting_ = false;
 };
 
@@ -355,7 +375,9 @@ struct Force {
 // while it is held on. A new note begins between where the last one had got to
 // and the bottom, so a line of quick notes stays together and a slow one
 // breathes. While the finger is on its way the hand eases off, more for a far
-// note than for a near one.
+// note than for a near one, but one join in seven has none of it, a third only a
+// little and the rest a breath. How loud a note becomes and when it is fullest
+// is its own.
 class Phrase {
  public:
   void reset() {
@@ -370,15 +392,19 @@ class Phrase {
     fed_ = 0.0f;
   }
 
-  // A note begins, `way` octaves from the last, with this touch.
-  void begin(bool silent, float touch, float way, kit::Rng& rng) {
-    from_ = silent ? kLow + 1.2f * rng.bipolar() : 0.45f * arc_ + 0.55f * kLow + 0.6f * rng.bipolar();
-    top_ = 1.8f + 0.9f * rng.bipolar();
+  // A note begins, `way` octaves from the last, with this touch. `calm` is 1
+  // for slow notes and less the quicker they follow each other.
+  void begin(bool silent, float touch, float way, float calm, kit::Rng& rng) {
+    const float low = kLow * (0.25f + 0.75f * calm);
+    from_ = silent ? kLow + 1.2f * rng.bipolar() : 0.45f * arc_ + 0.55f * low + 0.6f * rng.bipolar();
+    top_ = 1.6f + 1.8f * rng.bipolar();
     // A soft note takes its time.
-    grows_ = (1.35f - 0.6f * touch) * (1.0f + 0.25f * rng.bipolar());
+    grows_ = (1.8f - 0.8f * touch) * std::exp2(0.6f * rng.bipolar());
     speaks_ = (silent ? 3.0f : 1.4f) * touch * touch;
     const float far = way < 0.0f ? -way : way;
-    depth_ = (1.6f + 4.2f * std::sqrt(kit::min(far, 1.5f))) * (way < 0.0f ? 1.15f : 0.85f) * (1.0f + 0.25f * rng.bipolar());
+    depth_ = (1.5f + 3.4f * std::sqrt(kit::min(far, 1.5f))) * (way < 0.0f ? 1.15f : 0.85f) * (0.3f + 0.7f * calm);
+    const float kind = rng.uniform(), much = rng.uniform();
+    depth_ *= kind < 0.15f ? 0.12f : (kind < 0.5f ? 0.35f + 0.4f * much : 0.95f + 0.8f * much);
     time_ = 0.0f;
     if (silent) near_ = level_ = arc_ = from_ + speaks_;
   }
@@ -403,7 +429,7 @@ class Phrase {
   float swell() const { return (1.0f - fed_) * kit::clamp((arc_ + 1.0f) * 0.38f, -1.0f, 1.0f); }
 
  private:
-  static constexpr float kLow = -4.6f;      // where a note begins
+  static constexpr float kLow = -3.8f;      // where a note begins
   static constexpr float kGivesTo = -3.6f;  // where a long one goes
 
   float time_ = 0.0f, from_ = kLow, top_ = 0.0f, grows_ = 1.0f, speaks_ = 0.0f, depth_ = 0.0f;
