@@ -56,10 +56,25 @@ class Body {
       const float length = modes_.set(k, kit::min(hz, top), life, sr);
       const float heard = hz < top ? 1.0f / (1.0f + std::pow(hz / (s.centre * std::sqrt(scale)), 2.0f)) : 0.0f;
       in_[k] = (1.0f - length) * 2.0f;
+      at_[k] = kit::kTwoPi * kit::min(hz, top) / sr;
+      narrow_[k] = 1.0f / (1.0f - length);
       const float pan = width * side_[k];
       left_[k] = loud * weight * heard * std::sqrt(0.5f * (1.0f - pan)) * 1.4f;
       right_[k] = loud * weight * heard * std::sqrt(0.5f * (1.0f + pan)) * 1.4f;
+      mid_[k] = 0.5f * (left_[k] + right_[k]);
     }
+    sr_ = sr;
+    float sum = 0.0f;
+    for (int i = 0; i < 12; ++i) sum += answer(70.0f * std::exp2(0.42f * static_cast<float>(i)), 1.0f);
+    usual_ = sum * (1.0f / 12.0f);
+  }
+
+  // Who knows an instrument leans a little less on the notes it is loud on and
+  // more on the ones it swallows. What to give a note of `hz` for that, heard
+  // from `near`: the finger itself over its body.
+  float evened(float hz, float near) const {
+    const float loud = (answer(hz, near) + 0.35f * answer(2.0f * hz, near) + 0.2f * answer(3.0f * hz, near)) * (1.0f / 1.55f);
+    return kit::clamp(std::pow(usual_ / kit::max(loud, 1.0e-6f), 0.42f), 0.4f, 2.2f);
   }
 
   void render(const float* in, int n, float* left, float* right) {
@@ -87,6 +102,20 @@ class Body {
   float direct() const { return kSpecs[kind_].direct; }
 
  private:
+  // The power of a steady tone after the body, with the sound beside it.
+  float answer(float hz, float near) const {
+    const float w = kit::kTwoPi * kit::min(hz, 0.4f * sr_) / sr_;
+    const F4 one = {1.0f, 1.0f, 1.0f, 1.0f}, tone = {w, w, w, w};
+    F4 re = {0.0f, 0.0f, 0.0f, 0.0f}, im = re;
+    for (int k = 0; k < kModes; k += 4) {
+      const F4 x = (tone - load(at_ + k)) * load(narrow_ + k);
+      const F4 part = load(mid_ + k) / (one + x * x);
+      re += part;
+      im += part * x;
+    }
+    const float a = total(re) + 0.707f * direct() * near, b = total(im);
+    return a * a + b * b;
+  }
   static float ring_ref(float ring) { return std::exp2(-1.0f + 2.2f * ring); }
   struct Spec {
     float low, high, centre, seconds, wet, direct;
@@ -109,6 +138,10 @@ class Body {
   alignas(16) float in_[kModes] = {};
   alignas(16) float left_[kModes] = {};
   alignas(16) float right_[kModes] = {};
+  alignas(16) float at_[kModes] = {};
+  alignas(16) float narrow_[kModes] = {};
+  alignas(16) float mid_[kModes] = {};
+  float sr_ = 48000.0f, usual_ = 1.0f;
   float jitter_[kModes] = {}, weight_[kModes] = {}, side_[kModes] = {};
   int kind_ = 0;
   bool awake_ = false;

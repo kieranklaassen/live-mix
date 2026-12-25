@@ -30,6 +30,7 @@ struct Touch {
   float air = 0.3f;      // breath, rosin, grain
   float ring = 1.0f;     // seconds the material rings once it is left alone
   float strike = 0.0f;   // over none on the chunk in which a finger lands
+  float share = 1.0f;    // of the weight of a hand that lands with several fingers
   bool down = true;      // the finger is on the surface
   bool first = false;    // nothing sounded in this voice before
 };
@@ -65,6 +66,20 @@ struct Wave {
     const float t = delay - static_cast<float>(whole);
     const int i = at - whole;
     return kit::hermite(line[(i + 1) & kMask], line[i & kMask], line[(i - 1) & kMask], line[(i - 2) & kMask], t);
+  }
+  // The same place read twice, for a line that runs faster than its length changes.
+  struct Tap {
+    int whole;
+    float a, b, c, d;
+  };
+  static Tap tap(float delay) {
+    const int whole = static_cast<int>(delay);
+    const float t = delay - static_cast<float>(whole), t2 = t * t, t3 = t2 * t;
+    return {whole, 0.5f * (2.0f * t2 - t - t3), 1.0f - 2.5f * t2 + 1.5f * t3, 0.5f * (t + 4.0f * t2 - 3.0f * t3), 0.5f * (t3 - t2)};
+  }
+  float read(const Tap& p) const {
+    const int i = at - p.whole;
+    return p.a * line[(i + 1) & kMask] + p.b * line[i & kMask] + p.c * line[(i - 1) & kMask] + p.d * line[(i - 2) & kMask];
   }
   void write(float x) {
     line[at & kMask] = flush_denormal(x);

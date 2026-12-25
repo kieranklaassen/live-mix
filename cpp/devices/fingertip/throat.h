@@ -24,7 +24,7 @@ class Throat {
   void begin(float turn, uint32_t seed) {
     turn_ = turn - std::floor(turn);
     for (int k = 0; k < kFormants; ++k) y1_[k] = y2_[k] = 0.0f;
-    fold_low_ = noise_low_ = above_ = 0.0f;
+    fold_low_ = noise_low_ = above_ = higher_ = 0.0f;
     uneven_ = 1.0f;
     noise_.seed(seed);
   }
@@ -34,14 +34,19 @@ class Throat {
     step_.aim(kit::min(t.hz / sr, 0.24f), t.first);
     open_.aim(kit::clamp(0.86f - 0.36f * t.press, 0.4f, 0.9f), t.first);
     level_.aim(t.level, t.first);
-    const float hard = t.press * (0.6f + 0.8f * t.tip);
+    // A voice at the back of the mouth is a covered one.
+    const float hard = t.press * (0.6f + 0.8f * t.tip) * (0.45f + 0.55f * kit::min(2.4f * t.front, 1.0f));
     fold_pole_ = pole_of((120.0f + 0.7f * t.hz) * (1.0f + 1.6f * hard) + 9000.0f * hard * hard, sr);
     const float wide = std::sqrt(sr * (1.0f / 48000.0f));
+    // Lips drawn back let out what rounded ones keep in.
+    above_much_.aim(0.8f * std::exp2(4.0f * t.front + 2.0f * (t.press - 0.55f)), t.first);
+    lips_.aim(6.0f * t.front * std::sqrt(t.front), t.first);
+    teeth_ = 0.02f * std::exp2(8.0f * t.front);
     leak_ = t.air * (0.25f + 0.75f * t.air) * (1.25f - 0.75f * t.press) * wide * 1.1f;
     noise_pole_ = pole_of(3500.0f, sr);
     // The mouth, from the back to the front.
-    static const float kFirst[6] = {330.0f, 430.0f, 640.0f, 700.0f, 480.0f, 300.0f};
-    static const float kSecond[6] = {760.0f, 800.0f, 1040.0f, 1350.0f, 1800.0f, 2250.0f};
+    static const float kFirst[6] = {290.0f, 420.0f, 640.0f, 700.0f, 480.0f, 300.0f};
+    static const float kSecond[6] = {640.0f, 780.0f, 1040.0f, 1350.0f, 1800.0f, 2250.0f};
     static const float kThird[6] = {2450.0f, 2500.0f, 2600.0f, 2550.0f, 2650.0f, 3050.0f};
     const float at = kit::clamp(t.front, 0.0f, 1.0f) * 4.9999f;
     const int i = static_cast<int>(at);
@@ -65,13 +70,21 @@ class Throat {
       c1_[k].aim(c1, t.first);
       c2_[k].aim(c2, t.first);
     }
-    // What the first resonance gives the note is taken back in part, or the
-    // loudness would jump about the keys.
-    const float ratio = t.hz / hz[0];
-    const float near = kit::max(1.0f - ratio * ratio, 0.0f);
-    const float width = (kWide[0] + 0.035f * hz[0] + 0.06f * t.hz) * soft / hz[0];
-    const float lift = 1.0f / std::sqrt(near * near + ratio * ratio * width * width);
-    out_.aim(1.5f * std::pow(lift, -0.62f) * kit::min(std::pow(300.0f / t.hz, 0.35f), 1.0f), t.first);
+    // What the tube gives this note is taken back in the main, or the
+    // loudness would jump about the keys and the vowels.
+    const float cut = (120.0f + 0.7f * t.hz) * (1.0f + 1.6f * hard) + 9000.0f * hard * hard;
+    float power = 0.0f;
+    for (int n = 1; n <= 6; ++n) {
+      const float f = static_cast<float>(n) * t.hz;
+      float gain = 1.0f / (static_cast<float>(n * n) * (1.0f + f * f / (cut * cut)));
+      for (int k = 0; k < 3; ++k) {
+        const float x = f / hz[k], bent = 1.0f - x * x;
+        const float band = (kWide[k] + 0.035f * hz[k] + 0.06f * t.hz) * soft / hz[k];
+        gain /= bent * bent + x * x * band * band;
+      }
+      power += gain;
+    }
+    out_.aim(1.7f * std::pow(power, -0.42f), t.first);
   }
 
   void render(int n, float* out, float* feed) {
@@ -106,10 +119,12 @@ class Throat {
       }
       // The resonances above the fifth, which a real tube has, are one gentle
       // lift of what the five let fall.
-      const float bright = x + kAbove * (x - above_);
+      const float bright = x + above_much_.next() * (x - above_);
       above_ = x;
+      const float wide_open = bright + lips_.next() * (bright - higher_);
+      higher_ = bright;
       // Some of the breath is made at the teeth, in front of all resonance.
-      out[i] = (bright + kTeeth * (white - noise_low_) * leak_ * (0.3f + slit) * level) * out_.next();
+      out[i] = (wide_open + teeth_ * (white - noise_low_) * leak_ * (0.3f + slit) * level) * out_.next();
       feed[i] = out[i];
     }
   }
@@ -129,12 +144,10 @@ class Throat {
     return 0.0f;
   }
 
-  static constexpr float kAbove = 5.0f;
-  static constexpr float kTeeth = 0.05f;
   kit::Rng noise_;
-  Line step_, open_, level_, out_, c1_[kFormants], c2_[kFormants];
+  Line above_much_, lips_, step_, open_, level_, out_, c1_[kFormants], c2_[kFormants];
   float y1_[kFormants] = {}, y2_[kFormants] = {};
-  float turn_ = 0.0f, above_ = 0.0f, fold_pole_ = 0.5f, fold_low_ = 0.0f, leak_ = 0.0f, noise_pole_ = 0.5f, noise_low_ = 0.0f, uneven_ = 1.0f;
+  float turn_ = 0.0f, above_ = 0.0f, higher_ = 0.0f, teeth_ = 0.05f, fold_pole_ = 0.5f, fold_low_ = 0.0f, leak_ = 0.0f, noise_pole_ = 0.5f, noise_low_ = 0.0f, uneven_ = 1.0f;
 };
 
 }  // namespace fingertip

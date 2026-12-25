@@ -29,7 +29,8 @@ class Strand {
     bridge_.clear();
     nut_.clear();
     friction_.slipping = false;
-    bridge_low_ = nut_low_ = grain_low_ = 0.0f;
+    bridge_low_ = nut_low_ = grain_low_ = soft_ = under_ = under_under_ = 0.0f;
+    for (float& x : late_) x = 0.0f;
     noise_.seed(seed);
   }
 
@@ -43,11 +44,11 @@ class Strand {
     const float place = kit::clamp(0.21f * std::exp2(-1.75f * front), kNearest / period, 0.4f);
     // What the string and the finger lose of its high notes.
     // Nor may they take the note itself, or it would not start.
-    const float dark = kit::max(2.4f * t.hz, (1500.0f + 0.7f * t.hz) * std::exp2(2.1f * front + 1.5f * (t.tip - 0.4f) + 1.5f * (t.press - 0.55f)) /
+    const float dark = kit::max(2.4f * t.hz, (1100.0f + 0.6f * t.hz) * std::exp2(2.6f * front + 1.5f * (t.tip - 0.4f) + 2.2f * (t.press - 0.55f)) /
                                                  (1.0f + front * t.hz * t.hz * (1.0f / 2.6e6f)));
     const float bridge_pole = pole_of(dark * 1.7f, sr);
     const float nut_pole = pole_of(dark * (2.6f + 2.4f * t.tip), sr);
-    const float seconds = t.down ? kit::max(t.ring, 1.2f) : t.ring;
+    const float seconds = t.down ? kit::max(t.ring, 1.2f) : t.ring / (1.0f + 0.15f * t.ring) * std::exp2(2.6f * front - 1.0f);
     const float lost = std::exp(-kSixtyDb * period / (seconds * sr));
     const float through = pole_gain(bridge_pole, w) * pole_gain(nut_pole, w);
     const float loss = kit::min(lost / kit::max(through, 0.5f), 0.9995f);
@@ -73,19 +74,27 @@ class Strand {
     speed_.aim(speed, t.first);
     // It bites as a note begins, and lets up once the string has caught.
     if (t.first) caught_ = 0.0f;
-    caught_ += (t.reach - caught_) * kit::min(static_cast<float>(kChunk) / (kBite * rate), 1.0f);
-    push_.aim((1.7f - 0.7f * caught_) * speed * share / (place * (Friction::kStatic - Friction::kSliding)), t.first);
+    caught_ += (t.reach - caught_) * kit::min(static_cast<float>(kChunk) / (kit::max(kBite, 8.0f / t.hz) * rate), 1.0f);
+    push_.aim((2.2f - 1.2f * caught_) * speed * share / (place * (Friction::kStatic - Friction::kSliding)), t.first);
     edge_ = 1.0e-5f + 0.45f * speed;
-    out_.aim(0.575f * std::pow(place, 0.86f) / (kSpeed * static_cast<float>(steps_)), t.first);
+    out_.aim(0.575f / (1.0f + 1.7f * kit::max(front - 0.42f, 0.0f)) * std::pow(place, 0.86f) / (kSpeed * static_cast<float>(steps_)), t.first);
+    mute_ = 1.0f - pole_of((380.0f + 0.8f * t.hz) * std::exp2(1.8f * (front - 0.42f)), rate);
+    bare_.aim(0.02f * std::exp2(8.4f * std::sqrt(front) + 2.0f * (t.press - 0.55f)), t.first);
+    low_cut_ = kit::min(kit::kTwoPi * 0.42f * t.hz / rate, 0.5f);
+    static const float kStand[kPlates] = {330.0f, 610.0f, 1050.0f, 1900.0f};
+    for (int k = 0; k < kPlates; ++k) plate_[k] = -pole_of(kStand[k] * 1.6f, rate);
     grain_ = 1.5f * t.air * t.air * std::sqrt(sr / 48000.0f);
+    // The hair itself is heard, as a breath over the string.
+    hiss_ = 0.16f * t.air * t.air * std::sqrt(rate / 48000.0f);
     grain_pole_ = pole_of(900.0f + 2200.0f * t.tip, sr);
   }
 
   void render(int n, float* out, float* feed) {
     for (int i = 0; i < n; ++i) {
-      const float near = near_.next(), far = far_.next(), loss = loss_.next();
+      const Wave::Tap near = Wave::tap(near_.next()), far = Wave::tap(far_.next());
+      const float loss = loss_.next();
       const float force = push_.next(), speed = speed_.next();
-      float heard = 0.0f;
+      float heard = 0.0f, white = 0.0f;
       for (int step = 0; step < steps_; ++step) {
         const float from_bridge = bridge_.read(near);
         const float from_nut = nut_.read(far);
@@ -93,7 +102,7 @@ class Strand {
         nut_low_ = flush_denormal(from_nut + (nut_low_ - from_nut) * nut_pole_);
         const float a = -bridge_low_ * loss, b = -nut_low_;
         // Rosin gives way unevenly.
-        const float white = noise_.bipolar();
+        white = noise_.bipolar();
         grain_low_ = white + (grain_low_ - white) * grain_pole_;
         const float push = kit::max(force * (1.0f + grain_ * grain_low_), 0.0f);
         const float gained = push > 1.0e-9f ? friction_.solve(speed - a - b, push, edge_) : 0.0f;
@@ -101,24 +110,45 @@ class Strand {
         nut_.write(a + gained);
         heard += from_bridge - a;
       }
-      out[i] = heard * out_.next();
+      // Under its own note a string has nothing to say; what moves there is
+      // the bow that gives.
+      const float bowed = heard * out_.next();
+      // A mute at the back, bare steel at the front.
+      soft_ = flush_denormal(soft_ + (bowed - soft_) * mute_);
+      const float x = soft_ + (bowed - soft_) * bare_.next() + hiss_ * (white - grain_low_) * speed;
+      under_ += (x - under_) * low_cut_;
+      under_under_ += (x - under_ - under_under_) * low_cut_;
+      under_ = flush_denormal(under_);
+      under_under_ = flush_denormal(under_under_);
+      // The plates of the box do not answer all at once, so the kick of each
+      // slip is spread out a little on its way.
+      float y = x - under_ - under_under_;
+      for (int k = 0; k < kPlates; ++k) {
+        const float z = flush_denormal(y - late_[k] * plate_[k]);
+        y = late_[k] + plate_[k] * z;
+        late_[k] = z;
+      }
+      out[i] = y;
       feed[i] = out[i];
     }
   }
 
  private:
   static constexpr float kSpeed = 0.35f;
-  static constexpr float kBite = 0.02f;     // seconds
+  static constexpr float kBite = 0.02f;     // seconds, and eight turns at the least
   static constexpr float kShort = 200.0f;   // hertz
   static constexpr float kNearest = 6.5f;  // samples from the bow to the bridge at the least
   Wave bridge_, nut_;
   Friction friction_;
   kit::Rng noise_;
-  Line near_, far_, loss_, speed_, push_, out_;
+  Line near_, far_, loss_, speed_, push_, out_, bare_;
   float bridge_pole_ = 0.0f, nut_pole_ = 0.0f, bridge_low_ = 0.0f, nut_low_ = 0.0f;
+  float soft_ = 0.0f, mute_ = 0.1f, under_ = 0.0f, under_under_ = 0.0f, low_cut_ = 0.01f;
   int steps_ = 1;
   float caught_ = 0.0f;
-  float edge_ = 0.1f, grain_ = 0.0f, grain_pole_ = 0.0f, grain_low_ = 0.0f;
+  static constexpr int kPlates = 4;
+  float plate_[kPlates] = {}, late_[kPlates] = {};
+  float edge_ = 0.1f, hiss_ = 0.0f, grain_ = 0.0f, grain_pole_ = 0.0f, grain_low_ = 0.0f;
 };
 
 }  // namespace fingertip
