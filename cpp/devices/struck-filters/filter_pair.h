@@ -42,7 +42,10 @@ enum Glide : int {
   kShake21,
   kSide2L,   // filter 2 beside filter 1, left and right
   kSide2R,
-  kDrive,    // into the stage behind
+  kDrive,    // into the stage behind, less what it has given way
+  kLean,     // how far that stage leans to one side
+  kRest,     // what it gives at rest for that, taken off again
+  kFat,      // what is made up behind it
   kOutL,     // out of it
   kOutR,
   kNoise1,   // the breath into filter 1
@@ -58,9 +61,12 @@ struct alignas(16) Bank {
   // long ring and a short one keep their length, and the part that shuts.
   static constexpr float kDiode = 0.8f;
   static constexpr float kShut = 0.012f;
-  // How far one filter may take the other's tuning, down and up.
-  static constexpr float kShakeLow = -0.93f;
-  static constexpr float kShakeHigh = 3.0f;
+  // One over the square of how far one filter may take the other's tuning.
+  // It comes to that along a curve: a hard stop there would be heard.
+  static constexpr float kShakeStop = 1.0f / (0.93f * 0.93f);
+
+  // One over the square of where the listener over the pitch rounds off.
+  static constexpr float kRound = 1.0f / (1.6f * 1.6f);
 
   float glide[kGlides][kDrums];
   float step[kGlides][kDrums];
@@ -81,11 +87,13 @@ struct alignas(16) Bank {
   float aim[kDrums];
   uint32_t dice[kDrums];
   float air[kDrums], dull[kDrums];
+  // What of a drum goes into the stage: the lows, left and right, and what
+  // comes back out of it, once more with the top taken off.
+  float deep_left[kDrums], deep_right[kDrums], bent_left[kDrums], bent_right[kDrums];
   // The same for every drum, new each output sample.
   float tap_low = 1.0f, tap_band = 0.0f, tap_high = 0.0f;
   float tap_low_step = 0.0f, tap_band_step = 0.0f, tap_high_step = 0.0f;
-  float lean = 0.0f, lean_step = 0.0f;  // the stage is not the same both ways
-  float air_coeff = 0.5f, dull_coeff = 0.1f, couple_coeff = 0.06f, let_down = 0.9f;
+  float air_coeff = 0.5f, dull_coeff = 0.1f, couple_coeff = 0.06f, deep_coeff = 0.08f, bent_coeff = 0.2f, let_down = 0.9f;
 
   void clear(int d) {
     for (int g = 0; g < kGlides; ++g) glide[g][d] = step[g][d] = 0.0f;
@@ -100,6 +108,7 @@ struct alignas(16) Bank {
     aim[d] = 1.0f;
     dice[d] = 0x9E3779B9u + static_cast<uint32_t>(d);
     air[d] = dull[d] = 0.0f;
+    deep_left[d] = deep_right[d] = bent_left[d] = bent_right[d] = 0.0f;
   }
 
   float swing1(int d) const { return std::sqrt(c1a[d] * c1a[d] + c1b[d] * c1b[d]); }
@@ -110,7 +119,6 @@ struct alignas(16) Bank {
     tap_low += tap_low_step;
     tap_band += tap_band_step;
     tap_high += tap_high_step;
-    lean += lean_step;
     for (int g = 0; g < kGlides; ++g) {
       for (int d = 0; d < kDrums; ++d) glide[g][d] += step[g][d];
     }
@@ -144,16 +152,14 @@ struct alignas(16) Bank {
       breath[d] = air[d];
       dull[d] += dull_coeff * (air[d] - dull[d]);
     }
-    float mix_left[kDrums], mix_right[kDrums];
+    float mix_left[kDrums], mix_right[kDrums], bare[kDrums];
     for (int d = 0; d < kDrums; ++d) {
       const float x1 = push1[d] * p[d] + glide[kNoise1][d] * breath[d];
       const float x2 = push2[d] * p[d] + glide[kNoise2][d] * breath[d];
       float shake1 = glide[kShake21][d] * low2[d];
       float shake2 = glide[kShake12][d] * low1[d];
-      shake1 = shake1 < kShakeLow ? kShakeLow : shake1;
-      shake1 = shake1 > kShakeHigh ? kShakeHigh : shake1;
-      shake2 = shake2 < kShakeLow ? kShakeLow : shake2;
-      shake2 = shake2 > kShakeHigh ? kShakeHigh : shake2;
+      shake1 /= std::sqrt(1.0f + shake1 * shake1 * kShakeStop);
+      shake2 /= std::sqrt(1.0f + shake2 * shake2 * kShakeStop);
       const float g1 = glide[kG1][d] * (1.0f + shake1);
       const float g2 = glide[kG2][d] * (1.0f + shake2);
       // Losses, with the diodes'.
@@ -182,26 +188,32 @@ struct alignas(16) Bank {
       low1[d] = w1;
       band2[d] = v2;
       low2[d] = w2;
-      const float y1 = tap_low * w1 + tap_band * v1 + tap_high * (x1 - q1[d] * v1 - w1);
-      const float y2 = tap_low * w2 + tap_band * v2 + tap_high * (x2 - q2[d] * v2 - w2);
-      const float bare = click[d] * tick[d] + glide[kBare][d] * dull[d];
-      mix_left[d] = y1 + glide[kSide2L][d] * y2 + bare;
-      mix_right[d] = y1 + glide[kSide2R][d] * y2 + bare;
+      // Over its pitch a filter hands on the stroke itself, many times as high
+      // as the ring it leaves: the listener there rounds it off.
+      const float over1 = x1 - q1[d] * v1 - w1;
+      const float over2 = x2 - q2[d] * v2 - w2;
+      const float y1 = tap_low * w1 + tap_band * v1 + tap_high * over1 / std::sqrt(1.0f + kRound * over1 * over1);
+      const float y2 = tap_low * w2 + tap_band * v2 + tap_high * over2 / std::sqrt(1.0f + kRound * over2 * over2);
+      bare[d] = click[d] * tick[d] + glide[kBare][d] * dull[d];
+      mix_left[d] = y1 + glide[kSide2L][d] * y2;
+      mix_right[d] = y1 + glide[kSide2R][d] * y2;
     }
-    // The stage behind: a pair of transistors, leaning to one side.
+    // The stage behind. Only the lows go in: what is over them, the click and
+    // the bare breath pass beside it. The curve is one over a root, with no
+    // corner in it or in any of its slopes, and what it adds has its top
+    // taken off once more.
     float out_left[kDrums], out_right[kDrums];
-    const float lean_back = kit::fast_tanh(lean);
     for (int d = 0; d < kDrums; ++d) {
-      float a = glide[kDrive][d] * mix_left[d] + lean;
-      float b = glide[kDrive][d] * mix_right[d] + lean;
-      a = a < -3.0f ? -3.0f : a;
-      a = a > 3.0f ? 3.0f : a;
-      b = b < -3.0f ? -3.0f : b;
-      b = b > 3.0f ? 3.0f : b;
-      const float aa = a * a;
-      const float bb = b * b;
-      out_left[d] = glide[kOutL][d] * (a * (27.0f + aa) / (27.0f + 9.0f * aa) - lean_back);
-      out_right[d] = glide[kOutR][d] * (b * (27.0f + bb) / (27.0f + 9.0f * bb) - lean_back);
+      deep_left[d] += deep_coeff * (mix_left[d] - deep_left[d]);
+      deep_right[d] += deep_coeff * (mix_right[d] - deep_right[d]);
+      const float a = glide[kDrive][d] * deep_left[d] + glide[kLean][d];
+      const float b = glide[kDrive][d] * deep_right[d] + glide[kLean][d];
+      const float bent_a = glide[kFat][d] * (a / std::sqrt(1.0f + a * a) - glide[kRest][d]) - deep_left[d];
+      const float bent_b = glide[kFat][d] * (b / std::sqrt(1.0f + b * b) - glide[kRest][d]) - deep_right[d];
+      bent_left[d] += bent_coeff * (bent_a - bent_left[d]);
+      bent_right[d] += bent_coeff * (bent_b - bent_right[d]);
+      out_left[d] = glide[kOutL][d] * (mix_left[d] + bare[d] + bent_left[d]);
+      out_right[d] = glide[kOutR][d] * (mix_right[d] + bare[d] + bent_right[d]);
     }
     float l = 0.0f, r = 0.0f;
     for (int d = 0; d < kDrums; ++d) l += out_left[d];

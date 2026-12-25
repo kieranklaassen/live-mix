@@ -3,88 +3,9 @@
 // force that is heard, two filters that shake each other, a pulse of its own),
 // then fingers, then the faults instruments have had.
 
-#include "../devices/struck-filters/struck_filters.h"
+#include "struck_filters_measure.h"
 
 #include <ctime>
-#include <limits>
-
-#include "support/test_kit.h"
-
-using namespace testkit;
-using livemix::StruckFilters;
-namespace p = livemix::struck_filters;
-static StruckFilters device;
-static const float kRate = 48000.0f;
-static char label[240];
-
-#define HOLDS(condition, ...)                                                   \
-  do { std::snprintf(label, sizeof label, __VA_ARGS__); EXPECT(condition, label); } while (0)
-
-using Sets = std::vector<std::pair<int, float>>;
-using Mono = std::vector<float>;
-
-static size_t at(double seconds, double rate = kRate) { return static_cast<size_t>(seconds * rate + 0.5); }
-static float note_hz(float midi) { return 440.0f * std::exp2((midi - 69.0f) / 12.0f); }
-static double loudest(const Stereo& s) { return std::max(peak(s.left), peak(s.right)); }
-static void apply(const Sets& sets) {
-  for (const auto& s : sets) device.set_param(s.first, s.second);
-}
-static Sets with(Sets a, const Sets& b) {
-  a.insert(a.end(), b.begin(), b.end());
-  return a;
-}
-static Mono mono(const Stereo& s) {
-  Mono m(s.size());
-  for (size_t i = 0; i < m.size(); ++i) m[i] = 0.5f * (s.left[i] + s.right[i]);
-  return m;
-}
-// One key held for as long as it is listened to.
-static Mono stroke(const Sets& sets, float midi, float gain, float seconds, float rate = kRate) {
-  device.init(rate);
-  apply(sets);
-  device.note_on(1, note_hz(midi), gain);
-  return mono(render(device, seconds, rate));
-}
-// One bare filter, tuned to its key, with nothing loose: a plain ring.
-static const Sets kBare = {{p::kTune, 0.0f}, {p::kNoise, 0.0f}, {p::kBend, 0.0f}, {p::kSecondLevel, 0.0f},
-                           {p::kShake, 0.0f}, {p::kGrit, 0.0f}, {p::kDrift, 0.0f}, {p::kSpread, 0.0f}};
-static double cents_off(const Mono& x, double hz, double from, double to, double rate = kRate) {
-  return 1200.0 * std::log2(dominant_frequency(x, rate, hz * 0.97, hz * 1.03, at(from, rate), at(to, rate)) / hz);
-}
-// The pitch at a moment, from the zero crossings about it.
-static double pitch_at(const Mono& x, double seconds, int turns, double* when = nullptr, double rate = kRate) {
-  std::vector<double> up;
-  for (size_t i = at(seconds, rate); i + 1 < x.size() && static_cast<int>(up.size()) <= turns; ++i) {
-    if (x[i] <= 0.0f && x[i + 1] > 0.0f) up.push_back(i + x[i] / (static_cast<double>(x[i]) - x[i + 1]));
-  }
-  if (when && !up.empty()) *when = 0.5 * (up.front() + up.back()) / rate;
-  return static_cast<int>(up.size()) > turns ? turns * rate / (up.back() - up.front()) : 0.0;
-}
-// Largest second difference: what a click has and a low ring has not.
-static double corner(const Mono& x, size_t from = 0, size_t to = SIZE_MAX) {
-  double worst = 0.0;
-  for (size_t i = from + 2; i < std::min(to, x.size()); ++i) {
-    worst = std::max(worst, std::fabs(static_cast<double>(x[i]) - 2.0 * x[i - 1] + x[i - 2]));
-  }
-  return worst;
-}
-// What is left over `hz` after six poles have taken what is under it.
-static double over(Mono x, double hz, double from, double to) {
-  const double a = std::exp(-2.0 * kPi * hz / kRate);
-  for (int pass = 0; pass < 6; ++pass) {
-    double low = x[0];
-    for (float& v : x) {
-      low = v + (low - v) * a;
-      v = static_cast<float>(v - low);
-    }
-  }
-  return rms(x, at(from), at(to));
-}
-static double worst_gap(const Mono& a, const Mono& b, size_t from = 0) {
-  double worst = 0.0;
-  for (size_t i = from; i < std::min(a.size(), b.size()); ++i) worst = std::max(worst, std::fabs(double(a[i]) - b[i]));
-  return worst;
-}
 
 static void check_drum() {
   // Level and tuning over the keys.
@@ -119,22 +40,14 @@ static void check_drum() {
     HOLDS(low > 0.6, "a stroke is low (%.2f of it passes one pole at 120 Hz)", low);
     HOLDS(energy_above(x, 2000.0, kRate) < 0.01, "and round (%.4f over 2 kHz)", energy_above(x, 2000.0, kRate));
     // It is there at once: the loudest moment comes within 15 ms.
-    double top = 0.0;
     size_t when = 0;
-    for (size_t i = 0; i < x.size(); ++i) {
-      if (std::fabs(x[i]) > top) {
-        top = std::fabs(x[i]);
-        when = i;
-      }
-    }
+    for (size_t i = 0; i < x.size(); ++i) when = std::fabs(x[i]) > std::fabs(x[when]) ? i : when;
     HOLDS(when < at(0.015), "it is felt at once (loudest after %.1f ms)", when * 1000.0 / kRate);
   }
   // The ring: 60 dB in the time set at 65 Hz, by (65 / f)^0.6 elsewhere.
   for (float hz : {41.2f, 65.406f, 220.0f, 880.0f}) {
-    device.init(kRate);
-    apply(with(kBare, {{p::kRing, 2.0f}}));
-    device.note_on(1, hz, 0.7f);
-    const Mono x = mono(render(device, 3.0f, kRate));
+    strike(with(kBare, {{p::kRing, 2.0f}}), hz, 0.7f);
+    const Mono x = heard(3.0f);
     const double want = 2.0 * std::pow(65.406 / hz, 0.6);
     // From the loudest moment to 60 dB under it.
     const double top = peak(x);
@@ -184,6 +97,53 @@ static void check_force() {
   HOLDS(std::fabs(a / b - 1.0) < 0.01, "at Touch none force moves no pitch (%.1f and %.1f Hz)", a, b);
 }
 
+static void check_grit() {
+  // One plain ring through the stage: the third harmonic climbs all the way
+  // with no stair in it, and each odd one lies far under the last.
+  const Sets ring = with(kBare, {{p::kTune, -12.0f}, {p::kRing, 6.0f}, {p::kHit, 0.3f}});
+  const auto odd = [&](float grit, int order) {
+    const Mono x = stroke(with(ring, {{p::kGrit, grit}}), 50, 0.7f, 0.5f);
+    const double hz = note_hz(38.0f);
+    return db(tone_level(x, order * hz, kRate, at(0.06), at(0.4)) / tone_level(x, hz, kRate, at(0.06), at(0.4)));
+  };
+  double before = 0.0, least = 100.0, most = 0.0;
+  for (int i = 0; i <= 10; ++i) {
+    const double now = odd(0.1f * i, 3);
+    if (i > 0) least = std::min(least, now - before), most = std::max(most, now - before);
+    before = now;
+  }
+  HOLDS(least > 1.0 && most < 8.0, "Grit climbs without a stair (%.1f to %.1f dB a tenth, %.1f dB at the top)", least, most, before);
+  HOLDS(odd(0.35f, 3) < -44.0 && odd(0.35f, 5) < -72.0, "at rest it is smooth (third %.1f, fifth %.1f dB)", odd(0.35f, 3), odd(0.35f, 5));
+  HOLDS(odd(1.0f, 5) < odd(1.0f, 3) - 10.0 && odd(1.0f, 7) < odd(1.0f, 5) - 5.0, "and round at the top (%.1f, %.1f, %.1f dB)",
+        odd(1.0f, 3), odd(1.0f, 5), odd(1.0f, 7));
+  // The lows are bent and the click is not: over 4 kHz, where no harmonic of
+  // the note comes, all of Grit moves a hard click by next to nothing.
+  const auto click = [&](float grit) { return db(over(stroke(with(ring, {{p::kGrit, grit}, {p::kHit, 1.0f}}), 38, 0.7f, 0.1f), 4000.0, 0.0, 0.004)); };
+  HOLDS(std::fabs(click(1.0f) - click(0.0f)) < 1.0, "the click stays as it is (%.2f dB)", click(1.0f) - click(0.0f));
+  // Nothing folds back: under a ring near 14 kHz there is no other line.
+  const Mono top = stroke(with(ring, {{p::kGrit, 1.0f}, {p::kHit, 1.0f}, {p::kTune, 30.0f}, {p::kRing, 12.0f}}), 99, 1.0f, 0.5f);
+  double line = 0.0;
+  for (double hz = 200.0; hz < 13000.0; hz += 50.0) line = std::max(line, tone_level(top, hz, kRate, at(0.1), at(0.4)));
+  HOLDS(db(line / tone_level(top, note_hz(129.0f), kRate, at(0.1), at(0.4))) < -80.0, "nothing folds back under a high ring (%.1f dB)",
+        db(line / tone_level(top, note_hz(129.0f), kRate, at(0.1), at(0.4))));
+  // Four drums struck together at the default: each bends by itself, so
+  // between their notes there is nothing.
+  fresh({{p::kPlay, 1.0f}, {p::kRow, 0.0f}, {p::kRate, 30.0f}, {p::kBend, 0.0f}, {p::kNoise, 0.0f}, {p::kDrift, 0.0f}, {p::kRing, 6.0f}});
+  const float keys[4] = {50, 57, 65, 72};
+  for (float key : keys) device.note_on(static_cast<int>(key), note_hz(key), 0.7f);
+  const Mono four = heard(0.5f);
+  double own = 0.0, dirt = 0.0;
+  for (float key : keys) own += std::pow(tone_level(four, note_hz(key - 12.0f), kRate, at(0.06), at(0.46)), 2.0);
+  for (double hz = 40.0; hz < 3000.0; hz += 2.5) {
+    bool free = true;
+    for (float key : keys) {
+      for (float up : {0.0f, 8.06f}) free = free && std::fabs(hz - note_hz(key - 12.0f + up)) > std::max(9.0, 0.02 * hz);
+    }
+    if (free) dirt = std::max(dirt, tone_level(four, hz, kRate, at(0.06), at(0.46)));
+  }
+  HOLDS(db(dirt / std::sqrt(own)) < -36.0, "a chord of four is clean at the default (%.1f dB)", db(dirt / std::sqrt(own)));
+}
+
 static void check_shake() {
   // Two filters an odd interval apart. Alone each is one tone; shaken there
   // is sound at the sums and differences of the two.
@@ -223,8 +183,7 @@ static std::vector<double> onsets(const Mono& x) {
 static const Sets kTicks = {{p::kRing, 0.04f}, {p::kHit, 1.0f}, {p::kNoise, 0.0f}, {p::kTune, 0.0f}, {p::kDrift, 0.0f},
                             {p::kBend, 0.0f}, {p::kSecondLevel, 0.0f}, {p::kSpread, 0.0f}, {p::kAccent, 0.0f}};
 static Mono row(const Sets& more, const std::vector<int>& keys, float seconds, int block = kBlock) {
-  device.init(kRate);
-  apply(with(kTicks, more));
+  fresh(with(kTicks, more));
   for (int key : keys) device.note_on(key, note_hz(key), 0.8f);
   return mono(render(device, seconds, kRate, block));
 }
@@ -282,26 +241,19 @@ static void check_row() {
     int right = 0;
     for (int s = 0; s < 4; ++s) {
       const float keys[4] = {57, 64, 69, 76};
+      const auto level = [&](int k) { return tone_level(x, note_hz(keys[k]), kRate, at(0.25 * s + 0.01), at(0.25 * s + 0.12)); };
       int best = 0;
-      double top = 0.0;
-      for (int k = 0; k < 4; ++k) {
-        const double level = tone_level(x, note_hz(keys[k]), kRate, at(0.25 * s + 0.01), at(0.25 * s + 0.12));
-        if (level > top) {
-          top = level;
-          best = k;
-        }
-      }
+      for (int k = 1; k < 4; ++k) best = level(k) > level(best) ? k : best;
       right += best == s;
     }
     HOLDS(right == 4, "Upward plays the keys in order (%d of 4)", right);
   }
   // Let go, the row ends; played again it begins at its first step.
   {
-    device.init(kRate);
-    apply(with(kTicks, {{p::kPlay, 1.0f}, {p::kRow, 1.0f}, {p::kRate, 120.0f}}));
+    fresh(with(kTicks, {{p::kPlay, 1.0f}, {p::kRow, 1.0f}, {p::kRate, 120.0f}}));
     const auto phrase = [&] {
       device.note_on(5, 440.0f, 0.8f);
-      const Mono x = mono(render(device, 0.4f, kRate));
+      const Mono x = heard(0.4f);
       device.note_off(5);
       render(device, 0.77f, kRate);
       return onsets(x);
@@ -316,12 +268,10 @@ static void check_row() {
 static void check_choke() {
   const Sets long_ring = with(kBare, {{p::kRing, 6.0f}});
   for (float choke : {0.0f, 1.0f}) {
-    device.init(kRate);
-    apply(with(long_ring, {{p::kChoke, choke}}));
-    device.note_on(1, 110.0f, 0.8f);
+    strike(with(long_ring, {{p::kChoke, choke}}), 110.0f, 0.8f);
     render(device, 0.3f, kRate);
     device.note_off(1);
-    const Mono x = mono(render(device, 0.6f, kRate));
+    const Mono x = heard(0.6f);
     const double left = db(rms(x, at(0.12), at(0.16)) / rms(x, 0, at(0.005)));
     HOLDS(choke > 0.0f ? left < -50.0 : left > -6.0, "Choke %.0f leaves %.1f dB after 120 ms", choke, left);
     if (choke > 0.0f) {
@@ -338,20 +288,18 @@ enum { kFingerBend = 0, kFingerPress, kFingerSlide };
 
 static void check_bends() {
   // An octave down, an octave and two octaves up, and home again.
-  device.init(kRate);
-  apply(with(kBare, {{p::kRing, 12.0f}, {p::kTune, -12.0f}}));
-  device.note_on(1, 220.0f, 0.8f);
+  strike(with(kBare, {{p::kRing, 12.0f}, {p::kTune, -12.0f}}), 220.0f, 0.8f);
   render(device, 0.1f, kRate);
   for (float semis : {-12.0f, 12.0f, 2.0f, 24.0f, 0.0f}) {
     device.note_finger(1, kFingerBend, semis);
-    const Mono x = mono(render(device, 0.6f, kRate));
+    const Mono x = heard(0.6f);
     const double cents = cents_off(x, 110.0 * std::exp2(semis / 12.0), 0.06, 0.6);
     HOLDS(std::fabs(cents) < 3.0, "a finger's bend of %.0f stops in tune (%.2f cents)", semis, cents);
   }
   // It moves a drum that rings on after its key.
   device.note_off(1);
   device.note_finger(1, kFingerBend, 7.0f);
-  const Mono after = mono(render(device, 0.5f, kRate));
+  const Mono after = heard(0.5f);
   HOLDS(std::fabs(cents_off(after, 110.0 * std::exp2(7.0 / 12.0), 0.06, 0.5)) < 3.0, "and moves a note that is let go");
   // At the ends of what a hand can ask it holds, at the edge of what there is.
   for (float semis : {-48.0f, 48.0f}) {
@@ -360,15 +308,12 @@ static void check_bends() {
   }
   // Two hundred values a second make no steps: a glide of an octave in them
   // has nothing but the gliding tone in it.
-  device.init(kRate);
-  apply(with(kBare, {{p::kRing, 12.0f}}));
-  device.note_on(1, 110.0f, 0.8f);
+  strike(with(kBare, {{p::kRing, 12.0f}}), 110.0f, 0.8f);
   render(device, 0.2f, kRate);
   Mono glide;
   for (int i = 0; i < 100; ++i) {
     device.note_finger(1, kFingerBend, 12.0f * i / 100.0f);
-    const Mono part = mono(render(device, 0.005f, kRate));
-    glide.insert(glide.end(), part.begin(), part.end());
+    add(&glide, heard(0.005f));
   }
   const double rest = db(over(glide, 1200.0, 0.02, 0.5) / 0.05);
   HOLDS(rest < -80.0, "a bend in two hundred steps a second has no zipper (%.0f dB)", rest);
@@ -378,12 +323,10 @@ static void check_press_and_slide() {
   // Press: the drum sings on, the louder the harder, from where it was.
   double last = -300.0;
   for (float press : {0.0f, 0.2f, 0.5f, 1.0f}) {
-    device.init(kRate);
-    apply({{p::kDrift, 0.0f}});
-    device.note_on(1, 220.0f, 0.7f);
+    strike({{p::kDrift, 0.0f}}, 220.0f, 0.7f);
     render(device, 0.15f, kRate);
     if (press > 0.0f) device.note_finger(1, kFingerPress, press);
-    const Mono x = mono(render(device, 3.0f, kRate));
+    const Mono x = heard(3.0f);
     const double level = db(rms(x, at(2.5), at(3.0)));
     HOLDS(level > last + 5.0, "pressed %.1f a drum sings at %.1f dBFS", press, level);
     HOLDS(db(rms(x, 0, at(0.01))) < -22.0, "and does not jump there (%.1f dBFS)", db(rms(x, 0, at(0.01))));
@@ -396,11 +339,9 @@ static void check_press_and_slide() {
   // Slide: the middle of the key is the knobs' own sound, the back has more
   // of the second filter and its shaking in it, the front less.
   const auto slid = [&](float place) {
-    device.init(kRate);
-    apply({{p::kDrift, 0.0f}, {p::kRing, 4.0f}, {p::kNoise, 0.0f}, {p::kBend, 0.0f}});
-    device.note_on(1, 220.0f, 0.7f);
+    strike({{p::kDrift, 0.0f}, {p::kRing, 4.0f}, {p::kNoise, 0.0f}, {p::kBend, 0.0f}}, 220.0f, 0.7f);
     device.note_finger(1, kFingerSlide, place);
-    const Mono x = mono(render(device, 1.0f, kRate));
+    const Mono x = heard(1.0f);
     return db(over(x, 700.0, 0.03, 0.6) / rms(x, at(0.03), at(0.6)));
   };
   const double front = slid(0.0f), middle = slid(0.5f), back = slid(1.0f);
@@ -412,16 +353,12 @@ static void check_one_finger_alone() {
   // A chord in which one note moves: what is left when the chord without the
   // finger is taken away is that note's own change and nothing else.
   const auto chord = [&](bool others, int axis, float value) {
-    device.init(kRate);
-    apply({{p::kDrift, 0.0f}, {p::kNoise, 0.0f}});
-    device.note_on(1, 220.0f, 0.5f);
-    if (others) {
-      device.note_on(2, 277.2f, 0.5f);
-      device.note_on(3, 330.0f, 0.5f);
-    }
-    const Stereo a = render(device, 0.05f, kRate);
+    strike({{p::kDrift, 0.0f}, {p::kNoise, 0.0f}}, 220.0f, 0.5f);
+    if (others) device.note_on(2, 277.2f, 0.5f), device.note_on(3, 330.0f, 0.5f);
+    Mono x = heard(0.05f);
     if (axis >= 0) device.note_finger(1, axis, value);
-    return mono(concat(a, render(device, 0.4f, kRate)));
+    add(&x, heard(0.4f));
+    return x;
   };
   const Mono plain = chord(true, -1, 0.0f), alone = chord(false, -1, 0.0f);
   for (int axis = 0; axis < 3; ++axis) {
@@ -434,16 +371,12 @@ static void check_one_finger_alone() {
     HOLDS(worst < 1.0e-6 && change > 0.002, "axis %d moves one note of a chord (%.3f) and no other (%.2g)", axis, change, worst);
   }
   // None sent, or sent to nobody, or sent as no number: bit for bit the same.
-  device.init(kRate);
-  apply({{p::kDrift, 0.0f}, {p::kNoise, 0.0f}});
-  device.note_on(1, 220.0f, 0.5f);
-  device.note_finger(99, 0, 5.0f);
-  device.note_finger(1, 7, 5.0f);
-  device.note_finger(1, 0, std::nanf(""));
-  device.note_finger(1, 0, 0.0f);
-  device.note_finger(1, 2, 0.5f);
-  const Stereo first = render(device, 0.05f, kRate);
-  HOLDS(mono(concat(first, render(device, 0.4f, kRate))) == alone, "a finger that says nothing changes nothing");
+  strike({{p::kDrift, 0.0f}, {p::kNoise, 0.0f}}, 220.0f, 0.5f);
+  device.note_finger(99, 0, 5.0f), device.note_finger(1, 7, 5.0f), device.note_finger(1, 0, std::nanf(""));
+  device.note_finger(1, 0, 0.0f), device.note_finger(1, 2, 0.5f);
+  Mono quiet = heard(0.05f);
+  add(&quiet, heard(0.4f));
+  HOLDS(quiet == alone, "a finger that says nothing changes nothing");
 }
 
 // --- faults ---------------------------------------------------------------------------------------
@@ -453,16 +386,14 @@ static void check_clicks() {
   // the same chord with the knob left at its places on the way.
   const Sets low = {{p::kTune, -12.0f}, {p::kRing, 8.0f}, {p::kNoise, 0.0f}, {p::kHit, 0.2f}, {p::kGrit, 0.1f}, {p::kDrift, 0.0f}, {p::kBend, 0.0f}};
   const auto chord = [&](int id, float from, float to, bool sweep) {
-    device.init(kRate);
-    apply(low);
+    fresh(low);
     device.set_param(id, from);
     for (int k = 0; k < 3; ++k) device.note_on(k, note_hz(50.0f + 7.0f * k), 0.7f);
     render(device, 0.1f, kRate);
     Mono x;
     for (int i = 0; i < 60; ++i) {
       if (sweep) device.set_param(id, i % 20 < 10 ? to : from);  // jumps, the hardest a hand can do
-      const Mono part = mono(render(device, 0.01f, kRate));
-      x.insert(x.end(), part.begin(), part.end());
+      add(&x, heard(0.01f));
     }
     return x;
   };
@@ -483,14 +414,13 @@ static void check_clicks() {
     HOLDS(corner(x) < 1.5 * peak(x) * turn * turn, "nor does knob %d (%.3g for %.3g)", id, corner(x), peak(x) * turn * turn);
   }
   // Switching the way of playing and the row while drums ring.
-  device.init(kRate);
-  apply(low);
+  fresh(low);
   for (int k = 0; k < 3; ++k) device.note_on(k, note_hz(50.0f + 7.0f * k), 0.7f);
   render(device, 0.5f, kRate);
   for (int play : {2, 0, 4, 1, 3, 0}) {
     device.set_param(p::kPlay, static_cast<float>(play));
     device.set_param(p::kRow, static_cast<float>(play));
-    const Mono x = mono(render(device, 0.2f, kRate));
+    const Mono x = heard(0.2f);
     HOLDS(corner(x) < 0.003 && finite(x), "Play goes to %d with no click (%.3g)", play, corner(x));
   }
 }
@@ -500,33 +430,27 @@ static void check_steals() {
   // and lands softly. Beside it, the same ninth stroke with a drum free.
   const Sets low = with(kBare, {{p::kRing, 12.0f}, {p::kHit, 0.0f}});
   const auto ninth = [&](int others) {
-    device.init(kRate);
-    apply(low);
+    fresh(low);
     for (int k = 0; k < others; ++k) device.note_on(k, 60.0f + 7.0f * k, k == 3 ? 0.4f : 0.7f);
     render(device, 0.7f, kRate);
     device.note_on(20, 131.0f, 0.7f);
-    return mono(render(device, 0.3f, kRate));
+    return heard(0.3f);
   };
   const Mono taken = ninth(8), free = ninth(7);
   HOLDS(corner(taken) < 2.0 * corner(free), "a drum is taken with no click (%.3g for %.3g)", corner(taken), corner(free));
   HOLDS(std::fabs(db(tone_level(taken, 131.0, kRate, at(0.05)) / tone_level(free, 131.0, kRate, at(0.05)))) < 1.5, "and the new one sounds whole");
   // Let go, bent and struck again inside the few milliseconds it waits.
-  device.init(kRate);
-  apply(with(low, {{p::kChoke, 1.0f}}));
+  fresh(with(low, {{p::kChoke, 1.0f}}));
   for (int k = 0; k < 8; ++k) device.note_on(k, 60.0f + 7.0f * k, 0.7f);
   render(device, 0.2f, kRate);
-  device.note_on(20, 131.0f, 0.7f);
-  device.note_finger(20, 0, 3.0f);
-  device.note_on(20, 131.0f, 0.7f);
-  device.note_on(21, 150.0f, 0.7f);
-  device.note_off(20);
+  device.note_on(20, 131.0f, 0.7f), device.note_finger(20, 0, 3.0f);
+  device.note_on(20, 131.0f, 0.7f), device.note_on(21, 150.0f, 0.7f), device.note_off(20);
   for (int k = 0; k < 8; ++k) device.note_off(k);
   device.note_off(21);
   render(device, 1.0f, kRate);
   HOLDS(loudest(render(device, 0.2f, kRate)) == 0.0, "no drum is left held after a steal");
   // One id at a pitch, at another and at the first again, then one key up.
-  device.init(kRate);
-  apply(with(low, {{p::kChoke, 1.0f}}));
+  fresh(with(low, {{p::kChoke, 1.0f}}));
   for (float hz : {110.0f, 164.0f, 110.0f}) {
     device.note_on(7, hz, 0.7f);
     render(device, 0.02f, kRate);
@@ -539,13 +463,10 @@ static void check_steals() {
 static void check_same_everywhere() {
   // Block sizes, across a silence in which it falls asleep, with everything on.
   const auto phrase = [&](int block, float rate) {
-    device.init(rate);
-    apply({{p::kDrift, 0.8f}, {p::kPlay, 4.0f}, {p::kRow, 5.0f}, {p::kNoise, 0.5f}, {p::kRing, 0.3f}, {p::kSwing, 0.5f}});
+    fresh({{p::kDrift, 0.8f}, {p::kPlay, 4.0f}, {p::kRow, 5.0f}, {p::kNoise, 0.5f}, {p::kRing, 0.3f}, {p::kSwing, 0.5f}}, rate);
     Stereo all;
     for (int turn = 0; turn < 2; ++turn) {
-      device.note_on(1, 220.0f, 0.8f);
-      device.note_on(2, 330.0f, 0.6f);
-      device.note_on(3, 415.0f, 0.6f);
+      device.note_on(1, 220.0f, 0.8f), device.note_on(2, 330.0f, 0.6f), device.note_on(3, 415.0f, 0.6f);
       device.note_finger(2, 0, 1.5f);
       all = concat(all, render(device, 1.024f, rate, block));
       for (int k = 1; k < 4; ++k) device.note_off(k);
@@ -619,6 +540,7 @@ int main() {
   check_drum();
   check_bend();
   check_force();
+  check_grit();
   check_shake();
   check_row();
   check_choke();

@@ -3,7 +3,7 @@
 // Parameter ids and ranges of Struck Filters, shared with
 // src/dsp/devices/struck-filters.gen.ts:
 //    0  tune: -24..36 st, default -12
-//    1  ring: 0.04..12 s, default 0.9
+//    1  ring: 0.04..12 s, default 1.1
 //    2  hit: 0..1, default 0.5
 //    3  noise: 0..1, default 0.22
 //    4  noiseTime: 0.005..2 s, default 0.05
@@ -12,7 +12,7 @@
 //    7  tap: 0..1, default 0
 //    8  second: -12..36 st, default 8.06
 //    9  secondLevel: 0..1, default 0.35
-//   10  shake: 0..1, default 0.2
+//   10  shake: 0..1, default 0.06
 //   11  grit: 0..1, default 0.35
 //   12  touch: 0..1, default 0.5
 //   13  choke: 0..1, default 0
@@ -60,7 +60,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {-24.0f, 0.04f, 0.0f, 0.0f, 0.005f, -24.0f, 0.005f, 0.0f, -12.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 30.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {36.0f, 12.0f, 1.0f, 1.0f, 2.0f, 48.0f, 1.5f, 1.0f, 36.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 4.0f, 7.0f, 240.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {-12.0f, 0.9f, 0.5f, 0.22f, 0.05f, 17.0f, 0.075f, 0.0f, 8.06f, 0.35f, 0.2f, 0.35f, 0.5f, 0.0f, 0.0f, 2.0f, 104.0f, 0.6f, 1.0f, 0.0f, 0.3f, 0.15f, -6.0f};
+inline constexpr float kParamDefault[kNumParams] = {-12.0f, 1.1f, 0.5f, 0.22f, 0.05f, 17.0f, 0.075f, 0.0f, 8.06f, 0.35f, 0.06f, 0.35f, 0.5f, 0.0f, 0.0f, 2.0f, 104.0f, 0.6f, 1.0f, 0.0f, 0.3f, 0.15f, -6.0f};
 
 }  // namespace struck_filters
 }  // namespace livemix

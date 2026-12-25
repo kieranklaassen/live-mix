@@ -22,7 +22,7 @@ export const STRUCK_FILTERS_PARAMS = {
     name: 'Ring',
     min: 0.04,
     max: 12,
-    default: 0.9,
+    default: 1.1,
     taper: 'log',
     unit: 's',
     description:
@@ -119,7 +119,7 @@ export const STRUCK_FILTERS_PARAMS = {
     name: 'Shake',
     min: 0,
     max: 1,
-    default: 0.2,
+    default: 0.06,
     taper: 'linear',
     unit: '',
     description:
@@ -134,7 +134,7 @@ export const STRUCK_FILTERS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How hard the drum is pushed into the stage behind it. It bends the loud start of a stroke first and lets the end ring clean.',
+      'How hard the lows of a drum are pushed into the stage behind it. That gives way first and bends last, so the note thickens while the click stays clean.',
   },
   touch: {
     id: 12,
@@ -292,7 +292,6 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
   presets: {
     'Deep kick': {
       tune: -24,
-      ring: 1.1,
       hit: 0.4,
       noise: 0.1,
       bend: 26,
@@ -301,7 +300,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       shake: 0.05,
       grit: 0.5,
       spread: 0.1,
-      volume: -9.8,
+      volume: -9.2,
     },
     'Round toms': {
       ring: 2.2,
@@ -313,11 +312,11 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       shake: 0.12,
       grit: 0.15,
       spread: 0.7,
-      volume: -8.5,
+      volume: -9.9,
     },
     'Wooden clave': {
       tune: 16,
-      ring: 2.6,
+      ring: 3.2,
       noise: 0.05,
       bend: 1,
       bendTime: 0.01,
@@ -328,6 +327,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       grit: 0.3,
       touch: 0.2,
       spread: 0.2,
+      volume: -7.4,
     },
     'Hands on skin': {
       tune: 0,
@@ -346,7 +346,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       choke: 0.6,
       spread: 0.5,
       drift: 0.4,
-      volume: -7.2,
+      volume: -8,
     },
     'Metal drops': {
       tune: 12,
@@ -361,7 +361,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       shake: 0.8,
       grit: 0.1,
       spread: 0.6,
-      volume: -9.8,
+      volume: -10.6,
     },
     'Dripping cave': {
       tune: 19,
@@ -380,7 +380,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       chance: 0.85,
       spread: 0.95,
       drift: 0.7,
-      volume: -0.5,
+      volume: -1.5,
     },
     'Walking drums': {
       ring: 3.5,
@@ -389,6 +389,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       bend: 9,
       bendTime: 0.03,
       second: 12,
+      shake: 0.2,
       grit: 0.6,
       choke: 0.85,
       play: 3,
@@ -416,7 +417,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       accent: 0.55,
       swing: 0.35,
       spread: 0.8,
-      volume: -10,
+      volume: -7.5,
     },
     'Broken machine': {
       tune: -7,
@@ -436,7 +437,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       chance: 0.85,
       spread: 0.5,
       drift: 0.9,
-      volume: -5,
+      volume: -2,
     },
     Heartbeat: {
       tune: -24,
@@ -453,7 +454,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       rate: 64,
       accent: 0.8,
       spread: 0,
-      volume: -7,
+      volume: -8,
     },
     'Chord as a kit': {
       tune: -17,
@@ -461,12 +462,13 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       hit: 0.55,
       noise: 0.3,
       noiseTime: 0.09,
+      shake: 0.12,
       grit: 0.4,
       play: 2,
       rate: 96,
       swing: 0.4,
       spread: 0.5,
-      volume: -4.5,
+      volume: -5.5,
     },
     'Low gongs': {
       ring: 12,
@@ -479,7 +481,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       grit: 0.3,
       spread: 0.8,
       drift: 0.3,
-      volume: -14.5,
+      volume: -16.1,
     },
     'Brushed skin': {
       tune: -9,
@@ -494,7 +496,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       grit: 0.1,
       spread: 0.7,
       drift: 0.4,
-      volume: -8.5,
+      volume: -7.7,
     },
     'Glass beads': {
       tune: 24,
@@ -513,7 +515,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       accent: 0.9,
       chance: 0.6,
       spread: 1,
-      volume: -1.5,
+      volume: -3.2,
     },
     'Talking skin': {
       tune: 5,
@@ -527,21 +529,21 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       shake: 0.3,
       touch: 1,
       choke: 0.8,
-      volume: -7,
+      volume: -8.8,
     },
     'Torn cone': {
-      ring: 1.4,
-      hit: 0.6,
-      noise: 0.3,
-      noiseTime: 0.2,
+      ring: 1,
+      hit: 0.8,
+      noise: 0.5,
+      noiseTime: 0.3,
       bend: 12,
       bendTime: 0.15,
       second: 5,
       secondLevel: 0.7,
-      shake: 0.55,
+      shake: 0.8,
       grit: 1,
       touch: 0.8,
-      volume: -15,
+      volume: -12.3,
     },
   },
 })

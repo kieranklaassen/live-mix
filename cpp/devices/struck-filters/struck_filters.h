@@ -67,6 +67,10 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     bank_.air_coeff = 1.0f - std::exp(-kit::kTwoPi * kit::min(kAirHz, 0.4f * rate2_) / rate2_);
     bank_.dull_coeff = 1.0f - std::exp(-kit::kTwoPi * kDullHz / rate2_);
     bank_.couple_coeff = 1.0f - std::exp(-kit::kTwoPi * kCoupleHz / rate2_);
+    bank_.deep_coeff = 1.0f - std::exp(-kit::kTwoPi * kDeepHz / rate2_);
+    bank_.bent_coeff = 1.0f - std::exp(-kit::kTwoPi * kBentHz / rate2_);
+    sag_in_ = 1.0f - std::exp(-tick_seconds_ / 0.008f);
+    sag_out_ = 1.0f - std::exp(-tick_seconds_ / 0.15f);
     bank_.let_down = std::exp(-1.0f / (0.0002f * rate2_));
     air_level_ = 1.0f / kit::max(0.2f, std::sqrt(48000.0f / sr));
     for (int d = 0; d < kVoices; ++d) {
@@ -230,12 +234,13 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     float bend = 0.0f, bend_to = 0.0f;
     float press = 0.0f, press_to = 0.0f;
     float feed = 0.0f;       // the press while the key is down
+    float sag = 0.0f;        // how far the stage has given way to it
     float slide = 0.0f, slide_to = 0.0f;
     kit::Drift wander, wander2;
   };
 
   // One drum struck at gain 0.7 peaks near -21 dBFS at the default volume.
-  static constexpr float kDrumGain = 0.112f;
+  static constexpr float kDrumGain = 0.1f;
   static constexpr float kRingHz = 65.406f;
   static constexpr float kRingSlope = 0.6f;
   static constexpr float kSecondRing = 0.85f;  // the second filter's ring by the same law, a little shorter
@@ -248,7 +253,13 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   static constexpr float kDullHz = 1600.0f;
   static constexpr float kCoupleHz = 700.0f;
   static constexpr float kBlockHz = 7.0f;
-  static constexpr float kLeastDrive = 0.4f;
+  // The stage: how hard an ordinary stroke is driven with Grit at rest, how
+  // much of that it gives way, how far it leans, and what goes in and comes out.
+  static constexpr float kLeastDrive = 0.1f;
+  static constexpr float kGiveWay = 0.35f;
+  static constexpr float kLeanMost = 0.35f;
+  static constexpr float kDeepHz = 1500.0f;
+  static constexpr float kBentHz = 4000.0f;
   static constexpr float kSilent = 1.0e-6f;
   static constexpr float kFeedPerSecond = 30.0f;
 
@@ -432,7 +443,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     if (fresh) {
       bank_.clear(d);
       if (!drum.active) ++sounding_;
-      drum.press = drum.feed = 0.0f;
+      drum.press = drum.feed = drum.sag = 0.0f;
       drum.waiting = false;
     }
     // The finger is where it is as the stroke lands.
@@ -596,21 +607,17 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     // what is not the note, click and breath and the other filter, stays.
     const float notch = kNotch * high * high;
     const float low = (t < 1.0f ? std::cos(turn) : 0.0f) + notch;
-    const float lean = 0.4f * knob_[kGrit];
-    tap_back_ = 1.0f + 0.8f * notch;
-    lean_ = lean;
+    tap_back_ = (1.0f + 0.8f * notch) * (1.0f - 0.45f * high * high);
     open_ = high * high;
     if (at_once) {
       bank_.tap_low = low;
       bank_.tap_band = band;
       bank_.tap_high = high;
-      bank_.lean = lean;
     }
     const float share = 1.0f / static_cast<float>(period_);
     bank_.tap_low_step = (low - bank_.tap_low) * share;
     bank_.tap_band_step = (band - bank_.tap_band) * share;
     bank_.tap_high_step = (high - bank_.tap_high) * share;
-    bank_.lean_step = (lean - bank_.lean) * share;
   }
 
   // Where the pole of a filter stands for a pitch and a fall in nepers a
@@ -675,7 +682,8 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     // What dies away by itself is let go before it is too small to count with.
     bank_.coupled[d] = std::fabs(bank_.coupled[d]) < 1.0e-12f ? 0.0f : bank_.coupled[d];
     bank_.left_over[d] = bank_.left_over[d] < 1.0e-12f ? 0.0f : bank_.left_over[d];
-    float* const charges[4] = {bank_.c1a, bank_.c1b, bank_.c2a, bank_.c2b};
+    float* const charges[8] = {bank_.c1a,       bank_.c1b,        bank_.c2a,       bank_.c2b,
+                               bank_.deep_left, bank_.deep_right, bank_.bent_left, bank_.bent_right};
     for (float* charge : charges) {
       if (std::fabs(charge[d]) < 1.0e-12f) charge[d] = 0.0f;
     }
@@ -701,15 +709,25 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
     aim[kSide2R] = level2 * (1.0f + part);
 
     const float grit = knob_[kGrit] + 0.25f * drum.press * (1.0f - knob_[kGrit]);
-    const float drive = kLeastDrive * std::exp2(5.0f * grit);
-    aim[kDrive] = drive;
-    // A small drum is a little softer than a large one. The stage gives back
-    // what it takes from a stroke of ordinary force.
+    // How far the ordinary stroke is driven, slow at first and then faster.
+    const float drive = kLeastDrive * std::exp2(grit * (4.3f + 1.6f * grit));
+    // The stage gives way before it bends: how loud the drum rings moves its
+    // working point, in a few milliseconds and back over a long breath.
+    const float rings = (bank_.swing1(d) + level2 * bank_.swing2(d)) / kStrokeSwing;
+    drum.sag += (rings > drum.sag ? sag_in_ : sag_out_) * (rings - drum.sag);
+    const float way = drive * drum.sag;
+    const float given = 1.0f / (1.0f + kGiveWay * way);
+    const float lean = kLeanMost * way * given / (1.0f + way * given);
+    aim[kDrive] = drive * given / kStrokeSwing;
+    aim[kLean] = lean;
+    aim[kRest] = lean / std::sqrt(1.0f + lean * lean);
+    // Behind it is made up what an ordinary stroke has lost.
+    const float full = drive / (1.0f + kGiveWay * drive);
+    aim[kFat] = kStrokeSwing * std::sqrt(1.0f + full * full) / full;
+    // A small drum is a little softer than a large one.
     const float smaller = std::exp2(-0.07f * kit::clamp(octave, 0.0f, 5.0f));
-    const float back = 2.0f * kStrokeSwing /
-                       (kit::fast_tanh(kStrokeSwing * drive + lean_) + kit::fast_tanh(kStrokeSwing * drive - lean_));
-    aim[kOutL] = kit::kSqrtHalf * 2.0f * pan_left * back * smaller * tap_back_;
-    aim[kOutR] = kit::kSqrtHalf * 2.0f * pan_right * back * smaller * tap_back_;
+    aim[kOutL] = kit::kSqrtHalf * 2.0f * pan_left * smaller * tap_back_;
+    aim[kOutR] = kit::kSqrtHalf * 2.0f * pan_right * smaller * tap_back_;
 
     // The breath, made as loud for a drum that rings short as for one that
     // rings long: a filter stores noise by its sharpness and by the time it has.
@@ -722,7 +740,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
       const float filled = 1.0f - std::exp(-2.0f * fall * (0.15f * knob_[kNoiseTime] + 0.002f));
       aim[kNoise1 + f] = breath / std::sqrt(0.333f * (g * g / loss * filled + 0.3f * open + 1.0e-4f));
     }
-    aim[kBare] = 1.4f * breath;
+    aim[kBare] = 1.2f * breath;
 
     // A pressing finger: over the first quarter it comes to hold the ring,
     // and how far it presses is the swing it holds.
@@ -767,8 +785,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   float rate2_ = 96000.0f;
   float tick_seconds_ = 0.000167f;
   float ease_ = 0.03f, knob_ease_ = 0.06f, let_go_ease_ = 0.04f;
+  float sag_in_ = 0.02f, sag_out_ = 0.001f;
   float air_level_ = 1.0f;
-  float tap_place_ = 0.0f, tap_back_ = 1.0f, lean_ = 0.0f, open_ = 0.0f;  // what tap() last worked out
+  float tap_place_ = 0.0f, tap_back_ = 1.0f, open_ = 0.0f;  // what tap() last worked out
   float volume_after_ = 0.1f, volume_ease_ = 0.004f;
   int hush_ticks_ = 18;
   int period_ = 8;
