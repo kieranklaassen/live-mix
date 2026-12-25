@@ -1,6 +1,6 @@
 #pragma once
 
-// The pedal and the strings behind the speaker of Ribbon.
+// The pedal, the speaker and the strings behind it of Ribbon.
 //
 // The pedal writes what it hears into a line and reads it back at another
 // speed. Reading faster than it writes, it runs out of past; reading slower, it
@@ -178,6 +178,33 @@ class ShiftPedal {
   kit::Rng rng_;
   float sample_rate_ = 48000.0f, base_ = 240.0f, window_ = 1600.0f;
   float ratio_ = 1.0f, grain_ = 0.0f, period_ = 100.0f, level_ = 1.0f;
+};
+
+// A cone of paper in a box without a back. Under its own lowest note it gives
+// way, above that it speaks evenly, where its rim begins to swing by itself it
+// sings, and higher up it is too heavy to follow. The two sides are two cones,
+// and no two of those swing alike.
+class Speaker {
+ public:
+  void reset(float sample_rate) {
+    for (int side = 0; side < 2; ++side) {
+      floor_[side].reset();
+      floor_[side].set_cutoff(60.0f, sample_rate);
+      rim_[side].reset();
+      rim_[side].set(side == 0 ? 2300.0f : 2700.0f, 1.9f, sample_rate);
+      top_[side].reset();
+      top_[side].set(side == 0 ? 4100.0f : 4500.0f, 0.7f, sample_rate);
+    }
+  }
+  float process(int side, float x) {
+    const float y = floor_[side].highpass(x);
+    return top_[side].lowpass(y + kSings * rim_[side].bandpass(y));
+  }
+
+ private:
+  static constexpr float kSings = 0.9f;
+  kit::OnePole floor_[2];
+  kit::Svf rim_[2], top_[2];
 };
 
 // Strings stretched over the speaker, tuned by ear to the notes that were

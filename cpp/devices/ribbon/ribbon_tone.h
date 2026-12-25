@@ -91,22 +91,29 @@ class WarmStage {
  public:
   void reset() {
     slid_ = 0.0f;
-    set(0.0f);
+    set(0.0f, 0.0f);
   }
   void set_rate(float inner_rate) {
     slide_in_ = 1.0f - kit::time_to_coeff(0.09f, inner_rate);
     slide_out_ = 1.0f - kit::time_to_coeff(0.35f, inner_rate);
   }
 
-  void set(float warmth) {
-    drive_ = 0.22f * std::exp2(5.8f * warmth);
-    lean_ = 0.55f * warmth;
+  // It gets there in so many samples, none for at once.
+  void set(float warmth, float samples) {
+    const float drive = 0.22f * std::exp2(5.8f * warmth), lean = 0.55f * warmth;
     // The level a middling note had is the level it keeps.
-    const float soft = 0.3f;
-    after_ = soft / kit::fast_tanh(soft * drive_);
+    const float soft = 0.3f, after = soft / kit::fast_tanh(soft * drive);
+    if (samples < 1.0f) drive_ = drive, lean_ = lean, after_ = after;
+    const float part = samples < 1.0f ? 0.0f : 1.0f / samples;
+    drive_step_ = (drive - drive_) * part;
+    lean_step_ = (lean - lean_) * part;
+    after_step_ = (after - after_) * part;
   }
 
   float process(float x) {
+    drive_ += drive_step_;
+    lean_ += lean_step_;
+    after_ += after_step_;
     const float size = x < 0.0f ? -x : x;
     slid_ = flush_denormal(slid_ + (size - slid_) * (size > slid_ ? slide_in_ : slide_out_));
     const float bias = lean_ * (0.5f + 1.7f * slid_);
@@ -115,6 +122,7 @@ class WarmStage {
 
  private:
   float drive_ = 0.2f, lean_ = 0.0f, after_ = 1.0f;
+  float drive_step_ = 0.0f, lean_step_ = 0.0f, after_step_ = 0.0f;
   float slid_ = 0.0f, slide_in_ = 0.001f, slide_out_ = 0.001f;
 };
 

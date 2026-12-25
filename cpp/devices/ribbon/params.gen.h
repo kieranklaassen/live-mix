@@ -2,19 +2,19 @@
 //
 // Parameter ids and ranges of Ribbon, shared with
 // src/dsp/devices/ribbon.gen.ts:
-//    0  shape: 0..1, default 0.4
+//    0  shape: 0..1, default 0.52
 //    1  second: 0 Unison, 1 Octave below, 2 Fifth above, 3 Fixed hertz, 4 Second finger, default 0
 //    2  secondLevel: 0..1, default 0.35
 //    3  apart: 0..1, default 0.3
 //    4  bend: 0..1, default 0.12
-//    5  cutoff: 50..6000 Hz, default 260
+//    5  cutoff: 50..6000 Hz, default 230
 //    6  resonance: 0..1, default 0.2
-//    7  open: 0..1, default 0.6
-//    8  glide: 0.025..3 s, default 0.17
+//    7  open: 0..1, default 0.52
+//    8  glide: 0.025..3 s, default 0.42
 //    9  settle: 0..1, default 0.65
 //   10  vibrato: 0..120 ct, default 20
 //   11  vibratoRate: 1.5..9 Hz, default 5.2
-//   12  tremor: 0..1, default 0.3
+//   12  hand: 0..1, default 0.5
 //   13  swell: 0.008..5 s, default 0.12
 //   14  release: 0.05..8 s, default 0.35
 //   15  pedal: 0 Octave up, 1 Two octaves up, 2 Fifth up, 3 Second down, 4 Fourth down, 5 Octave down, 6 Dive, default 0
@@ -45,7 +45,7 @@ enum Param : int {
   kSettle = 9,
   kVibrato = 10,
   kVibratoRate = 11,
-  kTremor = 12,
+  kHand = 12,
   kSwell = 13,
   kRelease = 14,
   kPedal = 15,
@@ -62,7 +62,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 50.0f, 0.0f, 0.0f, 0.025f, 0.0f, 0.0f, 1.5f, 0.0f, 0.008f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 6000.0f, 1.0f, 1.0f, 3.0f, 1.0f, 120.0f, 9.0f, 1.0f, 5.0f, 8.0f, 6.0f, 1.0f, 3.0f, 12.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.4f, 0.0f, 0.35f, 0.3f, 0.12f, 260.0f, 0.2f, 0.6f, 0.17f, 0.65f, 20.0f, 5.2f, 0.3f, 0.12f, 0.35f, 0.0f, 1.0f, 0.0f, 0.7f, 0.3f, 0.3f, 0.35f, 0.3f, -6.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.52f, 0.0f, 0.35f, 0.3f, 0.12f, 230.0f, 0.2f, 0.52f, 0.42f, 0.65f, 20.0f, 5.2f, 0.5f, 0.12f, 0.35f, 0.0f, 1.0f, 0.0f, 0.7f, 0.3f, 0.3f, 0.35f, 0.3f, -6.0f};
 
 }  // namespace ribbon
 }  // namespace livemix

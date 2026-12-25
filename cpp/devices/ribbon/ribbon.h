@@ -9,7 +9,7 @@
 //                    │                    │       └──┬───┘
 //                    └─► opens the filter ┼────► round low-pass
 //                                         └────────► × ─► warm input ─┬─────────► + ─► + ─► out
-//                                                     foot ─► shift pedal ─────────┘    │
+//                                                     foot ─► shift pedal ────┴► speaker ┤
 //                                                                      speaker strings ─┘
 //
 // - There is no voice for a key. There is one finger, and a key says where it
@@ -21,7 +21,8 @@
 //   newest that is still down, after the moment a hand needs to notice.
 // - Nothing has an envelope. The loudness is the pressure of the other hand,
 //   and all that follows from it: how far the filter opens and how much the
-//   input of the pedal warms.
+//   input of the pedal warms. That hand speaks a note, grows into it, gives way
+//   when it is long, and eases off in a slide, as much as `hand` has life.
 // - A player's finger can move a note it lies on. Bend is its place on the
 //   ribbon, without steps and as far as the ribbon goes; the roll of ours stops
 //   for as long as it moves. Press takes the other hand's key over from the
@@ -31,8 +32,8 @@
 //   60 kHz up (ribbon_tone.h). Pedal and strings are in ribbon_pedal.h.
 //
 // Everything slow is worked out on ticks a third of a millisecond apart and
-// joined by straight lines. The first note after silence starts from the same
-// state every time, so the output does not depend on the block size.
+// joined by straight lines. The first note after silence starts from a state
+// that is told by the notes alone, so the output does not depend on the block size.
 
 #include "../../kit/kit.h"
 #include "params.gen.h"
@@ -48,6 +49,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
   static constexpr int kMaxHeld = 16;             // keys it remembers
   static constexpr float kChordSeconds = 0.06f;   // keys closer than this are one chord
   static constexpr float kReturnSeconds = 0.03f;  // before a finger goes back to a key still down
+  static constexpr float kStaysSeconds = 0.12f;   // a finger just let go is still on the ribbon
 
   enum Second : int { kUnison = 0, kOctaveBelow, kFifthAbove, kFixedHertz, kSecondFinger };
   enum Move : int { kStill = 0, kDown, kUp, kRocking };
@@ -66,6 +68,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     tick_seconds_ = static_cast<float>(period_) / sr;
     const float tick_rate = 1.0f / tick_seconds_;
     for (kit::Smoother& knob : knobs_) knob.set_time(0.012f, tick_rate);
+    knobs_[kWarmthKnob].set_time(0.02f, tick_rate);
     for (kit::Smoother& level : finger_level_) level.set_time(0.012f, tick_rate);
     offset_.set_time(0.02f, tick_rate);
     hertz_.set_time(0.02f, tick_rate);
@@ -76,6 +79,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     warm_.set_rate(inner_rate_);
     held_ = 0;
     idle_.reset(sr, 0.05f);
+    breaths_ = 0;
     restart();
     active_ = false;
   }
@@ -224,6 +228,8 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       pedal_.process(x, &wet_left, &wet_right);
       left += wet_left * wet_;
       right += wet_right * wet_;
+      left = speaker_.process(0, left);
+      right = speaker_.process(1, right);
       if (strung_ > 0.0f || strings_.alive()) {
         float ring_left, ring_right;
         strings_.process(0.5f * (left + right), &ring_left, &ring_right);
@@ -258,13 +264,13 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
  private:
   static constexpr float kMinHz = 16.0f;
   static constexpr float kMaxHz = 16800.0f;
-  static constexpr float kOutGain = 0.44f;
+  static constexpr float kOutGain = 0.33f;
   static constexpr float kFollowSeconds = 0.0022f;  // twice or three times over, behind a player's finger
   static constexpr double kFifth = 0.58496250072115618;  // log2(3/2)
 
   enum Knob : int {
     kShapeKnob = 0, kSecondLevelKnob, kApartKnob, kBendKnob, kCutoffKnob, kResonanceKnob, kOpenKnob, kSettleKnob,
-    kVibratoKnob, kRateKnob, kTremorKnob, kFootKnob, kMixKnob, kGrainKnob, kWarmthKnob, kStringsKnob, kNumKnobs
+    kVibratoKnob, kRateKnob, kHandKnob, kFootKnob, kMixKnob, kGrainKnob, kWarmthKnob, kStringsKnob, kNumKnobs
   };
 
   struct Key {
@@ -287,6 +293,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     bool down = false;
     bool later = false;     // came down after the other
     int64_t landed = 0;     // when its last key was pressed
+    int64_t lifted = -1000000;  // when it was last let go
     int64_t back_at = -1;   // when it goes back to a key still down
   };
 
@@ -330,6 +337,13 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     const double settle = param(ribbon::kSettle);
     const bool was_down = hand.down;
     const bool late = static_cast<float>(now_ - hand.landed) > kChordSeconds * sample_rate();
+    const float life = param(ribbon::kHand) * 2.0f;
+    const bool near = life > 0.0f && static_cast<float>(now_ - hand.lifted) < kStaysSeconds * sample_rate();
+    // In the middle of quick notes and under a hard touch the arm is quicker.
+    const bool quick = static_cast<float>(now_ - hand.landed) < 0.4f * sample_rate();
+    const double hurry = 1.0 + static_cast<double>(kit::min(life, 1.0f)) * ((quick ? -0.25 : 0.0) + 0.3 * (0.6 - static_cast<double>(key.gain)));
+    const double glide = param(ribbon::kGlide) * hurry;
+    const double way = pitch - hand.finger.place();
     const bool same = std::fabs(hand.finger.note() - pitch) < 0.02 && !hand.finger.bent();
     const bool silent = expression_.now() < 0.004f || (second() == kSecondFinger && finger_level_[f].value < 0.004f);
     hand.back_at = -1;
@@ -339,6 +353,8 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       hand.later = fingers_[1 - f].down;
       if (silent) {
         hand.finger.place(pitch, settle, rng_);
+      } else if (!same && near) {
+        hand.finger.slide(pitch, 0.6 * glide, settle, kit::min(life, 1.0f), rng_);
       } else if (!same) {
         hand.finger.hop(pitch, settle, rng_);
       }
@@ -346,10 +362,11 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     } else if (same) {
       if (late) expression_.dip(0.5f);
     } else if (late) {
-      hand.finger.slide(pitch, param(ribbon::kGlide), settle, rng_);
+      hand.finger.slide(pitch, glide, settle, kit::min(life, 1.0f), rng_);
     } else {
       hand.finger.hop(pitch, settle, rng_);
     }
+    if (silent || late || !was_down) phrase_.begin(expression_.now() < 0.004f, key.gain, static_cast<float>(way), rng_);
     take(hand, key, silent);
   }
 
@@ -380,6 +397,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
   float rise_of(float gain) const { return param(ribbon::kSwell) * (1.45f - 0.65f * gain); }
 
   void lift(int f) {
+    if (fingers_[f].down) fingers_[f].lifted = now_;
     fingers_[f].down = false;
     fingers_[f].back_at = -1;
     if (fingers_[1 - f].down) fingers_[1 - f].later = false;
@@ -400,11 +418,17 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       hand.landed = now_;
       const double place = keys_[k].pitch + keys_[k].bend;
       if (std::fabs(hand.finger.place() - place) >= 0.02)
-        hand.finger.slide(place, param(ribbon::kGlide), param(ribbon::kSettle), rng_);
+        slide_back(hand, place, keys_[k].gain);
       hand.finger.come_bent(keys_[k].bend);
       take(hand, keys_[k], false);
       strings_.tune(keys_[k].pitch);
     }
+  }
+
+  void slide_back(Hand& hand, double place, float touch) {
+    const float life = kit::min(1.0f, param(ribbon::kHand) * 2.0f);
+    phrase_.begin(false, touch, static_cast<float>(place - hand.finger.place()), rng_);
+    hand.finger.slide(place, param(ribbon::kGlide), param(ribbon::kSettle), life, rng_);
   }
 
   // The second oscillator was taken from the second finger: the first has all keys now.
@@ -462,7 +486,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
   static int knob_param(int knob) {
     using namespace ribbon;
     static const int kIds[kNumKnobs] = {kShape, kSecondLevel, kApart, kBend, kCutoff, kResonance, kOpen, kSettle,
-                                        kVibrato, kVibratoRate, kTremor, kPedalFoot, kPedalMix, kGrain, kWarmth, kStrings};
+                                        kVibrato, kVibratoRate, kHand, kPedalFoot, kPedalMix, kGrain, kWarmth, kStrings};
     return kIds[knob];
   }
   float knob_target(int knob) const {
@@ -488,7 +512,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     const float apart = param(ribbon::kApart);
     const int how = second();
     offset_.set_target(how == kOctaveBelow ? -1.0f : (how == kFifthAbove ? static_cast<float>(kFifth) : 0.0f));
-    hertz_.set_target(how == kFixedHertz ? 20.0f * std::exp2(5.5f * apart) : 6.0f * apart * apart);
+    hertz_.set_target(how == kFixedHertz ? 8.0f * std::exp2(8.0f * apart) : 6.0f * apart * apart);
     apart_fingers_.set_target(how == kSecondFinger ? 1.0f : 0.0f);
   }
 
@@ -497,7 +521,8 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
 
   // --- the state ------------------------------------------------------------------
 
-  // Before the first note of a silence everything is as it was before the first of all.
+  // Before the first note of a silence everything is as it was before the first
+  // of all, but for what the hands will do: no two lines begin alike.
   void restart() {
     using namespace ribbon;
     for (kit::Halfband2x& stage : down_) stage.reset();
@@ -511,11 +536,14 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       hand.finger.reset();
       hand.across.snap(0.5);
     }
-    rest_.reset(tick_seconds_);
+    rest_.reset(tick_seconds_, 0x9E37u * breaths_);
+    phrase_.reset();
     expression_.reset(sample_rate());
     pedal_.reset(sample_rate());
+    speaker_.reset(sample_rate());
     strings_.reset(sample_rate());
-    rng_.seed(0x51BB0301u);
+    rng_.seed(0x51BB0301u + 0x9E37u * breaths_);
+    ++breaths_;
     snap_knobs();
     foot_.snap(foot_move() == kStill || foot_move() == kUp ? 1.0 : 0.0);
     foot_leaves_ = false;
@@ -555,12 +583,15 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     const bool two = second() == kSecondFinger;
     if (!two && fingers_[1].down) one_finger();
     const Hand& lead = two && fingers_[1].down && (fingers_[1].later || !fingers_[0].down) ? fingers_[1] : fingers_[0];
-    rest_.advance(static_cast<float>(lead.finger.rest()), knobs_[kRateKnob].value);
+    const float hand = knobs_[kHandKnob].value;
+    const float life = 2.0f * hand;
+    phrase_.advance(dt, static_cast<float>(lead.finger.haste()), lead.force.fed);
+    rest_.advance(static_cast<float>(lead.finger.rest()), knobs_[kRateKnob].value, phrase_.swell() * kit::min(life, 1.0f), kit::min(life, 1.0f));
     tread();
     strings_.tick(period_);
 
     // Where the finger is, in octaves.
-    const float tremor = knobs_[kTremorKnob].value * std::sqrt(knobs_[kTremorKnob].value);
+    const float tremor = 0.7f * hand * hand;
     const float cents = knobs_[kVibratoKnob].value * rest_.roll() + tremor * (8.0f * rest_.tremor() + 18.0f * rest_.drift());
     const double unrest = static_cast<double>(cents) * (1.0 / 1200.0);
     const double first = on_ribbon(fingers_[0].finger.place()) + unrest;
@@ -586,11 +617,12 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     // Filter and input are pressed as hard as the harder finger presses, and
     // each oscillator is as loud as its own.
     const float f0 = fingers_[0].force.value(), f1 = two ? fingers_[1].force.value() : f0;
-    const float force = kit::max(kit::max(f0 * kit::min(1.0f, 3.0f * l0), f1 * kit::min(1.0f, 3.0f * l1)), 0.05f);
+    const float leans = std::exp2(phrase_.level() * life * (1.0f / 12.041f));  // half the decibels: the level is its square
+    const float force = leans * kit::max(kit::max(f0 * kit::min(1.0f, 3.0f * l0), f1 * kit::min(1.0f, 3.0f * l1)), 0.05f);
     const float samples = static_cast<float>(period_);
     ramp(&force_, &force_ramp_, force, samples);
-    ramp(&gain_[0], &gain_ramp_[0], l0 * room * (f0 / force) * (f0 / force), samples);
-    ramp(&gain_[1], &gain_ramp_[1], l1 * room * (f1 / force) * (f1 / force), samples);
+    ramp(&gain_[0], &gain_ramp_[0], l0 * room * (f0 * leans / force) * (f0 * leans / force), samples);
+    ramp(&gain_[1], &gain_ramp_[1], l1 * room * (f1 * leans / force) * (f1 * leans / force), samples);
 
     // The wave and the filter.
     for (int f = 0; f < 2; ++f) {
@@ -598,10 +630,10 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       const float set = knobs_[kShapeKnob].value;
       const float laid = across < 0.0f ? set + set * across : set + (1.0f - set) * across;
       // A finger pressed hard has the wave turn over later as well.
-      const float hard = expression_.now() * (f == 0 ? f0 : f1);
+      const float hard = expression_.now() * leans * (f == 0 ? f0 : f1);
       const float shape = laid + (1.0f - laid) * 0.8f * knobs_[kOpenKnob].value * kit::max(0.0f, hard - 0.3f);
       const float round = kit::clamp(1.0f - shape, 0.0f, 1.0f);
-      const double turn = 0.5 + 0.492 * (1.0 - round * round * std::sqrt(round));
+      const double turn = 0.5 + 0.492 * (1.0 - round * std::sqrt(round));
       if (fresh_) turn_[f] = turn;
       turn_ramp_[f] = (turn - turn_[f]) / inner;
     }
@@ -617,13 +649,11 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     ramp(&corner_, &corner_ramp_, kit::tan_prewarp(kit::kPi * hz / inner_rate_), inner);
     const float resonance = knobs_[kResonanceKnob].value;
     damping_ = 1.5f * std::exp2(-5.6f * resonance);
-    warm_.set(knobs_[kWarmthKnob].value);
+    warm_.set(knobs_[kWarmthKnob].value, fresh_ ? 0.0f : inner);
 
     // The hand shakes on its key as well, and presses with the roll.
-    const float speed = std::fabs(static_cast<float>(lead.finger.speed()));
-    const float light = 0.13f * speed / (speed + 6.0f);
-    shake_ = (1.0f - light) * (1.0f + tremor * (0.05f * rest_.other() + 0.1f * rest_.drift()) +
-                               0.0009f * knobs_[kVibratoKnob].value * rest_.lean());
+    shake_ = 1.0f + tremor * (0.05f * rest_.other() + 0.1f * rest_.drift()) +
+             0.0009f * knobs_[kVibratoKnob].value * rest_.lean();
 
     // The pedal.
     const double interval = octaves_of(static_cast<int>(param(kPedal) + 0.5f));
@@ -670,12 +700,15 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
   ribbon::WarmStage warm_;
   ribbon::ExpressionKey expression_;
   ribbon::Restlessness rest_;
+  ribbon::Phrase phrase_;
   ribbon::Reach foot_;
   ribbon::ShiftPedal pedal_;
+  ribbon::Speaker speaker_;
   ribbon::SpeakerStrings strings_;
   Hand fingers_[kVoices];
   Key keys_[kMaxHeld];
   int64_t now_ = 0;
+  uint32_t breaths_ = 0;  // silences so far
   double step_[2] = {}, step_ramp_[2] = {};
   double push_ = 0.0, push_ramp_ = 0.0, turn_[2] = {0.5, 0.5}, turn_ramp_[2] = {}, ratio_ = 0.0;
   float gain_[2] = {}, gain_ramp_[2] = {};

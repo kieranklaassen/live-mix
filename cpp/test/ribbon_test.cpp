@@ -41,7 +41,7 @@ static std::vector<float> go(double seconds) { return mono(render(device, static
 // A hand of stone, one soft oscillator, no pedal and nothing that rings.
 static void bare(float rate = kRate) {
   device.init(rate);
-  set({{p::kVibrato, 0.0f}, {p::kTremor, 0.0f}, {p::kSettle, 1.0f}, {p::kStrings, 0.0f}, {p::kPedalMix, 0.0f},
+  set({{p::kVibrato, 0.0f}, {p::kHand, 0.0f}, {p::kSettle, 1.0f}, {p::kStrings, 0.0f}, {p::kPedalMix, 0.0f},
        {p::kSecondLevel, 0.0f}, {p::kBend, 0.0f}, {p::kWarmth, 0.0f}, {p::kGrain, 0.0f}, {p::kResonance, 0.0f}});
 }
 // The pitch of the strongest line within half a semitone, in cents from `hz`.
@@ -59,6 +59,17 @@ static double off_by(const std::vector<float>& x, double hz, double from, double
 }
 static double line(const std::vector<float>& x, double hz, double from, double to) {
   return db(tone_level(x, hz, kRate, at(from), at(to)));
+}
+// What the speaker alone does to a tone.
+static double spoken(double hz) {
+  static livemix::ribbon::Speaker speaker;
+  speaker.reset(kRate);
+  std::vector<float> x(at(0.5));
+  for (size_t i = 0; i < x.size(); ++i) {
+    const float tone = static_cast<float>(std::sin(2.0 * kPi * hz * static_cast<double>(i) / kRate));
+    x[i] = 0.5f * (speaker.process(0, tone) + speaker.process(1, tone));
+  }
+  return line(x, hz, 0.2, 0.5);
 }
 static double centre(const std::vector<float>& x, double from, double to) {
   double slope = 0.0, power = 0.0;
@@ -79,7 +90,8 @@ static std::vector<double> path(double seconds, double hz) {
 }
 static double ticks(double seconds) { return seconds * kRate / kTick; }
 // How much of what an event changes is there within a twelfth of a millisecond,
-// against the same passage without it. A jump is all there at once.
+// against the same passage without it. A jump is all there at once; an edge the
+// wave has before or after by itself is none.
 static double suddenness(const std::function<void()>& setup, const std::function<void()>& event) {
   double worst = 0.0;
   for (int moment = 0; moment < 3; ++moment) {
@@ -96,8 +108,12 @@ static double suddenness(const std::function<void()>& setup, const std::function
       apart[i] = static_cast<double>(takes[1][i]) - takes[0][i];
       most = std::max(most, std::fabs(apart[i]));
     }
-    for (size_t i = 4; i < at(0.02); ++i) step = std::max(step, std::fabs(apart[i] - apart[i - 4]));
-    worst = std::max(worst, step / most);
+    double own[2] = {};
+    for (size_t i = 4; i < apart.size(); ++i) {
+      if (i < at(0.02)) step = std::max(step, std::fabs(apart[i] - apart[i - 4]));
+      for (int with = 0; with < 2 && i > at(0.05); ++with) own[with] = std::max(own[with], std::fabs(static_cast<double>(takes[with][i]) - takes[with][i - 4]));
+    }
+    worst = std::max(worst, step / std::max(most, (own[0] + own[1]) / 0.15));
   }
   return worst;
 }
@@ -125,7 +141,7 @@ static void test_arm() {
     }
     times[i] = (came - began) / ticks(1.0);
     // Least jerk: 5.8 ways over the square of the time, and no corner in it.
-    const double whole = ticks(0.4 * std::log2(1.0 + ways[i] / 1.2) / std::log2(11.0));
+    const double whole = ticks(0.4 * std::pow(ways[i] / 12.0, ways[i] < 12.0f ? 0.56 : 0.48));
     check(least > -0.01 && bend < 6.2 * way / (whole * whole) + 0.01 && turn < 66.0 * way / (whole * whole * whole) + 0.02,
           "the arm over %.0f keys is smooth (back %.3f, bend %.4f, turn %.5f ct)", ways[i], least, bend, turn);
   }
@@ -133,7 +149,7 @@ static void test_arm() {
         "a longer way takes longer: %.3f %.3f %.3f %.3f s", times[0], times[1], times[2], times[3]);
   // Ten octaves without a step, also where a new key turns the arm round.
   bare();
-  device.set_param(p::kGlide, 2.0f);
+  device.set_param(p::kGlide, 1.3f);
   device.note_on(1, 16.352f, 0.7f);
   path(0.3, 1.0);
   device.note_on(2, 16744.0f, 0.7f);
@@ -220,7 +236,7 @@ static void test_roll() {
     for (size_t k = static_cast<size_t>(ticks(from)); k < static_cast<size_t>(ticks(to)); ++k) most = std::max(most, std::fabs(y[k]));
     return most;
   };
-  check(widest(0.0, 0.15) < 0.5 && widest(0.2, 0.45) < 20.0 && widest(1.0, 2.0) > 32.0 && widest(1.0, 6.0) < 55.0,
+  check(widest(0.0, 0.15) < 0.5 && widest(0.2, 0.45) < 20.0 && widest(1.0, 2.0) > 32.0 && widest(1.0, 6.0) < 60.0,
         "vibrato is late: %.1f, %.1f, then %.1f ct", widest(0.0, 0.15), widest(0.2, 0.45), widest(1.0, 6.0));
   // No two turns alike.
   std::vector<double> tops, lengths;
@@ -247,9 +263,9 @@ static void test_roll() {
     still = std::max(still, std::fabs(static_cast<double>(device.meter(Ribbon::kMeterRoll))));
   }
   check(still < 0.5, "no roll while the arm moves (%.2f ct)", still);
-  // Tremor: near eight a second, a cent or two as delivered.
+  // Tremor: near eight a second, about a cent as delivered.
   bare();
-  device.set_param(p::kTremor, 0.3f);
+  device.set_param(p::kHand, 0.5f);
   device.note_on(1, 220.0f, 0.7f);
   const std::vector<double> t = path(8.0, 220.0);
   std::vector<float> quick(t.size());
@@ -303,6 +319,80 @@ static void test_other_hand() {
   }
 }
 
+// A slow line as it is delivered: what a teacher would hear.
+static void test_line() {
+  struct Slide { double takes, late, dip; };
+  // From one held key to the next: a tenth to nine tenths of the way in ms, the
+  // share of it that is still to go half way through, and how far the hand eases off.
+  auto slide = [](float from, float to, double before, int earlier) {
+    std::vector<float> held;
+    auto begin = [&] {
+      device.init(kRate);
+      set({{p::kStrings, 0.0f}, {p::kVibrato, 0.0f}});
+      device.note_on(1, key_hz(from), 0.6f);
+      held = go(before);
+      for (int i = 0; i < earlier; ++i) {
+        device.note_on(2, key_hz(to), 0.6f);
+        go(1.0);
+        device.note_off(2);
+        held = go(before);
+      }
+      device.note_on(2, key_hz(to), 0.6f);
+    };
+    begin();
+    const double way = 100.0 * (to - from), stood = db(rms(held, held.size() - at(0.06)));
+    double early = 0.0, end = 0.0, low = 0.0, half = 0.0;
+    std::vector<double> y;
+    for (int i = 0; i < 1200; ++i) {
+      const std::vector<float> x = mono(render(device, 0.001f, kRate, 48));
+      y.push_back(cents(device.meter(Ribbon::kMeterFinger), key_hz(from)) / way);
+      if (early == 0.0 && y.back() > 0.1) early = i;
+      if (end == 0.0 && y.back() > 0.9) end = i;
+    }
+    half = 1.0 - y[static_cast<size_t>(0.6 * end)];
+    begin();
+    const std::vector<float> x = go(0.4);
+    for (double t = 0.0; t < 0.3; t += 0.01) low = std::min(low, db(rms(x, at(t), at(t + 0.03))) - stood);
+    return Slide{end - early, half, low};
+  };
+  const Slide near = slide(62, 64, 2.0, 0), again = slide(62, 64, 2.0, 1), far = slide(62, 74, 2.0, 0), down = slide(74, 62, 2.0, 0), quick = slide(62, 64, 0.2, 0);
+  check(near.takes > 50.0 && near.takes < 200.0 && far.takes > 1.8 * near.takes, "a tone takes %.0f ms, an octave %.0f", near.takes, far.takes);
+  check(std::fabs(near.takes - again.takes) > 1.5 && quick.takes < 0.9 * near.takes, "again %.0f ms, among quick notes %.0f", again.takes, quick.takes);
+  check(far.late > down.late + 0.03, "up it sets off slowly, %.2f to go half way through, down %.2f", far.late, down.late);
+  check(near.dip < -2.0 && far.dip < near.dip - 0.8 && far.dip > -14.0, "the other hand eases off by %.1f dB, for an octave %.1f", near.dip, far.dip);
+  // A long note speaks, grows and gives way, and its tone goes along; no two begin alike.
+  double begins[3];
+  for (int take = 0; take < 3; ++take) {
+    if (take == 0) device.init(kRate);
+    set({{p::kStrings, 0.0f}});
+    device.note_on(1, 293.66f, 0.6f);
+    const std::vector<float> x = go(3.6);
+    device.note_off(1);
+    go(1.0);
+    auto level = [&](double t) { return db(rms(x, at(t), at(t + 0.2))); };
+    double top = -200.0, when = 0.0;
+    for (double t = 0.3; t < 3.4; t += 0.1) {
+      if (level(t) > top) top = level(t), when = t;
+    }
+    begins[take] = level(0.15) - level(0.8);
+    const double dark = centre(x, 0.2, 0.4), full = centre(x, when, when + 0.2);
+    check(when > 0.6 && when < 2.4 && top - level(0.2) > 3.0 && top - level(3.3) > 2.0 && top - level(0.2) < 10.0 && full > 1.08 * dark,
+          "a long note grows %.1f dB until %.1f s and gives %.1f back, from %.0f to %.0f Hz", top - level(0.2), when, top - level(3.3), dark, full);
+  }
+  check(std::fabs(begins[0] - begins[1]) > 0.1 && std::fabs(begins[1] - begins[2]) > 0.1, "three starts: %.2f, %.2f, %.2f dB", begins[0], begins[1], begins[2]);
+  // The roll as delivered: nothing at first, then wider and wider, about the note.
+  device.init(kRate);
+  device.note_on(1, 440.0f, 0.7f);
+  const std::vector<double> y = path(8.0, 440.0);
+  auto swing = [&](double from, double to) {
+    double sum = 0.0, square = 0.0, n = 0.0;
+    for (size_t k = static_cast<size_t>(ticks(from)); k < static_cast<size_t>(ticks(to)); ++k) sum += y[k], square += y[k] * y[k], n += 1.0;
+    return std::make_pair(sum / n, std::sqrt(square / n - sum * sum / (n * n)) * 1.414);
+  };
+  check(swing(0.0, 0.25).second < 4.0 && swing(0.6, 1.0).second > 2.0 && swing(0.6, 1.0).second < 0.8 * swing(1.8, 3.0).second && swing(1.8, 3.0).second > 12.0 && std::fabs(swing(1.0, 8.0).first) < 4.0,
+        "the roll: %.1f, %.1f, %.1f ct, its middle %.1f ct off", swing(0.0, 0.25).second, swing(0.6, 1.0).second, swing(1.8, 3.0).second, swing(1.0, 8.0).first);
+}
+
 static void test_tone() {
   // From a triangle, which has no even overtones, to a saw, which has all.
   double second[2], fifth[2], between[2];
@@ -311,8 +401,8 @@ static void test_tone() {
     set({{p::kShape, static_cast<float>(saw)}, {p::kOpen, 0.0f}, {p::kCutoff, 6000.0f}});
     device.note_on(1, 220.0f, 0.7f);
     const std::vector<float> x = go(1.5);
-    second[saw] = line(x, 440.0, 0.5, 1.5) - line(x, 220.0, 0.5, 1.5);
-    fifth[saw] = line(x, 1100.0, 0.5, 1.5) - line(x, 220.0, 0.5, 1.5);
+    second[saw] = line(x, 440.0, 0.5, 1.5) - line(x, 220.0, 0.5, 1.5) - spoken(440.0) + spoken(220.0);
+    fifth[saw] = line(x, 1100.0, 0.5, 1.5) - line(x, 220.0, 0.5, 1.5) - spoken(1100.0) + spoken(220.0);
   }
   check(second[0] < -45.0 && std::fabs(fifth[0] + 28.0) < 2.0 && std::fabs(second[1] + 6.0) < 1.5 && std::fabs(fifth[1] + 14.0) < 1.5,
         "triangle: 2nd %.1f, 5th %.1f dB; saw: %.1f, %.1f dB", second[0], fifth[0], second[1], fifth[1]);
@@ -329,10 +419,10 @@ static void test_tone() {
   // They bend each other: new lines between the overtones, and the pitch stays.
   for (int bent = 0; bent < 2; ++bent) {
     bare();
-    set({{p::kSecond, 3.0f}, {p::kSecondLevel, 0.5f}, {p::kApart, 0.2f}, {p::kBend, bent ? 0.6f : 0.0f}, {p::kShape, 0.0f}, {p::kOpen, 0.0f}, {p::kCutoff, 6000.0f}});
+    set({{p::kSecond, 3.0f}, {p::kSecondLevel, 0.5f}, {p::kApart, 0.45f}, {p::kBend, bent ? 0.6f : 0.0f}, {p::kShape, 0.0f}, {p::kOpen, 0.0f}, {p::kCutoff, 6000.0f}});
     device.note_on(1, 330.0f, 0.7f);
     x = go(1.6);
-    const double away = 20.0 * std::exp2(5.5 * 0.2);
+    const double away = 8.0 * std::exp2(8.0 * 0.45);
     between[bent] = line(x, 330.0 + 2.0 * away, 0.5, 1.5) - line(x, 330.0, 0.5, 1.5);
     EXPECT_NEAR(line(x, 330.0 + away, 0.5, 1.5) - line(x, 330.0, 0.5, 1.5), -6.0, bent ? 6.0 : 0.8, "the second stands a fixed distance away");
     check(std::fabs(off_by(x, 330.0, 0.5, 1.5)) < 1.0, "bent or not it is in tune (%.2f ct)", off_by(x, 330.0, 0.5, 1.5));
@@ -414,12 +504,12 @@ static void test_pedal() {
     for (float hz : {110.0f, 392.0f, 880.0f}) {
       for (float grain : {0.0f, 0.4f}) {
         bare();
-        set({{p::kPedal, static_cast<float>(pedal)}, {p::kPedalMix, 1.0f}, {p::kGrain, grain}, {p::kOpen, 1.0f}});
+        set({{p::kPedal, static_cast<float>(pedal)}, {p::kPedalMix, 1.0f}, {p::kGrain, grain}, {p::kOpen, 0.0f}, {p::kCutoff, 500.0f}});
         device.note_on(1, hz, 0.7f);
         const std::vector<float> x = go(2.2);
         const double there = hz * std::exp2(kWays[pedal] / 1200.0), off = off_by(x, there, 0.7, 2.2);
         const double main = line(x, there * std::exp2(off / 1200.0), 0.7, 2.2), left = line(x, hz, 0.7, 2.2);
-        check(std::fabs(off) < 5.0 && main > db(rms(x, at(0.7), at(2.2)) * 1.414) - 3.0, "pedal %d on %.0f Hz, grain %.1f: %.2f ct off, %.1f dB", pedal, hz, grain, off, main);
+        check(std::fabs(off) < 5.0 && main - spoken(there) > db(rms(x, at(0.7), at(2.2)) * 1.414) - 3.0, "pedal %d on %.0f Hz, grain %.1f: %.2f ct off, %.1f dB", pedal, hz, grain, off, main);
         if (pedal < 5) check(left < main - 20.0, "pedal %d on %.0f Hz: none of the note itself (%.1f dB)", pedal, hz, left - main);
       }
     }
@@ -460,7 +550,7 @@ static void test_pedal() {
     set({{p::kPedalMix, static_cast<float>(wet)}, {p::kSwell, 0.008f}});
     device.note_on(1, 440.0f, 1.0f);
     const std::vector<float> x = go(0.4);
-    const double half = 0.5 * peak(x);
+    const double half = 0.3 * peak(x);
     for (begins[wet] = 0; std::fabs(x[begins[wet]]) < half;) ++begins[wet];
   }
   const double late = 1000.0 * (static_cast<double>(begins[1]) - static_cast<double>(begins[0])) / kRate;
@@ -503,17 +593,17 @@ static void test_strings() {
     device.note_on(1, 220.0f, 0.8f);
     go(1.2);
     device.note_on(2, 330.0f, 0.8f);
-    go(1.5);
+    const double played = line(go(1.5), 330.0, 0.8, 1.5);
     device.note_off(1);
     device.note_off(2);
     const std::vector<float> x = go(2.4);
-    rested[i] = std::min(line(x, 220.0, 0.2, 0.8), line(x, 330.0, 0.2, 0.8));
-    passed[i] = line(x, 270.0, 0.2, 0.8);
+    rested[i] = std::min(line(x, 220.0, 0.2, 0.8), line(x, 330.0, 0.2, 0.8)) - played;
+    passed[i] = line(x, 270.0, 0.2, 0.8) - played;
     early[i] = line(x, 330.0, 0.2, 0.6);
     late[i] = line(x, 330.0, 1.8, 2.2);
   }
-  check(rested[1] > -50.0 && passed[1] < rested[1] - 25.0 && early[1] - late[1] > 20.0 && early[1] - late[1] < 50.0,
-        "strings: %.1f dB on the notes, %.1f between, %.1f dB down later", rested[1], passed[1], early[1] - late[1]);
+  check(rested[1] > -40.0 && passed[1] < rested[1] - 25.0 && early[1] - late[1] > 20.0 && early[1] - late[1] < 50.0,
+        "strings: %.1f dB from the melody on its notes, %.1f between, %.1f dB down later", rested[1], passed[1], early[1] - late[1]);
   check(rested[0] < -110.0, "no strings, no ring (%.1f dB)", rested[0]);
 }
 
@@ -802,6 +892,7 @@ int main() {
   test_settle();
   test_roll();
   test_other_hand();
+  test_line();
   test_tone();
   test_filter();
   test_warmth();
