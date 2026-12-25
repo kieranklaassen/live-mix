@@ -21,6 +21,7 @@ import { renderEndless } from '../piece/render'
 import { type Key, ringsIn, underFoot } from '../piece/ringing'
 import { dbOf, gainOf, loudnessOf } from '../piece/series'
 import { recordingSaid, STOCK_DEVICES } from '../piece/sounds'
+import { soundingNote } from '../piece/tuned'
 import { workOf } from '../piece/work'
 import { listed } from '../names'
 import { quoted } from '../say'
@@ -195,7 +196,8 @@ function notesOf(
     .sort((a, b) => a.atSec - b.atSec || a.note - b.note)
     .map((each) => ({
       ...{ at: rounded(each.atSec, 5), seconds: rounded(ringsOf(each), 5) },
-      ...{ note: each.note, velocity: rounded(each.gain, 4) },
+      // At the pitch it has in the tuning of the piece, since a bank knows of no key.
+      ...{ note: rounded(soundingNote(each), 4), velocity: rounded(each.gain, 4) },
     }))
 }
 
@@ -210,6 +212,7 @@ export function patchOf({ sound, effects }: PiecePart): Patch {
   if (sound.plays.kind !== 'instrument')
     throw new Error(`live-mix: "${sound.name}" is no instrument`)
   // A preset says more of itself, such as what its preview plays, and a bank has no place for that.
+  // A tuning of its own is in the notes already, and would tune them once more.
   const { id, name, category, description, instrument, effects: own } = sound.plays.patch
   return { id, name, category, description, instrument, effects: [...own, ...effects] }
 }

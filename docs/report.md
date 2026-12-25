@@ -799,7 +799,9 @@ a note counts for as long as it rings, under a pedal as well, a part that has fa
 is in nobody's way, and an instrument that sounds another note than the one it is given is
 found out. Where the chords of a part go over into each other
 ([which do](./pieces.md#following-the-chords)), what is held on under the next chord is none of
-its notes. Eight things are told as problems:
+its notes. A part in [a tuning](./tuning.md) is listened to at the pitches the tuning gives it,
+and told by the keys that are written, so a tuning by itself is no problem. Eight things are
+told as problems:
 
 | What is said      | What is wrong                                                                                                                                                                            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

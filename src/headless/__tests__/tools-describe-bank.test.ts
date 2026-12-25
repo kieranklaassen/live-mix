@@ -233,6 +233,16 @@ describe('a sound of the bank', () => {
     ])
   })
 
+  it('says which tuning of its own it is played in', async () => {
+    const told = await described('dripping-cave')
+    if (told.of !== 'preset') throw new Error('it is no preset')
+    const lines = bankTold({ ...told, tuning: 'pelog' }, ROOM).split('\n- ')
+    expect(lines.at(-2)).toMatch(/,"tuning":"pelog"\}$/)
+    expect(lines.at(-1)).toBe(
+      'it is played in the tuning "Pelog" wherever it stands, unless its part says another',
+    )
+  })
+
   it('says where a second instrument plays each of its notes as well', async () => {
     const lines = await linesOf('tines-over-felt')
     expect(lines.at(-1)).toBe(

@@ -5,6 +5,7 @@
 // them left off.
 
 import { type Breakpoint } from '../../core/automation/ParamLane'
+import { type KeyTuningFrom } from '../../core/music/tuning'
 import { arcsOf, endOf, liftAt, type MusicKey, strokeOf, VELOCITY, weightOf } from '../music'
 import { type InstrumentSound, type PartSound, type Piece, type PiecePart } from './format'
 import { dynamicsOf, JUMP_SEC, valueAt } from './lanes'
@@ -18,6 +19,7 @@ import { stopped } from './stopping'
 import { linesOf, type Strike, strikesOf, type StruckIn } from './strikes'
 import { secondsIn, type Stroke, swellOf } from './swell'
 import { type PlacedSection, type Timeline } from './timeline'
+import { tunedParts } from './tuned'
 
 /** How much harder than its notes say a phrase is played where it is fullest at most, and the first beat of a bar. */
 const FULLER = 0.42
@@ -39,7 +41,10 @@ export interface PlayedNote {
    * into the next, or lets it go before its end. The report goes by what is written.
    */
   readonly writtenSec?: number
+  /** The key that is written. */
   readonly note: number
+  /** The key it sounds at in the tuning of its part, with a fraction. Absent where that is the one that is written. */
+  readonly tuned?: number
   /** How hard it is struck, 0 to 1. */
   readonly gain: number
   /** The beat of the piece it is written on, before a hand moved it. */
@@ -82,6 +87,8 @@ export interface HeldNote {
   readonly atSec: number
   readonly durSec: number
   readonly note: number
+  /** As for a note that is struck. It keeps the pitch it began with. */
+  readonly tuned?: number
   /** Held all the way round a piece that loops, so that it has no start and no end. */
   readonly round: boolean
   /** The tempo and the key it is held in: what a loop is fitted to. */
@@ -104,6 +111,8 @@ export interface PlayedPart {
   readonly swell?: readonly Breakpoint[]
   /** Where the dampers of its strings are, for one that uses a pedal. */
   readonly pedal?: readonly FootPoint[]
+  /** The tunings of what its note maker makes, one after another. Absent for one that has none, whose notes are tuned themselves. */
+  readonly tunings?: readonly KeyTuningFrom[]
 }
 
 /** What each part plays from the start of the piece to its end. */
@@ -111,7 +120,7 @@ export function perform(piece: Piece, timeline: Timeline): PlayedPart[] {
   const footed = beforePedals(piece, timeline).map((played) =>
     pedalled(played, timeline, piece.seed, (note) => lengthOf(played.part.sound, note)),
   )
-  return oneAtATime(stopped(footed, piece, timeline), piece, timeline)
+  return tunedParts(oneAtATime(stopped(footed, piece, timeline), piece, timeline), piece, timeline)
 }
 
 /** The same before a foot does anything: every note ends with its key. */

@@ -12,6 +12,7 @@ import { type Phrase, readPhrase } from '../music'
 import { readPerforming } from '../music/performing'
 import { listed } from '../names'
 import { amount, quoted, shown } from '../say'
+import { readTuning } from '../tunings'
 import { BY_NAME } from './change'
 import { readEffects } from './effects'
 import {
@@ -41,6 +42,7 @@ import { readKeyAt, readMeter, readSections, readTempo } from './sections'
 import { bankFinder, type SoundFinder, STOCK_DEVICES } from './sounds'
 import { stretchesOf, TAIL_SEC } from './stretches'
 import { Timeline } from './timeline'
+import { tellTuning } from './tuned'
 import { tellUnmeant } from './unmeant'
 
 /** What a document can be read with, beside the engine's own sounds and devices. */
@@ -64,7 +66,7 @@ export interface CheckedPiece {
 /** What a piece has when its document says nothing. */
 const USUAL = { tempo: 100, meter: { beatsPerBar: 4, countedIn: 4 }, seed: 1 } as const
 const FIELDS = [
-  ...['format', 'title', 'about', 'tempo', 'meter', 'key', 'feel', 'performing', 'seed'],
+  ...['format', 'title', 'about', 'tempo', 'meter', 'key', 'tuning', 'feel', 'performing', 'seed'],
   ...['parts', 'groups', 'spaces', 'motifs', 'sections', 'form', 'loop', 'mix'],
 ]
 const MOST_GROUPS = 16
@@ -118,6 +120,7 @@ export async function checkPiece(
   const meter = readMeter(document.meter, 'meter', reader) ?? USUAL.meter
   const { beatsPerBar } = meter
   const key = readKeyAt(document.key, 'key', reader)
+  const tuning = readTuning(document.tuning, 'tuning', reader)
   const feel = readFeel(document.feel, 'feel', reader)
   const performing = readPerforming(document.performing, 'performing', reader)
   const seed =
@@ -167,6 +170,7 @@ export async function checkPiece(
     ...{ seed, key, loop, groups, spaces, form, moves },
     parts: parts.read,
     mix: loop ? { ...mix, fadeIn: 0, fadeOut: 0 } : mix,
+    ...(tuning && { tuning }),
   }
   if (loop && mix.fadeIn + mix.fadeOut > 0) {
     reader.mended('mix', 'fades, and a piece that loops has no start and no end, so it does not')
@@ -399,6 +403,7 @@ function checkWhole(
   } else {
     const played = perform(piece, timeline)
     checkPlayed(piece, played, { asked, written }, timeline, reader)
+    tellTuning(piece, reader)
     tellUnmeant(piece, timeline, played, reader)
   }
 }

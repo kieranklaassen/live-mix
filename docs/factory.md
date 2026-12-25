@@ -39,14 +39,14 @@ go over it, and anything not named keeps the spec default
 (`patchDeviceParams(descriptor, device)` gives the resulting map). A patch with
 no `instrument` is an effect chain.
 
-| Function                                           | What it does                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `validatePatch(patch, registry)`                   | Lists unknown devices, presets and parameters, values out of range, an effect in the instrument slot      |
-| `createPatchDevice(registry, ctx, device)`         | Instantiates one entry with its preset, params and bypass                                                 |
-| `createPatchEffects(registry, ctx, patch)`         | Instantiates the effects in order; all or nothing, so a patch that fails to load leaves nothing behind    |
-| `replaceInserts(host, devices, { pinned })`        | Swaps a strip's or a bus's inserts after the pinned ones; returns what came off for the caller to dispose |
-| `capturePatch({ id, name, instrument?, effects })` | Snapshots live devices as a patch                                                                         |
-| `isPatch(value)`                                   | Structural check for a patch read back from storage                                                       |
+| Function                                                    | What it does                                                                                              |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `validatePatch(patch, registry)`                            | Lists unknown devices, presets and parameters, values out of range, an effect in the instrument slot      |
+| `createPatchDevice(registry, ctx, device)`                  | Instantiates one entry with its preset, params and bypass                                                 |
+| `createPatchEffects(registry, ctx, patch)`                  | Instantiates the effects in order; all or nothing, so a patch that fails to load leaves nothing behind    |
+| `replaceInserts(host, devices, { pinned })`                 | Swaps a strip's or a bus's inserts after the pinned ones; returns what came off for the caller to dispose |
+| `capturePatch({ id, name, instrument?, tuning?, effects })` | Snapshots live devices as a patch                                                                         |
+| `isPatch(value)`                                            | Structural check for a patch read back from storage                                                       |
 
 Loading one onto an instrument track is three lines the host owns, because
 only the host knows what to do with the instrument that leaves:
@@ -85,6 +85,10 @@ arbiter.apply({ type: 'batch', ops, label: `Load ${preset.name}` })
 
 A patch may name a note maker in front of its instrument (`Patch.maker`),
 which writes the notes the instrument plays: see [makers.md](./makers.md).
+
+A patch may have a tuning of its own (`Patch.tuning: 'pelog'`), which its notes are
+played in whatever the piece's is. `tuningOf(patch, piece)` is asked for it by every
+render, and by a host for the keys it plays: see [tuning.md](./tuning.md).
 
 ## Rendering without an audio context
 

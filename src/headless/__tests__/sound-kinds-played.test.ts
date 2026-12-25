@@ -68,7 +68,33 @@ describe('notes that are played', () => {
       measure: (sound) => pitch(part(sound, 0.02, 0.4)),
       more: [0.98, 1.02],
     },
+    {
+      handle: 'tuning',
+      says: 'a fourth key over C is a wide fourth and no third',
+      from: { sound: 'organ', notes: 'E4:0.8' },
+      to: { sound: 'organ', notes: 'E4:0.8', tuning: 'Sevens' },
+      measure: (sound) => pitch(part(sound, 0.1, 0.7)),
+      // 21/16 against four steps of twelve, which is 71 cents.
+      more: [0.054, 0.064],
+    },
   ])
+
+  it('climb as far in a tuning as out of it, since they are tuned before they climb', async () => {
+    // A C and an E, and the same a half step up: still 21/16 apart, and not what D flat and F are.
+    const repeat = { times: 2, every: 0.8, climb: 12 * Math.log2(1.5), vary: 0 }
+    const second = async (note: string): Promise<number> => {
+      const notes = `${note}:0.7`
+      const more = { sound: 'organ', tuning: 'sevens', notes, repeat }
+      return pitch(part(await layered({ ...line, ...more }), 0.9, 1.4))
+    }
+    expect((await second('E4')) - (await second('C4'))).toBeCloseTo(Math.log2(21 / 16), 2)
+  })
+
+  it('are told which tunings there are where there is none of that name', async () => {
+    await expect(layered({ ...line, tuning: 'pelogg' })).rejects.toThrow(
+      /there is no tuning "pelogg"/,
+    )
+  })
 
   it('begin when the one before is over, a number after the colon being seconds', async () => {
     const at = onsets(await layered(line), 6)

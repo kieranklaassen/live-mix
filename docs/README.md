@@ -25,6 +25,8 @@ from code, or by a language model that is given the same tools.
   program, a first piece in three commands, the same from code, every tool, and
   where what is made is kept.
 - [Pieces](./pieces.md): everything that can be written in a piece of music.
+- [Tunings](./tuning.md): the tunings a piece or one instrument can be played in, what
+  each suits, and how an app plays keys in one.
 - [Sound recipes](./sound-recipes.md): everything that can be written in a sound
   effect, and the 236 that ship.
 - [A person's own sounds](./sound-library.md): folders of recordings, what is
