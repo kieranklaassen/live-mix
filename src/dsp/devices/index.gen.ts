@@ -109,6 +109,7 @@ import { PITCH_SHIFTER_DESCRIPTOR, PITCH_SHIFTER_DEVICE } from './pitch-shifter.
 import { PREPARED_PIANO_DESCRIPTOR, PREPARED_PIANO_DEVICE } from './prepared-piano.gen'
 import { PRISM_DESCRIPTOR, PRISM_DEVICE } from './prism.gen'
 import { PULSES_DESCRIPTOR, PULSES_DEVICE } from './pulses.gen'
+import { PUNCH_DESK_DESCRIPTOR, PUNCH_DESK_DEVICE } from './punch-desk.gen'
 import { RADIO_DESCRIPTOR, RADIO_DEVICE } from './radio.gen'
 import { RE_AMP_DESCRIPTOR, RE_AMP_DEVICE } from './re-amp.gen'
 import { RETURNING_WAVE_DESCRIPTOR, RETURNING_WAVE_DEVICE } from './returning-wave.gen'
@@ -291,6 +292,7 @@ export * from './pitch-shifter.gen'
 export * from './prepared-piano.gen'
 export * from './prism.gen'
 export * from './pulses.gen'
+export * from './punch-desk.gen'
 export * from './radio.gen'
 export * from './re-amp.gen'
 export * from './returning-wave.gen'
@@ -475,6 +477,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   PREPARED_PIANO_DESCRIPTOR,
   PRISM_DESCRIPTOR,
   PULSES_DESCRIPTOR,
+  PUNCH_DESK_DESCRIPTOR,
   RADIO_DESCRIPTOR,
   RE_AMP_DESCRIPTOR,
   RETURNING_WAVE_DESCRIPTOR,
@@ -660,6 +663,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   PREPARED_PIANO_DEVICE,
   PRISM_DEVICE,
   PULSES_DEVICE,
+  PUNCH_DESK_DEVICE,
   RADIO_DEVICE,
   RE_AMP_DEVICE,
   RETURNING_WAVE_DEVICE,
@@ -859,6 +863,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'prepared-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'prism', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 16 },
   { id: 'pulses', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
+  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'radio', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 're-amp', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'returning-wave', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },

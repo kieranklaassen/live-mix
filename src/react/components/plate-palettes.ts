@@ -219,6 +219,7 @@ export const PLATE_PALETTES = {
   'returning-wave': { plate: '#64bed6', ink: '#0c1a20', accent: '#8c0f32' },
   'climbing-gong': { plate: '#be820a', ink: '#020100', accent: '#fff8dc' },
   'rose-window': { plate: '#dc4658', ink: '#080203', accent: '#ffe08a' },
+  'punch-desk': { plate: '#fa0050', ink: '#000000', accent: '#fff4d6' },
 } as const satisfies Record<string, PlatePalette>
 
 /**

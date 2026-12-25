@@ -220,6 +220,8 @@ build_generated_devices() {
     cpp/devices/prism/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device pulses \
     cpp/devices/pulses/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device punch-desk \
+    cpp/devices/punch-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device radio \
     cpp/devices/radio/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device re-amp \
@@ -589,6 +591,8 @@ test_generated_devices() {
     cpp/test/prism_test.cpp
   native_test pulses_test \
     cpp/test/pulses_test.cpp
+  native_test punch_desk_test \
+    cpp/test/punch_desk_test.cpp
   native_test radio_test \
     cpp/test/radio_test.cpp
   native_test re_amp_test \
