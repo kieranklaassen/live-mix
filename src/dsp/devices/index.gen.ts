@@ -51,6 +51,7 @@ import { DUSK_DESCRIPTOR, DUSK_DEVICE } from './dusk.gen'
 import { EAR_SHIFT_DESCRIPTOR, EAR_SHIFT_DEVICE } from './ear-shift.gen'
 import { ECHO_MEMORY_DESCRIPTOR, ECHO_MEMORY_DEVICE } from './echo-memory.gen'
 import { EMBER_DESCRIPTOR, EMBER_DEVICE } from './ember.gen'
+import { ENSEMBLE_POLY_DESCRIPTOR, ENSEMBLE_POLY_DEVICE } from './ensemble-poly.gen'
 import { EXPANSE_DESCRIPTOR, EXPANSE_DEVICE } from './expanse.gen'
 import { FALLING_DESCRIPTOR, FALLING_DEVICE } from './falling.gen'
 import { FEEDBACK_DESCRIPTOR, FEEDBACK_DEVICE } from './feedback.gen'
@@ -233,6 +234,7 @@ export * from './dusk.gen'
 export * from './ear-shift.gen'
 export * from './echo-memory.gen'
 export * from './ember.gen'
+export * from './ensemble-poly.gen'
 export * from './expanse.gen'
 export * from './falling.gen'
 export * from './feedback.gen'
@@ -417,6 +419,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   EAR_SHIFT_DESCRIPTOR,
   ECHO_MEMORY_DESCRIPTOR,
   EMBER_DESCRIPTOR,
+  ENSEMBLE_POLY_DESCRIPTOR,
   EXPANSE_DESCRIPTOR,
   FALLING_DESCRIPTOR,
   FEEDBACK_DESCRIPTOR,
@@ -602,6 +605,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   EAR_SHIFT_DEVICE,
   ECHO_MEMORY_DEVICE,
   EMBER_DEVICE,
+  ENSEMBLE_POLY_DEVICE,
   EXPANSE_DEVICE,
   FALLING_DEVICE,
   FEEDBACK_DEVICE,
@@ -794,6 +798,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'ear-shift', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'echo-memory', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 20 },
   { id: 'ember', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'ensemble-poly', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'expanse', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 6 },
   { id: 'falling', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 10 },
   { id: 'feedback', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
