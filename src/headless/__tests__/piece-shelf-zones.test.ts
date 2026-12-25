@@ -153,7 +153,7 @@ const level = (x: Float32Array): number =>
 const RELEASE = 0.4
 const SAMPLER = { deviceId: 'zone-sampler', params: { release: RELEASE, tone: 18000 } }
 
-type Stroke = Required<Omit<PhraseNote, 'part'>>
+type Stroke = Required<Omit<PhraseNote, 'part' | 'fingers'>>
 
 /** What is read of a library for some notes, for each sampler that plays any of them. */
 const loadedFor = ({ shelf, instrument: { name, zones } }: Library, notes: readonly Stroke[]) =>

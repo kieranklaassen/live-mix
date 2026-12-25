@@ -8,6 +8,7 @@
 //
 // Everything here is arithmetic on the bank's own data: no audio.
 
+import { fingersAtTempo } from '../../core/devices/finger-lines'
 import { type Patch, type PatchDevice, patchDeviceParams } from '../../core/devices/patch'
 import { makerAtTempo } from '../../core/makers'
 import { type Phrase } from '../patch-render'
@@ -112,6 +113,7 @@ export function phraseAtTempo(phrase: Phrase, ratio: number): Phrase {
       ...note,
       atSec: note.atSec * ratio,
       durSec: note.durSec * ratio,
+      ...(note.fingers ? { fingers: fingersAtTempo(note.fingers, ratio) } : {}),
     })),
   }
 }

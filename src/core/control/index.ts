@@ -179,6 +179,7 @@ export {
   type FingerEvent,
   type FingerPlayer,
 } from './fingers'
+export { FingerTake, type TakenNote } from './FingerTake'
 export {
   MPE_BEND_RANGE,
   MPE_MASTER_BEND_RANGE,

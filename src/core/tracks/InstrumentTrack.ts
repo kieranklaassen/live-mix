@@ -1,12 +1,12 @@
-// A track hosting one instrument device: note-on/off pass through to the
-// device, its output feeds a bus or the terminus. ambient-live's sine + sample
+// A track hosting one instrument device: notes, and what a finger does to
+// one, pass through to the device, its output feeds a bus or the terminus. ambient-live's sine + sample
 // synth is the first instrument (an app-local WasmDevice built against the
 // device ABI plus `device_note_on/off`).
 //
 // The device output leaves through the track's ChannelStrip (node-free until
 // pan, level, mute, solo, an insert or a post-fader send is first used).
 
-import { type NoteDevice } from '../devices/Device'
+import { type FingerAxis, type NoteDevice } from '../devices/Device'
 import {
   ChannelStrip,
   type SoloInPlace,
@@ -84,6 +84,15 @@ export class InstrumentTrack implements StripHost {
     if (this.disposed) return
     this.held.delete(noteId)
     this.current.noteOff(noteId)
+  }
+
+  /**
+   * Moves a note under a finger, or one that rings on after its key. The
+   * instrument decides what that does; one without fingers ignores it.
+   */
+  noteFinger(noteId: number, axis: FingerAxis, value: number): void {
+    if (this.disposed) return
+    this.current.noteFinger?.(noteId, axis, value)
   }
 
   /** Dispose the track and its device. */
