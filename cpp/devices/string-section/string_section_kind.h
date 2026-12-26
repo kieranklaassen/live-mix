@@ -51,17 +51,17 @@ constexpr Kind kKinds[kGroups] = {
     {{48.0f, 55.0f, 62.0f, 69.0f}, {0.52f, 0.41f, 0.32f, 0.26f}, {2900.0f, 3900.0f, 5000.0f, 6000.0f}, 330.0f, 4.0e-5f, 0.18f, 1.15f, 5.4f, 0.14f,
      53.0f, 70.0f, 48.0f, 86.0f, 2.0f, 0.12f, 0.30f, 0.45f,
      {222.0f, 352.0f, 408.0f, 505.0f}, {0.0f, 0.0f, 1.0f, -1.0f}, 0.5f,
-     {640.0f, 1000.0f, 1700.0f, 2500.0f, 5900.0f}, {-3.0f, -2.0f, 2.0f, 3.0f, -8.0f}},
+     {640.0f, 1000.0f, 1700.0f, 2500.0f, 5900.0f}, {-1.5f, -1.5f, 0.0f, 0.5f, -8.0f}},
     // Second violins.
     {{55.0f, 62.0f, 69.0f, 76.0f}, {0.36f, 0.29f, 0.23f, 0.19f}, {4000.0f, 5000.0f, 6200.0f, 7500.0f}, 300.0f, 3.0e-5f, 0.19f, 1.0f, 5.6f, 0.14f,
      60.0f, 81.0f, 55.0f, 98.0f, 2.0f, -0.24f, 0.30f, 0.30f,
      {272.0f, 415.0f, 458.0f, 548.0f}, {0.0f, -4.0f, 1.0f, 2.0f}, 0.7f,
-     {690.0f, 1100.0f, 1800.0f, 2700.0f, 6900.0f}, {-4.0f, -4.0f, 1.0f, 4.5f, -4.5f}},
+     {690.0f, 1100.0f, 1800.0f, 2700.0f, 6900.0f}, {-1.0f, -2.5f, -1.5f, 1.0f, -5.0f}},
     // First violins, who sit in front.
     {{55.0f, 62.0f, 69.0f, 76.0f}, {0.36f, 0.29f, 0.23f, 0.19f}, {4000.0f, 5000.0f, 6200.0f, 7500.0f}, 300.0f, 3.0e-5f, 0.19f, 1.0f, 5.7f, 0.145f,
      67.0f, 91.0f, 55.0f, 103.0f, 3.0f, -0.6f, 0.34f, 0.1f,
      {278.0f, 402.0f, 446.0f, 560.0f}, {0.0f, -4.0f, 1.0f, 2.0f}, 0.7f,
-     {700.0f, 1100.0f, 1900.0f, 2800.0f, 7300.0f}, {-4.0f, -4.0f, 1.0f, 5.0f, -4.0f}}};
+     {700.0f, 1100.0f, 1900.0f, 2800.0f, 7300.0f}, {-1.0f, -2.5f, -1.5f, 1.5f, -4.5f}}};
 
 // What the knobs ask of everybody, worked out when one is moved.
 struct Asked {
@@ -74,6 +74,10 @@ struct Asked {
   float beats = 9.0f;  // strokes a second of a trembling bow
   float touch = 0.6f;
 };
+
+// From these notes on a group sounds rounder the higher it plays: the string is short, and
+// the pad of the finger as wide as ever.
+constexpr float kRounder[kGroups] = {50.0f, 63.0f, 63.0f, 65.0f, 65.0f};
 
 // The rosin, for the hair and for the law of the two edges.
 constexpr float kCold = 0.86f, kWarm = 0.3f, kSoftens = 2.5f, kSets = 0.35f;

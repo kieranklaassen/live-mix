@@ -170,8 +170,12 @@ class Woods {
     c1_[row][player] = 2.0f * std::cos(w) * n;
     c2_[row][player] = -(1.0f - alpha) * n;
   }
-  // How strongly each resonance is heard.
-  void shade(int row, Four gain) { b_[row] = gain * feeds_[row]; }
+  // How strongly each resonance is heard: at once, or led there over `n` samples.
+  void shade(int row, Four gain) {
+    b_[row] = gain * feeds_[row];
+    steps_[row] = four(0.0f);
+  }
+  void lead(int row, Four gain, float per) { steps_[row] = (gain * feeds_[row] - b_[row]) * per; }
   // Adds what the wood gives to `out`.
   void run(int n, const Four* in, Four* out) {
     Four x1 = x1_, x2 = x2_;
@@ -185,7 +189,8 @@ class Woods {
     x2_ = x2;
     for (int k = 0; k < kRows; k += 4) {
       Four p1 = y1_[k], p2 = y2_[k], q1 = y1_[k + 1], q2 = y2_[k + 1], r1 = y1_[k + 2], r2 = y2_[k + 2], s1 = y1_[k + 3], s2 = y2_[k + 3];
-      const Four* b = b_ + k;
+      Four b[4] = {b_[k], b_[k + 1], b_[k + 2], b_[k + 3]};
+      const Four* step = steps_ + k;
       const Four* c = c1_ + k;
       const Four* d = c2_ + k;
       for (int i = 0; i < n; ++i) {
@@ -203,7 +208,9 @@ class Woods {
         s2 = s1;
         s1 = s;
         out[i] += (p + q) + (r + s);
+        for (int j = 0; j < 4; ++j) b[j] += step[j];
       }
+      for (int j = 0; j < 4; ++j) b_[k + j] = b[j];
       y1_[k] = p1;
       y2_[k] = p2;
       y1_[k + 1] = q1;
@@ -218,7 +225,7 @@ class Woods {
   static constexpr int kStretch = 128;
 
  private:
-  Four feeds_[kRows] = {}, b_[kRows] = {}, c1_[kRows] = {}, c2_[kRows] = {}, y1_[kRows] = {}, y2_[kRows] = {};
+  Four feeds_[kRows] = {}, b_[kRows] = {}, steps_[kRows] = {}, c1_[kRows] = {}, c2_[kRows] = {}, y1_[kRows] = {}, y2_[kRows] = {};
   Four x1_ = {}, x2_ = {};
   Four moved_[kStretch] = {};
 };

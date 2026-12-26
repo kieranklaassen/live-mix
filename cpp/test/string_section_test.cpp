@@ -75,7 +75,15 @@ std::vector<double> starts(const Knobs& knobs, float gain, double before) {
 void nobody_starts_together() {
   const auto slow = starts({}, 0.5f, 1.4), quick = starts({}, 0.9f, 0.22), tight = starts({{kApart, 0.0f}}, 0.7f, 1.4), wide = starts({{kApart, 1.0f}}, 0.5f, 1.4);
   auto reach = [](std::vector<double> v) { return std::sort(v.begin(), v.end()), 1000.0 * (v[v.size() - 2] - v[1]); };
-  EXPECT(reach(slow) > 20.0 && reach(slow) < 60.0 && reach(quick) < 0.8 * reach(slow) && reach(quick) > 6.0, SAY("forty starts lie within %.0f ms when it is slow and soft, %.0f when it is quick and hard", reach(slow), reach(quick)));
+  // A group is together, and where there is time the groups are not.
+  std::vector<double> within, groups;
+  for (int g = 0; g < kGroups; ++g) {
+    const std::vector<double> own(slow.begin() + g * kPlayersOfGroup, slow.begin() + (g + 1) * kPlayersOfGroup);
+    within.push_back(reach(own)), groups.push_back(1000.0 * middle(own));
+  }
+  const double gap = *std::max_element(groups.begin(), groups.end()) - *std::min_element(groups.begin(), groups.end());
+  EXPECT(middle(within) > 8.0 && middle(within) < 60.0 && gap > 40.0 && gap < 250.0, SAY("slow and soft, a group is together within %.0f ms and the groups come %.0f ms apart", middle(within), gap));
+  EXPECT(reach(slow) < 250.0 && reach(quick) > 6.0 && reach(quick) < 40.0, SAY("so all lie within %.0f ms, and within %.0f when it is quick and hard", reach(slow), reach(quick)));
   EXPECT(reach(tight) < 9.0 && reach(wide) > 1.5 * reach(slow), SAY("and within %.0f and %.0f ms at the ends of the knob", reach(tight), reach(wide)));
 }
 
@@ -162,14 +170,30 @@ void swells() {
   EXPECT(louder > 5.0 && brighter > 1.5, SAY("hard keys are %.1f dB louder and %.1f dB brighter than soft ones", louder, brighter));
 }
 
-// A slow progression in four voices: each chord grows and gives way, and no join is
-// like the one before it.
-void a_line_breathes() {
+// How far a chord that is held for two seconds rises over its own start and its own end,
+// over ten of them.
+std::vector<double> rise(float breath) {
+  std::vector<Event> events;
+  const std::vector<float> roots = {50, 53, 48, 55, 51, 52, 49, 54, 50, 47};
+  int id = 1;
+  for (size_t i = 0; i < roots.size(); ++i) events = events + chord(2.4 * i, {roots[i], roots[i] + 7, roots[i] + 16, roots[i] + 24}, 2.1, 0.65f, id), id += 4;
+  const Stereo s = play({{kBreath, breath}, {kRoom, 0.0f}}, events, 2.4 * roots.size());
+  double start = 0.0, best = 0.0, end = 0.0;
+  for (size_t i = 0; i < roots.size(); ++i) start += level(s.left, 2.4 * i + 0.25, 2.4 * i + 0.4) / 10.0, best += level(s.left, 2.4 * i + 0.7, 2.4 * i + 1.3) / 10.0, end += level(s.left, 2.4 * i + 1.8, 2.4 * i + 2.05) / 10.0;
+  return {best - start, best - end};
+}
+void a_slow_note_breathes() {
+  const auto flat = rise(0.0f), usual = rise(0.5f), deep = rise(1.0f);
+  EXPECT(std::fabs(flat[0]) < 1.0 && usual[0] > 1.8 && deep[0] > 4.0 && deep[0] < 9.0, SAY("a slow chord grows by %.1f dB, %.1f with no breath and %.1f with all of it", usual[0], flat[0], deep[0]));
+}
+
+// A slow progression in four voices: no join is like the one before it.
+void joins_are_unlike() {
   const std::vector<std::vector<float>> chords = {{50, 57, 65, 69}, {46, 58, 65, 74}, {43, 58, 67, 74}, {41, 60, 65, 72}, {46, 58, 65, 74}, {48, 55, 67, 76}, {49, 57, 64, 76}, {50, 57, 65, 77}, {43, 58, 67, 74}, {45, 57, 64, 73}, {50, 57, 66, 74}};
   std::vector<Event> events;
   int id = 1;
   for (size_t i = 0; i < chords.size(); ++i) events = events + chord(1.4 * i, chords[i], 1.43, 0.6f + 0.02f * (i % 4), id), id += 4;
-  auto told = [&](const Knobs& knobs, std::vector<double>* grows, std::vector<double>* dips, int* sliding) {
+  auto told = [&](const Knobs& knobs, std::vector<double>* dips, int* sliding) {
     int seen = 0;
     std::vector<bool> slid(40, false);
     size_t note = 0;
@@ -182,19 +206,17 @@ void a_line_breathes() {
     *sliding = seen;
     for (size_t i = 1; i < chords.size(); ++i) {
       const double t = 1.4 * i;
-      double low = 100.0, high = -100.0;
+      double low = 100.0;
       for (double u = 0.0; u < 0.16; u += 0.02) low = std::min(low, level(s.left, t + u, t + u + 0.05));
-      for (double u = 0.3; u < 1.0; u += 0.05) high = std::max(high, level(s.left, t + u, t + u + 0.12));
-      grows->push_back(high - std::min(level(s.left, t + 0.07, t + 0.17), level(s.left, t + 1.2, t + 1.35))), dips->push_back(level(s.left, t - 0.15, t - 0.02) - low);
+      dips->push_back(level(s.left, t - 0.15, t - 0.02) - low);
     }
   };
-  std::vector<double> grows, dips, bows, turned, slurs, even, flat, still;
+  std::vector<double> dips, turned, even, still;
   int slides = 0, none = 0, all = 0, few = 0;
-  told({}, &grows, &dips, &slides);
-  told({{kWay, 1.0f}}, &bows, &turned, &none);
-  told({{kSlide, 1.0f}}, &slurs, &even, &all);
-  told({{kBreath, 0.0f}, {kSlide, 0.0f}}, &flat, &still, &few);
-  EXPECT(average(grows) > 2.5 && average(grows) < 10.0 && average(grows) > average(flat) + 1.0, SAY("a slow note stands %.1f dB over its own ends, %.1f with no breath", average(grows), average(flat)));
+  told({}, &dips, &slides);
+  told({{kWay, 1.0f}}, &turned, &none);
+  told({{kSlide, 1.0f}}, &even, &all);
+  told({{kBreath, 0.0f}, {kSlide, 0.0f}}, &still, &few);
   EXPECT(average(dips) > 0.0 && average(dips) < 5.0 && spread(dips) > 1.5, SAY("a join is %.1f dB deep, over a span of %.1f", average(dips), spread(dips)));
   EXPECT(average(turned) > average(dips) + 1.0, SAY("and %.1f with a bow for each", average(turned)));
   EXPECT(slides > 4 && slides < all / 5 && few <= 2 && all > 150, SAY("%d hands slide in ten slow changes, %d at the top of the knob and %d at the bottom", slides, all, few));
@@ -235,6 +257,67 @@ void ways_do_what_they_say() {
     for (int p = 0; p < 8; ++p) turns += way[p] * section.chair(32 + p).way() < 0.0f, way[p] = section.chair(32 + p).way();
   });
   EXPECT(turns > 8 * 3 * 6 && turns < 8 * 3 * 10 && std::fabs(cents_off(shake.left, 440.0, 0.5, 2.9)) < 8.0, SAY("trembling bows turn %.1f times a second, %.1f cents off", turns / 24.0, cents_off(shake.left, 440.0, 0.5, 2.9)));
+}
+
+// The whole reach of a section: the same chord from hardly there to everything, and a
+// swell of eight seconds that never stands still.
+void has_a_wide_reach() {
+  const std::vector<float> five = {50, 57, 65, 72, 76};
+  const Stereo faint = play({{kSwell, 0.05f}}, chord(0.0, five, 9.0, 0.1f), 2.5), full = play({{kSwell, 1.0f}}, chord(0.0, five, 9.0, 1.0f), 2.5);
+  const double reach = level(full.left, 1.2, 2.4) - level(faint.left, 1.2, 2.4), tops = above(full.left, 2000.0, 1.2, 2.4) - above(faint.left, 2000.0, 1.2, 2.4);
+  EXPECT(reach > 35.0 && tops > 8.0, SAY("from faint to full the same chord grows by %.1f dB and its top by %.1f more", reach, tops));
+  std::vector<Event> rise = chord(0.0, five, 9.0);
+  for (int i = 0; i <= 800; ++i) rise.push_back(knob(0.01 * i, kSwell, i / 800.0f));
+  const Stereo s = play({{kSwell, 0.0f}}, rise, 8.0);
+  double least = 100.0;
+  for (int i = 1; i < 16; ++i) least = std::min(least, level(s.left, 0.5 * i, 0.5 * i + 0.5) + level(s.right, 0.5 * i, 0.5 * i + 0.5) - level(s.left, 0.5 * i - 0.5, 0.5 * i) - level(s.right, 0.5 * i - 0.5, 0.5 * i));
+  EXPECT(least > 0.0, SAY("over eight seconds of swelling every half second is louder than the last, by %.1f dB at least", 0.5 * least));
+}
+
+// Over the board there is hardly any top and near the bridge hardly any ground, drawn
+// long and trembling. High up a loud note grows rounder instead of sharper.
+void the_place_is_heard() {
+  const std::vector<Event> five = chord(0.0, {50, 57, 65, 72, 76}, 9.0);
+  for (float way : {0.0f, 4.0f}) {
+    double top[3];
+    for (int i = 0; i < 3; ++i) top[i] = above(play({{kWay, way}, {kPlace, std::vector<float>{0.0f, 0.4f, 1.0f}[i]}}, five, 2.2).left, 2000.0, 0.8, 2.1);
+    EXPECT(top[1] > top[0] + 4.0 && top[2] > top[1] + 8.0, SAY("over 2 kHz lie %.0f dB over the board, %.0f as usual and %.0f at the bridge, way %.0f", top[0], top[1], top[2], way));
+  }
+  double nearest = 100.0;
+  for (float note : {76.0f, 81.0f, 88.0f, 93.0f}) {
+    const Stereo s = play({{kPart, 1.0f}, {kSwell, 1.0f}, {kRoom, 0.0f}, {kVibrato, 0.0f}}, {on(0.0, 1, note, 0.8f)}, 2.0);
+    nearest = std::min(nearest, -above(s.left, 1.5 * midi(note), 0.8, 1.9));
+  }
+  EXPECT(nearest > 6.0, SAY("over the ground of a loud high note lies %.1f dB less than the whole, or lower", nearest));
+}
+
+// The level of the loudest moment of each of a row of strokes, and how far it falls
+// before the next.
+void row_of_strokes(float way, float note, float part, std::vector<double>* tops, std::vector<double>* falls) {
+  std::vector<Event> events;
+  for (int i = 0; i < 22; ++i) events.push_back(on(0.143 * i, 1 + i, note)), events.push_back(off(0.143 * i + 0.1, 1 + i));
+  const Stereo s = play({{kWay, way}, {kPart, part}, {kRoom, 0.0f}}, events, 3.4);
+  for (int i = 2; i < 21; ++i) {
+    double top = -200.0, low = 200.0;
+    for (double u = 0.0; u < 0.15; u += 0.006) {
+      const double l = level(s.left, 0.143 * i + u, 0.143 * i + u + 0.016);
+      if (l > top) top = l, low = l;
+      low = std::min(low, l);
+    }
+    tops->push_back(top), falls->push_back(top - low);
+  }
+}
+void thrown_bows_and_plucks() {
+  std::vector<double> tops, falls, short_tops, short_falls;
+  row_of_strokes(3.0f, 48.0f, 4.0f, &tops, &falls);
+  row_of_strokes(2.0f, 48.0f, 4.0f, &short_tops, &short_falls);
+  EXPECT(deviation(tops) > 0.7 && deviation(tops) < 3.5 && middle(falls) > 5.0 && middle(falls) < 14.0, SAY("seven thrown strokes a second are %.1f dB unlike and fall by %.0f dB between", deviation(tops), middle(falls)));
+  EXPECT(middle(short_falls) > middle(falls) + 4.0, SAY("where a short bow that stops on the string falls by %.0f", middle(short_falls)));
+
+  const auto pluck = [](float gain, float note, float part) { return play({{kWay, 5.0f}, {kPart, part}, {kRoom, 0.0f}}, {on(0.05, 1, note, gain)}, 1.6); };
+  const Stereo thumb = pluck(0.2f, 43.0f, 4.0f), finger = pluck(0.9f, 43.0f, 4.0f), slap = pluck(1.0f, 43.0f, 4.0f), basses = pluck(0.7f, 40.0f, 5.0f), firsts = pluck(0.7f, 76.0f, 1.0f);
+  const double knock = above(slap.left, 2000.0, 0.05, 0.3) - above(finger.left, 2000.0, 0.05, 0.3), wider = level(finger.left, 0.05, 0.3) - level(thumb.left, 0.05, 0.3), rings = level(basses.left, 0.1, 0.2) - level(basses.left, 0.9, 1.0), stops = level(firsts.left, 0.1, 0.2) - level(firsts.left, 0.9, 1.0);
+  EXPECT(wider > 10.0 && knock > 6.0 && stops > rings + 10.0, SAY("a finger plucks %.0f dB over a thumb, a slap knocks %.0f dB over that, and in 0.8 s basses fall %.0f dB and firsts %.0f", wider, knock, rings, stops));
 }
 
 // How much of its power a new note has at each moment after its key, against what
@@ -389,10 +472,14 @@ int main() {
   eight_are_not_one_copied();
   is_in_tune();
   swells();
-  a_line_breathes();
+  a_slow_note_breathes();
+  joins_are_unlike();
   joined_notes_are_there_at_once();
   ways_are_far_apart();
   ways_do_what_they_say();
+  has_a_wide_reach();
+  the_place_is_heard();
+  thrown_bows_and_plucks();
   fingers_on_glass();
   nothing_clicks();
   the_same_in_every_block();

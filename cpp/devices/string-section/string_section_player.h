@@ -37,6 +37,24 @@ struct Gesture {
   float way = 1.0f;       // down or up
   float pace = 1.0f;      // seconds from note to note
   float shift = 0.0f;     // semitones from the key: the basses under a chord
+  float lean_db = 0.0f;   // of a row of strokes the first is leant on
+  float late = 0.0f;      // seconds the whole group comes after the others
+};
+
+// Something of a player's that is never still: it goes from one place to another, now
+// quickly and now slowly, by itself.
+struct Wander {
+  float value = 0.0f, to = 0.0f, left = 0.0f;
+  void step(Rng& rng, float dt, float shortest, float longest) {
+    left -= dt;
+    if (left <= 0.0f) {
+      left = shortest * std::pow(longest / shortest, rng.uniform());
+      pace = 2.5f / left;
+      to = clamp(0.8f * rng.gaussian(), -1.6f, 1.6f);
+    }
+    value += (to - value) * min(1.0f, dt * pace);
+  }
+  float pace = 1.0f;
 };
 
 enum Cue { kNothing = 0, kStarts, kJoins, kTurnsTo };
@@ -72,7 +90,8 @@ class Player {
     key = -1;
     on_ = lifting_ = false;
     speed_ = weight_ = 0.0f;
-    dynamic_ = 0.0f;
+    dynamic_ = colour_ = leads_ = accent_ = 0.0f;
+    knob_ = 0.4f;
     string_ = 1;
     at_ = to_ = from_ = 2.0f;
     travel_ = 1.0f;
@@ -101,6 +120,8 @@ class Player {
     cue_in_ = seconds;
     stops_in_ = -1.0f;
   }
+  // How high up it plays for its group, from 0 to 1 an octave further.
+  float height() const { return clamp((hz_to_midi(hz) - kRounder[group_]) * (1.0f / 12.0f), 0.0f, 1.0f); }
   void hush() { hushed_ = true; }
   void stop(float seconds) {
     hushed_ = true;
@@ -115,8 +136,9 @@ class Player {
   bool lifting() const { return lifting_ || stops_in_ >= 0.0f; }
   bool rings() const { return ring_ > 0.0f; }
   int wanted_key() const { return cue_ != kNothing ? cue_key_ : key; }
+  int key_after(float dt) const { return cue_ != kNothing && cue_in_ <= dt ? cue_key_ : key; }  // a note begins as hard as its own key
   bool free() const { return cue_ == kNothing && (!on_ || lifting_ || stops_in_ >= 0.0f); }
-  bool throws() const { return way_kind_ == kThrown; }
+  bool leaves() const { return lifting_ && away_ > 0.07f; }  // for good: what comes now is a new note
   float late() const { return late_; }
   float note() const { return static_cast<float>(kKinds[group_].open[string_]) + at_; }
   float way() const { return way_; }
@@ -153,13 +175,15 @@ class Player {
   void begin(const Asked& ask);
   void join(const Asked& ask, bool turns);
   void leans();
+  void accent(float db, float seconds);
   int choose_string(float note, bool stays);
   void arm(const Asked& ask, float gain, float dt);
   void hand(const Asked& ask, float dt);
   void roll(const Asked& ask, bool goes_on);
   // dB against a middling touch. Softer is a little softer, and above all another
   // colour; only the last bit goes down to nothing.
-  static float loudness(float dynamic) { return 25.0f * std::log10(max(dynamic, 0.02f) * (1.0f / 0.65f)); }
+  // dB against a middling touch: over that the last stretch rises as evenly as the rest.
+  static float loudness(float dynamic) { return dynamic < 0.65f ? 26.0f * std::log10(max(dynamic, 0.02f) * (1.0f / 0.65f)) : 19.0f * (dynamic - 0.65f); }
 
   Rng rng_;
   int group_ = 0;
@@ -171,18 +195,21 @@ class Player {
   float cue_in_ = 0.0f, cue_note_ = 60.0f, stops_in_ = -1.0f;
   Gesture cue_gesture_, plan_;
   // The right arm.
-  bool on_ = false, lifting_ = false, turning_ = false, trembles_ = false, choked_ = false;
+  bool on_ = false, lifting_ = false, turning_ = false, trembles_ = false, choked_ = false, snaps_ = false;
   int way_kind_ = kJoined;
   float way_ = 1.0f, since_ = 0.0f, since_turn_ = 0.0f, note_age_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, turn_long_ = 0.05f;
   float speed_ = 0.0f, weight_ = 0.0f, away_ = 0.0f, attack_ = 0.1f, dynamic_ = 0.0f, down_ = 0.0f, arch_ = 1.0f, fade_ = 1.0f, bite_ = 0.0f, scratch_ = 0.5f;
   float own_from_ = 1.0f, own_opens_ = 1.0f, own_falls_ = 1.0f, own_breath_ = 0.0f, breath_ = 0.0f, own_db_ = 0.0f;
   float dip_ = 0.0f, dip_at_ = 0.01f, dip_back_ = 0.03f, dip_left_ = 0.0f, changing_ = 0.0f;
   float beat_left_ = 0.0f, beat_long_ = 0.1f, odd_ = 1.0f, waver_ = 0.0f, waver_to_ = 0.0f, waver_left_ = 0.0f;
-  float struck_ = 0.7f, touch_ = 0.03f, lands_ = 1.0f, moved_ = 0.0f, slaps_ = 0.0f;
+  float was_ = 0.0f, struck_ = 0.7f, touch_ = 0.03f, lands_ = 1.0f, moved_ = 0.0f, slaps_ = 0.0f, thumps_ = 0.0f, colour_ = 0.0f, leads_ = 0.0f, glass_ = 0.0f, flicker_ = 0.0f, flicker_to_ = 0.0f, flicker_left_ = 0.0f, knob_ = 0.4f;
+  float accent_ = 0.0f, accent_long_ = 0.05f;
+  Wander leaning_, straying_, hurrying_;  // force, place and speed, each by itself
   // The left hand.
   int string_ = 1;
   float at_ = 2.0f, from_ = 2.0f, to_ = 2.0f, travel_ = 1.0f, travel_step_ = 0.0f, miss_ = 0.0f, mend_ = 0.0f;
   float rolled_ = 0.0f, turn_ = 0.0f, roll_waits_ = 0.2f, roll_grows_ = 0.3f, roll_wide_ = 1.0f, roll_rate_ = 1.0f, roll_since_ = 0.0f;
+  float rolls_left_ = 1.0f, rolls_now_ = 1.0f;
   float rate_drift_ = 0.0f, wide_drift_ = 0.0f, wander_ = 0.0f, sway_ = 0.0f, drift_ = 0.0f, drift_to_ = 0.0f, drift_left_ = 0.0f;
   bool fall_ = false;
   float bend_ = 0.0f, slide_ = 0.5f;
