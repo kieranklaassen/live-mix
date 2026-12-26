@@ -12,10 +12,12 @@
 //   keys the second is that many hertz over the first and the third six tenths
 //   of it under. It goes with the root of the frequency: the fault of a
 //   converter is part interval, part current.
-// - The mixer (three_waves_stages.h) bends before the filter does. Past the
-//   middle of `push` the output of the whole instrument comes back in at a spare
-//   input, which is how a player with a cable makes one growl: the loop runs
-//   through filter and loudness, so it answers to both, and to the touch.
+// - The mixer (three_waves_stages.h) comes before the filter. Pushed, it gives way
+//   first, and its bass comes up as it does: thicker at the same loudness. It
+//   bends last. Past the middle of `push` the output of the whole instrument
+//   comes back in at a spare input, which is how a player with a cable makes one
+//   growl: the loop runs through filter and loudness, so it answers to both, and
+//   to the touch. Near singing the loop may find a pitch of its own and howl.
 // - The filter is kit::RoundPole. Nothing gives back the bass it loses as it
 //   comes near singing. It goes six tenths with the keys, and all the way as it
 //   begins to sing, so that it can be played.
@@ -57,6 +59,7 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
     ticks_ = sr / static_cast<float>(period_);
     ease_ = 1.0f - std::exp(-1.0f / (kSmoothingSeconds * ticks_));
     slow_ease_ = 1.0f - std::exp(-1.0f / (0.030f * ticks_));
+    round_ = 1.0f - std::exp(-1.0f / (0.0004f * sr));
     sag_keep_ = std::exp(-1.0f / (0.055f * ticks_));
     mean_ease_ = 1.0f - std::exp(-1.0f / (0.040f * inner_rate_));
     clock_.reset(period_);
@@ -71,8 +74,7 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
     noise_gain_ = 1.5f * std::sqrt(sr / 48000.0f);
     hand_.init(ticks_);
     mixer_.init(inner_rate_);
-    back_.init(180.0f, inner_rate_);
-    darken_ = 1.0f - std::exp(-kit::kTwoPi * 700.0f / inner_rate_);
+    back_.init(kBackOver, inner_rate_);
     last_.init(inner_rate_);
     filter_.prepare(inner_rate_, 2 * period_);
     down_.init();
@@ -185,12 +187,17 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
   static constexpr float kFollow = 0.6f;
   static constexpr float kContourOctaves = 7.0f;
   static constexpr float kOutput = 1.0f;
-  static constexpr float kDriveLow = -10.0f;
-  static constexpr float kDriveSpan = 22.0f;
-  static constexpr float kAfterTop = 12.0f;
-  static constexpr float kAfterFall = 9.0f;
-  static constexpr float kBackMost = -9.0f;
+  static constexpr float kDriveLow = -8.0f;
+  static constexpr float kDriveSpan = 28.0f;
+  static constexpr float kAfterTop = 17.0f;
+  static constexpr float kBackMost = -24.0f;
   static constexpr float kBackFrom = 0.5f;
+  static constexpr float kBackOver = 180.0f;  // the way back lets through what lies between these, and over the note
+  static constexpr float kBackUnder = 700.0f;
+  static constexpr float kWhistles = 0.75f;  // what is given back of the drive would lift a whistle too, which has none
+  static constexpr float kSettles = 0.9f;  // what the oscillators hold the mixer at, of their sizes together
+  static constexpr float kReturns = 2.0f;
+  static constexpr float kCalm = 0.75f;  // a filter near singing has a peak to feed the loop with: less will do
   static constexpr float kStrikes = 0.10f;       // how unlike two openings of the filter are, at full life
   static constexpr float kVibratoCents = 16.0f;
   static constexpr float kSagCents = 13.0f;
@@ -198,8 +205,12 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
 
   // How loud a touch is, 12 dB from the softest to the hardest.
   static float level_of(float force) { return 0.25f + 0.75f * force * (0.45f + 0.55f * force); }
-  // What is given back of the drive, so that a pushed note is hardly louder.
-  static float after_of(float push) { return kit::db_to_gain(kAfterTop - kAfterFall * push); }
+  // What a level knob lets through: as much as the first oscillator at six
+  // tenths and a little, twice as much right up, so that either of the others can lead.
+  static float share_of(float level) { return 2.0f * level * std::sqrt(level); }
+  // What is given back of the drive, dB: measured, so that a note that is pushed
+  // all the way is some 2 dB louder than one that is not.
+  static float after_of(float push) { return kit::db_to_gain(kAfterTop - (25.3f - 5.1f * push) * push); }
 
   void feel(three_waves::Key& key, int axis, float value) {
     if (axis == 0) {
@@ -266,11 +277,11 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
     using namespace three_waves;
     if (clock_.tick()) control();
     const float before = env_;
-    env_ = loudness_.next();
+    env_ = flush_denormal(env_ + round_ * (loudness_.next() - env_));  // a small capacitor rounds its corners
     const float half = 0.5f * (before + env_);
     const float air = noise_.pink() * noise_gain_ * gain_[kGainNoise].next() + 1.0e-6f;
     const float g1 = gain_[kGain1].next(), g2 = gain_[kGain2].next(), g3 = gain_[kGain3].next();
-    const float back = gain_[kGainBack].next(), after = gain_[kGainAfter].next();
+    const float back = gain_[kGainBack].next(), after = gain_[kGainAfter].next(), thump = gain_[kGainThump].next();
     const float bends = gain_[kGainPitch].next(), moves = gain_[kGainFilter].next();
     const float volume = gain_[kGainVolume].next();
     float y[2];
@@ -291,12 +302,12 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
       const float sum = g1 * o1 + g2 * o2 + g3 * o3 + air;
       const float mixed = mixer_.process(sum + back * returned_);
       if (moving_) filter_.jump(kit::clamp(corner_ * two_to(moves * third_now_), 20.0f, 20000.0f), resonance_);
-      const float passed = filter_.process(mixed) + kLeak * mixed;
+      const float passed = filter_.process(kInto * mixed) * (1.0f / kInto) + kLeak * mixed;
       const float loud = (k == 0 ? half : env_) * after;
       // The gain is a current, and a little of the current itself comes through.
-      const float out = last_.process(passed * loud + kThump * loud, 0.08f);
+      const float out = last_.process(passed * loud + thump * (k == 0 ? half : env_), 0.08f);
       dark_ = flush_denormal(dark_ + darken_ * (out - dark_));
-      returned_ = bent(back_.process(dark_));
+      returned_ = bent(kReturns * back_.process(dark_));
       y[k] = out;
     }
     return volume * kOutput * down_.down(y[0], y[1]);
@@ -305,10 +316,11 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
   void control();
   void apply(int) {}
 
-  enum Gain : int { kGain1, kGain2, kGain3, kGainNoise, kGainBack, kGainAfter, kGainPitch, kGainFilter, kGainVolume, kGains };
+  enum Gain : int { kGain1, kGain2, kGain3, kGainNoise, kGainBack, kGainAfter, kGainThump, kGainPitch, kGainFilter, kGainVolume, kGains };
   static constexpr float kFastest = 0.24f;
   static constexpr float kLeak = 0.003f;
-  static constexpr float kThump = 0.02f;
+  static constexpr float kInto = 0.55f;  // how hard the ladder's input is driven
+  static constexpr float kThump = 0.06f;
 
   three_waves::Oscillator osc_[3];
   three_waves::Wander wander_[3], filter_wander_;
@@ -330,11 +342,11 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
   kit::Noise noise_;
   int period_ = 16, wander_left_ = 0;
   float inner_rate_ = 96000.0f, ticks_ = 3000.0f, share_ = 0.0625f, ease_ = 0.0f, slow_ease_ = 0.0f;
-  float sag_keep_ = 0.0f, mean_ease_ = 0.0f, noise_gain_ = 1.0f;
+  float round_ = 1.0f, sag_keep_ = 0.0f, mean_ease_ = 0.0f, noise_gain_ = 1.0f;
   float turn_[3] = {}, turn_step_[3] = {};
   float env_ = 0.0f, returned_ = 0.0f, mean_ = 1.0f, third_now_ = 0.0f;
-  float bend_ = 0.0f, force_ = 0.0f, slide_ = 0.5f, pressing_ = 0.0f, sag_ = 0.0f, strike_ = 0.0f, cutoff_ = 9.0f, contour_ = 0.0f;
-  float corner_ = 1000.0f, resonance_ = 0.0f, wheel_ = 0.0f, pitch_hz_ = 0.0f;
+  float bend_ = 0.0f, force_ = 0.0f, slide_ = 0.5f, pressing_ = 0.0f, sag_ = 0.0f, strike_ = 0.0f, faint_ = 1.0f, cutoff_ = 9.0f, contour_ = 0.0f;
+  float corner_ = 1000.0f, resonance_ = 0.0f, push_ = 0.0f, pitch_hz_ = 0.0f;
   bool alive_ = false, fresh_ = true, moving_ = false, slow_ = false;
 };
 
@@ -406,23 +418,39 @@ inline void ThreeWaves::control() {
   if (!moving_) filter_.set(corner_, resonance_);
 
   // The gains.
-  const float push = param(kPush);
+  // The drive, what is given back of it and the way back all follow from one
+  // place of the knob, or a knob that is thrown would be loud on its way.
+  push_ += (fresh_ ? 1.0f : slow_ease_) * (param(kPush) - push_);
+  const float push = push_;
   const float drive = kit::db_to_gain(kDriveLow + kDriveSpan * push + 5.0f * hard);
   const float over = kit::clamp((push - kBackFrom) / (1.0f - kBackFrom), 0.0f, 1.0f);
-  const float loud = level_of(force_) * kit::db_to_gain(life * 8.0f * hand_.lean());
+  faint_ += ease * (now_.faint() - faint_);
+  const float back = kBackMost * over * over * (1.0f - kCalm * resonance_);
+  if (over > 0.0f) {
+    // A high note growls as a low one does, and keeps its weight.
+    const float up = kit::clamp(pitch_hz_ * (1.0f / 110.0f), 1.0f, 12.0f);
+    back_.set(kBackOver * up, inner_rate_);
+    darken_ = 1.0f - std::exp(-kit::kTwoPi * kBackUnder * up / inner_rate_);
+  }
+  const float loud = faint_ * level_of(force_) * kit::db_to_gain(life * (8.0f - 2.5f * life) * hand_.lean());
   // A slow wave on the pitch waits for the note.
   const float wheel = !slow_ ? 1.0f : hand_.wheel();
   const float bends = slow_ ? depth * depth * wheel : 3.0f * depth * depth;
   float goals[kGains];
   goals[kGain1] = 0.36f * drive;
-  goals[kGain2] = 0.36f * drive * param(kLevel2);
-  goals[kGain3] = slow_ ? 0.0f : 0.36f * drive * param(kLevel3);
+  goals[kGain2] = 0.36f * drive * share_of(param(kLevel2));
+  goals[kGain3] = slow_ ? 0.0f : 0.36f * drive * share_of(param(kLevel3));
   goals[kGainNoise] = 0.9f * drive * param(kNoise) * (0.3f + 0.7f * param(kNoise));
-  goals[kGainBack] = kBackMost * over * over;
-  goals[kGainAfter] = loud * after_of(push);
+  goals[kGainBack] = back;
+  goals[kGainAfter] = loud * after_of(push) * (1.0f - kWhistles * sings * kit::max(1.0f - 2.0f * push, 0.0f));
+  goals[kGainThump] = kThump * loud;
   goals[kGainPitch] = to_pitch ? bends : 0.0f;
   goals[kGainFilter] = to_filter ? 3.2f * depth : 0.0f;
   goals[kGainVolume] = kit::db_to_gain(param(kVolume));
+  if (fresh_) {
+    const float all = goals[kGain1] * goals[kGain1] + goals[kGain2] * goals[kGain2] + goals[kGain3] * goals[kGain3] + goals[kGainNoise] * goals[kGainNoise];
+    mixer_.settle(kSettles * std::sqrt(all));
+  }
   for (int n = 0; n < kGains; ++n) {
     if (fresh_) gain_[n].snap(goals[n]);
     else gain_[n].tick(goals[n], ease_, share_);

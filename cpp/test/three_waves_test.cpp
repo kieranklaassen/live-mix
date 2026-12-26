@@ -112,7 +112,7 @@ static void test_beating() {
 
 static void test_waves() {
   // Six shapes: what each has of its second and third harmonic, dB under the first.
-  const double second[6] = {-32.5, -12.1, -6.1, -24.3, -2.7, -0.3}, third[6] = {-19.4, -15.0, -9.8, -9.7, -8.4, -0.7};
+  const double second[6] = {-43.8, -12.1, -6.1, -24.3, -2.7, -0.3}, third[6] = {-17.5, -15.0, -9.8, -9.7, -8.4, -0.7};
   for (int w = 0; w < 6; ++w) {
     bare({{p::kWave1, static_cast<float>(w)}});
     device.note_on(1, 220.0f, 0.4f);
@@ -157,13 +157,40 @@ static void test_smooth_stages() {
     for (float& v : x) v = mixer.process(v);
     const float held = mixer.held();
     for (int k = 1; k < 8; ++k) h[k] = line(x, 400.0 * k, 0.5, 1.0, rate) - (k > 1 ? h[1] : 0.0);
-    if (in_db == -18.0f) check(h[2] < -32.0 && h[3] < -42.0 && h[5] < -80.0, "soft: second %.0f, third %.0f, fifth %.0f dB", h[2], h[3], h[5]);
-    if (in_db == 0.0f) check(h[2] < -20.0 && h[3] < -22.0 && h[5] < h[3] - 20.0 && h[7] < h[5] - 15.0 && held > 0.5, "full: second %.0f, third %.0f, fifth %.0f, seventh %.0f dB, held %.2f", h[2], h[3], h[5], h[7], held);
-    if (in_db == 12.0f) check(h[3] < -12.0 && h[5] < h[3] - 10.0 && h[7] < h[5] - 10.0, "pushed far: third %.0f, fifth %.0f, seventh %.0f dB", h[3], h[5], h[7]);
+    if (in_db == -18.0f) check(h[2] < -43.0 && h[3] < -65.0 && h[5] < -85.0, "soft: second %.0f, third %.0f, fifth %.0f dB", h[2], h[3], h[5]);
+    if (in_db == -6.0f) check(h[2] < -30.0 && h[3] < -42.0 && h[5] < h[3] - 25.0, "loud: second %.0f, third %.0f, fifth %.0f dB", h[2], h[3], h[5]);
+    if (in_db == 0.0f) check(h[2] < -24.0 && h[3] < h[2] - 7.0 && h[3] < -34.0 && h[5] < h[3] - 25.0 && h[7] < std::max(h[5] - 12.0, -90.0) && held > 0.5, "full: second %.0f, third %.0f, fifth %.0f, seventh %.0f dB, held %.2f", h[2], h[3], h[5], h[7], held);
+    if (in_db == 12.0f) check(h[3] < -20.0 && h[5] < h[3] - 20.0 && h[7] < h[5] - 10.0, "pushed far: third %.0f, fifth %.0f, seventh %.0f dB", h[3], h[5], h[7]);
     // At most two dB for each dB, so nowhere a corner, and it never gets softer.
     check((third_before < -199.0 || h[3] - third_before < 12.5) && h[1] > level_before + 0.8, "in at %.0f: out %.1f, third %.1f dB", in_db, h[1], h[3]);
     third_before = h[3], level_before = h[1];
   }
+  // Of what a push of 18 dB adds, two thirds and more are held by giving way: the
+  // same sound that comes too short for it is let through and bent.
+  double let_in[2];
+  for (int loud = 0; loud < 2; ++loud) {
+    p::Mixer m;
+    m.init(rate);
+    std::vector<float> y = sine(1000.0f, 1.0f, rate, livemix::kit::db_to_gain(loud ? 0.0f : -18.0f));
+    for (float& v : y) v = m.process(v);
+    let_in[loud] = db(rms(y, static_cast<size_t>(0.5f * rate)));
+  }
+  const double lost = 18.0 - (let_in[1] - let_in[0]);
+  check(lost > 4.0, "18 dB more in: %.1f dB held back, the wave hardly bent", lost);
+  // The lows come up as it gives way: that is the thickness.
+  double lean[2];
+  for (int loud = 0; loud < 2; ++loud) {
+    double tone[2];
+    for (int high = 0; high < 2; ++high) {
+      p::Mixer m;
+      m.init(rate);
+      std::vector<float> y = sine(high ? 1000.0f : 80.0f, 1.0f, rate, livemix::kit::db_to_gain(loud ? 6.0f : -24.0f));
+      for (float& v : y) v = m.process(v);
+      tone[high] = line(y, high ? 1000.0 : 80.0, 0.5, 1.0, rate);
+    }
+    lean[loud] = tone[0] - tone[1];
+  }
+  check(lean[1] > lean[0] + 4.0, "the bass stands at %.1f dB, driven at %.1f", lean[0], lean[1]);
   // Two tones up where an ear hears dirt, and one there that must not fold.
   p::Mixer mixer;
   mixer.init(rate);
@@ -186,20 +213,39 @@ static void test_smooth_stages() {
 static double top(const std::vector<float>& x, double hz) { return 10.0 * std::log10(energy_above(x, hz, kRate, at(0.5)) + 1.0e-12); }
 
 static void test_push() {
-  // Fatter first, then the growl: it rises step by step and jumps nowhere, on a
-  // low note and on a high one, and the note stays under it.
-  for (float midi : {36.0f, 57.0f}) {
-    double level[11], bright[11], note[11];
+  // Fatter first, at the same loudness: the note itself comes up under its
+  // overtones. Then the growl, step by step with no jump, on low notes and high
+  // ones, and nothing in it that is not of the note.
+  for (float midi : {36.0f, 57.0f, 69.0f}) {
+    double level[11], bright[11], note[11], other[11];
     for (int i = 0; i <= 10; ++i) {
       device.init(kRate);
-      set({{p::kPush, 0.1f * static_cast<float>(i)}, {p::kLife, 0.0f}, {p::kLevel2, 0.0f}, {p::kBeat, 0.05f}});
+      set({{p::kPush, 0.1f * static_cast<float>(i)}, {p::kLife, 0.0f}, {p::kBeat, 0.05f}});
       device.note_on(1, key_hz(midi), 0.8f);
       const std::vector<float> x = go(2.0);
-      level[i] = db(rms(x, at(0.5))), bright[i] = top(x, 1000.0), note[i] = line(x, key_hz(midi), 0.5, 2.0);
-      if (i > 0) check(std::fabs(level[i] - level[i - 1]) < 1.8 && std::fabs(bright[i] - bright[i - 1]) < 4.0, "key %.0f, push %.1f: %.1f dB, highs %.1f after %.1f", midi, 0.1 * i, level[i], bright[i], bright[i - 1]);
+      level[i] = db(rms(x, at(0.5))), bright[i] = top(x, std::max(1000.0, 4.0 * key_hz(midi))), note[i] = line(x, key_hz(midi), 0.5, 2.0) - level[i];
+      other[i] = std::max(line(x, 1.23 * key_hz(midi), 0.5, 2.0), line(x, 2.37 * key_hz(midi), 0.5, 2.0)) - level[i];
+      if (i > 0) check(std::fabs(level[i] - level[i - 1]) < 2.0 && std::fabs(bright[i] - bright[i - 1]) < 4.5, "key %.0f, push %.1f: %.1f dB after %.1f, highs %.1f after %.1f", midi, 0.1 * i, level[i], level[i - 1], bright[i], bright[i - 1]);
+      EXPECT(other[i] < -45.0, "nothing beside the note");
     }
-    check(level[5] > level[0] + 3.0 && bright[10] > bright[5] + 4.0 && note[10] > level[10] - 8.0, "key %.0f: %.1f dB fatter half way, %.1f dB more growl at the end, the note at %.1f of it", midi, level[5] - level[0], bright[10] - bright[5], note[10] - level[10]);
+    check(std::fabs(level[5] - level[0]) < 3.0 && note[5] > note[0] + (midi < 40.0f ? 0.6 : -0.2) && bright[5] < bright[0] - 0.7, "key %.0f, half way: %.1f dB louder, the note %.1f dB further in front, highs %.1f", midi, level[5] - level[0], note[5] - note[0], bright[5] - bright[0]);
+    check(bright[10] > bright[5] + 2.5, "key %.0f growls: highs up by %.1f dB", midi, bright[10] - bright[5]);
   }
+  // The oscillators have held the mixer down all along, so a note from silence
+  // starts no louder than it goes on.
+  bare({{p::kWave1, 0.0f}, {p::kPush, 0.5f}, {p::kAttack, 0.001f}});
+  device.note_on(1, 440.0f, 0.7f);
+  const std::vector<float> start = go(0.8);
+  check(std::fabs(db(rms(start, at(0.004), at(0.014)) / rms(start, at(0.6)))) < 0.7, "a start from silence is %.1f dB over what follows", db(rms(start, at(0.004), at(0.014)) / rms(start, at(0.6))));
+  // A level knob: as loud as the first at 0.63, 6 dB over it right up.
+  double heard[2];
+  for (int up = 0; up < 2; ++up) {
+    bare({{p::kLevel2, up ? 1.0f : 0.63f}, {p::kTune2, 7.0f}, {p::kPush, 0.0f}, {p::kWave1, 0.0f}, {p::kWave2, 0.0f}});
+    device.note_on(1, 440.0f, 0.4f);
+    const std::vector<float> x = go(1.0);
+    heard[up] = line(x, 440.0 * std::exp2(7.0 / 12.0) + 1.0, 0.3, 1.0) - line(x, 440.0, 0.3, 1.0);
+  }
+  check(std::fabs(heard[0] - 0.7) < 1.3 && std::fabs(heard[1] - heard[0] - 6.0) < 0.7, "the second oscillator at %.1f and %.1f dB of the first", heard[0], heard[1]);
 }
 
 static void test_filter() {
@@ -450,6 +496,23 @@ static void test_fingers() {
   }
   check(level[2] > level[1] + 4.0 && level[1] > level[0] + 3.0 && tone[2] > 1.25 * tone[0], "press: %.1f %.1f %.1f dB, %.0f to %.0f Hz", level[0], level[1], level[2], tone[0], tone[2]);
   check(slid[1] > 1.3 * slid[0] && slid[2] > 1.3 * slid[1], "slide: %.0f %.0f %.0f Hz", slid[0], slid[1], slid[2]);
+  // What a finger says at once is not done at once: an octave takes some
+  // milliseconds, and the first press comes in slower than those after it.
+  bare();
+  device.note_on(1, 220.0f, 0.6f);
+  go(0.3);
+  device.note_finger(1, 0, 12.0f);
+  const std::vector<double> way = path(0.05, 220.0);
+  double step = way[0];
+  for (size_t k = 1; k < way.size(); ++k) step = std::max(step, way[k] - way[k - 1]);
+  check(step < 150.0 && way.back() > 1195.0, "an octave at once: %.0f ct a step, %.0f after 50 ms", step, way.back());
+  bare({{p::kWave1, 0.0f}});
+  device.note_on(1, 880.0f, 0.3f);
+  const double at_rest = db(rms(go(0.3), at(0.2)));
+  device.note_finger(1, 1, 1.0f);
+  const std::vector<float> first = go(0.4);
+  check(db(rms(first, at(0.004), at(0.008))) < at_rest + 2.0 && db(rms(first, at(0.3))) > at_rest + 5.0, "a first press at once: %.1f dB up after 6 ms, %.1f later",
+        db(rms(first, at(0.004), at(0.008))) - at_rest, db(rms(first, at(0.3))) - at_rest);
   // A finger on a key that is held under the one that sounds, on none, or that
   // says nothing sensible changes no sample. What the held key was told, it keeps.
   std::vector<float> plain;
@@ -563,6 +626,14 @@ static void test_levels() {
     check(most > -24.0 && most < -10.0 && hiss < -30.0, "key %.0f peaks at %.1f dB, over 6 kHz %.1f", midi, most, hiss);
     EXPECT(std::fabs(mean(x, at(0.5))) < 1.0e-3, "no offset");
   }
+  // A touch of none is none, and one that is hardly there is hardly heard.
+  double soft[3];
+  for (int i = 0; i < 3; ++i) {
+    device.init(kRate);
+    device.note_on(1, 220.0f, 0.02f * static_cast<float>(i));
+    soft[i] = peak(go(0.5));
+  }
+  EXPECT(soft[0] < 1.0e-6 && soft[1] > 1.0e-4 && soft[1] < soft[2], "a touch of none is silent");
   device.init(kRate);
   double most = 0.0;
   for (int i = 0; i < 10; ++i) device.note_on(i, key_hz(36.0f + 5.0f * static_cast<float>(i)), 1.0f), most = std::max(most, peak(go(0.2)));

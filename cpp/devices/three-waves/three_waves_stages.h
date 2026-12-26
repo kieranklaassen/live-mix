@@ -33,9 +33,10 @@ inline float two_to(float x) {
 class Coupling {
  public:
   void init(float hz, float rate) {
-    pull_ = 1.0f - std::exp(-kit::kTwoPi * hz / rate);
+    set(hz, rate);
     held_ = 0.0f;
   }
+  void set(float hz, float rate) { pull_ = 1.0f - std::exp(-kit::kTwoPi * hz / rate); }
   void clear() { held_ = 0.0f; }
   float process(float x) {
     held_ = flush_denormal(held_ + pull_ * (x - held_));
@@ -50,7 +51,8 @@ class Coupling {
 // 1.4 kHz goes through the curve, and what the curve does to it is added to the
 // sound, whose top goes by as it came. So a pushed sound gets fatter and not
 // fizzier: no two overtones up there rub against each other. The curve is a tanh
-// that stands `lean` off its middle, and has no corner anywhere.
+// that stands `lean` off its middle, and has no corner anywhere. It ends 9 dB
+// over full, so a sound of the usual size only leans on it.
 class SoftBend {
  public:
   void init(float rate) {
@@ -62,11 +64,12 @@ class SoftBend {
     low_ = flush_denormal(low_ + pull_ * (x - low_));
     // The slope at rest is 1 wherever it stands.
     const float rest = bent(lean);
-    return x - low_ + (bent(low_ + lean) - rest) / (1.0f - rest * rest);
+    return x - low_ + (bent(kRoom * low_ + lean) - rest) / (kRoom * (1.0f - rest * rest));
   }
 
  private:
   static constexpr float kBendsUnder = 1400.0f;
+  static constexpr float kRoom = 0.35f;
   float pull_ = 0.0f, low_ = 0.0f;
 };
 
@@ -76,47 +79,69 @@ class SoftBend {
 //
 // It gives way before it bends. What comes in charges a capacitor at the foot of
 // the stage, over 14 ms, and takes its working point down with it, so the stage
-// amplifies less, and finds its way back in 190 ms. A start comes through whole
-// and the note settles under it. Most of what a push adds is held that way: the
-// wave itself is only rounded, the first stage more on the one side (a second
-// harmonic), the next one evenly. The note that comes next finds the stage where
-// this one left it.
+// amplifies less, and finds its way back in 190 ms. The oscillators never stop,
+// so between two notes it stands where they hold it. It cannot go down for ever: where the supply
+// ends, what comes in on top of it has to bend, and that is the growl. Until then
+// two thirds and more of what a push adds is held, and the wave itself is only
+// rounded: the first stage more on the one side, the further down it stands (a
+// second harmonic that comes with the push), the next one evenly.
+//
+// Its tone goes with it, and that is what thickens. The capacitor at the foot
+// lets the highs have the whole gain and the lows a part of it, under a corner
+// that goes with the current of the stage, and the current falls faster than the
+// gain: the further it is down, the lower the corner, the more bass. And the charge that sits in a
+// transistor that is driven makes it slow, so the top closes meanwhile. The note
+// that comes next finds the stage where this one left it.
 class Mixer {
  public:
   void init(float rate) {
     charge_ = 1.0f - kit::time_to_coeff(0.014f, rate);
     leak_ = 1.0f - kit::time_to_coeff(0.190f, rate);
+    quick_ = kit::kTwoPi * kQuickHz / rate;
+    foot_ = kit::kTwoPi * kFootHz / rate;
     first_.init(rate);
     second_.init(rate);
     out_.init(9.0f, rate);
     clear();
   }
   void clear() {
-    held_ = 0.0f;
+    held_ = slowed_ = lows_ = 0.0f;
     first_.clear();
     second_.clear();
     out_.clear();
   }
 
+  // Where a sound of this size has held it for a while.
+  void settle(float size) { held_ = size; }
   // How far the working point is down: 0 at rest, about 1 for a sound of 1.
   float held() const { return held_; }
 
   float process(float x) {
     const float size = x < 0.0f ? -x : x;
     held_ = flush_denormal(held_ + (size > held_ ? charge_ : leak_) * (size - held_));
-    const float given = x / (1.0f + kGives * held_);
-    const float one = first_.process(given, kLean + kLeans * kit::min(held_, 2.0f));
-    return out_.process(second_.process(kNext * one, 0.03f));
+    const float down = held_ / (1.0f + kEnds * held_);
+    const float share = 1.0f / (1.0f + kGives * down);
+    const float given = x * share;
+    lows_ = flush_denormal(lows_ + foot_ * share * share * (given - lows_));
+    const float one = first_.process(given - kFoot * lows_, kLean + kLeans * down);
+    const float pull = quick_ / (1.0f + kSlows * down);
+    slowed_ = flush_denormal(slowed_ + pull / (1.0f + pull) * (one - slowed_));
+    return out_.process(second_.process(slowed_, 0.03f));
   }
 
  private:
-  static constexpr float kGives = 0.30f;
-  static constexpr float kLean = 0.20f;
-  static constexpr float kLeans = 0.12f;
-  static constexpr float kNext = 1.1f;
+  static constexpr float kGives = 1.2f;
+  static constexpr float kEnds = 0.3f;
+  static constexpr float kLean = 0.06f;
+  static constexpr float kLeans = 0.30f;
+  static constexpr float kFootHz = 300.0f;
+  static constexpr float kFoot = 0.62f;  // what the lows lack of the gain
+  static constexpr float kQuickHz = 14000.0f;
+  static constexpr float kSlows = 2.5f;
   SoftBend first_, second_;
   Coupling out_;
-  float charge_ = 0.0f, leak_ = 0.0f, held_ = 0.0f;
+  float charge_ = 0.0f, leak_ = 0.0f, quick_ = 0.0f, foot_ = 0.0f;
+  float held_ = 0.0f, slowed_ = 0.0f, lows_ = 0.0f;
 };
 
 // A contour of three controls: attack, decay and sustain. A capacitor is filled

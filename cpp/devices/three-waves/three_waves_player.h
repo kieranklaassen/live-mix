@@ -19,6 +19,8 @@ struct Key {
   bool bent = false;
 
   float force() const { return press >= 0.0f ? press : touch; }
+  // A touch that is hardly one is hardly heard, and none is not.
+  float faint() const { return press >= 0.0f ? 1.0f : kit::min(20.0f * touch, 1.0f); }
 };
 
 // The keys that are down, in the order they came. The newest plays.
