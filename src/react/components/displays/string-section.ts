@@ -20,7 +20,7 @@ import {
 import { levelFoot, meanOutShare } from './instrument-parts'
 import { drawHall, shade } from './string-section-hall'
 import { feelSection, sectionAtRest, type SectionState } from './string-section-play'
-import { drawBodies, drawPlayer } from './string-section-players'
+import { drawBodies, drawPlayers } from './string-section-players'
 import { GROUPS, WAYS, seatsOf, stageView, widthOfX } from './string-section-seats'
 
 /** The conductor's hand, and the way of the baton's tip from the lowest swell to the highest. */
@@ -119,7 +119,10 @@ const stringSection = plateDisplay<SectionState>({
       for (let desk = view.desks - 1; desk >= 0; desk--) {
         const row = seats.filter((seat) => seat.desk === desk)
         drawBodies(frame, row)
-        for (const seat of row) drawPlayer(frame, seat)
+        for (let g = 0; g < GROUPS.length; g++) {
+          const pair = row.filter((seat) => seat.group === g)
+          if (pair.length > 0) drawPlayers(frame, pair)
+        }
       }
       drawConductor(frame, baton.x, baton.y)
       const part = GROUPS.find((group) => group.part === Math.round(frame.value('part')))

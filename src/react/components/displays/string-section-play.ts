@@ -5,6 +5,7 @@
 import { clamp, follow } from '../display-kit'
 import { type DisplayFrame } from '../plate-display'
 import { type HeardLevel } from './instrument-parts'
+import { type HallSeen } from './string-section-hall'
 import {
   GROUPS,
   LONG,
@@ -39,6 +40,8 @@ export interface SectionState extends HeardLevel {
   /** The front four and the back four of each group, in the order they sit. */
   fours: FourSeen[]
   bows: BowSeen[]
+  /** The hall as it was drawn last; null before the first time. */
+  hall: HallSeen | null
 }
 
 export const sectionAtRest = (): SectionState => ({
@@ -56,6 +59,7 @@ export const sectionAtRest = (): SectionState => ({
     })),
   ),
   bows: Array.from({ length: 8 * GROUPS.length }, () => ({ hair: 0.5, off: 1 })),
+  hall: null,
 })
 
 /** How long the bows stay up after the last sound, for a next stroke may come. */

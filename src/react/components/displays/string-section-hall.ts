@@ -35,22 +35,43 @@ export function shade(
   ctx.restore()
 }
 
-const SHEETS = 7
-/** A light on a floor or a wall, wider than high, with no edge to it. */
-export function pool(
+/** An ellipse that is no part of what the path held before it. */
+export function oval(
   ctx: Ctx,
   [x, y]: readonly [number, number],
+  wide: number,
+  high = wide,
+  turn = 0,
+): void {
+  ctx.moveTo(x + wide * Math.cos(turn), y + wide * Math.sin(turn))
+  ctx.ellipse(x, y, wide, high, turn, 0, 2 * Math.PI)
+}
+
+/** The sheets a wide light is laid in, from the outer one in: how much of it each has. */
+const WIDE_SHEETS = Array.from({ length: 7 }, () => 1 / 7)
+/** A light no wider than a hand shows no steps in three, if the outer one is thin. */
+export const SMALL_SHEETS = [0.16, 0.32, 0.52]
+
+/** Lights of one strength on a floor or a wall or a string, with no edge to them. */
+export function pool(
+  ctx: Ctx,
+  places: readonly (readonly [number, number])[],
   [wide, high]: readonly [number, number],
   colour: string,
   alpha: number,
+  sheets: readonly number[] = WIDE_SHEETS,
 ): void {
   if (alpha < 0.01) return
+  const dark = 1 - Math.min(0.95, alpha)
   ctx.fillStyle = colour
-  ctx.globalAlpha = 1 - (1 - Math.min(0.95, alpha)) ** (1 / SHEETS)
-  for (let sheet = 0; sheet < SHEETS; sheet++) {
-    const share = Math.sqrt(1 - Math.sqrt((sheet + 0.5) / SHEETS))
+  let laid = 0
+  for (const much of sheets) {
+    // It falls off as the square of what is left to its edge.
+    const share = Math.sqrt(1 - Math.sqrt(laid + much / 2))
+    laid += much
+    ctx.globalAlpha = 1 - dark ** much
     ctx.beginPath()
-    ctx.ellipse(x, y, wide * share, high * share, 0, 0, 2 * Math.PI)
+    for (const place of places) oval(ctx, place, wide * share, high * share)
     ctx.fill()
   }
   ctx.globalAlpha = 1
@@ -67,7 +88,55 @@ function arcOf(ctx: Ctx, view: StageView, desk: number, down: number): void {
 
 const SLATS = 34
 
+type Lit = Pick<DisplayFrame<SectionState>, 'ctx' | 'colours' | 'state' | 'value'>
+
+/** What was drawn of the hall last, and what it was drawn from. */
+export interface HallSeen {
+  canvas: HTMLCanvasElement
+  still: string
+  warm: number[]
+  at: number
+}
+
+/** The hall is dim and its light is slow: it is drawn anew no more often than this, in seconds. */
+const ANEW_SEC = 0.06
+/** The least a group's light has to have changed by to be seen. */
+const SEEN = 0.012
+
+/** The hall, kept as a picture while nothing in it changes. */
 export function drawHall(frame: DisplayFrame<SectionState>, view: StageView): void {
+  const { ctx, colours, state, width, height, now } = frame
+  if (typeof document === 'undefined') return paintHall(frame, view)
+  const { a: scale } = ctx.getTransform()
+  const { half, desks } = view
+  const still = [width, height, scale, half, desks, colours.plate, colours.accent]
+    .concat(frame.value('room'))
+    .join()
+  const warm = state.fours.map((four) => four.warm)
+  const seen = state.hall
+  const stale =
+    seen?.still !== still ||
+    now < seen.at ||
+    (now - seen.at > ANEW_SEC && warm.some((one, n) => Math.abs(one - seen.warm[n]) > SEEN))
+  if (stale) {
+    const canvas = seen?.canvas ?? document.createElement('canvas')
+    const own = canvas.getContext('2d')
+    if (!own) return paintHall(frame, view)
+    // To give it its size clears it as well.
+    canvas.width = Math.ceil(width * scale)
+    canvas.height = Math.ceil(height * scale)
+    own.scale(scale, scale)
+    paintHall({ ctx: own, colours, state, value: (name) => frame.value(name) }, view)
+    state.hall = { canvas, still, warm, at: now }
+  }
+  if (state.hall) {
+    const { canvas } = state.hall
+    ctx.globalAlpha = 1
+    ctx.drawImage(canvas, 0, 0, canvas.width / scale, canvas.height / scale)
+  }
+}
+
+function paintHall(frame: Lit, view: StageView): void {
   const { ctx, colours, state } = frame
   const { field } = view
   const [left, right, top, end] = [field.x, field.x + field.w, field.y, field.y + field.h]
@@ -124,8 +193,8 @@ export function drawHall(frame: DisplayFrame<SectionState>, view: StageView): vo
       const { warm } = state.fours[2 * g + half]
       const [x, y] = riser(view, (2 * g + 1) / 5 - 1, half * 2 + (view.desks > 1 ? 0.5 : 0))
       const wide = view.half * 0.3
-      pool(ctx, [x, y - view.size * 3], [wide, view.deep * 1.5], colours.plate, 0.95 * warm)
-      pool(ctx, [x, y], [wide * 0.9, view.deep * 0.9], colours.accent, 0.6 * warm * warm)
+      pool(ctx, [[x, y - view.size * 3]], [wide, view.deep * 1.5], colours.plate, 0.95 * warm)
+      pool(ctx, [[x, y]], [wide * 0.9, view.deep * 0.9], colours.accent, 0.6 * warm * warm)
     }
   })
   ctx.globalAlpha = 1

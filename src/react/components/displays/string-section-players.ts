@@ -3,9 +3,9 @@
 // and violas are under the chin with the bow aslant, a cello stands between the
 // knees and a bass beside whoever plays it, both with the bow near level.
 
-import { clamp, dice, dot, lerp, trace, type Point } from '../display-kit'
+import { clamp, dice, dot, lerp, type Point } from '../display-kit'
 import { type DisplayFrame } from '../plate-display'
-import { pool, shade } from './string-section-hall'
+import { SMALL_SHEETS, oval, pool, shade } from './string-section-hall'
 import { type SectionState } from './string-section-play'
 import { GROUPS, PLUCKED, plays, type GroupSeen, type Seat } from './string-section-seats'
 
@@ -114,106 +114,129 @@ function swayOf(state: SectionState, seat: Seat): number {
   return (bow.hair - 0.5) * 2.2 * ready
 }
 
-/** The face, the instrument, the left hand on its neck and the bow. */
-export function drawPlayer(frame: DisplayFrame<SectionState>, seat: Seat): void {
+/**
+ * Two who share a desk and a light, each with a face, an instrument, a left hand
+ * on its neck and a bow. What is alike on them is laid at once.
+ */
+export function drawPlayers(frame: DisplayFrame<SectionState>, seats: readonly Seat[]): void {
   const { ctx, colours, state } = frame
-  const { x, y, size: s } = seat
-  const group = GROUPS[seat.group]
+  const [first] = seats
+  const s = first.size
+  const group = GROUPS[first.group]
   const hold = HOLDS[group.hold]
-  const four = state.fours[2 * seat.group + (seat.player >> 2)]
-  const bow = state.bows[8 * seat.group + seat.player]
+  const four = state.fours[2 * first.group + (first.player >> 2)]
   const plucks = Math.round(frame.value('way')) === PLUCKED
   const mute = clamp(frame.value('mute'), 0, 1)
   const there = plays(frame, group) ? 1 : 0.34
-  const lit = four.lit
-  const sway = swayOf(state, seat)
-  const at = ([dx, dy]: Point): Point => [x + s * (dx + sway * (-dy / 14)), y + s * dy]
+  const { lit, ready: up } = four
+  const shines = lit * (1 - 0.55 * mute)
+  const touches = Math.round(frame.value('fingers')) === 1
+  const light = touches ? colours.ink : colours.accent
+  const [long, wide] = [hold.half[0] * s, hold.half[1] * s]
+  // The place the string is played at goes from the fingerboard to the bridge with Place.
+  const reach =
+    lerp(1.1, -1.1, clamp(frame.value('place'), 0, 1)) * (group.hold === 'chin' ? 1 : 1.5)
+  const angle = lerp(hold.rest, hold.bow, up)
+  // The left hand is further up the neck for a higher note.
+  const far = 0.1 + 0.55 * four.hand
 
-  // The face, and hair over it.
-  const [hx, hy] = at([0, -hold.head])
-  dot(ctx, hx + 0.25 * s, hy + 0.5 * s, 1.6 * s, colours.accent, {
-    alpha: there * (0.5 + 0.45 * lit),
+  const all = seats.map((seat) => {
+    const bow = state.bows[8 * seat.group + seat.player]
+    const sway = swayOf(state, seat)
+    const at = ([dx, dy]: Point): Point => [seat.x + s * (dx + sway * (-dy / 14)), seat.y + s * dy]
+    const [scroll, body, lap] = [at(hold.scroll), at(hold.body), at(hold.lap)]
+    const lean = Math.atan2(scroll[1] - body[1], scroll[0] - body[0])
+    const played = along(at(hold.contact), lean, reach * s)
+    // The bow is at the string while it is up, and on the lap when nobody plays.
+    const aside = (group.hold === 'chin' ? -1 : -0.7) * 2.2 * s * bow.off
+    const lifted = along(played, lean + Math.PI / 2, aside)
+    const middle: Point = [lerp(lap[0], lifted[0], up), lerp(lap[1], lifted[1], up)]
+    const hair = lerp(0.5, bow.hair, up)
+    return {
+      face: at([0.25, 0.5 - hold.head]),
+      scroll,
+      body,
+      lean,
+      played,
+      on: 1 - bow.off,
+      hand: along(middle, angle, -hair * hold.long * s),
+      tip: along(middle, angle, (1 - hair) * hold.long * s),
+      finger: [lerp(scroll[0], body[0], far), lerp(scroll[1], body[1], far)] as Point,
+    }
   })
+  type Seen = (typeof all)[number]
+  const fill = (colour: string, alpha: number, path: (one: Seen) => void) => {
+    ctx.beginPath()
+    all.forEach(path)
+    ctx.fillStyle = colour
+    ctx.globalAlpha = alpha
+    ctx.fill()
+  }
+  const lines = (colour: string, width: number, alpha: number, ends: (one: Seen) => Point[]) => {
+    ctx.beginPath()
+    for (const one of all) {
+      const [from, to] = ends(one)
+      ctx.moveTo(...from)
+      ctx.lineTo(...to)
+    }
+    ctx.strokeStyle = colour
+    ctx.lineWidth = width
+    ctx.globalAlpha = alpha
+    ctx.stroke()
+  }
+  ctx.lineCap = 'round'
+
+  fill(colours.accent, there * (0.5 + 0.45 * lit), ({ face }) => oval(ctx, face, 1.6 * s))
 
   // The instrument: a waisted body, its neck, and the light along its side.
-  const scroll = at(hold.scroll)
-  const [bx, by] = at(hold.body)
-  const lean = Math.atan2(scroll[1] - by, scroll[0] - bx)
-  const [long, wide] = [hold.half[0] * s, hold.half[1] * s]
-  trace(ctx, [[bx, by], scroll], { colour: colours.plate, width: 1.05 * s, alpha: there })
-  trace(ctx, [[bx, by], scroll], {
-    colour: colours.accent,
-    width: 0.4 * s,
-    alpha: there * (0.4 + 0.5 * lit),
+  lines(colours.plate, 1.05 * s, there, ({ body, scroll }) => [body, scroll])
+  lines(colours.accent, 0.4 * s, there * (0.4 + 0.5 * lit), ({ body, scroll }) => [body, scroll])
+  /** An ellipse on the body, so far towards the scroll and so far down from its middle. */
+  const bout = ({ body, lean }: Seen, up: number, down: number, half: number, broad: number) => {
+    const middle = along(along(body, lean, up * long), lean + Math.PI / 2, down * wide)
+    oval(ctx, middle, half * long, broad * wide, lean)
+  }
+  fill(colours.plate, there, (one) => {
+    bout(one, -0.36, 0, 0.64, 1)
+    bout(one, 0.45, 0, 0.5, 0.8)
   })
-  ctx.save()
-  ctx.translate(bx, by)
-  ctx.rotate(lean)
-  ctx.fillStyle = colours.plate
-  ctx.globalAlpha = there
-  ctx.beginPath()
-  ctx.ellipse(-0.36 * long, 0, 0.64 * long, wide, 0, 0, 2 * Math.PI)
-  ctx.ellipse(0.45 * long, 0, 0.5 * long, 0.8 * wide, 0, 0, 2 * Math.PI)
-  ctx.fill()
-  ctx.fillStyle = colours.accent
-  ctx.globalAlpha = there * (0.2 + 0.62 * lit * (1 - 0.5 * mute))
-  ctx.beginPath()
-  ctx.ellipse(-0.36 * long, -0.12 * wide, 0.5 * long, 0.72 * wide, 0, 0, 2 * Math.PI)
-  ctx.ellipse(0.45 * long, -0.1 * wide, 0.36 * long, 0.55 * wide, 0, 0, 2 * Math.PI)
-  ctx.fill()
-  ctx.restore()
+  fill(colours.accent, there * (0.2 + 0.62 * lit * (1 - 0.5 * mute)), (one) => {
+    bout(one, -0.36, -0.12, 0.5, 0.72)
+    bout(one, 0.45, -0.1, 0.36, 0.55)
+  })
 
   // The mute, a dark clip on the bridge.
   if (mute > 0)
     shade(ctx, colours.plate, 3 * mute, () => {
-      const [mx, my] = along([bx, by], lean, -0.3 * long)
-      ctx.ellipse(mx, my, 0.5 * s, 0.5 * wide, lean, 0, 2 * Math.PI)
+      for (const { body, lean } of all)
+        oval(ctx, along(body, lean, -0.3 * long), 0.5 * s, 0.5 * wide, lean)
     })
 
-  // The place the string is played at goes from the fingerboard to the bridge with Place.
-  const reach =
-    lerp(1.1, -1.1, clamp(frame.value('place'), 0, 1)) * (group.hold === 'chin' ? 1 : 1.5)
-  const played = along(at(hold.contact), lean, reach * s)
-  const shines = lit * (1 - 0.55 * mute)
-  const touches = Math.round(frame.value('fingers')) === 1
-  const light = touches ? colours.ink : colours.accent
-  pool(ctx, played, [4.6 * s, 4.6 * s], light, 0.75 * shines)
+  const glows = all.map(({ played }) => played)
+  pool(ctx, glows, [4.6 * s, 4.6 * s], light, 0.75 * shines, SMALL_SHEETS)
 
-  // The left hand, further up the neck for a higher note. For harmonics it only touches.
-  const far = 0.1 + 0.55 * four.hand
-  dot(ctx, lerp(scroll[0], bx, far), lerp(scroll[1], by, far), 0.8 * s, colours.accent, {
-    alpha: there * (touches ? 0.35 : 0.6 + 0.4 * lit),
-    ring: touches ? colours.ink : undefined,
-  })
-
-  // The bow: at the string while it is up, and on the lap when nobody plays.
-  const up = four.ready
-  const angle = lerp(hold.rest, hold.bow, up)
-  const lifted = along(
-    played,
-    lean + Math.PI / 2,
-    (group.hold === 'chin' ? -1 : -0.7) * 2.2 * s * bow.off,
+  // For harmonics the left hand only touches.
+  fill(colours.accent, there * (touches ? 0.35 : 0.6 + 0.4 * lit), ({ finger }) =>
+    oval(ctx, finger, 0.8 * s),
   )
-  const lap = at(hold.lap)
-  const middle: Point = [lerp(lap[0], lifted[0], up), lerp(lap[1], lifted[1], up)]
-  const full = hold.long * s
-  const hair = lerp(0.5, bow.hair, up)
-  const hand = along(middle, angle, -hair * full)
-  const tip = along(middle, angle, (1 - hair) * full)
+  if (touches) {
+    ctx.strokeStyle = colours.ink
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+
   const thick = (0.72 + 0.5 * clamp(frame.value('press'), 0, 1)) * Math.min(s, 1.4)
-  trace(ctx, [hand, tip], {
-    colour: colours.ink,
-    width: thick,
-    alpha: there * lerp(0.55, 0.96, up),
-  })
-  dot(ctx, ...hand, 0.95 * s, colours.accent, { alpha: there * (0.6 + 0.35 * lit) })
+  lines(colours.ink, thick, there * lerp(0.55, 0.96, up), ({ hand, tip }) => [hand, tip])
+  fill(colours.accent, there * (0.6 + 0.35 * lit), ({ hand }) => oval(ctx, hand, 0.95 * s))
   if (up > 0.05 && shines > 0.02)
-    dot(ctx, ...played, 0.85 * s, light, { alpha: Math.min(1, 1.4 * shines) * (1 - bow.off) })
+    for (const { played, on } of all)
+      if (on > 0.02) dot(ctx, ...played, 0.85 * s, light, { alpha: Math.min(1, 1.4 * shines) * on })
   // A finger pulls the string aside and flies off it.
   if (plucks) {
-    const away = along(played, lean - Math.PI / 2, s * (0.6 + 4.2 * four.pluck))
-    dot(ctx, ...away, (0.95 + 0.5 * four.pluck) * s, colours.ink, { alpha: there * 0.92 })
-    if (four.pluck > 0.03)
-      trace(ctx, [played, away], { colour: light, width: 0.7 * s, alpha: 0.8 * four.pluck })
+    const away = ({ played, lean }: Seen) =>
+      along(played, lean - Math.PI / 2, s * (0.6 + 4.2 * four.pluck))
+    fill(colours.ink, there * 0.92, (one) => oval(ctx, away(one), (0.95 + 0.5 * four.pluck) * s))
+    if (four.pluck > 0.03) lines(light, 0.7 * s, 0.8 * four.pluck, (one) => [one.played, away(one)])
   }
+  ctx.globalAlpha = 1
 }

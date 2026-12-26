@@ -23,7 +23,7 @@ import {
   seatsOf,
   stageView,
 } from '../components/displays/string-section-seats'
-import { displaySize, runDisplay, testSignal, viewOf } from './display-harness'
+import { displaySize, drawDisplay, runDisplay, testSignal, viewOf } from './display-harness'
 
 const { display } = STRING_SECTION_FACES['string-section']
 const params = STRING_SECTION_PARAMS
@@ -133,6 +133,13 @@ describe('who is lit', () => {
       expect(y).toBeLessThan(height)
       expect(y - 16 * size).toBeGreaterThan(14)
     }
+  })
+
+  it('lights forty with few enough marks to be drawn sixty times a second', async () => {
+    const state = told(await played({}, 1), {})
+    const drawn = drawDisplay(display, params, { signal: testSignal(), state })
+    // With its hall, which a browser keeps as a picture.
+    expect(drawn.marks()).toBeLessThan(560)
   })
 
   it('leaves out who Part and Basses leave out', () => {
