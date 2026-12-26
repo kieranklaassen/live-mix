@@ -2,29 +2,29 @@
 //
 // Parameter ids and ranges of Ribbon, shared with
 // src/dsp/devices/ribbon.gen.ts:
-//    0  shape: 0..1, default 0.56
+//    0  shape: 0..1, default 0.78
 //    1  second: 0 Unison, 1 Octave below, 2 Fifth above, 3 Fixed hertz, 4 Second finger, default 1
-//    2  secondLevel: 0..1, default 0.22
-//    3  apart: 0..1, default 0.3
-//    4  bend: 0..1, default 0.12
-//    5  cutoff: 50..6000 Hz, default 210
-//    6  resonance: 0..1, default 0.2
-//    7  open: 0..1, default 0.64
+//    2  secondLevel: 0..1, default 0.45
+//    3  apart: 0..1, default 0.15
+//    4  bend: 0..1, default 0.45
+//    5  cutoff: 50..3500 Hz, default 170
+//    6  resonance: 0..1, default 0.5
+//    7  open: 0..1, default 0.68
 //    8  glide: 0.025..3 s, default 0.36
 //    9  settle: 0..1, default 0.65
 //   10  vibrato: 0..120 ct, default 18
 //   11  vibratoRate: 1.5..9 Hz, default 5.2
 //   12  hand: 0..1, default 0.5
-//   13  swell: 0.008..5 s, default 0.12
+//   13  swell: 0.008..5 s, default 0.14
 //   14  release: 0.05..8 s, default 0.35
 //   15  pedal: 0 Octave up, 1 Two octaves up, 2 Fifth up, 3 Second down, 4 Fourth down, 5 Octave down, 6 Dive, default 0
 //   16  pedalFoot: 0..1, default 1
 //   17  pedalMove: 0 Still, 1 Down on each note, 2 Up on each note, 3 Down and up, default 0
 //   18  footTime: 0.05..12 s, default 0.7
-//   19  pedalMix: 0..1, default 0.36
+//   19  pedalMix: 0..1, default 0.16
 //   20  grain: 0..1, default 0.3
-//   21  warmth: 0..1, default 0.35
-//   22  strings: 0..1, default 0.35
+//   21  warmth: 0..1, default 0.3
+//   22  strings: 0..1, default 0.33
 //   23  volume: -48..6 dB, default -6
 
 #pragma once
@@ -61,8 +61,8 @@ enum Param : int {
 };
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 50.0f, 0.0f, 0.0f, 0.025f, 0.0f, 0.0f, 1.5f, 0.0f, 0.008f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
-inline constexpr float kParamMax[kNumParams] = {1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 6000.0f, 1.0f, 1.0f, 3.0f, 1.0f, 120.0f, 9.0f, 1.0f, 5.0f, 8.0f, 6.0f, 1.0f, 3.0f, 12.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.56f, 1.0f, 0.22f, 0.3f, 0.12f, 210.0f, 0.2f, 0.64f, 0.36f, 0.65f, 18.0f, 5.2f, 0.5f, 0.12f, 0.35f, 0.0f, 1.0f, 0.0f, 0.7f, 0.36f, 0.3f, 0.35f, 0.35f, -6.0f};
+inline constexpr float kParamMax[kNumParams] = {1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 3500.0f, 1.0f, 1.0f, 3.0f, 1.0f, 120.0f, 9.0f, 1.0f, 5.0f, 8.0f, 6.0f, 1.0f, 3.0f, 12.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.78f, 1.0f, 0.45f, 0.15f, 0.45f, 170.0f, 0.5f, 0.68f, 0.36f, 0.65f, 18.0f, 5.2f, 0.5f, 0.14f, 0.35f, 0.0f, 1.0f, 0.0f, 0.7f, 0.16f, 0.3f, 0.3f, 0.33f, -6.0f};
 
 }  // namespace ribbon
 }  // namespace livemix

@@ -108,8 +108,9 @@ class WarmStage {
   // It gets there in so many samples, none for at once.
   void set(float warmth, float samples) {
     const float drive = kLeast * std::exp2(4.6f * warmth), lean = 0.34f * warmth;
-    // The level a middling note had is the level it keeps.
-    const float middling = 0.2f, after = (1.0f + kGives * drive * middling) / drive;
+    // The level a note of middling touch had is the level it keeps.
+    const float middling = 0.42f, stands = kit::fast_tanh(lean * (0.4f + 1.5f * middling));
+    const float after = (1.0f + kGives * drive * middling) / (drive * (1.0f - stands * stands));
     if (samples < 1.0f) drive_ = drive, lean_ = lean, after_ = after;
     const float part = samples < 1.0f ? 0.0f : 1.0f / samples;
     drive_step_ = (drive - drive_) * part;

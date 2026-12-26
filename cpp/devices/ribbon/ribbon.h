@@ -49,7 +49,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
   static constexpr int kMaxHeld = 16;             // keys it remembers
   static constexpr float kChordSeconds = 0.06f;   // keys closer than this are one chord
   static constexpr float kReturnSeconds = 0.03f;  // before a finger goes back to a key still down
-  static constexpr float kStaysSeconds = 0.12f;   // a finger just let go is still on the ribbon
+  static constexpr float kStaysSeconds = 0.03f;   // a finger just let go is still on the ribbon
 
   enum Second : int { kUnison = 0, kOctaveBelow, kFifthAbove, kFixedHertz, kSecondFinger };
   enum Move : int { kStill = 0, kDown, kUp, kRocking };
@@ -160,8 +160,8 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     for (Hand& hand : fingers_) {
       if (!hand.named || hand.id != note_id) continue;
       if (axis == 0) hand.finger.bend(static_cast<double>(value) * (1.0 / 12.0));
-      if (axis == 1) feed(hand, value);
-      if (axis == 2) hand.across.target = value;
+      if (axis == 1) hand.force.feed(ribbon::Force::of_press(value));
+      if (axis == 2) hand.across.row.aim(value);
     }
   }
 
@@ -264,8 +264,9 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
  private:
   static constexpr float kMinHz = 16.0f;
   static constexpr float kMaxHz = 16800.0f;
-  static constexpr float kOutGain = 0.33f;
+  static constexpr float kOutGain = 0.24f;
   static constexpr float kFollowSeconds = 0.0022f;  // twice or three times over, behind a player's finger
+  static constexpr double kLandSeconds = 0.013;     // a lifted finger to where it comes down
   static constexpr double kFifth = 0.58496250072115618;  // log2(3/2)
 
   enum Knob : int {
@@ -350,25 +351,29 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     const bool silent = expression_.now() < 0.004f || (second() == kSecondFinger && finger_level_[f].value < 0.004f);
     hand.back_at = -1;
     hand.landed = now_;
+    const float ease = kit::min(life, 1.0f);
+    double half = -1.0;  // seconds until the finger is half way
     if (!was_down) {
       hand.down = true;
       hand.later = fingers_[1 - f].down;
       if (silent) {
         hand.finger.place(pitch, settle, rng_);
       } else if (!same && near) {
-        hand.finger.slide(pitch, 0.6 * glide, settle, kit::min(life, 1.0f), rng_);
-      } else if (!same) {
-        hand.finger.hop(pitch, settle, rng_);
+        half = hand.finger.slide(pitch, 0.6 * glide, settle, ease, rng_);
+      } else {
+        // The key was let go: the finger was lifted, and comes down anew.
+        if (!same) hand.finger.hop(pitch, settle, rng_, kLandSeconds);
+        if (!hand.later) expression_.dip(0.5f + 0.15f * ease * rng_.bipolar(), 0.007f, (0.075f - 0.04f * key.gain) * (1.0f + 0.35f * ease * rng_.bipolar()));
       }
-      if (!fingers_[1 - f].down) expression_.dip(same ? 0.55f : (near ? 0.15f : 0.4f));
     } else if (same) {
-      if (late) expression_.dip(0.5f);
+      if (late) expression_.dip(0.5f + 0.12f * ease * rng_.bipolar(), 0.016f, 0.05f * (1.0f + 0.3f * ease * rng_.bipolar()));
     } else if (late) {
-      hand.finger.slide(pitch, glide, settle, kit::min(life, 1.0f), rng_);
+      half = hand.finger.slide(pitch, glide, settle, ease, rng_);
     } else {
       hand.finger.hop(pitch, settle, rng_);
     }
-    if (silent || late || !was_down) phrase_.begin(expression_.now() < 0.004f, key.gain, static_cast<float>(way), kit::min(calm, 1.0f), rng_);
+    if (silent || late || !was_down)
+      phrase_.begin(expression_.now() < 0.004f, key.gain, static_cast<float>(way), kit::min(calm, 1.0f), static_cast<float>(half), rng_);
     take(hand, key, silent);
   }
 
@@ -381,18 +386,12 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
       hand.force.snap(ribbon::Force::of_touch(key.gain));
       hand.across.snap(key.slide);
     }
-    hand.force.target = ribbon::Force::of_touch(key.gain);
-    hand.force.fed = false;
-    if (key.press >= 0.0f) feed(hand, key.press);
-    hand.across.target = key.slide;
+    hand.force.strike(ribbon::Force::of_touch(key.gain));
+    if (key.press >= 0.0f) hand.force.feed(ribbon::Force::of_press(key.press));
+    hand.across.row.aim(key.slide);
     expression_.set_times(rise_of(key.gain), param(ribbon::kRelease));
     touch_ = key.gain;
     expression_.press();
-  }
-
-  static void feed(Hand& hand, float press) {
-    hand.force.target = ribbon::Force::of_press(press);
-    hand.force.fed = true;
   }
 
   // A light touch is also a slower one.
@@ -429,8 +428,9 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
 
   void slide_back(Hand& hand, double place, float touch) {
     const float life = kit::min(1.0f, param(ribbon::kHand) * 2.0f);
-    phrase_.begin(false, touch, static_cast<float>(place - hand.finger.place()), 1.0f, rng_);
-    hand.finger.slide(place, param(ribbon::kGlide), param(ribbon::kSettle), life, rng_);
+    const float way = static_cast<float>(place - hand.finger.place());
+    const double half = hand.finger.slide(place, param(ribbon::kGlide), param(ribbon::kSettle), life, rng_);
+    phrase_.begin(false, touch, way, 1.0f, static_cast<float>(half), rng_);
   }
 
   // The second oscillator was taken from the second finger: the first has all keys now.
@@ -650,7 +650,7 @@ class Ribbon : public kit::DeviceBase<ribbon::kNumParams> {
     const float hz = kit::clamp(std::exp2(octaves), 30.0f, 19000.0f);
     ramp(&corner_, &corner_ramp_, kit::tan_prewarp(kit::kPi * hz / inner_rate_), inner);
     const float resonance = knobs_[kResonanceKnob].value;
-    damping_ = 1.5f * std::exp2(-5.6f * resonance);
+    damping_ = 1.5f * std::exp2(-4.9f * resonance);
     warm_.set(knobs_[kWarmthKnob].value, fresh_ ? 0.0f : inner);
 
     // The hand shakes on its key as well, and presses with the roll.

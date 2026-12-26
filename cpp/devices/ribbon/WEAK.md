@@ -1,19 +1,20 @@
 # What is unproven
 
 Listen first to a slow melody with keys held into each other, at the defaults,
-then to the same melody with quick notes in it.
+then to the same melody quick and detached.
 
 - Everything here was measured. Only an earlier state was heard, and called
-  rough. Slides, swell, vibrato, drive and speaker were rebuilt since.
-- How much one slide differs from the next follows measured players of a bowed
-  string. How long a slide takes and how far a long note grows are chosen.
-- A key struck within an eighth of a second after the last was let go slides as
-  well. In quick detached playing that may be unwanted: Hand at none stops it.
+  rough, then too alike from join to join. Hand, drive and default tone were made
+  anew since.
+- How much one join differs from the next follows measured players of a bowed
+  string. How long a slide over a wide leap takes, and how far a long note grows,
+  are chosen.
+- A key struck later than 30 ms after the last was let go is struck, and one
+  struck sooner slides. Someone who plays loosely between the two hears both.
+- At the defaults the ribbon stands apart from the other instruments on a chord.
+  On a slow line a steady organ tone lies nearer than was wished.
 - With Second finger at a narrow interval the pedal's joins can be heard as a
   flutter.
-- With Strings all the way up and no vibrato, a note held for many seconds goes
-  on growing, as the strings take it up.
 - Press replaces the hand's own swell for that note. Whoever plays by touch
   makes every swell alone.
-- One soft note of a chord with Second finger shares filter and drive with the
-  loud one, as there is one of each.
+- With Second finger a soft key shares filter and drive with the loud one.

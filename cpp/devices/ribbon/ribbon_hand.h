@@ -14,7 +14,7 @@
 // has far to go goes faster. It also goes faster under a hard touch, from a note
 // it has not been on for long, and in the middle of quick notes. And no hand
 // goes the same way twice: one slide takes twice as long as the next or half,
-// and after a slow one comes rather a quick one.
+// and after one that was carried slowly never comes another.
 //
 // An arm that is quick misses. It lands mostly a little past its note, now and
 // then short of it, the ear hears it, and a second, smaller path brings it
@@ -29,7 +29,7 @@
 // key, each finger's own (Force), until the player's finger presses by itself:
 // then it is what that finger does, as fast as it does it. Phrase is what the
 // other hand does by itself with a line: it speaks, grows into a long note,
-// gives way, and eases off while the finger is on its way.
+// gives way, and breathes where one note becomes the next.
 
 #include "../../kit/kit.h"
 
@@ -110,23 +110,55 @@ class Reach {
 };
 
 // How long an arm takes for `octaves` when it takes `glide` for one: a semitone
-// takes a quarter of that, a fifth three quarters, ten octaves three times.
+// takes a fifth of that, a fifth three quarters, ten octaves three times.
 inline double reach_seconds(double octaves, double glide) {
   const double way = octaves < 0.0 ? -octaves : octaves;
-  return glide * std::pow(way, way < 1.0 ? 0.56 : 0.48);
+  return glide * std::pow(way, way < 1.0 ? 0.62 : 0.48);
 }
 
-// What a player's own finger sends, two short lags behind it: no step of it is
-// heard as one.
-struct Follow {
-  double near = 0.0, value = 0.0, target = 0.0;
+// A finger is sent as a row of values, a hundred or two a second. Row makes one
+// line of them: it goes to each new value in the time that lay between the last
+// two, so an even movement has no steps left in it. A value that comes alone is
+// there within a few milliseconds.
+struct Row {
+  double value = 0.0, target = 0.0, step = 0.0;
+  int left = 0, since = kAlone;  // ticks to go, and ticks since the last value
 
-  void snap(double to) { near = value = target = to; }
+  void snap(double to) {
+    value = target = to;
+    left = 0;
+  }
+  void aim(double to) {
+    if (since > 0) left = since < kAlone ? kit::clamp_int(since, 3, 36) : 10;
+    since = 0;
+    if (left < 1) left = 1;
+    target = to;
+    step = (to - value) / left;
+  }
+  void advance() {
+    if (since < kAlone) ++since;
+    if (left == 0) return;
+    value = --left == 0 ? target : value + step;
+  }
+
+ private:
+  static constexpr int kAlone = 75;
+};
+
+// Where a player's finger has the instrument: that line, two short lags behind.
+struct Follow {
+  Row row;
+  double near = 0.0, value = 0.0;
+
+  void snap(double to) {
+    row.snap(to);
+    near = value = to;
+  }
   void advance(double step) {
-    near += (target - near) * step;
+    row.advance();
+    near += (row.value - near) * step;
     value += (near - value) * step;
-    const double left = (value > target ? value - target : target - value) + (near > target ? near - target : target - near);
-    if (left < 1.0e-7) near = value = target;
+    if (std::fabs(value - row.value) + std::fabs(near - row.value) < 1.0e-7) near = value = row.value;
   }
 };
 
@@ -146,21 +178,24 @@ class Finger {
     correcting_ = false;
     rest_ = 0.0;
     bend_.snap(0.0);
-    began_ = 0.0;
+    began_ = moved_ = 0.0;
     pace_ = drawn_ = 0.0;
   }
 
   // The player's finger is `octaves` from where the key was struck.
   void bend(double octaves) {
     const double to = octaves - began_;
-    const double by = to - bend_.target;
-    // Whoever moves the finger needs no vibrato of ours.
-    if (by > 0.0015 || by < -0.0015) rest_ = 0.0;
-    bend_.target = to;
+    // Whoever moves the finger needs no vibrato of ours, however slowly it goes. A
+    // wobble of less than five cents is no move.
+    if (to > moved_ + 0.004 || to < moved_ - 0.004) {
+      moved_ = to;
+      rest_ = 0.0;
+    }
+    bend_.row.aim(to);
   }
   // A key that is bent already when the finger comes to it.
   void come_bent(double octaves) { began_ = octaves; }
-  bool bent() const { return bend_.target > 0.02 || bend_.target < -0.02; }
+  bool bent() const { return std::fabs(bend_.row.target) > 0.02; }
 
   // Set down on a note while nothing is heard: a little beside it.
   void place(double note, double settle, kit::Rng& rng) {
@@ -173,19 +208,19 @@ class Finger {
   }
 
   // Over to a note within a few milliseconds: another finger of a chord, or a
-  // key struck while the last one is dying away.
-  void hop(double note, double settle, kit::Rng& rng) {
+  // finger that was lifted and comes down elsewhere while the last note dies away.
+  void hop(double note, double settle, kit::Rng& rng, double seconds = kHopSeconds) {
     begin(note);
     error_ = (1.0 - settle) * 15.0 / 1200.0 * rng.bipolar();
-    reach_.go(note + error_, kHopSeconds);
+    reach_.go(note + error_, seconds);
     pace_ = 0.0;
     after_landing(settle);
     rest_ = 0.0;
   }
 
   // Along the ribbon, mostly past the note by a hair. `life` is how much one
-  // slide differs from the next.
-  void slide(double note, double glide, double settle, double life, kit::Rng& rng) {
+  // slide differs from the next. Gives the seconds until it is half way.
+  double slide(double note, double glide, double settle, double life, kit::Rng& rng) {
     begin(note);
     const double way = note - reach_.place();
     const double far = way < 0.0 ? -way : way;
@@ -201,6 +236,7 @@ class Finger {
     after_landing(settle);
     const bool rolls_on = rest_ > 0.6 && far < 0.45 && life * rng.uniform() > 0.25;
     rest_ = rolls_on ? (rest_ < 1.6 ? rest_ : 1.6) * (0.5 + 0.4 * rng.uniform()) : 0.0;
+    return keen < 0.05 ? 0.5 * seconds : -seconds / keen * std::log(0.5 + 0.5 * std::exp(-keen));
   }
 
   void advance(double seconds, double settle, double follow) {
@@ -237,17 +273,21 @@ class Finger {
     note_ = note;
     reach_.shift(bend_.value);
     bend_.near -= bend_.value;
-    bend_.value = bend_.target = 0.0;
-    began_ = 0.0;
+    bend_.value = 0.0;
+    bend_.row.snap(0.0);
+    began_ = moved_ = 0.0;
   }
-  // How many times slower than the middling slide this one is, in octaves: a
-  // bell about none, seldom twice the same way.
+  // How many times slower than the middling slide this one is, in octaves. Most
+  // are about the middle, one in four is a quick roll over to the next place and
+  // one in six is carried, and that never twice running.
   double draw(kit::Rng& rng) {
-    const double bell = static_cast<double>(rng.bipolar() + rng.bipolar() + rng.bipolar()) * 0.75;
-    drawn_ = bell - 0.45 * drawn_;
-    if (drawn_ > 1.15) drawn_ = 1.15;
-    if (drawn_ < -1.6) drawn_ = -1.6;
-    return drawn_;
+    const double bell = static_cast<double>(rng.bipolar() + rng.bipolar()) * 0.5;
+    const float kind = rng.uniform();
+    double to = 0.7 * bell - 0.25 * drawn_;
+    if (kind < 0.25f) to = -1.6 + 0.6 * bell;
+    else if (kind > 0.83f) to = 1.0 + 0.4 * bell;
+    if (drawn_ > 0.4 && to > -0.1) to = -0.1 - 0.4 * to;
+    return drawn_ = to;
   }
   void after_landing(double settle) {
     correcting_ = false;
@@ -256,7 +296,7 @@ class Finger {
 
   Reach reach_;
   Follow bend_;
-  double began_ = 0.0;
+  double began_ = 0.0, moved_ = 0.0;  // how far it was bent when it came, and when it last moved
   double note_ = 8.0, error_ = 0.0, wait_ = 0.0, rest_ = 0.0;
   double pace_ = 0.0, drawn_ = 0.0;
   bool correcting_ = false;
@@ -349,17 +389,28 @@ class Restlessness {
 // How hard a finger's note is pressed.
 struct Force {
   float lag[3] = {};
-  float target = 0.0f, step = 1.0f;
+  Row row;
+  float step = 1.0f;
   bool fed = false;  // the player's own finger presses
 
   void snap(float to) {
-    lag[0] = lag[1] = lag[2] = target = to;
+    lag[0] = lag[1] = lag[2] = to;
+    strike(to);
+  }
+  // As hard as the key was struck, and as hard as a finger says from now on.
+  void strike(float to) {
+    row.snap(to);
     fed = false;
+  }
+  void feed(float to) {
+    row.aim(to);
+    fed = true;
   }
   // `slow` is the pace of the other hand's key, `quick` that of a finger.
   void advance(float slow, float quick) {
     step += ((fed ? quick : slow) - step) * 0.1f;
-    lag[0] += (target - lag[0]) * step;
+    row.advance();
+    lag[0] += (static_cast<float>(row.value) - lag[0]) * step;
     lag[1] += (lag[0] - lag[1]) * step;
     lag[2] += (lag[1] - lag[2]) * step;
   }
@@ -374,10 +425,11 @@ struct Force {
 // note begins below where it will be, grows for about a second, and gives way
 // while it is held on. A new note begins between where the last one had got to
 // and the bottom, so a line of quick notes stays together and a slow one
-// breathes. While the finger is on its way the hand eases off, more for a far
-// note than for a near one, but one join in seven has none of it, a third only a
-// little and the rest a breath. How loud a note becomes and when it is fullest
-// is its own.
+// breathes. Where one note becomes the next the hand eases off for a moment,
+// more for a far note than for a near one: about as the finger is half way, a
+// little sooner or later each time. One join in seven has none of it, a third only
+// a little and the rest a breath, and on a long slide it stays off for as long as
+// the finger runs. How loud a note becomes and when it is fullest is its own.
 class Phrase {
  public:
   void reset() {
@@ -387,14 +439,17 @@ class Phrase {
     grows_ = 1.0f;
     speaks_ = 0.0f;
     depth_ = 0.0f;
+    lowest_ = -1.0f;
+    down_ = up_ = 0.05f;
     arc_ = kLow;
     near_ = level_ = kLow;
     fed_ = 0.0f;
   }
 
   // A note begins, `way` octaves from the last, with this touch. `calm` is 1
-  // for slow notes and less the quicker they follow each other.
-  void begin(bool silent, float touch, float way, float calm, kit::Rng& rng) {
+  // for slow notes and less the quicker they follow each other. The finger is half
+  // way after `half` seconds, or was not on the ribbon when that is less than none.
+  void begin(bool silent, float touch, float way, float calm, float half, kit::Rng& rng) {
     const float low = kLow * (0.25f + 0.75f * calm);
     from_ = silent ? kLow + 1.2f * rng.bipolar() : 0.45f * arc_ + 0.55f * low + 0.6f * rng.bipolar();
     top_ = 1.6f + 1.8f * rng.bipolar();
@@ -402,9 +457,14 @@ class Phrase {
     grows_ = (1.8f - 0.8f * touch) * std::exp2(0.6f * rng.bipolar());
     speaks_ = (silent ? 3.0f : 1.4f) * touch * touch;
     const float far = way < 0.0f ? -way : way;
-    depth_ = (1.5f + 3.4f * std::sqrt(kit::min(far, 1.5f))) * (way < 0.0f ? 1.15f : 0.85f) * (0.3f + 0.7f * calm);
     const float kind = rng.uniform(), much = rng.uniform();
-    depth_ *= kind < 0.15f ? 0.12f : (kind < 0.5f ? 0.35f + 0.4f * much : 0.95f + 0.8f * much);
+    const float share = kind < 0.15f && depth_ > 1.0f ? 0.06f : (kind < 0.5f ? 0.25f + 0.4f * much : 0.9f + 0.95f * much);
+    depth_ = half < 0.0f ? 0.0f : (3.3f + 1.6f * std::sqrt(kit::min(far, 1.5f))) * (way < 0.0f ? 1.06f : 0.94f) * (0.55f + 0.45f * calm) * share;
+    // It lets go sooner than it takes hold again.
+    const float slow = kit::max(half, 0.0f), late = rng.uniform();
+    lowest_ = slow - 0.022f + 0.1f * late * late;
+    down_ = 0.03f + 0.03f * rng.uniform() + 0.4f * slow;
+    up_ = (0.06f + 0.09f * rng.uniform()) * (0.6f + 0.4f * calm) + 0.4f * slow;
     time_ = 0.0f;
     if (silent) near_ = level_ = arc_ = from_ + speaks_;
   }
@@ -418,8 +478,11 @@ class Phrase {
     if (held > 0.0f) arc -= (top_ - kGivesTo) * (held * held / (held * held + 1.7f));
     arc_ = arc;
     fed_ += ((fed ? 1.0f : 0.0f) - fed_) * kit::min(1.0f, seconds * 30.0f);
-    const float wanted = arc + speaks_ * std::exp(-time_ * 9.0f) - depth_ * haste;
-    const float step = kit::min(1.0f, seconds * 70.0f);
+    const float from_lowest = time_ - lowest_;
+    const float off = kit::clamp(from_lowest < 0.0f ? -from_lowest / down_ : from_lowest / up_, 0.0f, 1.0f);
+    const float breath = 1.0f - off * off * (3.0f - 2.0f * off);
+    const float wanted = arc + speaks_ * std::exp(-time_ * 9.0f) - depth_ * kit::max(breath, 0.8f * haste);
+    const float step = kit::min(1.0f, seconds * 140.0f);
     near_ += (wanted - near_) * step;
     level_ += (near_ - level_) * step;
   }
@@ -429,10 +492,11 @@ class Phrase {
   float swell() const { return (1.0f - fed_) * kit::clamp((arc_ + 1.0f) * 0.38f, -1.0f, 1.0f); }
 
  private:
-  static constexpr float kLow = -3.8f;      // where a note begins
-  static constexpr float kGivesTo = -3.6f;  // where a long one goes
+  static constexpr float kLow = -4.8f;      // where a note begins
+  static constexpr float kGivesTo = -4.2f;  // where a long one goes
 
   float time_ = 0.0f, from_ = kLow, top_ = 0.0f, grows_ = 1.0f, speaks_ = 0.0f, depth_ = 0.0f;
+  float lowest_ = -1.0f, down_ = 0.05f, up_ = 0.05f;  // when it is furthest off, how long before and after
   float arc_ = kLow, near_ = kLow, level_ = kLow, fed_ = 0.0f;
 };
 
@@ -445,9 +509,7 @@ class ExpressionKey {
     target_ = 0.0f;
     pace_ = kit::time_to_coeff(0.004f, sample_rate);
     rise_ = fall_ = step_ = 0.01f;
-    dip_left_ = 0;
-    dip_length_ = 1;
-    dip_depth_ = 0.0f;
+    dip_ = Dip();
     pressing_ = false;
   }
 
@@ -467,12 +529,14 @@ class ExpressionKey {
     pressing_ = false;
   }
 
-  // A key pressed again while it still sounds: the hand comes up for it.
-  void dip(float depth) {
-    if (dip_left_ > 0) return;
-    dip_length_ = static_cast<int>(0.075f * sample_rate_);
-    dip_left_ = dip_length_;
-    dip_depth_ = depth;
+  // The hand comes up for a new note while the last one still sounds: by `depth`
+  // within `down` seconds, and back within `up`.
+  void dip(float depth, float down, float up) {
+    dip_.from = dip_.now;
+    dip_.to = depth;
+    dip_.at = 0.0f;
+    dip_.down = 1.0f / (down * sample_rate_);
+    dip_.up = 1.0f / (up * sample_rate_);
   }
 
   // One sample.
@@ -484,12 +548,10 @@ class ExpressionKey {
     lag_[2] += (lag_[1] - lag_[2]) * step_;
     if (!pressing_ && lag_[2] < kNothing) {
       lag_[0] = lag_[1] = lag_[2] = 0.0f;
-      dip_left_ = 0;
+      dip_ = Dip();
       return 0.0f;
     }
-    if (dip_left_ == 0) return lag_[2];
-    const float at = 1.0f - static_cast<float>(--dip_left_) / static_cast<float>(dip_length_);
-    return lag_[2] * (1.0f - dip_depth_ * (0.5f - 0.5f * kit::SineTable::cos_lookup(at)));
+    return dip_.at < 2.0f ? lag_[2] * (1.0f - dip_.next()) : lag_[2];
   }
 
   float now() const { return lag_[2]; }
@@ -498,11 +560,22 @@ class ExpressionKey {
  private:
   static constexpr float kNothing = 2.0e-4f;  // its square is 148 dB down
 
+  // Down for the first part of its way, up for the second.
+  struct Dip {
+    float now = 0.0f, from = 0.0f, to = 0.0f, at = 2.0f, down = 1.0f, up = 1.0f;
+    float next() {
+      at += at < 1.0f ? down : up;
+      const float t = at < 1.0f ? at : kit::min(at - 1.0f, 1.0f);
+      const float eased = t * t * (3.0f - 2.0f * t);
+      now = at < 1.0f ? from + (to - from) * eased : to * (1.0f - eased);
+      return now;
+    }
+  };
+
   float sample_rate_ = 48000.0f;
   float lag_[3] = {};
   float target_ = 0.0f, rise_ = 0.01f, fall_ = 0.01f, step_ = 0.01f, pace_ = 0.0f;
-  float dip_depth_ = 0.0f;
-  int dip_left_ = 0, dip_length_ = 1;
+  Dip dip_;
   bool pressing_ = false;
 };
 

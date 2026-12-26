@@ -14,19 +14,13 @@
       "name": "Shape",
       "min": 0,
       "max": 1,
-      "default": 0.56,
+      "default": 0.78,
       "description": "Wave of both oscillators, from a soft round triangle to a full bright saw. Overtones come and go on the way between them."
     },
     {
       "key": "second",
       "name": "Second",
-      "choices": [
-        "Unison",
-        "Octave below",
-        "Fifth above",
-        "Fixed hertz",
-        "Second finger"
-      ],
+      "choices": ["Unison", "Octave below", "Fifth above", "Fixed hertz", "Second finger"],
       "default": 1,
       "description": "What the second oscillator follows. With Second finger another held key has a finger of its own and moves none. In all others a held key slides to the next."
     },
@@ -35,7 +29,7 @@
       "name": "Second level",
       "min": 0,
       "max": 1,
-      "default": 0.22,
+      "default": 0.45,
       "description": "How loud the second oscillator is beside the first, from none to equal."
     },
     {
@@ -43,7 +37,7 @@
       "name": "Apart",
       "min": 0,
       "max": 1,
-      "default": 0.3,
+      "default": 0.15,
       "description": "How far the second oscillator stands from its place: a slow beat, a faster one, and with Fixed hertz a clang that changes with the note."
     },
     {
@@ -51,15 +45,15 @@
       "name": "Bend",
       "min": 0,
       "max": 1,
-      "default": 0.12,
+      "default": 0.45,
       "description": "How much the two oscillators bend each other: first a grain in the tone, then a voice, then a growl. The pitch stays."
     },
     {
       "key": "cutoff",
       "name": "Cutoff",
       "min": 50,
-      "max": 6000,
-      "default": 210,
+      "max": 3500,
+      "default": 170,
       "taper": "log",
       "unit": "Hz",
       "description": "Where the filter closes when the key is hardly pressed. Low is a hum behind closed lips, high is open. High notes open it a little by themselves."
@@ -69,7 +63,7 @@
       "name": "Resonance",
       "min": 0,
       "max": 1,
-      "default": 0.2,
+      "default": 0.5,
       "description": "A peak where the filter closes, from none through a vowel to a whistle that follows the pressure."
     },
     {
@@ -77,7 +71,7 @@
       "name": "Open",
       "min": 0,
       "max": 1,
-      "default": 0.64,
+      "default": 0.68,
       "description": "How far the pressure of the other hand opens the filter and sharpens the wave, so that a hard touch and a swelling note grow brighter as they grow louder."
     },
     {
@@ -88,7 +82,7 @@
       "default": 0.36,
       "taper": "log",
       "unit": "s",
-      "description": "About how long the arm takes for an octave from a held key to the next. Short ways take less, quick notes hurry it, and no two slides are alike."
+      "description": "About how long the arm takes for an octave from a held key to the next. Short ways take less and quick notes hurry it. After a key that was let go nothing slides."
     },
     {
       "key": "settle",
@@ -122,14 +116,14 @@
       "min": 0,
       "max": 1,
       "default": 0.5,
-      "description": "How alive both hands are. Loudness grows and gives way in a long note and eases in a slide, and both hands shake a little. None is a hand of stone."
+      "description": "How alive both hands are. A long note grows and gives way, no two notes are joined alike, and both hands shake a little. None is a hand of stone."
     },
     {
       "key": "swell",
       "name": "Swell",
       "min": 0.008,
       "max": 5,
-      "default": 0.12,
+      "default": 0.14,
       "taper": "log",
       "unit": "s",
       "description": "Time the other hand takes to press its key down. A light touch takes longer. There is never an edge to the start."
@@ -170,12 +164,7 @@
     {
       "key": "pedalMove",
       "name": "Foot moves",
-      "choices": [
-        "Still",
-        "Down on each note",
-        "Up on each note",
-        "Down and up"
-      ],
+      "choices": ["Still", "Down on each note", "Up on each note", "Down and up"],
       "default": 0,
       "description": "What the foot does: it stands still, goes down or comes up again with every note, or rocks without end."
     },
@@ -194,7 +183,7 @@
       "name": "Pedal mix",
       "min": 0,
       "max": 1,
-      "default": 0.36,
+      "default": 0.16,
       "description": "Balance between the ribbon itself and what the pedal makes of it."
     },
     {
@@ -210,7 +199,7 @@
       "name": "Warmth",
       "min": 0,
       "max": 1,
-      "default": 0.35,
+      "default": 0.3,
       "description": "How hard the sound is sent into the pedal. Loud notes grow thick and warm, and long loud ones fuller still. Soft notes stay clean."
     },
     {
@@ -218,7 +207,7 @@
       "name": "Strings",
       "min": 0,
       "max": 1,
-      "default": 0.35,
+      "default": 0.33,
       "description": "Strings stretched over the speaker, tuned to the last notes played. They ring on behind the melody where it rests, and leave slides alone."
     },
     {
@@ -268,6 +257,10 @@
     "Slow score line": {
       "shape": 0.8,
       "secondLevel": 0.6,
+      "apart": 0.3,
+      "bend": 0.12,
+      "cutoff": 210,
+      "resonance": 0.2,
       "open": 0.55,
       "glide": 0.4,
       "vibrato": 26,
@@ -276,13 +269,17 @@
       "release": 1.3,
       "pedalMix": 0,
       "warmth": 0.5,
-      "strings": 0.45
+      "strings": 0.45,
+      "volume": -4.5
     },
     "Octave pedal lead": {
       "shape": 0.9,
       "second": 0,
       "secondLevel": 0.35,
+      "apart": 0.3,
+      "bend": 0.12,
       "cutoff": 560,
+      "resonance": 0.2,
       "open": 0.66,
       "glide": 0.08,
       "vibrato": 34,
@@ -293,13 +290,18 @@
       "grain": 0.4,
       "warmth": 0.8,
       "strings": 0.1,
-      "volume": -2
+      "volume": -2.5
     },
     "Long dive": {
       "shape": 0.85,
       "second": 0,
       "secondLevel": 0.6,
+      "apart": 0.3,
+      "bend": 0.12,
       "cutoff": 700,
+      "resonance": 0.2,
+      "open": 0.64,
+      "swell": 0.12,
       "release": 2.4,
       "pedal": 6,
       "pedalMove": 1,
@@ -307,7 +309,8 @@
       "pedalMix": 1,
       "grain": 0.2,
       "warmth": 0.6,
-      "strings": 0.15
+      "strings": 0.15,
+      "volume": -2.5
     },
     "Open fifths": {
       "shape": 0.8,
@@ -316,34 +319,39 @@
       "apart": 0.12,
       "bend": 0,
       "cutoff": 520,
+      "resonance": 0.2,
+      "open": 0.64,
       "vibrato": 10,
       "swell": 0.05,
       "pedalMix": 0,
       "warmth": 0.2,
-      "strings": 0.5,
-      "volume": -7.5
+      "strings": 0.5
     },
     "Low growl": {
       "shape": 0.65,
       "secondLevel": 0.9,
+      "apart": 0.3,
       "bend": 0.72,
-      "cutoff": 170,
       "resonance": 0.35,
+      "open": 0.64,
       "glide": 0.1,
       "vibrato": 8,
       "swell": 0.03,
       "pedal": 5,
       "pedalMix": 0.55,
       "warmth": 0.7,
-      "strings": 0
+      "strings": 0,
+      "volume": -5.0
     },
     "Whistle": {
       "shape": 0,
       "second": 0,
       "secondLevel": 0,
+      "apart": 0.3,
       "bend": 0,
       "cutoff": 1800,
       "resonance": 0,
+      "open": 0.64,
       "settle": 0.5,
       "vibrato": 38,
       "vibratoRate": 6,
@@ -352,23 +360,28 @@
       "grain": 0.05,
       "warmth": 0,
       "strings": 0.12,
-      "volume": -3
+      "volume": -1.5
     },
     "Siren row": {
       "shape": 0.9,
       "second": 0,
       "secondLevel": 0.8,
       "apart": 0.5,
+      "bend": 0.12,
       "cutoff": 700,
+      "resonance": 0.2,
+      "open": 0.64,
       "vibrato": 0,
+      "swell": 0.12,
       "release": 0.9,
       "pedal": 2,
       "pedalMove": 3,
       "footTime": 1.3,
       "pedalMix": 1,
       "grain": 0.1,
+      "warmth": 0.35,
       "strings": 0,
-      "volume": -5
+      "volume": -3.5
     },
     "Beating pair": {
       "shape": 0.15,
@@ -377,6 +390,7 @@
       "apart": 0.8,
       "bend": 0,
       "cutoff": 1100,
+      "resonance": 0.2,
       "open": 0.3,
       "settle": 1,
       "vibrato": 0,
@@ -385,14 +399,16 @@
       "release": 0.8,
       "pedalMix": 0,
       "warmth": 0.1,
-      "strings": 0.2
+      "strings": 0.2,
+      "volume": -5.0
     },
     "Far lament": {
       "shape": 0.3,
       "second": 0,
       "secondLevel": 0.15,
+      "apart": 0.3,
       "bend": 0.05,
-      "cutoff": 170,
+      "resonance": 0.2,
       "open": 0.45,
       "glide": 0.6,
       "settle": 0.3,
@@ -402,26 +418,28 @@
       "swell": 0.75,
       "release": 3,
       "pedalMix": 0.12,
+      "warmth": 0.35,
       "strings": 0.9,
-      "volume": -7.5
+      "volume": -7.0
     },
     "Leaning in": {
       "shape": 0.85,
       "second": 0,
       "secondLevel": 0.7,
       "apart": 0.45,
+      "bend": 0.12,
       "cutoff": 300,
-      "resonance": 0.5,
+      "open": 0.64,
       "vibrato": 12,
+      "swell": 0.12,
       "release": 0.8,
       "pedal": 4,
       "pedalMove": 2,
       "footTime": 0.45,
       "pedalMix": 1,
       "grain": 0.08,
-      "warmth": 0.3,
       "strings": 0.7,
-      "volume": -9
+      "volume": -8.0
     },
     "Wet glass": {
       "shape": 0.1,
@@ -430,33 +448,41 @@
       "apart": 0.72,
       "bend": 0.5,
       "cutoff": 2200,
+      "resonance": 0.2,
       "open": 0.4,
       "vibrato": 6,
       "swell": 0.03,
       "release": 1.5,
       "pedalMix": 0,
       "warmth": 0,
-      "strings": 0.4
+      "strings": 0.4,
+      "volume": -4.5
     },
     "Worn pedal": {
       "shape": 0.75,
       "second": 0,
       "secondLevel": 0.35,
+      "apart": 0.3,
+      "bend": 0.12,
       "cutoff": 650,
+      "resonance": 0.2,
+      "open": 0.64,
       "vibrato": 30,
       "hand": 0.7,
+      "swell": 0.12,
       "pedal": 4,
       "pedalMix": 0.85,
       "grain": 1,
       "warmth": 0.65,
-      "volume": -4
+      "strings": 0.35,
+      "volume": -1.0
     },
     "Dark bow": {
       "shape": 1,
       "secondLevel": 0.35,
-      "apart": 0.15,
       "bend": 0.25,
       "cutoff": 110,
+      "resonance": 0.2,
       "open": 0.6,
       "vibrato": 30,
       "vibratoRate": 4.9,
@@ -466,12 +492,15 @@
       "pedalMix": 0.35,
       "grain": 0.15,
       "warmth": 0.55,
-      "strings": 0.7
+      "strings": 0.7,
+      "volume": -6.5
     },
     "Quick fingers": {
       "shape": 0.8,
       "second": 0,
       "secondLevel": 0.5,
+      "apart": 0.3,
+      "bend": 0.12,
       "cutoff": 380,
       "resonance": 0.55,
       "open": 0.75,
@@ -482,22 +511,26 @@
       "swell": 0.008,
       "release": 0.08,
       "pedalMix": 0,
-      "warmth": 0.3,
-      "strings": 0
+      "strings": 0,
+      "volume": -4.5
     },
     "Two fingers": {
       "shape": 0.4,
       "second": 4,
       "secondLevel": 1,
+      "apart": 0.3,
       "bend": 0.2,
       "cutoff": 340,
+      "resonance": 0.2,
+      "open": 0.64,
       "glide": 0.3,
       "vibrato": 24,
       "swell": 0.3,
       "release": 1,
       "pedalMix": 0.2,
+      "warmth": 0.35,
       "strings": 0.6,
-      "volume": -8
+      "volume": -6.5
     }
   },
   "origin": {
