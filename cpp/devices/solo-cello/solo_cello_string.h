@@ -78,14 +78,21 @@ class BowedString {
   const Make& make() const { return make_; }
   float impedance() const { return make_.impedance; }
 
-  // The rosin: how firm it is cold and warm, how far it slides before it
-  // softens (metres) and how long it takes to set again (seconds).
-  void set_rosin(float cold, float warm, float slide, float set_seconds, float grain) {
+  // The rosin: how firm it is cold and warm, and how uneven its grain.
+  void set_rosin(float cold, float warm, float grain) {
     warm_ = warm;
     extra_ = cold - warm;
-    heat_rate_ = dt_ / slide;
-    cool_ = std::exp(-dt_ / set_seconds);
     grain_ = grain;
+  }
+  // How long it takes to set again. A slip that lasts warms the rosin deeper, and
+  // what is warm deep down sets later and softens after a longer way: so the time
+  // goes with that of the slip, long on a low string and short on a high one. A
+  // rosin that set at once would let a heavy string slip two and three times over
+  // before it finds its one slip a period.
+  static constexpr float kSoftens = 2.5f;  // seconds to set over metres to soften
+  void set_rosin_time(float seconds) {
+    heat_rate_ = dt_ * kSoftens / seconds;
+    cool_ = std::exp(-dt_ / seconds);
   }
 
   // The left end of the string: how much one trip keeps and where it loses its
@@ -257,7 +264,7 @@ class BowedString {
   float bridge_lag() const { return bridge_a_ / (1.0f - bridge_a_); }
 
  private:
-  static constexpr float kTwistKeep = 0.94f;  // each end takes 6 % of the twist
+  static constexpr float kTwistKeep = 0.88f;  // each end takes 12 % of the twist
 
   float read(const float* line, float delay) const {
     const int whole = static_cast<int>(delay);

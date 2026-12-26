@@ -50,6 +50,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   static constexpr int kKeys = 64;
   static constexpr float kStill = 2.0e-6f;  // metres a second: a string that does not move
   static constexpr float kRasp = 0.1f, kRumble = 2.0f, kSway = 2.0f, kHair = 0.6f, kAir = 2.8f;
+  static constexpr float kSets = 0.35f;  // of the time a slip takes: how long the rosin needs to set
   static constexpr float kOutput = 0.5f;
   static constexpr float kEnough = 2.1f;  // from here on the arm holds the level back
 
@@ -97,11 +98,13 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
     float rasp = 0.0f, rasp_step = 0.0f;  // the hair's own noise
     float hang = 0.0f, hang_step = 0.0f;  // how firmly it hangs on the bridge
     float ear_time = 0.0f;
+    float evened = 1.0f, evened_to = 1.0f, evened_for = 0.0f;  // what the player gives a note the wood answers badly
     float bowed = 0.0f;     // how much of what the ear mends is owed to the bow
     float hz = 0.0f;        // as it sounds now
     float meant = 0.0f;     // as the finger means it, without what the ear mends
     bool runs = false;
     bool free = true;       // nobody has a finger on it
+    bool left = false;      // the finger has gone over to another string
   };
 
   void apply(int id);

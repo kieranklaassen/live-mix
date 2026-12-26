@@ -191,6 +191,13 @@ inline void SoloCello::give_strings() {
   bool idle = true;
   for (const Voice& voice : voices_) idle = idle && !voice.arm.on();
   if (idle || stroke() == kPlucked) ask_.among = share_of(count);
+  // There is one bow: where it goes to other strings it leaves the last ones, and
+  // they ring on without it.
+  if (stroke() != kPlucked) {
+    for (int v = 0; v < kVoices; ++v) {
+      if (voices_[v].key < 0 && voices_[v].arm.lifting()) voices_[v].arm.leave(0.03f);
+    }
+  }
   for (int i = 0; i < count; ++i) {
     int under = 0;
     for (int j = 0; j < count; ++j) under += best[j] < best[i] ? 1 : 0;
@@ -225,11 +232,12 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
   voice.bend = voice.felt.bend;
   voice.slide = voice.felt.slide;
   voice.held = 1.0f;
+  voice.left = false;
   const float up = reach(v, key.hz);
   voice.free = false;
   voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian());
   // What a bow usually takes off the pitch is in the finger already.
-  voice.hand.expect(stroke() == kPlucked ? 0.0f : 14.0f * key.hz * (1.0f / 220.0f));
+  voice.hand.expect(stroke() == kPlucked ? 0.0f : 10.0f + 0.023f * key.hz);
   voice.ear.reset();
   voice.ear_time = 0.0f;
   voice.arm.begin(stroke(), way, key.gain, wait, joined, hands_, ask_.hand);
@@ -273,7 +281,8 @@ inline void SoloCello::move(int v, Key& key) {
     // The keys under the old finger come along, or there would be no way back.
     const float way = voice.arm.way();
     voice.key = -1;
-    voice.arm.leave(0.09f);
+    voice.arm.leave(0.02f, 0.04f);
+    voice.left = true;
     start(to, key, 0.0f, true, way);
     voices_[to].arm.carry(voice.arm);
     voices_[to].hand.carry(voice.hand, join);

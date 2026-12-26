@@ -12,6 +12,8 @@ class RightArm {
  public:
   static constexpr float kHair = 0.66f;  // metres
   static constexpr float kPush = 8.0f, kListen = 12.0f;  // periods
+  static constexpr float kCatch = 0.045f;                // metres a second
+  static constexpr float kCatchWeight = 0.6f;            // newtons for each kilogram a second of string
 
   void reset() {
     note_ = sunk_ = leans_ = noise_ = changing_ = own_ = own_to_ = 0.0f;
@@ -96,6 +98,7 @@ class RightArm {
     if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > kHair * (0.36f + 0.5f * hand * rng.bipolar())) {
       turn(rng, hand);
       sunk_ *= 0.3f;  // the turn is breath enough
+      from_db_ *= 0.4f;
       noise_ = max(noise_, 0.5f);
     }
   }
@@ -124,10 +127,11 @@ class RightArm {
     brisk_ = 1.0f - 0.55f * (1.0f - smooth_step(note_ * 2.2f));
   }
   // The bow is taken off within `seconds`, whatever the release says.
-  void leave(float seconds) {
+  // `late` seconds from now, which is what it still lies on both strings.
+  void leave(float seconds, float late = 0.0f) {
     if (!on_) return;
     lifting_ = true;
-    away_ = 0.0f;
+    away_ = -late;
     hurry_ = seconds;
   }
 
@@ -194,7 +198,7 @@ class RightArm {
     float lay = 1.0f;     // share of the weight that goes with that speed
     float least = 0.35f;  // the weight never falls under what this share of the speed asks for
     float bite = 0.0f;
-    leans_ = 0.0f;
+    leans_ = catches_ = 0.0f;
     switch (stroke_) {
       case kLong: long_bow(ask, full, period, dt, rng, &draw, &lay, &least, &bite); break;
       case kShort: short_stroke(ask, period, &draw, &lay, &least, &bite); break;
@@ -218,7 +222,7 @@ class RightArm {
     if (lifting_) {
       away_ += dt;
       const float seconds = hurry_ > 0.0f ? hurry_ : clamp(0.55f * ask.release * brisk_, 0.025f, 4.0f);
-      const float left = 1.0f - away_ / seconds;
+      const float left = min(1.0f, 1.0f - away_ / seconds);
       if (left <= 0.0f) {
         on_ = false;
         lifting_ = false;
@@ -279,7 +283,9 @@ class RightArm {
       if (slips_ < 1.1f && lost_ <= 0.0f) tries_ = 0;
       lean_ += ((lost_ > kListen ? firm_ : 0.0f) - lean_) * min(1.0f, 0.7f * periods);
     }
-    weight_ = edge * share_ * lay * (1.0f + 0.86f * bite) * (1.0f + waver_weight_ + ask.patchy * patch_) * std::exp2(1.44f * lean_ * care);
+    // Under some half a newton, more on a heavier string, hair does not catch.
+    const float catching = kCatchWeight * impedance * catches_ * clamp(2.0f * ask.press, 0.0f, 1.0f);
+    weight_ = max(edge * share_, catching) * lay * (1.0f + 0.3f * bite) * (1.0f + waver_weight_ + ask.patchy * patch_) * std::exp2(1.44f * lean_ * care);
   }
 
  private:
@@ -344,17 +350,23 @@ class RightArm {
     // A heavy low string wants a few periods to come round.
     const float hurried = clamp(0.35f + 0.9f * ask.pace, 0.5f, 1.0f);
     const float seconds = max((joined_ ? min(ask.attack, 0.05f) : ask.attack * hurried) * haste_, 4.0f * period);
-    const float turn_seconds = 0.055f + 0.03f * odd_;
-    const float up = speeding(since_ / seconds);
+    const float turn_seconds = 0.022f + 0.025f * odd_;
     const float start = from_ / max(full, 1.0e-4f);
     const float arch = shape(ask);
     arch_ = arch;
-    float going = way_ * arch;
+    // The hand moves before the weight lets the string go, so the hair is on its
+    // way when it catches: a string pulled from full rest keeps one waiting for
+    // twice as many periods.
+    const float moves = from_ != 0.0f ? 0.0f : min(kCatch / max(full * arch, 1.0e-3f), 0.45f) * clamp(since_ / period, 0.0f, 1.0f);
+    const float up = moves + (1.0f - moves) * speeding(since_ / seconds);
+    float going = way_ * arch, turns = 0.0f;
     if (turning_) {
       const float t = since_turn_ / turn_seconds;
       const float s = smooth_step(t);
       going = turned_from_ + (way_ * arch - turned_from_) * s;
-      *lay = 1.0f - 0.3f * (1.0f - std::fabs(2.0f * s - 1.0f));
+      // Where it stands still it all but floats, or it would choke the string.
+      turns = 1.0f - std::fabs(2.0f * s - 1.0f);
+      *lay *= 1.0f - 0.5f * turns;
       if (t >= 1.0f) turning_ = false;
     }
     *draw = start + (going - start) * up;
@@ -368,8 +380,10 @@ class RightArm {
     }
     const float quick = clamp(1.0f - (ask.attack - 0.02f) / 0.4f, 0.0f, 1.0f);
     // The weight is there before the speed is: that is what a start holds on to.
-    const float held = joined_ ? 0.85f : (0.06f + min(1.6f * quick * quick, 1.25f)) * (1.0f - 0.6f * ask.swell * (1.0f - quick));
-    *least = lerp(held, min(held, 0.3f), smooth_step((since_ - 0.1f) * 5.0f));
+    const float held = joined_ ? 0.85f : (0.06f + min(quick * quick, 0.75f)) * (1.0f - 0.6f * ask.swell * (1.0f - quick));
+    const float fresh = 1.0f - smooth_step((since_ - max(0.1f, 7.0f * period)) * 5.0f);
+    catches_ = fresh;
+    *least = lerp(min(held, 0.3f), held, fresh) * (1.0f - 0.8f * turns);
     *bite = (joined_ ? 0.2f : quick * (0.75f + 1.2f * strength_) * dig_) * std::exp(-max(since_, 0.0f) / (0.05f + 5.0f * period));
   }
 
@@ -441,7 +455,7 @@ class RightArm {
   float since_ = 0.0f, since_turn_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, odd_ = 1.0f;
   float lean_ = 0.0f, firm_ = 0.0f, lost_ = 0.0f, slips_ = 1.0f, away_ = 0.0f, hurry_ = 0.0f, pluck_ = 0.0f;
   float patch_ = 0.0f, patch_to_ = 0.0f, patch_left_ = 0.0f;
-  float damps_ = 0.0f;
+  float damps_ = 0.0f, catches_ = 0.0f;
   float bounce_at_ = 0.0f, beat_left_ = 0.0f, beat_long_ = 1.0f;
   float waver_speed_ = 0.0f, waver_weight_ = 0.0f, waver_to_speed_ = 0.0f, waver_to_weight_ = 0.0f, waver_left_ = 0.0f;
 };

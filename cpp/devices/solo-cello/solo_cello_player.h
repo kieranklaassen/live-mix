@@ -112,7 +112,7 @@ struct Join {
     if (sings) {
       seconds = (0.1f + 0.12f * rng.uniform() + 0.012f * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
-      const float usual = far < 1.5f ? 0.054f : (far < 5.5f ? 0.036f : 0.012f);
+      const float usual = far < 1.5f ? 0.08f : (far < 5.5f ? 0.024f : 0.012f);
       seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)), 0.006f, 0.12f);
     }
     wait = 0.006f + 0.01f * rng.uniform() * loose;
@@ -187,7 +187,7 @@ class LeftHand {
     wait_ = join.wait;
     // A finger that has no way to go still needs a moment to press the string.
     falls_ = join.seconds < 0.02f || (join.far > 5.5f && !join.sings);
-    falls_in_ = clamp(join.seconds, 0.006f, 0.02f);
+    falls_in_ = clamp(0.4f * join.seconds, 0.003f, 0.008f);
     travel_step_ = 1.0f / max(join.seconds, 0.012f);
     far_ = join.far;
     roll_to_ = join.roll;
@@ -268,6 +268,7 @@ class LeftHand {
   float travel() const { return travel_; }
   float at() const { return at_; }
   float far() const { return far_; }
+  float goal() const { return to_; }  // where it is or will be, in semitones
   float falls_in() const { return falls_in_; }  // seconds
 
  private:
