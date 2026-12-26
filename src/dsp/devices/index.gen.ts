@@ -161,6 +161,7 @@ import { STOPS_DESCRIPTOR, STOPS_DEVICE } from './stops.gen'
 import { STRETCH_DESCRIPTOR, STRETCH_DEVICE } from './stretch.gen'
 import { STRING_BASS_DESCRIPTOR, STRING_BASS_DEVICE } from './string-bass.gen'
 import { STRING_MACHINE_DESCRIPTOR, STRING_MACHINE_DEVICE } from './string-machine.gen'
+import { STRING_SECTION_DESCRIPTOR, STRING_SECTION_DEVICE } from './string-section.gen'
 import { STRUCK_FILTERS_DESCRIPTOR, STRUCK_FILTERS_DEVICE } from './struck-filters.gen'
 import { SUB_BASS_DESCRIPTOR, SUB_BASS_DEVICE } from './sub-bass.gen'
 import { SUSTAINER_DESCRIPTOR, SUSTAINER_DEVICE } from './sustainer.gen'
@@ -361,6 +362,7 @@ export * from './stops.gen'
 export * from './stretch.gen'
 export * from './string-bass.gen'
 export * from './string-machine.gen'
+export * from './string-section.gen'
 export * from './struck-filters.gen'
 export * from './sub-bass.gen'
 export * from './sustainer.gen'
@@ -563,6 +565,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   STRETCH_DESCRIPTOR,
   STRING_BASS_DESCRIPTOR,
   STRING_MACHINE_DESCRIPTOR,
+  STRING_SECTION_DESCRIPTOR,
   STRUCK_FILTERS_DESCRIPTOR,
   SUB_BASS_DESCRIPTOR,
   SUSTAINER_DESCRIPTOR,
@@ -766,6 +769,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   STRETCH_DEVICE,
   STRING_BASS_DEVICE,
   STRING_MACHINE_DEVICE,
+  STRING_SECTION_DEVICE,
   STRUCK_FILTERS_DEVICE,
   SUB_BASS_DEVICE,
   SUSTAINER_DEVICE,
@@ -990,6 +994,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'stretch', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 24 },
   { id: 'string-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'string-machine', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'string-section', instrument: true, samples: false, zones: false, meters: 30, memoryMb: 8 },
   { id: 'struck-filters', instrument: true, samples: false, zones: false, meters: 36, memoryMb: 4 },
   { id: 'sub-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'sustainer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
