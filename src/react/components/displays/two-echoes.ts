@@ -142,7 +142,7 @@ function twoEchoesHandles(view: DisplayView): DisplayHandle[] {
       drag: (x, y, hold) => {
         const time = timeAt(at.fresh, fresh, x, y)
         if (share <= 0) return within('newTime', time)
-        const now = view.value('oldTime') / (fresh * 1000)
+        const now = view.value('oldTime') / timeAt(at.fresh, fresh, ...rim(at.fresh))
         return within('oldTime', time * (hold ? (hold.share ??= now) : now))
       },
       reset: (): Record<string, number> =>
