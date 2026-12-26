@@ -422,10 +422,10 @@ deep-roots|-24 96 1.2 1.9 5.9 24 108
 double-bass|-28 340 .23 .61 4.6 24 84
  Slow solo|-28 340 .23 .61 4.6 24 84
  Walking pluck|-18 350 .02 0 .73 24 72
- Long warm pluck|-19 250 .02 0 .89 24 78
+ Let it ring warm|-19 250 .02 0 .89 24 78
  Snap near the end|-25 550 .015 0 .74 24 108
  Foundation|-25 360 .34 .46 4.5 24 84
- Low drone|-27 190 .65 3.5 7.5 24 90
+ Ground under it all|-27 190 .65 3.5 7.5 24 90
  High solo song|-27 360 .32 .65 4.6 24 72
  Chamber bass|-22 270 .14 .57 4.6 24 108
  Gravel|-24 960 .15 .58 4.6 24 108
@@ -1254,7 +1254,7 @@ solo-cello|-24 980 .12 .65 4.7 24 108
  Sliding hand|-27 750 .19 .75 4.8 24 108
 solo-viola|-26 560 .12 .55 4.5 24 108
  Slow solo|-26 560 .12 .55 4.5 24 108
- Inner voice|-25 510 .1 .45 4.4 30 102
+ Between two others|-25 510 .1 .45 4.4 30 102
  Autumn song|-25 540 .26 .62 4.6 24 108
  Veiled C string|-26 470 .23 .69 4.7 30 108
  Plain and old|-24 1100 .02 .54 4.5 24 108
@@ -1262,8 +1262,8 @@ solo-viola|-26 560 .12 .55 4.5 24 108
  Broken glass|-24 1300 .84 .85 4.9 24 108
  Breath on the board|-26 420 .27 .82 4.8 36 90
  Lullaby with a mute|-25 430 .24 .91 4.9 30 96
- Round pluck|-24 460 .015 0 .85 24 96
- Bright pluck|-21 850 .01 0 .93 24 96
+ Round under the finger|-24 460 .015 0 .85 24 96
+ Bright and picked|-21 850 .01 0 .93 24 96
  Shiver|-24 580 .15 .47 4.5 24 108
  Thrown bow|-25 650 .045 0 1.3 24 108
  Dry short bows|-22 1400 .005 0 .13 24 108

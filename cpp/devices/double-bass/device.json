@@ -607,7 +607,7 @@
       "room": 0.12,
       "volume": -5.0
     },
-    "Long warm pluck": {
+    "Let it ring warm": {
       "stroke": 4,
       "place": 0.05,
       "attack": 0.2,
@@ -642,7 +642,7 @@
       "room": 0.18,
       "volume": -8.0
     },
-    "Low drone": {
+    "Ground under it all": {
       "leftHand": 2,
       "string": 1,
       "vibrato": 0,

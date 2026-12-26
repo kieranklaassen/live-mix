@@ -310,7 +310,7 @@ export const SOLO_VIOLA_PRESETS: readonly FactoryPreset[] = [
     category: 'string',
     instrument: {
       deviceId: 'solo-viola',
-      preset: 'Inner voice',
+      preset: 'Between two others',
       params: { room: 0.12, volume: -11 },
     },
     effects: [{ deviceId: 'ambient-eq', preset: 'Warm', params: { body: 1, air: -2 } }],
@@ -369,7 +369,7 @@ export const SOLO_VIOLA_PRESETS: readonly FactoryPreset[] = [
     category: 'string',
     instrument: {
       deviceId: 'solo-viola',
-      preset: 'Inner voice',
+      preset: 'Between two others',
       params: {
         attack: 0.07,
         slide: 0.08,
@@ -480,7 +480,7 @@ export const SOLO_VIOLA_PRESETS: readonly FactoryPreset[] = [
     category: 'plucked',
     instrument: {
       deviceId: 'solo-viola',
-      preset: 'Round pluck',
+      preset: 'Round under the finger',
       params: { release: 0.7, room: 0.1, volume: -17 },
     },
     effects: [{ deviceId: 'ambient-comp', preset: 'Pluck tamer', params: { ratio: 2, makeup: 2 } }],
@@ -494,7 +494,7 @@ export const SOLO_VIOLA_PRESETS: readonly FactoryPreset[] = [
     category: 'plucked',
     instrument: {
       deviceId: 'solo-viola',
-      preset: 'Bright pluck',
+      preset: 'Bright and picked',
       params: { place: 0.5, wood: 0, room: 0.2, volume: -13.5 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Room', params: { mix: 0.12 } }],

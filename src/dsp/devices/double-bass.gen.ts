@@ -377,7 +377,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       room: 0.12,
       volume: -5,
     },
-    'Long warm pluck': {
+    'Let it ring warm': {
       stroke: 4,
       place: 0.05,
       attack: 0.2,
@@ -412,7 +412,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       room: 0.18,
       volume: -8,
     },
-    'Low drone': {
+    'Ground under it all': {
       leftHand: 2,
       string: 1,
       vibrato: 0,

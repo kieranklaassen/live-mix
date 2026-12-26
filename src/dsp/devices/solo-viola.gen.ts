@@ -367,7 +367,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
   experimental: true,
   presets: {
     'Slow solo': {},
-    'Inner voice': {
+    'Between two others': {
       vibrato: 0.25,
       speed: 0.4,
       swell: 0.35,
@@ -456,7 +456,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       room: 0.3,
       volume: -10,
     },
-    'Round pluck': {
+    'Round under the finger': {
       stroke: 4,
       place: 0.2,
       attack: 0.1,
@@ -467,7 +467,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       room: 0.24,
       volume: -8,
     },
-    'Bright pluck': {
+    'Bright and picked': {
       stroke: 4,
       place: 0.75,
       release: 5,

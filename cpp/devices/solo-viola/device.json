@@ -597,7 +597,7 @@
   ],
   "presets": {
     "Slow solo": {},
-    "Inner voice": {
+    "Between two others": {
       "vibrato": 0.25,
       "speed": 0.4,
       "swell": 0.35,
@@ -686,7 +686,7 @@
       "room": 0.3,
       "volume": -10.0
     },
-    "Round pluck": {
+    "Round under the finger": {
       "stroke": 4,
       "place": 0.2,
       "attack": 0.1,
@@ -697,7 +697,7 @@
       "room": 0.24,
       "volume": -8.0
     },
-    "Bright pluck": {
+    "Bright and picked": {
       "stroke": 4,
       "place": 0.75,
       "release": 5,

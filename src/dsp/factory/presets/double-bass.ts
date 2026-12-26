@@ -289,7 +289,7 @@ export const DOUBLE_BASS_PRESETS: readonly FactoryPreset[] = [
     category: 'bass',
     instrument: {
       deviceId: 'double-bass',
-      preset: 'Long warm pluck',
+      preset: 'Let it ring warm',
       params: { release: 2.5, room: 0.18, volume: -19 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Room', params: { mix: 0.1 } }],
@@ -320,7 +320,7 @@ export const DOUBLE_BASS_PRESETS: readonly FactoryPreset[] = [
     category: 'plucked',
     instrument: {
       deviceId: 'double-bass',
-      preset: 'Long warm pluck',
+      preset: 'Let it ring warm',
       params: {
         slide: 0.85,
         place: 0.3,
@@ -357,7 +357,7 @@ export const DOUBLE_BASS_PRESETS: readonly FactoryPreset[] = [
     category: 'drone',
     instrument: {
       deviceId: 'double-bass',
-      preset: 'Low drone',
+      preset: 'Ground under it all',
       params: { attack: 0.7, release: 1.2, room: 0.22, volume: -11 },
     },
     effects: [{ deviceId: 'ambient-eq', preset: 'Drone', params: { presence: -2 } }],
