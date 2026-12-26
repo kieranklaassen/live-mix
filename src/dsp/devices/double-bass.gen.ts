@@ -16,7 +16,7 @@ export const DOUBLE_BASS_PARAMS = {
     unit: '',
     choices: ['Long bow', 'Short strokes', 'Thrown bow', 'Tremolo', 'Plucked'],
     description:
-      'What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks.',
+      'What the right hand does with a key: draws the bow, bites and stops the string, throws the bow so that it rings after each touch, trembles, or plucks.',
   },
   strokeRate: {
     id: 1,
@@ -27,7 +27,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'log',
     unit: 'Hz',
     description:
-      'How fast the bow goes to and fro in Tremolo, and how fast a thrown bow bounces at first. No two strokes are quite the same length.',
+      'How fast the bow goes to and fro in Tremolo, and how fast a thrown bow comes back for as long as the key is held. No two strokes are quite the same length.',
   },
   press: {
     id: 2,
@@ -49,7 +49,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How fast the bow is drawn. Faster is louder and airier, and the bow is used up sooner, so it turns more often under a held note.',
+      'How fast the bow is drawn. More of it is louder and airier, and the bow is used up sooner, so it turns more often under a held note.',
   },
   place: {
     id: 4,
@@ -60,7 +60,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'Where the string is touched, from over the fingerboard, round and hollow, to beside the bridge, thin and glassy. It moves the plucking finger as well.',
+      'Where the string is touched, from over the fingerboard, round and hollow, to hard at the bridge, where a note turns to whistling glass. It moves the plucking finger too.',
   },
   attack: {
     id: 5,
@@ -71,7 +71,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'log',
     unit: 's',
     description:
-      'How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks.',
+      'How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It also softens the fingertip that plucks.',
   },
   release: {
     id: 6,
@@ -115,7 +115,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: 'Hz',
     description:
-      'How fast the finger rolls. It drifts a little by itself and quickens slightly as a note is played harder.',
+      'How fast the finger rolls. It drifts by itself from turn to turn and quickens slightly as a note is played harder.',
   },
   vibratoDelay: {
     id: 10,
@@ -138,7 +138,7 @@ export const DOUBLE_BASS_PARAMS = {
     unit: '',
     choices: ['Sings', 'Clean slurs', 'Fresh bow', 'Harmonics'],
     description:
-      'What the fingers do: join a line another way each time, simply fall in one bow, take a new bow for each key, or only touch the string so that it whistles like a flute.',
+      'What the fingers do: join a line in another way each time, simply fall in one bow, take a new bow for each key, or only touch the string at the points where it whistles.',
   },
   slide: {
     id: 12,
@@ -183,7 +183,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the wood gives way at its main note, near F below middle C. High up the note there stutters and growls as string and wood fight over it.',
+      'How far the wood gives way at its strongest note, close to the low A string. Turned up, the note there beats and growls as string and wood fight over it.',
   },
   rosin: {
     id: 16,
@@ -238,7 +238,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much the strength of a key changes the bow: a hard key draws faster and leans in, a soft one hardly touches the string. At none every key is alike.',
+      'How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike.',
   },
   hand: {
     id: 21,
@@ -249,7 +249,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late.',
+      'How human both hands are: a finger that lands beside the note and corrects itself, an arm that is never still, starts that come a moment late.',
   },
   wood: {
     id: 22,
@@ -261,7 +261,7 @@ export const DOUBLE_BASS_PARAMS = {
     unit: '',
     choices: ['Warm', 'Clear', 'Dark'],
     description:
-      'Which of three instruments is played. Each has a box, a size and a weight of low and high of its own.',
+      'Which of three basses is played: a warm one, a smaller clear one, or a big dark one. Each has its own weight of low and high and its own best notes.',
   },
   volume: {
     id: 23,
@@ -314,7 +314,7 @@ export const DOUBLE_BASS_METERS = {
   wood8: { id: 27, name: 'Wood at 298 Hz', unit: '', display: true },
   wood9: { id: 28, name: 'Wood at 350 Hz', unit: '', display: true },
   wood10: { id: 29, name: 'Wood at 410 and 475 Hz', unit: '', display: true },
-  wood11: { id: 30, name: 'Wood from 600 Hz to 1.2 kHz', unit: '', display: true },
+  wood11: { id: 30, name: 'Wood above those', unit: '', display: true },
   wood12: { id: 31, name: 'Wood over that', unit: '', display: true },
   wave1: { id: 32, name: 'Wave on the string, part 1', unit: '', display: true },
   wave2: { id: 33, name: 'Wave on the string, part 2', unit: '', display: true },
@@ -362,17 +362,172 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
   name: 'Double Bass',
   category: 'instrument',
   description:
-    'One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along.',
+    'One double bass and one player: four heavy strings that start slowly under the bow and ring long and warm under the finger, with a low string that goes down to C.',
   fingers: true,
   experimental: true,
   presets: {
     'Slow solo': {},
+    'Walking pluck': {
+      stroke: 4,
+      place: 0.45,
+      attack: 0.05,
+      release: 0.7,
+      sympathy: 0.2,
+      vibrato: 0.25,
+      room: 0.12,
+      volume: -6,
+    },
+    'Long warm pluck': {
+      stroke: 4,
+      place: 0.05,
+      attack: 0.2,
+      release: 5,
+      sympathy: 0.9,
+      vibrato: 0.5,
+      vibratoDelay: 0.08,
+      room: 0.35,
+      wood: 2,
+      volume: -6,
+    },
+    'Snap near the end': {
+      stroke: 4,
+      place: 0.95,
+      attack: 0.02,
+      release: 0.35,
+      sympathy: 0.05,
+      vibrato: 0.1,
+      room: 0.1,
+      wood: 1,
+      volume: -13,
+    },
+    Foundation: {
+      vibrato: 0.06,
+      swell: 0.2,
+      leftHand: 1,
+      slide: 0,
+      attack: 0.12,
+      place: 0.32,
+      speed: 0.42,
+      release: 0.4,
+      room: 0.18,
+    },
+    'Low drone': {
+      leftHand: 2,
+      string: 1,
+      vibrato: 0,
+      swell: 0.05,
+      attack: 1,
+      release: 3,
+      speed: 0.32,
+      sympathy: 1,
+      press: 0.62,
+      place: 0.2,
+      wood: 2,
+      room: 0.44,
+      volume: -8,
+    },
+    'High solo song': {
+      string: 4,
+      vibrato: 0.7,
+      vibratoRate: 5.1,
+      slide: 0.6,
+      swell: 0.75,
+      speed: 0.7,
+      press: 0.58,
+      attack: 0.12,
+      room: 0.34,
+      place: 0.45,
+      volume: -10.5,
+    },
+    'Chamber bass': {
+      wood: 1,
+      vibrato: 0.22,
+      touch: 0.85,
+      place: 0.5,
+      release: 0.26,
+      swell: 0.35,
+      room: 0.12,
+      slide: 0.2,
+    },
+    Gravel: {
+      rosin: 1,
+      press: 0.88,
+      speed: 0.32,
+      place: 0.66,
+      attack: 0.03,
+      vibrato: 0.1,
+      swell: 0.15,
+      room: 0.08,
+      leftHand: 1,
+      volume: 0,
+    },
+    'Iron at the bridge': {
+      place: 1,
+      press: 0.4,
+      speed: 0.6,
+      attack: 0.25,
+      vibrato: 0,
+      release: 1,
+      room: 0.46,
+      hand: 0.5,
+    },
+    'Fog over the board': {
+      place: 0,
+      press: 0.32,
+      speed: 0.76,
+      attack: 0.5,
+      vibrato: 0.12,
+      release: 1.1,
+      room: 0.42,
+      volume: -10,
+    },
+    'Muted night': {
+      mute: 0.8,
+      attack: 0.35,
+      swell: 0.55,
+      rosin: 0.1,
+      vibrato: 0.3,
+      release: 1,
+      wood: 2,
+      room: 0.3,
+      volume: -10.5,
+    },
+    'Thunder tremolo': {
+      stroke: 3,
+      strokeRate: 7.5,
+      press: 0.6,
+      place: 0.55,
+      vibrato: 0,
+      release: 0.5,
+      room: 0.46,
+    },
+    'Thrown bow': { stroke: 2, strokeRate: 6, leftHand: 2, press: 0.56, release: 1, room: 0.22 },
+    'Short march': {
+      stroke: 1,
+      leftHand: 2,
+      press: 0.64,
+      attack: 0.04,
+      release: 0.3,
+      room: 0.14,
+      rosin: 0.55,
+      volume: -4.5,
+    },
+    'Far harmonics': {
+      leftHand: 3,
+      attack: 0.3,
+      speed: 0.62,
+      release: 1.8,
+      sympathy: 0.9,
+      room: 0.52,
+      press: 0.44,
+      volume: -3.5,
+    },
   },
 })
 
 export type DoubleBass = WasmDevice<typeof DOUBLE_BASS_PARAMS>
 
-/** One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
+/** One double bass and one player: four heavy strings that start slowly under the bow and ring long and warm under the finger, with a low string that goes down to C. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
 export function createDoubleBass(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof DOUBLE_BASS_PARAMS> = {},

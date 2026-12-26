@@ -259,9 +259,7 @@ inline void Bowed<Of>::step_voice(int v) {
   if (voice.arm.on()) voice.plucked = stroke() == kPlucked;
   const bool plucked = voice.plucked && !voice.free;
   const float shorter = std::exp2(Of::kIs.follows * std::log2(kit::max(hz / make.open_hz, 1.0f)));
-  // Hard is loud more than it is sharp: what is over the usual touch leans less.
-  const float leans = voice.arm.leant(ask_.touch), leant = leans > 0.0f ? leans * Of::kIs.leans_loud : leans;
-  const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f) + (plucked ? 0.0f : Of::kIs.leans_place * leant + voice.arm.strays()), 0.0f, 1.0f);
+  const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f) + (plucked ? 0.0f : voice.arm.strays()), 0.0f, 1.0f);
   ask_.stands = knob;
   const float stands = plucked ? Of::kIs.pluck_far * std::pow(Of::kIs.pluck_near, knob) : Of::kIs.bow_far * std::pow(Of::kIs.bow_near, knob);
   const float place = kit::min(stands * shorter * (1.0f + 0.5f * voice.arm.astray()), plucked ? 0.46f : 0.3f);
@@ -286,7 +284,7 @@ inline void Bowed<Of>::step_voice(int v) {
     if (voice.left && !voice.arm.on()) ring = kit::min(ring, 0.22f);
     if (voice.arm.chokes()) ring = kit::min(ring, 0.35f);
     if (voice.arm.lands()) ring = kit::min(ring, 0.1f);
-    if (voice.arm.stopped()) ring = kit::min(ring, 0.12f);
+    if (voice.arm.stopped()) ring = kit::min(ring, 0.25f);
   }
   // The hair lies in the way of the finest waves, the more the farther out it stands.
   const float shortness = std::log2(kit::max(hz / make.open_hz, 1.0f));
@@ -371,7 +369,7 @@ inline void Bowed<Of>::step_voice(int v) {
   // little; a short stroke is meant to be heard as well as a long one.
   const float balance = plucked ? 1.0f
                                 : std::pow(voice.place * 10.0f, 1.2f) * std::pow(ask_.speed * Of::kIs.draw_usual, -0.4f) *
-                                      (stroke() == kShort ? 1.4f : (stroke() == kThrown ? 1.15f : 1.0f));
+                                      (stroke() == kShort ? (Of::kIs.springs ? 2.0f : 1.4f) : (stroke() == kThrown ? 1.15f : 1.0f));
   // Where the wood gives little of a note the player gives it more.
   // It is the note that is meant for which that is known, and not each place the
   // finger rolls or slides over on its way.
@@ -391,7 +389,7 @@ inline void Bowed<Of>::step_voice(int v) {
   // corner that runs along the string is round and little of it is left.
   const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
   const float edges = voice.free ? 0.0f
-                                 : Of::kIs.plain_edge * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + Of::kIs.leans_edge * leant + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() - 14.0f * voice.light + make.tone -
+                                 : (Of::kIs.turns_soft > 0.0f && knob < 0.4f ? 0.6f : 1.0f) * Of::kIs.plain_edge * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() - 14.0f * voice.light + make.tone -
                                        make.dull * kit::max(0.0f, high_up - 7.0f) - Of::kIs.rounds * kit::max(0.0f, std::log2(hz * 0.002f));
   const float sharp = kit::db_to_gain(kit::clamp(edges, -24.0f, Of::kIs.thins > 0.0f ? 16.0f : 12.0f)) - 1.0f;
   const float moving = std::fabs(voice.arm.speed()) * (voice.arm.weight() > 0.0f ? 1.0f : 0.0f);
