@@ -19,7 +19,10 @@ constexpr bowed::Instrument a_double_bass() {
   it.bow_far = 0.2f, it.bow_near = 0.15f, it.pluck_far = 0.46f, it.pluck_near = 0.4f, it.follows = 0.45f;
   it.heavy_from = 1.3f, it.full_bow = 0.17f, it.pluck = 2.2f;
   it.pluck_quick = 0.0003f, it.pluck_soft = 0.0025f, it.pluck_lags = 0.006f, it.pluck_edge = 2.4f;
-  it.turns_in = 0.034f, it.turn_floats = 0.6f, it.leans_edge = 20.0f;
+  it.turns_in = 0.034f, it.turn_floats = 0.6f, it.leans_edge = 34.0f; it.leans_loud = 0.6f;
+  it.soft_far = 20.0f, it.loud_far = 3.0f, it.leans_place = 0.6f, it.leans_press = 0.25f, it.leans_roll = 1.9f;
+  it.touches = 0.022f, it.touches_more = 2.2f, it.springs = true;
+  it.plain_edge = 24.0f, it.thins = 0.75f, it.pads = 0.3f;
 
   it.spans = 3.0f, it.easy_up = 7.0f, it.board_up = 26.0f, it.high_costs = 1.3f, it.high_costs_top = 0.2f, it.open_costs = 14.0f;
   it.way_near = 0.05f, it.way_step = 0.026f, it.way_leap = 0.018f;
@@ -59,21 +62,21 @@ constexpr bowed::Instrument a_double_bass() {
   it.heard_from = 30.0f, it.heard_to = 3000.0f, it.learnt_hz = 32.703f;
   // One row for each wood.
   const float learnt[3][49] = {
-      {1.9f, 3.0f, 2.6f, 2.8f, -0.8f, 2.1f, 1.7f, 3.0f, 3.4f, 4.5f, 6.2f, 6.6f,
-       5.4f, 3.8f, 3.2f, 2.8f, 3.5f, 4.2f, 2.6f, 3.4f, 3.0f, 3.5f, 5.0f, 4.7f,
-       2.5f, 1.3f, 3.3f, 3.1f, 4.1f, 6.7f, 3.8f, 1.6f, 3.3f, 4.0f, 3.8f, 6.8f,
-       5.2f, 2.7f, 3.8f, 3.7f, 3.7f, 7.6f, 3.6f, 0.3f, 2.2f, 3.6f, 1.2f, 6.5f,
-       12.8f},
-      {1.6f, 2.9f, 1.4f, 1.9f, -0.8f, 0.6f, 0.8f, 0.3f, 2.2f, 1.5f, 3.2f, 4.0f,
-       5.0f, 3.4f, 1.3f, 1.6f, 0.8f, 2.9f, 2.9f, 1.5f, 0.8f, 2.0f, 3.3f, 3.4f,
-       2.8f, -0.1f, 0.1f, 2.0f, 2.1f, 3.3f, 4.7f, 2.9f, -0.5f, 2.2f, 3.8f, 3.9f,
-       5.8f, 2.2f, 1.9f, 0.6f, 2.5f, 3.5f, 5.5f, 2.5f, -4.7f, 3.7f, 1.6f, 4.5f,
-       2.1f},
-      {1.6f, 4.0f, 3.2f, 2.9f, 0.7f, 3.3f, 4.8f, 4.7f, 6.3f, 6.7f, 8.3f, 5.8f,
-       5.0f, 4.8f, 3.9f, 4.4f, 4.2f, 3.3f, 5.1f, 4.5f, 4.8f, 4.4f, 4.5f, 2.3f,
-       2.4f, 4.3f, 4.0f, 4.6f, 6.6f, 3.1f, 2.8f, 4.3f, 4.2f, 4.4f, 7.0f, 4.1f,
-       2.5f, 6.1f, 4.0f, 4.2f, 6.6f, 0.9f, 2.1f, 3.5f, 5.1f, 5.0f, 3.5f, 6.9f,
-       4.2f}};
+      {1.9f, 2.7f, 2.5f, 2.5f, -0.5f, 1.8f, 1.7f, 2.9f, 3.4f, 4.6f, 6.3f, 6.5f,
+       5.5f, 3.7f, 3.3f, 2.7f, 3.1f, 3.8f, 2.3f, 3.5f, 2.8f, 3.4f, 4.8f, 4.4f,
+       2.3f, 1.2f, 3.1f, 2.8f, 3.8f, 6.5f, 3.6f, 1.4f, 2.9f, 3.7f, 3.5f, 6.6f,
+       4.8f, 2.0f, 3.2f, 3.1f, 3.1f, 7.0f, 2.7f, -1.0f, 1.1f, 2.3f, 0.0f, 6.0f,
+       12.3f},
+      {1.6f, 2.7f, 1.3f, 1.6f, -0.4f, 0.3f, 0.8f, 0.2f, 2.0f, 1.4f, 3.2f, 3.8f,
+       4.9f, 3.3f, 1.4f, 1.5f, 0.4f, 2.4f, 2.5f, 1.6f, 0.7f, 1.7f, 3.0f, 3.2f,
+       2.6f, -0.3f, -0.3f, 1.7f, 1.7f, 3.0f, 4.6f, 2.6f, -0.9f, 1.7f, 3.6f, 3.5f,
+       5.4f, 1.7f, 0.9f, 0.1f, 1.8f, 2.4f, 4.9f, 1.0f, -6.6f, 2.4f, 0.7f, 3.7f,
+       1.3f},
+      {1.5f, 3.6f, 3.2f, 2.7f, 1.0f, 3.1f, 4.9f, 4.7f, 6.3f, 6.9f, 8.4f, 5.8f,
+       4.9f, 4.7f, 4.0f, 4.3f, 4.0f, 3.3f, 5.0f, 4.6f, 4.8f, 4.4f, 4.3f, 2.0f,
+       2.3f, 4.3f, 3.8f, 4.4f, 6.5f, 3.0f, 2.5f, 4.2f, 4.0f, 4.2f, 6.8f, 3.7f,
+       2.0f, 5.8f, 3.4f, 3.8f, 6.1f, 0.0f, 1.0f, 2.6f, 4.2f, 3.9f, 2.7f, 6.1f,
+       3.5f}};
   it.learnt_count = 49;
   for (int w = 0; w < it.woods; ++w) {
     for (int k = 0; k < it.learnt_count; ++k) it.wood[w].learnt[k] = learnt[w][k];

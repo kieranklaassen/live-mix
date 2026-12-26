@@ -495,9 +495,9 @@
     {
       "key": "leftHand",
       "name": "Left hand",
-      "choices": ["Sings", "Clean slurs", "Fresh bow"],
+      "choices": ["Sings", "Clean slurs", "Fresh bow", "Harmonics"],
       "default": 0,
-      "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow."
+      "description": "What the fingers do: join a line another way each time, simply fall in one bow, take a new bow for each key, or only touch the string so that it whistles like a flute."
     },
     {
       "key": "slide",

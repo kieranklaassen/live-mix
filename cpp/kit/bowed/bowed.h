@@ -90,7 +90,7 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
   static constexpr float kSway = 2.8f;
   static constexpr float kSets = 0.35f;  // of the time a slip takes: how long the rosin needs to set
 
-  enum LeftHandWay { kSings = 0, kSlurs, kFreshBow };
+  enum LeftHandWay { kSings = 0, kSlurs, kFreshBow, kLightly };
 
   // What a finger on glass has said about one note so far.
   struct Felt {
@@ -132,6 +132,8 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
     float speed = 0.0f, speed_step = 0.0f, weight = 0.0f, weight_step = 0.0f;
     float gain = 0.0f, gain_step = 0.0f;  // into the body
     float sharp = 0.0f, sharp_step = 0.0f, dull = 0.0f;  // how much more of its edge
+    float thin = 0.0f;      // how much less of the rest
+    float light = 0.0f;     // how lightly the finger touches it: 1 on the string's own nodes, less over a stop
     float rasp = 0.0f, rasp_step = 0.0f;  // the hair's own noise
     float hang = 0.0f, hang_step = 0.0f;  // how firmly it hangs on the bridge
     float ear_time = 0.0f;
@@ -165,6 +167,17 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
   static float note_of(float hz) { return 69.0f + 12.0f * std::log2(hz * (1.0f / 440.0f)); }
   // How far down a string goes that has a board of its own under its nut.
   static float under(int voice) { return voice == 0 ? Of::kIs.extends : 0.0f; }
+  // How well a string gives a note to a finger that only touches it: 1 where one of its
+  // own partials is that note, 0.7 over a finger that stops it two octaves under, else 0.
+  float lightly(int voice, float hz) const {
+    if (static_cast<int>(param(kLeftHand) + 0.5f) != kLightly) return 0.0f;
+    const float up = semitones(voice, hz);
+    const float own[] = {12.0f, 19.02f, 24.0f, 27.86f, 31.02f};
+    for (float node : own) {
+      if (std::fabs(up - node) < 0.35f) return 1.0f;
+    }
+    return up > 23.6f ? 0.7f : 0.0f;
+  }
   int stroke() const { return static_cast<int>(param(kStroke) + 0.5f); }
   bool sustains() const { return stroke() == kLong || stroke() == kTremolo; }
   Key* find(int id) {

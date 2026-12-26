@@ -108,7 +108,11 @@ inline float Bowed<Of>::cost(int v, float hz, bool can_take_held) const {
   const float up = semitones(v, hz);
   const int chosen = static_cast<int>(param(kString) + 0.5f) - 1;
   float sum = 0.0f;
-  if (up < -0.35f && up > -0.35f - under(v)) {
+  const float light = lightly(v, hz);
+  if (light > 0.0f) {
+    // Low nodes speak best, and a stop under the finger lies where the hand is.
+    sum += light >= 1.0f ? 0.25f * up - 3.0f : 6.0f + 0.7f * std::fabs(up - 24.0f - hand_at_);
+  } else if (up < -0.35f && up > -0.35f - under(v)) {
     sum += 0.7f * hand_at_ + 2.0f;  // on the board under the nut: a way down for the hand
   } else if (up < -0.35f) {
     sum += 26.0f - 2.0f * up;  // the string would have to be tuned down for it
@@ -119,6 +123,7 @@ inline float Bowed<Of>::cost(int v, float hz, bool can_take_held) const {
     const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + Of::kIs.spans ? up - hand_at_ - Of::kIs.spans : 0.0f);
     sum += 0.7f * away + kit::max(0.0f, up - Of::kIs.easy_up) * (v == 3 ? Of::kIs.high_costs_top : Of::kIs.high_costs) + kit::max(0.0f, up - Of::kIs.board_up) * 4.0f;
   }
+  if (light <= 0.0f && static_cast<int>(param(kLeftHand) + 0.5f) == kLightly) sum += 20.0f;
   // A string that is asked for gets the note, let down when the note lies under it.
   if (v == chosen && up > -15.0f) sum -= 90.0f;
   if (voice.key >= 0) {
@@ -237,6 +242,12 @@ inline float Bowed<Of>::trembles_flat(float hz) const {
 template <class Of>
 inline float Bowed<Of>::reach(int v, float hz) {
   float up = semitones(v, hz);
+  voices_[v].light = lightly(v, hz);
+  if (voices_[v].light > 0.0f) {
+    voices_[v].open_hz = Of::kIs.strings[v].open_hz;
+    if (voices_[v].light < 1.0f) hand_at_ = kit::max(up - 24.0f, 1.0f);
+    return up;
+  }
   if (up < -0.35f && up > 0.35f - under(v)) {
     // Stopped under the nut: the string is as long as the board under it.
     voices_[v].open_hz = Of::kIs.strings[v].open_hz * std::exp2(-under(v) / 12.0f);
@@ -272,7 +283,7 @@ inline void Bowed<Of>::start(int v, Key& key, float wait, bool joined, float way
   voice.free = false;
   Roll roll;
   roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), rolling, ask_.hand, Of::kIs, hands_);
-  voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), roll);
+  voice.hand.place(up, up == 0.0f || voice.light >= 1.0f, 0.13f * ask_.hand * hands_.gaussian(), roll);
   // What a bow usually takes off the pitch is in the finger already.
   float flat = Of::kIs.flat + Of::kIs.flat_hz * key.hz - Of::kIs.flat_low * kit::clamp(Of::kIs.flat_low_note - note_of(key.hz), 0.0f, 16.0f);
   if (stroke() == kPlucked) flat = 0.0f;
@@ -282,6 +293,11 @@ inline void Bowed<Of>::start(int v, Key& key, float wait, bool joined, float way
   voice.ear_time = 0.0f;
   voice.arm.begin(ask_, stroke(), way, key.gain, wait, joined, hands_);
   if (voice.felt.pressed) voice.arm.feed(voice.felt.press);
+  if (!joined && Of::kIs.springs && stroke() == kLong && ask_.pace < 0.32f) {
+    voice.arm.runs();
+    voice.comes = 0.999f;
+    voice.taken = true;
+  }
   newest_ = v;
 }
 
@@ -342,7 +358,7 @@ inline void Bowed<Of>::move(int v, Key& key) {
   if (under(v) > 0.0f) voice.hand.count_from(12.0f * std::log2(from_open / voice.open_hz));
   Roll roll;
   roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), voice.hand.rolling(), ask_.hand, Of::kIs, hands_);
-  voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join, roll);
+  voice.hand.move(there, there == 0.0f || voice.light >= 1.0f, 0.1f * ask_.hand * hands_.gaussian(), join, roll);
   voice.arm.next(ask_, key.gain, join, hands_);
   newest_ = v;
   if (!sustains()) {

@@ -50,6 +50,20 @@ struct Instrument {
   float pluck_quick = 0.0f, pluck_soft = 0.0f, pluck_lags = 0.0f, pluck_edge = 1.0f;
   float turns_in = 0.0f, turn_floats = 0.0f;   // seconds a turn takes, and how much of the weight goes meanwhile
   float leans_edge = 0.0f;   // dB more edge for a key as hard as can be
+  float leans_loud = 1.0f;   // how much of what leans is left past the usual touch
+  float rounds = 0.0f;       // dB less edge for each octave a note lies over 500 Hz
+  // From a breath to all there is: dB a very soft key and a very hard one lie farther
+  // out than the usual touch would take them, how far the bow goes over to the board
+  // and to the bridge with that, how much lighter and heavier it lies, and how much
+  // narrower and wider the finger rolls.
+  float soft_far = 0.0f, loud_far = 0.0f, leans_place = 0.0f, leans_press = 0.0f, leans_roll = 0.0f;
+  // How a thrown stick meets the string: seconds it stays there and periods more, and
+  // whether the string rings on under it as long as it can.
+  float touches = 0.0f, touches_more = 0.0f;
+  bool springs = false;
+  float plain_edge = 15.0f;  // dB from the usual place of the bow to the farthest
+  float thins = 0.0f;        // how much of the low part is left out at the bridge
+  float pads = 0.0f;         // by which power of its shortness a finger takes more of a string's edge
 
   // The hand: semitones that lie under it, how far up a string is still easy and
   // where it ends, for the lower strings and for the highest.

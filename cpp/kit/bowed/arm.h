@@ -11,6 +11,7 @@ namespace bowed {
 class RightArm {
  public:
   static constexpr float kFlutter = 0.8f;
+  static constexpr float kInSpeed = 0.6f;                // how much of soft and loud is in the speed
   static constexpr float kPush = 8.0f, kListen = 12.0f;  // periods
   static constexpr float kCatch = 0.022f;                // metres a second
   static constexpr float kSlowest = 0.012f;
@@ -57,6 +58,17 @@ class RightArm {
     fed_share_ = 0.0f;
     odd_ = 1.0f + 0.12f * hand * rng.bipolar();
     pluck_ready_ = stroke == kPlucked;
+    springs_ = ask.is->springs;
+    runs_ = false;
+    sprung_ = stopped_ = false;
+    alike_ = 1.0f;
+    if (springs_ && stroke != kLong && stroke != kTremolo) {
+      // No stroke is like the last: not in how loud it is nor in where it falls.
+      const float loose = min(3.3333f * hand, 2.0f);
+      alike_ = db_to_gain(1.5f * loose * clamp(rng.gaussian(), -2.0f, 2.0f));
+      waver_place_ = waver_to_place_ = clamp(0.24f * loose * rng.gaussian(), -0.6f, 0.6f);
+      waver_weight_ = 0.12f * loose * rng.bipolar();
+    }
   }
 
   // A finger that lies on the key and presses feeds the stroke from now on, in
@@ -97,6 +109,12 @@ class RightArm {
     from_db_ = clamp(from_db_, 0.0f, max(deep, 0.0f));
     if (join.plain) from_db_ = falls_db_ = dies_ = breath_db_ = 0.0f;
   }
+  // One of many quick notes with a bow each: the hair never stands still for long, and
+  // the string only turns round with it.
+  void runs() {
+    runs_ = true;
+    from_ = 0.0f;
+  }
   // A string crossed to: the hair that is used stays used.
   void carry(const RightArm& other) {
     hair_ = other.hair_;
@@ -109,6 +127,11 @@ class RightArm {
 
   void let_go() {
     if (!on_ || lifting_) return;
+    // A stick that is in the air already comes down and is off by itself.
+    if (stroke_ == kThrown && springs_) {
+      sprung_ = true;
+      return;
+    }
     lifting_ = true;
     away_ = 0.0f;
     // A bow that has hardly begun is thrown off, one that has sung is laid down.
@@ -140,6 +163,15 @@ class RightArm {
   float strength() const { return strength_; }
   // How much harder than usual the key or the finger on it leans in, from -0.7 to 0.3.
   float leant(float touch) const { return lerp(touch * (strength_ - 0.7f), fed_now_ - 0.7f, fed_share_); }
+  // How loud a touch is, in powers of ten: evenly round the usual one, and ever farther
+  // towards both ends. `off` is how far from the usual it is.
+  static float reaches(const Instrument& is, float off) {
+    const float soft = max(-0.12f - off, 0.0f) * 3.3333f, hard = max(off - 0.1f, 0.0f) * 9.0f;
+    const float under = soft < 1.0f ? soft * std::sqrt(soft) : 1.0f + 0.4f * (soft - 1.0f);
+    return 0.95f * off + 0.05f * (is.loud_far * min(hard, 1.5f) - is.soft_far * under);
+  }
+  // The rest of it, that is not in the speed: how lightly it lies on the string.
+  float quiet() const { return quiet_; }
   // 1 while a stroke has just begun and the hand still looks for its place.
   float fresh() const { return joined_ ? 0.0f : 1.0f - smooth_step((since_ - 0.35f) * 5.0f); }
   // How far the note has opened, 0 to 1.
@@ -152,6 +184,10 @@ class RightArm {
   // Between two bounces the stick trembles over a string that is choked by the
   // landing: it rings on for less than it would by itself.
   bool chokes() const { return on_ && damps_ > 0.0f && stroke_ == kThrown; }
+  // A short stroke ends with the hair lying still on the string.
+  bool stopped() const { return stopped_; }
+  // How much louder or softer than meant this one stroke comes out.
+  float alike() const { return alike_; }
   bool take_pluck() {
     if (!pluck_ready_ || since_ < 0.0f) return false;
     pluck_ready_ = false;
@@ -175,6 +211,7 @@ class RightArm {
 
     float touch = lerp(0.7f, strength_, ask.touch);
     float loud = 0.95f * (touch - 0.7f);
+    if (ask.is->soft_far > 0.0f) loud = kInSpeed * reaches(*ask.is, touch - 0.7f);
     if (fed_) {
       // Speed and weight grow together, from a bow that hardly moves.
       const float k = min(1.0f, dt * 150.0f);
@@ -182,7 +219,9 @@ class RightArm {
       fed_now_ += (fed_to_ - fed_now_) * k;
       touch = lerp(touch, fed_now_, fed_share_);
       loud = lerp(loud, 1.35f * (fed_now_ - 0.7f), fed_share_);
+      if (ask.is->soft_far > 0.0f) loud = kInSpeed * reaches(*ask.is, touch - 0.7f);
     }
+    if (ask.is->soft_far > 0.0f) quiet_ = std::pow(10.0f, loud * (1.0f - kInSpeed) / kInSpeed);
     const float full = ask.speed * ask.among * std::pow(10.0f, loud);
     float draw = 0.0f;    // share of the full speed, with its way
     float lay = 1.0f;     // share of the weight that goes with that speed
@@ -192,7 +231,7 @@ class RightArm {
     switch (stroke_) {
       case kLong: long_bow(ask, full, period, dt, rng, &draw, &lay, &least, &bite); break;
       case kShort: short_stroke(ask, period, &draw, &lay, &least, &bite); break;
-      case kThrown: thrown(ask, dt, rng, &draw, &lay, &least); break;
+      case kThrown: thrown(ask, period, dt, rng, &draw, &lay, &least); break;
       case kTremolo: tremolo(ask, dt, rng, &draw, &lay, &least); break;
       default: draw = 0.0f; lay = 0.0f; break;
     }
@@ -211,7 +250,7 @@ class RightArm {
     // Leaving: the bow slows and is lifted, softly or at once.
     if (lifting_) {
       away_ += dt;
-      const float seconds = hurry_ > 0.0f ? hurry_ : clamp((0.4f + 0.35f * min(ask.pace, 1.4f)) * ask.release * brisk_, 0.025f, 4.0f);
+      const float seconds = hurry_ > 0.0f ? hurry_ : clamp((springs_ ? 0.1f + 0.65f * min(ask.pace, 1.0f) + 0.35f * clamp(ask.pace - 1.0f, 0.0f, 0.4f) : 0.4f + 0.35f * min(ask.pace, 1.4f)) * ask.release * brisk_, 0.025f, 4.0f);
       const float left = min(1.0f, 1.0f - away_ / seconds);
       if (left <= 0.0f) {
         on_ = false;
@@ -250,7 +289,7 @@ class RightArm {
     const float warm = 0.5f * slip_speed * ask.soften;
     const float drop = ask.grip_drop * (1.0f - 1.0f / (1.0f + warm + warm * warm));
     const float edge = 2.0f * impedance * v / (place * max(drop, 0.02f));
-    float p = clamp(ask.press + 0.22f * (touch - 0.7f) + 0.10f * bite + leans_, -0.05f, 1.05f) - 0.5f;
+    float p = clamp(ask.press + (0.22f + ask.is->leans_press) * (touch - 0.7f) + 0.10f * bite + leans_, -0.05f, 1.05f) - 0.5f;
     // A stick that falls has its own weight, however lightly the hand holds it.
     if (p < 0.0f && stroke_ == kThrown) p *= 0.4f;
     // The heavier the string and the nearer the bridge, the higher the lower edge.
@@ -258,12 +297,15 @@ class RightArm {
     // and softly on a heavy string it is the slow bow that is soft, not the light one.
     const float out = ask.stands - 0.4f;
     const float heavy = 0.045f * clamp(impedance - ask.is->heavy_from, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f) * (1.0f + 2.5f * max(0.7f - touch, 0.0f));
-    const float middle = (ask.is->full_bow + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
+    const float middle = (ask.is->full_bow + heavy) * std::exp2((out < 0.0f ? 1.6f : (ask.is->thins > 0.0f ? 2.0f : 1.0f)) * out);
     share_ = middle * (p < 0.0f ? std::exp2(5.0f * p) : std::exp2(4.2f * p));
+    // Hard at the bridge nobody holds the string to one slip: it is glass that is wanted.
+    const float glass = ask.is->thins > 0.0f ? smooth_step((ask.stands - 0.76f) * 5.0f) : 0.0f;
     share_ = min(share_, 0.95f);
+    if (ask.is->thins > 0.0f) share_ *= std::exp2((2.0f * ask.hand * patch_ * 3.3333f - 1.9f) * glass);
     // A player who hears the note break up leans in, one who hears it groan lets
     // up; whoever asks for a whisper or a crack gets it.
-    const float care = 1.0f - smooth_step((std::fabs(p) - 0.24f) * 6.0f);
+    const float care = (1.0f - smooth_step((std::fabs(p) - 0.24f) * 6.0f)) * (1.0f - glass);
     slips_ += static_cast<float>(slips) * (1.0f / 7.0f) - slips_ * min(1.0f, dt / (7.0f * period));
     if (since_turn_ > 4.0f * period && !lifting_) {
       // One firm push of a few periods, and then a moment to hear what it did. A
@@ -376,8 +418,9 @@ class RightArm {
     float seconds = max((slurred_ && joined_ ? 0.012f : joined_ ? min(ask.attack, 0.05f) : ask.attack * hurried) * haste_, slurred_ && joined_ ? 0.0f : 4.0f * period);
     // From one bow straight into the next it is a turn like any other.
     if (from_ * way_ < 0.0f) seconds = min(seconds, max(0.035f, 4.0f * period));
+    if (runs_) seconds = 0.014f;
     const float turn_seconds = turns_in_;
-    const float start = from_ / max(full, 1.0e-4f);
+    const float start = runs_ ? 0.5f * way_ * arch_ : from_ / max(full, 1.0e-4f);
     float arch = shape(ask, dt);
     arch_ = arch;
     // However softly it is meant, a bow that all but stands lets no string speak.
@@ -387,7 +430,7 @@ class RightArm {
     // way when it catches: a string pulled from full rest keeps one waiting for
     // twice as many periods.
     const float moves = from_ != 0.0f ? 0.0f : min(0.045f / max(full * arch, 1.0e-3f), clamp(0.2f + 20.0f * period, 0.25f, 0.45f)) * clamp(since_ / period, 0.0f, 1.0f);
-    const float up = moves + (1.0f - moves) * speeding(since_ / seconds);
+    const float up = (runs_ ? 0.0f : moves) + (1.0f - (runs_ ? 0.0f : moves)) * speeding(since_ / seconds);
     float going = way_ * arch, turns = 0.0f;
     if (turning_) {
       const float t = since_turn_ / turn_seconds;
@@ -423,21 +466,48 @@ class RightArm {
   // The bow bites, runs and is off again, and the string rings.
   void short_stroke(const Asked& ask, float period, float* draw, float* lay, float* least, float* bite) {
     const float rise = clamp(0.25f * ask.attack, 0.006f, 0.06f) + period;
-    const float length = 0.075f + 7.0f * period + 0.25f * ask.attack;
+    const float length = springs_ ? min(0.045f + 5.0f * period + 0.25f * ask.attack, max(0.6f * ask.pace, 0.035f + period))
+                                  : 0.075f + 7.0f * period + 0.25f * ask.attack;
     const float t = since_ / length;
     const float start = 0.0f;
     *draw = way_ * 1.5f * speeding(since_ / rise) * (1.0f - 0.55f * smooth_step(t)) + start;
     *lay = t < 0.72f ? 1.0f : clamp((1.0f - t) * 3.5714f, 0.0f, 1.0f);
     *least = 0.5f;
-    *bite = (0.7f + 0.6f * strength_) * std::exp(-since_ / (0.02f + 1.5f * period));
+    if (springs_) {
+      // It begins from the string and ends on it: the bow stands, and lies there still.
+      const float over = (since_ - length) / 0.045f;
+      stopped_ = over > -0.15f;
+      *draw *= alike_ * (1.0f - smooth_step(3.0f * t - 2.0f));
+      *lay = over < 0.0f ? 1.0f : 1.0f - smooth_step(over);
+      if (over < 1.0f) return bites(period, bite);
+    }
+    bites(period, bite);
     if (t >= 1.0f) rest();
   }
+  void bites(float period, float* bite) const { *bite = (0.7f + 0.6f * strength_) * std::exp(-since_ / (0.02f + 1.5f * period)); }
 
   // The stick is let fall and springs back by itself, lower and sooner each time.
-  void thrown(const Asked& ask, float dt, Rng& rng, float* draw, float* lay, float* least) {
+  void thrown(const Asked& ask, float period, float dt, Rng& rng, float* draw, float* lay, float* least) {
     const float gap = (1.0f / ask.stroke_rate) * std::pow(0.9f, static_cast<float>(bounce_)) * odd_;
     const float height = std::pow(0.84f, static_cast<float>(bounce_));
     bounce_at_ += dt;
+    if (springs_) {
+      // One touch: it lands, is heaviest soon, and is off again while the string rings.
+      const float stays = min(ask.is->touches + ask.is->touches_more * period, 0.5f * min(gap, max(ask.pace, 0.06f)));
+      const float w = bounce_at_ / stays;
+      *draw = way_ * 1.5f * alike_ * (0.35f + 0.65f * height) * min(1.0f, 0.4f + since_ / 0.01f);
+      *lay = w < 1.0f ? 1.9f * height * SineTable::lookup(0.5f * std::sqrt(w)) : 0.0f;
+      *least = 0.6f;
+      if (w >= 1.0f && (sprung_ || bounce_ >= 9)) return rest();
+      if (bounce_at_ >= gap) {
+        bounce_at_ -= gap;
+        ++bounce_;
+        odd_ = 1.0f + 0.2f * ask.hand * rng.bipolar();
+        alike_ = db_to_gain(5.0f * ask.hand * clamp(rng.gaussian(), -2.0f, 2.0f));
+        if (gap < 0.034f) rest();
+      }
+      return;
+    }
     const float contact = min(0.36f * gap, 0.05f);
     const float u = bounce_at_ / contact;
     *draw = way_ * 1.35f * (0.35f + 0.65f * height) * min(1.0f, since_ / 0.012f);
@@ -476,6 +546,9 @@ class RightArm {
   }
 
   float hair_long_ = 0.66f;  // metres, some two feet
+  float quiet_ = 1.0f, alike_ = 1.0f;
+  bool runs_ = false;
+  bool springs_ = false, sprung_ = false, stopped_ = false;
   float turns_least_ = 0.027f, heals_ = 0.03f;
   bool slurred_ = false;     // it goes on from the note before
   float note_ = 0.0f;        // seconds since this note began, in whatever bow

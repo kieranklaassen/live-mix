@@ -208,10 +208,11 @@ class LeftHand {
     take(roll, join);
   }
 
-  // One control step of `dt` seconds; `hurry` is how fast the hand is being
+  // One control step of `dt` seconds; `leant` is how much harder than usual the bow
+  // leans in, `hurry` is how fast the hand is being
   // dragged along, semitones a second, and a hand that travels does not roll.
   // Says where the finger is, in semitones.
-  float step(const Asked& ask, float strength, float opened, float hurry, float dt, Rng& rng) {
+  float step(const Asked& ask, float strength, float leant, float opened, float hurry, float dt, Rng& rng) {
     since_ += dt;
     wait_ -= dt;
     if (travel_ < 1.0f && wait_ <= 0.0f) {
@@ -246,7 +247,7 @@ class LeftHand {
       }
       // A hand is never quite where a clean wave would have it.
       wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
-      const float width = ask.is->roll * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm);
+      const float width = ask.is->roll * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm) * clamp(1.0f + ask.is->leans_roll * leant, 0.12f, 1.6f);
       const float sway = SineTable::lookup(turn_);
       // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);
