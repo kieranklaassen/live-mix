@@ -132,13 +132,13 @@ export const SOLO_VIOLA_PARAMS = {
     id: 11,
     name: 'Left hand',
     min: 0,
-    max: 2,
+    max: 3,
     default: 0,
     taper: 'linear',
     unit: '',
-    choices: ['Sings', 'Clean slurs', 'Fresh bow'],
+    choices: ['Sings', 'Clean slurs', 'Fresh bow', 'Harmonics'],
     description:
-      'What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow.',
+      'What the fingers do: join a line another way each time, simply fall in one bow, take a new bow for each key, or only touch the string so that it whistles like a flute.',
   },
   slide: {
     id: 12,

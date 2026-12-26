@@ -50,6 +50,26 @@ struct Instrument {
   float pluck_quick = 0.0f, pluck_soft = 0.0f, pluck_lags = 0.0f, pluck_edge = 1.0f;
   float turns_in = 0.0f, turn_floats = 0.0f;   // seconds a turn takes, and how much of the weight goes meanwhile
   float leans_edge = 0.0f;   // dB more edge for a key as hard as can be
+  float leans_loud = 1.0f;   // how much of what leans is left past the usual touch
+  float rounds = 0.0f;       // dB less edge for each octave a note lies over 500 Hz
+  // From a breath to all there is: dB a very soft key and a very hard one lie farther
+  // out than the usual touch would take them, how far the bow goes over to the board
+  // and to the bridge with that, how much lighter and heavier it lies, and how much
+  // narrower and wider the finger rolls.
+  float soft_far = 0.0f, loud_far = 0.0f, leans_place = 0.0f, leans_press = 0.0f, leans_roll = 0.0f;
+  // How a thrown stick meets the string: seconds it stays there and periods more, and
+  // whether the string rings on under it as long as it can.
+  float touches = 0.0f, touches_more = 0.0f;
+  float rings = 0.0f;        // seconds a string of 220 Hz sings on when the stick is off it
+  bool springs = false;
+  float plain_edge = 15.0f;  // dB from the usual place of the bow to the farthest
+  float thins = 0.0f;        // how much of the low part is left out at the bridge
+  float pads = 0.0f;         // by which power of its shortness a finger takes more of a string's edge
+
+  // How far the arm goes from where it means to be over a held note, in tenths of a
+  // second to some seconds: speed, weight and place each by itself. 0 is not at all.
+  float moves = 0.0f;
+  float opens = 0.0f;        // how many times longer a slow note takes to come out of the air
 
   // The hand: semitones that lie under it, how far up a string is still easy and
   // where it ends, for the lower strings and for the highest.
@@ -61,6 +81,7 @@ struct Instrument {
   // How wide a finger rolls at the full, in semitones, and from which note down (over
   // how many semitones) it rolls narrower and slower.
   float roll = 0.0f, roll_low = 0.0f, roll_low_span = 1.0f, roll_narrows = 0.0f, roll_slows = 0.0f;
+  float roll_floats = 1.0f;  // how unlike the last each turn of it comes
   // What a bow takes off the pitch: cents, more for each hertz, less under a note.
   float flat = 0.0f, flat_hz = 0.0f, flat_low = 0.0f, flat_low_note = 0.0f;
   float trembles = 0.0f, trembles_low = 0.0f, trembles_low_note = 0.0f, trembles_high = 0.0f, trembles_high_hz = 0.0f;
@@ -82,7 +103,7 @@ struct Instrument {
   Wood wood[kMostWoods] = {};  // no two trees are alike
   float tilts_low = 1.0f, tilts_high = 1.0f;  // Hz: where a wood's low and high part lie
   float beams_from = 0.0f, beams_over = 1.0f;  // from where on each part throws its own way
-  float sways_from = 0.0f, sways_over = 1.0f;  // and comes and goes as the player moves
+  float sways_from = 0.0f, sways_over = 1.0f, sways_least = 0.1f;  // and comes and goes as the player moves
   float box_hz = 0.0f, box_q = 0.0f;           // under this it moves no air
   float bare_low = 0.0f, bare_high = 0.0f;     // the strings by themselves
   float near_hz = 0.0f, near = 0.0f, air_hz = 0.0f, air = 0.0f;  // over the last resonance

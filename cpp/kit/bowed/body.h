@@ -302,7 +302,7 @@ class Body {
       of.damp[k] = modes_.damp[k];
       of.left[k] = there ? sign * gain * (1.0f + side) : 0.0f;
       of.right[k] = there ? sign * gain * (1.0f - side) : 0.0f;
-      of.moves[k] = clamp((hz - is.sways_from) / is.sways_over, 0.1f, 1.0f);
+      of.moves[k] = clamp((hz - is.sways_from) / is.sways_over, is.sways_least, 1.0f);
     }
     for (int i = 0; i < kHeard; ++i) of.heard[i] = measure(of, is.heard_from * std::exp2(static_cast<float>(i) / 12.0f));
   }

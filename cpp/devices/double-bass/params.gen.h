@@ -13,7 +13,7 @@
 //    8  vibrato: 0..1, default 0.4
 //    9  vibratoRate: 3..8 Hz, default 4.6
 //   10  vibratoDelay: 0.03..3 s, default 0.35
-//   11  leftHand: 0 Sings, 1 Clean slurs, 2 Fresh bow, default 0
+//   11  leftHand: 0 Sings, 1 Clean slurs, 2 Fresh bow, 3 Harmonics, default 0
 //   12  slide: 0..1, default 0.35
 //   13  string: 0 Nearest, 1 E string, 2 A string, 3 D string, 4 G string, default 0
 //   14  sympathy: 0..1, default 0.45
@@ -61,7 +61,7 @@ enum Param : int {
 };
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.03f, 0.0f, 0.0f, 3.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
-inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 2.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 6.0f};
+inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 3.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 6.0f};
 inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.16f, 0.5f, 0.5f, 0.4f, 4.6f, 0.35f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.28f, 0.7f, 0.3f, 0.0f, -9.0f};
 
 }  // namespace double_bass

@@ -122,7 +122,7 @@ struct Join {
       seconds = (is.slide_least + is.slide_more * rng.uniform() + is.slide_far * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
       const float usual = far < 1.5f ? is.way_near : (far < 2.6f ? is.way_step : is.way_leap);
-      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 1.6f)), 0.004f, 0.09f) * quick;
+      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.75f * loose * clamp(rng.gaussian(), -2.0f, 1.5f)), 0.004f, 0.09f) * quick;
       falls = leap || seconds < 0.012f;
     }
     wait = 0.003f * rng.uniform() * min(loose, 1.0f);
@@ -141,7 +141,7 @@ struct Join {
       }
     }
     dip *= min(loose, 1.0f);
-    noise *= min(loose, 1.0f);
+    noise *= 0.4f * min(loose, 1.0f);
     dip_at = clamp(0.4f * seconds + 0.006f + 0.008f * loose * rng.gaussian(), 0.002f, 0.03f) * quick;
     heals = clamp(0.025f + 0.01f * loose * rng.gaussian(), 0.012f, 0.05f) * quick;
     level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
@@ -208,10 +208,11 @@ class LeftHand {
     take(roll, join);
   }
 
-  // One control step of `dt` seconds; `hurry` is how fast the hand is being
+  // One control step of `dt` seconds; `leant` is how much harder than usual the bow
+  // leans in, `hurry` is how fast the hand is being
   // dragged along, semitones a second, and a hand that travels does not roll.
   // Says where the finger is, in semitones.
-  float step(const Asked& ask, float strength, float opened, float hurry, float dt, Rng& rng) {
+  float step(const Asked& ask, float strength, float leant, float opened, float hurry, float dt, Rng& rng) {
     since_ += dt;
     wait_ -= dt;
     if (travel_ < 1.0f && wait_ <= 0.0f) {
@@ -241,12 +242,12 @@ class LeftHand {
       turn_ += rate * dt;
       if (turn_ >= 1.0f) {
         turn_ -= 1.0f;
-        rate_drift_ = 0.4f * rate_drift_ + 0.6f * ask.hand * rng.bipolar();
+        rate_drift_ = 0.4f * rate_drift_ + 0.6f * ask.is->roll_floats * ask.hand * rng.bipolar();
         depth_drift_ = clamp(0.4f * depth_drift_ + 1.5f * ask.hand * rng.bipolar(), -0.7f, 0.8f);
       }
       // A hand is never quite where a clean wave would have it.
       wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
-      const float width = ask.is->roll * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm);
+      const float width = ask.is->roll * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm) * clamp(1.0f + ask.is->leans_roll * leant, 0.12f, 1.6f);
       const float sway = SineTable::lookup(turn_);
       // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);
