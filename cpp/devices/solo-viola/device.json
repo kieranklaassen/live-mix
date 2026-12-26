@@ -1,0 +1,606 @@
+{
+  "id": "solo-viola",
+  "name": "Solo Viola",
+  "category": "instrument",
+  "description": "One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along.",
+  "class": "SoloViola",
+  "header": "solo_viola.h",
+  "sources": [],
+  "vector": true,
+  "memoryMb": 4,
+  "meters": [
+    {
+      "key": "bow",
+      "name": "Place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "draw",
+      "name": "Speed of the bow, down or up",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "weight",
+      "name": "Weight on the string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "string",
+      "name": "String of the newest note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "finger",
+      "name": "Finger along the string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "swing",
+      "name": "String under the bow",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "slips",
+      "name": "Slips in each period",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringC",
+      "name": "How far the C string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopC",
+      "name": "Share of the C string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesC",
+      "name": "Weight of the bow on the C string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringG",
+      "name": "How far the G string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopG",
+      "name": "Share of the G string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesG",
+      "name": "Weight of the bow on the G string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringD",
+      "name": "How far the D string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopD",
+      "name": "Share of the D string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesD",
+      "name": "Weight of the bow on the D string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringA",
+      "name": "How far the A string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopA",
+      "name": "Share of the A string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesA",
+      "name": "Weight of the bow on the A string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "place",
+      "name": "The bow from the bridge, as a share of what sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood1",
+      "name": "Wood at 220 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood2",
+      "name": "Wood at 328 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood3",
+      "name": "Wood at 366 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood4",
+      "name": "Wood at 402 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood5",
+      "name": "Wood at 446 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood6",
+      "name": "Wood at 520 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood7",
+      "name": "Wood at 600 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood8",
+      "name": "Wood at 690 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood9",
+      "name": "Wood at 770 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood10",
+      "name": "Wood at 860 and 950 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood11",
+      "name": "Wood from 600 Hz to 1.2 kHz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood12",
+      "name": "Wood over that",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave1",
+      "name": "Wave on the string, part 1",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave2",
+      "name": "Wave on the string, part 2",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave3",
+      "name": "Wave on the string, part 3",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave4",
+      "name": "Wave on the string, part 4",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave5",
+      "name": "Wave on the string, part 5",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave6",
+      "name": "Wave on the string, part 6",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave7",
+      "name": "Wave on the string, part 7",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave8",
+      "name": "Wave on the string, part 8",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave9",
+      "name": "Wave on the string, part 9",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave10",
+      "name": "Wave on the string, part 10",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave11",
+      "name": "Wave on the string, part 11",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave12",
+      "name": "Wave on the string, part 12",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave13",
+      "name": "Wave on the string, part 13",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave14",
+      "name": "Wave on the string, part 14",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave15",
+      "name": "Wave on the string, part 15",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave16",
+      "name": "Wave on the string, part 16",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave17",
+      "name": "Wave on the string, part 17",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave18",
+      "name": "Wave on the string, part 18",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave19",
+      "name": "Wave on the string, part 19",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave20",
+      "name": "Wave on the string, part 20",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave21",
+      "name": "Wave on the string, part 21",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave22",
+      "name": "Wave on the string, part 22",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave23",
+      "name": "Wave on the string, part 23",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave24",
+      "name": "Wave on the string, part 24",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave25",
+      "name": "Wave on the string, part 25",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave26",
+      "name": "Wave on the string, part 26",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave27",
+      "name": "Wave on the string, part 27",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave28",
+      "name": "Wave on the string, part 28",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave29",
+      "name": "Wave on the string, part 29",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave30",
+      "name": "Wave on the string, part 30",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave31",
+      "name": "Wave on the string, part 31",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave32",
+      "name": "Wave on the string, part 32",
+      "unit": "",
+      "display": true
+    }
+  ],
+  "experimental": true,
+  "params": [
+    {
+      "key": "stroke",
+      "name": "Stroke",
+      "choices": ["Long bow", "Short strokes", "Thrown bow", "Tremolo", "Plucked"],
+      "default": 0,
+      "description": "What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks."
+    },
+    {
+      "key": "strokeRate",
+      "name": "Stroke rate",
+      "min": 3,
+      "max": 14,
+      "default": 8.5,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "How fast the bow goes to and fro in Tremolo, and how fast a thrown bow bounces at first. No two strokes are quite the same length."
+    },
+    {
+      "key": "press",
+      "name": "Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How heavily the hair lies on the string, for its speed and its place. The middle sings; far down it only whispers, far up it groans and cracks."
+    },
+    {
+      "key": "speed",
+      "name": "Bow speed",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How fast the bow is drawn. Faster is louder and airier, and the bow is used up sooner, so it turns more often under a held note."
+    },
+    {
+      "key": "place",
+      "name": "Bow place",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "Where the string is touched, from over the fingerboard, round and hollow, to beside the bridge, thin and glassy. It moves the plucking finger as well."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.02,
+      "max": 3,
+      "default": 0.11,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.03,
+      "max": 6,
+      "default": 0.36,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bow takes to leave the string when a key is let go, and how long the string may ring after it."
+    },
+    {
+      "key": "swell",
+      "name": "Swell",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far each bow grows from its start and falls away before it turns. At none every bow is drawn evenly from end to end."
+    },
+    {
+      "key": "vibrato",
+      "name": "Vibrato",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "description": "How wide the finger rolls. It rolls back from the note more than over it, a little differently each time, and an open string has none."
+    },
+    {
+      "key": "vibratoRate",
+      "name": "Vibrato rate",
+      "min": 3,
+      "max": 8,
+      "default": 5.3,
+      "unit": "Hz",
+      "description": "How fast the finger rolls. It drifts a little by itself and quickens slightly as a note is played harder."
+    },
+    {
+      "key": "vibratoDelay",
+      "name": "Vibrato delay",
+      "min": 0.03,
+      "max": 3,
+      "default": 0.28,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a note stands still before the finger begins to roll. The rolling then grows for about as long again."
+    },
+    {
+      "key": "leftHand",
+      "name": "Left hand",
+      "choices": ["Sings", "Clean slurs", "Fresh bow"],
+      "default": 0,
+      "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow."
+    },
+    {
+      "key": "slide",
+      "name": "Slides",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How often the hand slides to a note so that one hears it, and how long it takes. At none it never does, at the full every joined note is slid to."
+    },
+    {
+      "key": "string",
+      "name": "String",
+      "choices": ["Nearest", "C string", "G string", "D string", "A string"],
+      "default": 0,
+      "description": "The string a note is played on: the one nearest to where the hand is, or one of the four wherever the note can be found on it."
+    },
+    {
+      "key": "sympathy",
+      "name": "Open strings",
+      "min": 0,
+      "max": 1,
+      "default": 0.45,
+      "description": "How freely the strings that are not played ring along through the bridge. They answer the notes they hold in themselves; at none they are damped."
+    },
+    {
+      "key": "wolf",
+      "name": "Wolf",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "How far the wood gives way at its main note, near F below middle C. High up the note there stutters and growls as string and wood fight over it."
+    },
+    {
+      "key": "rosin",
+      "name": "Rosin",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How much rosin is on the hair. More of it grips harder and lets go with a grain that is heard in every slip; none is silky."
+    },
+    {
+      "key": "body",
+      "name": "Body",
+      "min": 0,
+      "max": 1,
+      "default": 0.86,
+      "description": "How much is heard of the wood and the air inside it, against the bare pull of the strings on the bridge."
+    },
+    {
+      "key": "mute",
+      "name": "Mute",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "A weight on the bridge, from none to a heavy practice mute. The more it weighs, the darker, softer and farther away the sound."
+    },
+    {
+      "key": "room",
+      "name": "Room",
+      "min": 0,
+      "max": 1,
+      "default": 0.28,
+      "description": "The wooden room it is played in, from none to a small hall. It is always a short one."
+    },
+    {
+      "key": "touch",
+      "name": "Touch",
+      "min": 0,
+      "max": 1,
+      "default": 0.7,
+      "description": "How much the strength of a key changes the bow: a hard key draws faster and leans in, a soft one hardly touches the string. At none every key is alike."
+    },
+    {
+      "key": "hand",
+      "name": "Human hand",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late."
+    },
+    {
+      "key": "wood",
+      "name": "Wood",
+      "choices": ["Warm", "Clear", "Dark"],
+      "default": 0,
+      "description": "Which of three instruments is played. Each has a box, a size and a weight of low and high of its own."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -9,
+      "unit": "dB",
+      "description": "Output level of the instrument. A soft clip after it rounds off the peaks when several strings are played hard."
+    }
+  ],
+  "presets": {
+    "Slow solo": {}
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit. Four digital waveguide strings with a twisting wave beside the sideways one, a bow whose grip follows the warmth of the rosin (after the published studies of rosin that softens as it is warmed), solved exactly at every sample at twice the rate, one bridge that all strings share and eight resonances of the body that move it, and a hundred and sixty resonances that are heard. The bow is kept in the playable range of weight for its speed and place by the known law of its two edges. A player with two hands and an ear works the controls. The figures are voiced by measurement and are not those of a particular instrument."
+  },
+  "fingers": true
+}
