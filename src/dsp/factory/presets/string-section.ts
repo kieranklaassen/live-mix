@@ -319,7 +319,7 @@ export const STRING_SECTION_PRESETS: readonly FactoryPreset[] = [
     preview: CEILING,
   },
   {
-    id: 'string-section-leaves-before-rain',
+    id: 'string-section-poplars-before-rain',
     name: 'Poplars before rain',
     description:
       'A soft tremolo far from the bridge. Forty bows shake, each at its own pace, and together they only rustle.',

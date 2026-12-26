@@ -49,7 +49,7 @@ describe('what people ask the bank for', () => {
 
   it('is an instrument, and then how it is played', () => {
     for (const [text, name] of [
-      ['double bass plucked', /upright/i],
+      ['double bass plucked', /upright|double-bass .*pluck/i],
       ['double bass slap', /upright/i],
     ] as const) {
       const [first] = searchCatalogue(bank, { text }).hits

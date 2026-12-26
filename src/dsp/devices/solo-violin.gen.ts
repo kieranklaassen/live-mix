@@ -481,7 +481,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       rosin: 0.6,
       volume: -8,
     },
-    'Dark on the low': {
+    'Down on the G string': {
       wood: 2,
       string: 1,
       place: 0.16,

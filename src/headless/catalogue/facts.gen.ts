@@ -1281,7 +1281,7 @@ solo-violin|-24 960 .13 .46 4.5 24 108
  Plucked and ringing|-21 500 .03 0 .65 24 96
  Nervous tremolo|-21 2000 .1 .43 4.4 24 108
  Whisper|-22 2100 .02 .94 4.9 24 108
- Dark on the low|-26 580 .21 .47 4.5 30 108
+ Down on the G string|-26 580 .21 .47 4.5 30 108
  Thrown bow|-25 1000 .035 0 1 24 108
  Short and firm|-23 2100 .02 0 .17 24 108
  Whistling harmonics|-24 850 .18 1.1 5.1 24 108
@@ -3906,7 +3906,7 @@ string-section-the-whole-valley|-25 730 .48 .75 4.8 24 96
 string-section-bows-on-velvet|-27 410 .6 1.2 5.2 36 96
 string-section-snow-on-the-roof|-26 360 .64 1.5 5.5 30 84
 string-section-pale-ceiling|-28 380 .36 1.3 5.3 36 96
-string-section-leaves-before-rain|-27 600 .74 .93 4.9 48 96
+string-section-poplars-before-rain|-27 600 .74 .93 4.9 48 96
 string-section-below-the-trapdoor|-27 240 .46 1.8 5.8 24 54
 string-section-five-at-a-table|-26 730 .24 .5 4.5 48 84
 string-section-rails-at-midnight|-26 590 .065 0 .45 24 84

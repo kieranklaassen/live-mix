@@ -321,7 +321,7 @@ export const SOLO_VIOLIN_PRESETS: readonly FactoryPreset[] = [
     category: 'string',
     instrument: {
       deviceId: 'solo-violin',
-      preset: 'Dark on the low',
+      preset: 'Down on the G string',
       params: { room: 0.16, volume: -13.5 },
     },
     effects: [
