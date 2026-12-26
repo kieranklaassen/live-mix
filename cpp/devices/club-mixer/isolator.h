@@ -351,7 +351,7 @@ class Sweep {
   // How far the knob has to be out of the middle for the filter to be whole.
   static constexpr float kIn = 0.07f;
   // What a lamp as bright as a full level adds to the damping.
-  static constexpr double kLamp = 0.26;
+  static constexpr double kLamp = 0.2;
 
   struct Part {
     Glide glide;

@@ -9,41 +9,84 @@ namespace club_mixer_test {
 using namespace livemix;
 using namespace livemix::club_mixer;
 
-// --- held part by part -------------------------------------------------------------------------
+// --- leaned on ---------------------------------------------------------------------------------
 
-// The figure this mixer is known by: a loud kick is held and what sounds over
-// it is not.
-inline void test_parts_hold_alone() {
-  for (float place : {0.0f, 1.0f}) {
-    // Half a second of a low tone at full level over three quiet ones.
-    std::vector<float> x(static_cast<size_t>(2.5f * kRate));
-    const float quiet[2] = {1100.0f, 8000.0f};
-    for (float hz : quiet) {
-      const std::vector<float> more = sine(hz, 2.5f, kRate, gain(-34.0f));
+// The figure this mixer is known by: a kick stays as big as it is or grows,
+// and what is round it leans back and is there again before the next one.
+inline void test_lean() {
+  double last = 0.0;
+  for (float place : {0.0f, 2.0f}) {
+    // Kicks on the beat of 120 over three quiet tones.
+    std::vector<float> x(static_cast<size_t>(4.0f * kRate));
+    for (float hz : {1100.0f, 8000.0f}) {
+      const std::vector<float> more = sine(hz, 4.0f, kRate, gain(-34.0f));
       for (size_t i = 0; i < x.size(); ++i) x[i] += more[i];
     }
-    const std::vector<float> kick = sine(60.0f, 2.5f, kRate, 1.0f);
-    for (size_t i = 48000; i < 72000; ++i) x[i] += kick[i];
+    const std::vector<float> quiet = x;
+    for (size_t i = 0; i < x.size(); ++i) {
+      const double t = static_cast<double>(i % 24000) / kRate;
+      x[i] += static_cast<float>(0.7 * std::exp(-t / 0.12) * std::sin(2.0 * kPi * 60.0 * t));
+    }
     start({{kPlace, place}});
     const std::vector<float> y = run(desk, x).left;
-    double moved[2];
-    for (int i = 0; i < 2; ++i)
-      moved[i] = db(tone_level(y, quiet[i], kRate, 57600, 72000) / tone_level(x, quiet[i], kRate, 57600, 72000));
-    const double low = db(tone_level(y, 60.0, kRate, 57600, 72000));
-    say("place %g, a kick at full level is held %.1f dB, 1.1 kHz moves by %+.2f and 8 kHz by %+.2f", place, low, moved[0], moved[1]);
-    EXPECT(low < -1.5 && std::fabs(moved[0]) < 0.6 && std::fabs(moved[1]) < 0.1, label);
+    // 40 ms each, 60 ms after the last kick but one and just before the next.
+    const auto moved = [&](double hz, double after) {
+      const size_t from = 144000 + 31 + static_cast<size_t>(after * kRate);
+      return db(tone_level(y, hz, kRate, from, from + 1920) / tone_level(quiet, hz, kRate, from, from + 1920));
+    };
+    const double lean = moved(1100.0, 0.06), back = moved(1100.0, 0.44), top = moved(8000.0, 0.06);
+    const double kick = db(rms(y, 144000, 150000) / rms(x, 144000, 150000));
+    say("place %g, round a kick the middle leans back %.1f dB and stands at %.1f before the next, the top %.1f; the kick %+.1f", place, lean, back,
+        top, kick);
+    EXPECT(lean < -0.8 && lean > -4.5 && back > lean + 0.5 && top > lean + 0.4 && top < -0.1 && kick > 0.3 && kick < 3.0 && lean < last - 0.5, label);
+    last = lean;
   }
-  // The same level in each part: the middle steps back first.
+  // With the lows gone there is nothing to lean on.
+  start({{kPlace, 2.0f}, {kLows, -1.0f}});
+  const std::vector<float> bass = sine(60.0f, 1.0f, kRate, 0.7f);
+  run(desk, bass);
+  say("the lows thrown out: the transformer is drawn down %.2f dB", desk.meter(2));
+  EXPECT(desk.meter(2) < 0.05f, label);
+}
+
+// What it does to a whole mix that is leaned on: more floor, less middle, and
+// the top in between. Each step of Gain does more of it.
+inline void test_character() {
+  double before = 0.0;
+  for (float drive : {-6.0f, 0.0f, 6.0f, 12.0f}) {
+    const std::vector<float> x = band_plays(4.0f, -14.0f);
+    start({{kPlace, 2.0f}, {kGain, drive}});
+    const std::vector<float> y = run(desk, x).left;
+    const auto moved = [&](double hz) { return db(tone_level(y, hz, kRate, 48000) / tone_level(x, hz, kRate, 48000)); };
+    const double low = moved(55.0), middle = 0.5 * (moved(330.0) + moved(660.0));
+    say("gain %g: the floor of a mix moves %+.1f dB and its middle %+.1f", drive, low, middle);
+    EXPECT(low - middle > before + 0.3 && low - middle < 8.0, label);
+    before = low - middle;
+  }
+  EXPECT(before > 2.5, "leaned on it is another mixer");
+  // Part of what a hot mixer holds is given back, so Gain is no fader.
+  const std::vector<float> x = band_plays(4.0f, -14.0f);
+  double kept[2];
+  for (int hot = 0; hot < 2; ++hot) {
+    start({{kPlace, 0.0f}, {kGain, hot ? 10.0f : 0.0f}});
+    kept[hot] = db(rms(run(desk, x).left, 48000) / rms(x, 48000));
+  }
+  say("a mix comes out at %+.1f dB with no gain and at %+.1f with 10 dB of it", kept[0], kept[1]);
+  EXPECT(kept[1] - kept[0] > -1.0 && kept[1] - kept[0] < 3.0, label);
+}
+
+inline void test_parts_hold() {
+  // The same level in each part: the lows grow, the others step back.
   const Setting sum = {{kPlace, 2.0f}};
   const auto held = [&](float hz) { return -6.0 - db(tone_level(tone(sum, hz, -6.0f).left, hz, kRate, kSettled)); };
   const double low = held(80.0f), middle = held(1000.0f), high = held(9000.0f);
   say("a tone at -6 dBFS is held %.1f dB at 80 Hz, %.1f at 1 kHz, %.1f at 9 kHz", low, middle, high);
-  EXPECT(middle > low + 2.0 && high > low, label);
+  EXPECT(low < -0.5 && middle > low + 2.0 && high > low, label);
   double last = -0.1;
   for (float hold : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
     tone(with(sum, {{kHold, hold}}), 1000.0f, 0.0f);
     say("hold %g: a full tone is held %.1f dB", hold, desk.meter(0));
-    EXPECT(hold == 0.0f ? desk.meter(0) == 0.0f : desk.meter(0) > last + 0.8f, label);
+    EXPECT(hold == 0.0f ? desk.meter(0) == 0.0f : desk.meter(0) > last + 0.4f, label);
     last = desk.meter(0);
   }
 }
@@ -189,7 +232,7 @@ inline void test_hands() {
       const double heard = db(edge(y.left, 24000, 90000));
       say("control %d %s: %.0f dBFS over 5 kHz, peak %+.1f dB", id, jumps ? "thrown on and off" : "turned across and back", heard,
           db(peak(y.left, 24000) / 0.35));
-      EXPECT(heard < -62.0 && peak(y.left, 24000) < 0.35 * (id == kSweep ? 3.2 : 3.0), label);
+      EXPECT(heard < -62.0 && peak(y.left, 24000) < 0.35 * 3.4, label);
     }
   }
   // Corners swept while their part is gone.
@@ -205,7 +248,7 @@ inline void test_hands() {
   const Stereo y = by_hand(x, kLows, [](double t) { return t > 0.7 && t < 1.2 ? -1.0f : 0.0f; });
   const auto at = [&](double t) { const size_t i = static_cast<size_t>(t * kRate); return db(peak(y.left, i, i + 540) / 0.35); };
   say("the lows thrown out: %.1f dB after 40 ms, back to %.1f dB 40 ms after they return", at(0.74), at(1.24));
-  EXPECT(at(0.74) < -34.0 && std::fabs(at(1.24)) < 0.5, label);
+  EXPECT(at(0.74) < -34.0 && std::fabs(at(1.24) - at(0.66)) < 0.5, label);
 }
 
 }  // namespace club_mixer_test

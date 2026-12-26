@@ -1,29 +1,35 @@
 #pragma once
 
 // Club Mixer: a channel, a group or the sum of a mixer that is played: three
-// big knobs that take a part of the sound out and bring it back, a sweep, and
-// a push.
+// big knobs that take a part of the sound out and bring it back, a sweep that
+// sings a little, and a push. Leaned on, its lows swell and the rest leans
+// back round them, in time with the kick.
 //
 //   in -> push -> sweep -> isolator [ x what its three amplifiers hold ] ->
-//         x booth limiter -> twice the rate { clean way ------------------+-> }
-//                                             fader's pair, or the two    |
-//                                             adding pairs and light iron +
+//         coil of the lows -> x booth limiter ->
+//         twice the rate { clean way --------------------------+-> }
+//                          fader's pair, or the two adding     |
+//                          pairs, and light iron --------------+
 //         -> x output -> + hiss -> out
 //
 // - The isolator (isolator.h) is one filter with the levels of a circuit of
 //   three, and in the middle it is a wire, bit for bit.
-// - Behind each of its knobs is an amplifier with a supply of its own
-//   (amplifiers.h). A loud part is held back slowly, by itself: the kick does
-//   not duck the hats. What is held is worked into the gains of the isolator,
-//   so holding bends nothing, turns no phase and costs next to nothing.
-// - The transistors bend evenly to both sides, late and over a long way, and
-//   only the lows and the middle. Where channels are added the lows have their
-//   own pair and the middle its own, so a deep bass puts no dirt on a voice.
+// - Behind each of its knobs is an amplifier, and one transformer feeds the
+//   three (amplifiers.h). A kick draws it down: the middle and the highs lean
+//   back a little and are there again before the next one, and the coil the
+//   lows go through rings up. What is held is worked into the gains of the
+//   isolator, so holding bends nothing, turns no phase and costs next to
+//   nothing.
+// - The transistors bend late and over a long way, and only the lows and the
+//   middle: a voice evenly to both sides, a bass with some of its octave.
+//   Where channels are added the lows have their own pair and the middle its
+//   own, so a deep bass puts no dirt on a voice.
 // - The sum has a limiter for the booth: slow and shallow.
 // - Which parts a place has: a channel the one pair of its fader; a group the
 //   two adding pairs, what leaks across and a little of the iron; the sum the
 //   same with the whole of the iron, and the booth's limiter.
-// - The drive is Gain times Amount and the level is given back (kit::Heat).
+// - The drive is Gain times Amount and the level is given back (kit::Heat),
+//   with half of what the harder drive makes the amplifiers hold.
 //   With Amount at none the input comes out 31 samples late, bit for bit, but
 //   for the filters and the push.
 
@@ -56,6 +62,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     isolator_.init(sr, period_);
     amplifiers_.init(sr, period_);
     booth_.init(sr, period_);
+    coil_.init(sr, period_);
     way_.init();
     for (kit::Stage* stage : {&fader_, &lows_pair_, &middle_pair_}) stage->init(twice);
     body_.init(twice, kBodyHz);
@@ -102,6 +109,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
       if (!wired_) {
         x = isolator_.process(x);
         amplifiers_.hear(isolator_);
+        if (!all_.none()) x = coil_.process(x);
       }
       booth_cut_ += booth_step_;
       x *= static_cast<double>(1.0f - booth_cut_);
@@ -111,7 +119,8 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
       way_.process(&l, &r, all_.none(), [this](float* a, float* b) { circuit(a, b); });
       if (at_booth_ > 0.0f) booth_.hear(l, r);
 
-      const float output = output_.next();
+      back_ += back_step_;
+      const float output = output_.next() * back_;
       l *= output * (1.0f + all_.share * own_gain_[0].next());
       r *= output * (1.0f + all_.share * own_gain_[1].next());
       if (hissing_) {
@@ -191,11 +200,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
       case kSweep: hand_[kSweepAt].set(param(kSweep), primed()); break;
       case kSweepPeak: hand_[kPeak].set(param(kSweepPeak), primed()); break;
       case kPush: push_.set(kit::db_to_gain(param(kPush)), primed()); break;
-      case kHold: {
-        const float left = 1.0f - param(kHold);
-        give_ = 1.0f - left * std::sqrt(left);
-        break;
-      }
+      case kHold: give_ = kMostGive * param(kHold); break;
       case kHiss: {
         const float hiss = param(kHiss);
         // As the knob's square, from none to -58 dBFS.
@@ -225,6 +230,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   void clear() {
     sweep_.reset();
     isolator_.reset();
+    coil_.reset();
     way_.reset();
     for (kit::Stage* stage : {&fader_, &lows_pair_, &middle_pair_}) stage->reset();
     body_.reset();
@@ -241,7 +247,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     if (!resting_) clear();
     for (int i = clock_.counter == 0 ? 0 : period_ - clock_.counter; i < frames; i += period_) {
       if (amplifiers_.rested() && booth_.rested()) break;
-      amplifiers_.tick(gain_, drive_db_, 0.0f);
+      amplifiers_.tick(gain_, drive_db_, 0.0f, 0.0f);
       booth_.tick(drive_db_, 0.0f);
     }
     clock_.counter = (clock_.counter + frames) % period_;
@@ -272,10 +278,20 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     if (new_strip_) stages();
     sweep_.set(hand_[kSweepAt].value(), hand_[kPeak].value(), all_, own_corner_[2].value, own_corner_[3].value);
 
+    // Run hot, the amplifiers hold more: part of that is given back at the end.
+    const float back = kit::db_to_gain(kGiveBack * kit::min(give_, 1.0f) * all_.share * kit::clamp(drive_db_, 0.0f, 10.0f));
+    back_step_ = now ? 0.0f : (back - back_) / static_cast<float>(period_);
+    if (now) back_ = back;
+
     // What the amplifiers hold: a little less of it in a channel.
     const float give = all_.none() ? 0.0f : give_ * (0.85f + 0.15f * known_.sum);
     double gain[club_mixer_dsp::Amplifiers::kParts];
-    if (!now) amplifiers_.tick(gain_, drive_db_, give);
+    if (!now) amplifiers_.tick(gain_, drive_db_, give, 0.6f + 0.4f * known_.sum);
+    if (all_.none()) {
+      coil_.reset();
+    } else {
+      coil_.set(amplifiers_.drawn(), all_.share, now);
+    }
     if (now || moving || !amplifiers_.rested() || holding_) {
       holding_ = !amplifiers_.rested();
       for (int i = 0; i < club_mixer_dsp::Amplifiers::kParts; ++i) {
@@ -312,11 +328,12 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     const kit::SideTolerance& left = tolerance_.side[0];
     const kit::SideTolerance& right = tolerance_.side[1];
     using club_mixer_dsp::transistors_of;
-    fader_.set(transistors_of(left, kFaderRail), transistors_of(right, kFaderRail));
-    lows_pair_.set(transistors_of(left, kLowsRail), transistors_of(right, kLowsRail));
-    middle_pair_.set(transistors_of(left, kMiddleRail), transistors_of(right, kMiddleRail));
+    fader_.set(transistors_of(left, kFaderRail, kFaderOdd), transistors_of(right, kFaderRail, kFaderOdd));
+    lows_pair_.set(club_mixer_dsp::lows_pair_of(left), club_mixer_dsp::lows_pair_of(right));
+    middle_pair_.set(transistors_of(left, kMiddleRail, 0.0f), transistors_of(right, kMiddleRail, 0.0f));
     kit::IronSpec iron = kit::nickel_iron(0.6f);
-    iron.lag = 0.0003f, iron.soft = 1.0f;
+    iron.lag = 0.0f, iron.soft = 1.0f;
+    iron.ring_hz = 24000.0f, iron.ring_q = 1.0f;  // a light winding, open at the top: 1 dB of air
     iron_.set(left.bend(iron), right.bend(iron));
     new_strip_ = false;
   }
@@ -363,7 +380,9 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   }
 
   static constexpr double kOctave = 0.16609640474436813;  // of a dB
-  static constexpr float kFaderRail = 2.3f, kLowsRail = 2.8f, kMiddleRail = 2.2f;
+  static constexpr float kFaderRail = 3.0f, kMiddleRail = 2.0f;
+  static constexpr float kFaderOdd = 0.005f;
+  static constexpr float kGiveBack = 0.5f, kMostGive = 1.3f;
 
   kit::Smoother drive_, share_, push_, output_, own_gain_[2];
   kit::Smoother own_corner_[4];  // lows left and right, highs left and right
@@ -372,13 +391,14 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   kit::PlaceParts known_ = {};
   float known_drive_ = -1.0f, known_share_ = -1.0f, drive_db_ = 0.0f, at_booth_ = 0.0f, give_ = 0.0f;
   float gain_[club_mixer_dsp::Amplifiers::kParts] = {1.0f, 1.0f, 1.0f};
-  float booth_cut_ = 0.0f, booth_step_ = 0.0f;
+  float booth_cut_ = 0.0f, booth_step_ = 0.0f, back_ = 1.0f, back_step_ = 0.0f;
   kit::Heat all_, at_fader_, at_sum_, at_iron_;
 
   club_mixer_dsp::Sweep sweep_;
   club_mixer_dsp::Isolator isolator_;
   club_mixer_dsp::Amplifiers amplifiers_;
   club_mixer_dsp::Booth booth_;
+  club_mixer_dsp::Coil coil_;
   club_mixer_dsp::Way way_;
   club_mixer_dsp::Load body_, floor_;
   kit::Stage fader_, lows_pair_, middle_pair_;

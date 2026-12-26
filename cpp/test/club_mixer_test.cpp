@@ -20,19 +20,26 @@ const Setting kBare = {{kAmount, 0.0f}};
 
 void test_flat() {
   for (float place : {0.0f, 1.0f, 2.0f}) {
+    // Nothing leaned on: even all over, but for the air of the sum's iron.
     double lowest = 100.0, highest = -100.0;
-    for (float hz : {40.0f, 60.0f, 120.0f, 300.0f, 1000.0f, 4000.0f, 8000.0f, 12000.0f, 15000.0f}) {
-      const double level = db(tone_level(tone({{kPlace, place}}, hz, -18.0f, 0.9f).left, hz, kRate, kSettled)) + 18.0;
+    const auto at = [&](float hz, float level) { return db(tone_level(tone({{kPlace, place}}, hz, level, 0.9f).left, hz, kRate, kSettled)) - level; };
+    for (float hz : {40.0f, 60.0f, 120.0f, 300.0f, 1000.0f, 3000.0f, 5000.0f}) {
+      const double level = at(hz, -34.0f);
       lowest = std::min(lowest, level);
       highest = std::max(highest, level);
     }
-    say("place %g at home level from 40 Hz to 15 kHz: %+.2f to %+.2f dB", place, lowest, highest);
-    EXPECT(lowest > -0.33 && highest < 0.33 && highest - lowest < 0.33, label);
+    const double air = at(12000.0f, -34.0f);
+    say("place %g, a quiet tone from 40 Hz to 5 kHz: %+.2f to %+.2f dB, and at 12 kHz %+.2f", place, lowest, highest, air);
+    EXPECT(lowest > -0.25 && highest < 0.25 && (place == 2.0f ? air > 0.5 && air < 1.5 : std::fabs(air) < 0.4), label);
+    // At home the lows have begun to swell and the rest has not moved.
+    const double low = at(60.0f, -18.0f), middle = at(1000.0f, -18.0f);
+    say("place %g at home level: 60 Hz %+.2f dB, 1 kHz %+.2f", place, low, middle);
+    EXPECT(low > 0.2 && low < 1.4 && std::fabs(middle) < 0.2, label);
     const std::vector<float> music = band_plays(3.0f, -18.0f);
     start({{kPlace, place}});
     const double kept = db(rms(run(desk, music).left) / rms(music));
     say("place %g keeps a mix at home level within %+.2f dB", place, kept);
-    EXPECT(std::fabs(kept) < 0.5, label);
+    EXPECT(std::fabs(kept) < 1.6, label);
   }
   start({{kPlace, 0.0f}, {kGain, 12.0f}});
   EXPECT(peak(run(desk, sine(1000.0f, 0.5f, kRate, 0.5f), silence(0.5f, kRate)).right) == 0.0, "a channel leaks nothing across");
@@ -145,7 +152,7 @@ void test_sweep() {
     const double sings = response(here, hz);
     const double loud = db(tone_level(tone(here, hz, -6.0f).left, hz, kRate, kSettled)) + 6.0;
     say("sweep peak %g: %+.1f dB where it stands, %+.1f when the note is loud", peak_at, sings, loud);
-    EXPECT(sings > last + 2.0 && loud < sings - (peak_at > 0.4f ? 1.5 : 0.0) && loud < 9.0, label);
+    EXPECT(sings > last + 2.0 && loud < sings - (peak_at > 0.4f ? 1.2 : 0.0) && loud < 9.0, label);
     last = sings;
   }
   EXPECT(last > 11.0 && last < 14.5, "the peak goes up to 13 dB and no further");
@@ -161,12 +168,12 @@ void test_smooth() {
   for (float place : {0.0f, 1.0f, 2.0f}) {
     const Setting here = {{kPlace, place}};
     for (const Most& most : {Most{-18.0f, -46, -70, -95, -110}, Most{-6.0f, -38, -50, -72, -88}, Most{0.0f, -32, -36, -55, -70}}) {
-      for (float hz : {200.0f, 1000.0f}) {
+      for (float hz : {60.0f, 200.0f, 1000.0f}) {
         const std::vector<float> y = tone(here, hz, most.level).left;
         const double h[4] = {harmonic(y, hz, 2), harmonic(y, hz, 3), harmonic(y, hz, 5), harmonic(y, hz, 7)};
         say("place %g, %g Hz at %g dBFS: harmonics 2, 3, 5, 7 at %.0f, %.0f, %.0f, %.0f dB", place, hz, most.level, h[0], h[1], h[2], h[3]);
         EXPECT(h[0] < most.second && h[1] < most.third && h[2] < most.fifth && h[3] < most.seventh, label);
-        EXPECT(most.level < -10.0f || h[1] > h[0] + 6.0, "it bends to both sides alike: the third leads the second");
+        EXPECT(most.level < -10.0f || (h[2] < h[1] - (most.level < -1.0f ? 25.0 : 15.0) && h[3] < h[1] - 28.0), "the orders fall away");
       }
     }
     start(here);
@@ -209,17 +216,17 @@ void test_smooth() {
 
 void test_places() {
   const std::vector<float> music = band_plays(3.0f, -8.0f);
-  double third[3], kept[3];
+  double swell[3], kept[3];
   for (int place = 0; place < 3; ++place) {
     const Setting here = {{kPlace, static_cast<float>(place)}};
-    third[place] = harmonic(tone(with(here, {{kHold, 0.0f}}), 60.0f, 0.0f, 1.6f).left, 60.0, 3);
+    swell[place] = db(tone_level(tone(here, 72.0f, -12.0f).left, 72.0, kRate, kSettled)) + 12.0;
     start(here);
     kept[place] = db(rms(run(desk, music).left) / rms(music));
   }
   say("10 dB over home a channel, a group and the sum bring a mix down %.1f, %.1f and %.1f dB", kept[0], kept[1], kept[2]);
-  EXPECT(kept[1] < kept[0] && kept[2] < kept[1] - 0.5 && kept[2] > -6.0, label);
-  say("third harmonic of 60 Hz at full level with nothing held: %.0f, %.0f, %.0f dB", third[0], third[1], third[2]);
-  EXPECT(std::fabs(third[1] - third[0]) > 1.0 && std::fabs(third[2] - third[1]) > 1.0, label);
+  EXPECT(std::fabs(kept[0]) < 3.0 && kept[2] < kept[1] - 0.5 && kept[2] > -4.0, label);
+  say("a bass note 6 dB over home swells by %.1f, %.1f and %.1f dB", swell[0], swell[1], swell[2]);
+  EXPECT(swell[0] > 0.6 && swell[1] > swell[0] + 0.5 && swell[2] < 3.5, label);
   start({{kPlace, 2.0f}});
   const Stereo sum = run(desk, sine(1000.0f, 1.0f, kRate, 0.1f), silence(1.0f, kRate));
   const double leak = db(tone_level(sum.right, 1000.0, kRate, kSettled) / tone_level(sum.left, 1000.0, kRate, kSettled));
@@ -236,7 +243,7 @@ void test_places() {
     worst[place / 2] = db(std::max(tone_level(y, 800.0, kRate, kSettled), tone_level(y, 1000.0, kRate, kSettled)) / tone_level(y, 900.0, kRate, kSettled));
   }
   say("a bass at -6 dBFS puts %.0f dB beside a voice in a channel, %.0f in the sum", worst[0], worst[1]);
-  EXPECT(worst[1] < worst[0] - 8.0, label);
+  EXPECT(worst[1] < worst[0] - 6.0 && worst[0] < -44.0, label);
 }
 
 void test_strips() {
@@ -385,14 +392,16 @@ int main() {
   spec.maxs = kParamMax;
   spec.defaults = kParamDefault;
   spec.tail_seconds = 4.0f;
-  spec.max_peak = 24.0f;  // its rail, under 12 dB of Output
+  spec.max_peak = 40.0f;  // its rail, under 5 dB given back and 12 dB of Output
   check_effect(desk, spec, kRate);
   test_flat();
   test_none();
   test_isolator();
   test_sweep();
   test_smooth();
-  test_parts_hold_alone();
+  test_lean();
+  test_character();
+  test_parts_hold();
   test_hold_in_time();
   test_booth();
   test_push();

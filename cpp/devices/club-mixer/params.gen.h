@@ -12,7 +12,7 @@
 //    7  lowCorner: 80..800 Hz, default 300
 //    8  highCorner: 1500..10000 Hz, default 4000
 //    9  sweep: -1..1, default 0
-//   10  sweepPeak: 0..1, default 0.35
+//   10  sweepPeak: 0..1, default 0.5
 //   11  push: 0..12 dB, default 0
 //   12  hold: 0..1, default 0.5
 //   13  hiss: 0..1, default 0
@@ -44,7 +44,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -12.0f, 0.0f, -1.0f, -1.0f, -1.0f, 80.0f, 1500.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 18.0f, 2.0f, 1.0f, 1.0f, 1.0f, 800.0f, 10000.0f, 1.0f, 1.0f, 12.0f, 1.0f, 1.0f, 12.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 300.0f, 4000.0f, 0.0f, 0.35f, 0.0f, 0.5f, 0.0f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 300.0f, 4000.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0.0f, 0.0f};
 
 }  // namespace club_mixer
 }  // namespace livemix

@@ -16,7 +16,7 @@ export const CLUB_MIXER_PARAMS = {
     unit: '',
     choices: ['Channel', 'Group', 'Sum'],
     description:
-      'Where on the mixer the sound is. A channel has its own fader stage, a group adds the three amplifiers and light iron, and the sum has the slow booth limiter too.',
+      'Where on the mixer the sound is. A channel is the most even, a group swells more and has light iron, and the sum has a little air on top and the slow booth limiter.',
   },
   strip: {
     id: 1,
@@ -39,7 +39,7 @@ export const CLUB_MIXER_PARAMS = {
     taper: 'linear',
     unit: 'dB',
     description:
-      'How hard the sound drives the mixer, with the level given back behind it. Up is thicker and more held together, down is cleaner.',
+      'How hard the sound drives the mixer, with most of the level given back. Up, the lows grow, the rest leans on the kick and all of it thickens. Down is cleaner.',
   },
   amount: {
     id: 3,
@@ -61,7 +61,7 @@ export const CLUB_MIXER_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'The kick and the bass. All the way down they are gone, in the middle they are as they came in, and up they get big. Drop them out and bring them back on the beat.',
+      'The kick and the bass. All the way down they are gone, in the middle the knob does nothing, and up they get big. Drop them out and bring them back on the beat.',
   },
   middle: {
     id: 5,
@@ -123,7 +123,7 @@ export const CLUB_MIXER_PARAMS = {
     name: 'Sweep Peak',
     min: 0,
     max: 1,
-    default: 0.35,
+    default: 0.5,
     taper: 'linear',
     unit: '',
     description:
@@ -149,7 +149,7 @@ export const CLUB_MIXER_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the three amplifiers give way to loud sound, each for its own part. Up keeps the lows, the middle and the highs in their places, down lets them run free.',
+      'How far the amplifiers give way to loud sound. Up, the lows swell and the rest leans back round each kick and is there again before the next. Down, all runs free.',
   },
   hiss: {
     id: 13,
@@ -197,17 +197,26 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
   name: 'Club Mixer',
   category: 'drive',
   description:
-    'A mixer to play with both hands: three big knobs that take the lows, the middle or the highs out of a track and bring them back, a sweep, and a push that stays smooth.',
+    'A warm mixer to play with both hands: the lows swell as you lean on it, three big knobs throw out the lows, the middle or the highs, and a sweep sings a little.',
   presets: {
-    'Warm floor': { place: 2, gain: 7, lows: 0.25, highs: -0.1, lowCorner: 160, output: -1 },
+    'Warm floor': {
+      place: 2,
+      gain: 7,
+      lows: 0.25,
+      highs: -0.35,
+      highCorner: 3000,
+      lowCorner: 160,
+      output: -1.5,
+    },
     'All night long': {
       place: 2,
       gain: 4,
-      middle: -0.12,
-      highs: 0.12,
-      hold: 0.7,
+      middle: -0.3,
+      highs: 0.35,
+      highCorner: 6500,
+      hold: 0.9,
       push: 3,
-      output: -2,
+      output: -3,
     },
     'Full house': {
       place: 2,
@@ -217,9 +226,9 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
       highs: 0.3,
       push: 8,
       hold: 0.85,
-      output: -7,
+      output: -9,
     },
-    'The bass drops out': { place: 2, lows: -1, lowCorner: 220 },
+    'The bass drops out': { place: 2, lows: -1, lowCorner: 220, output: 1 },
     'Only the floor': { place: 2, middle: -1, highs: -1, lows: 0.2, lowCorner: 180, output: 2 },
     'Voices only': {
       lows: -1,
@@ -229,11 +238,11 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
       highCorner: 3400,
       output: 2,
     },
-    'Hats and air': { lows: -1, middle: -1, highs: 0.6, highCorner: 3000, output: 5 },
+    'Hats and air': { lows: -1, middle: -1, highs: 0.6, highCorner: 3000, output: 9 },
     Hollow: { place: 2, middle: -0.85, lows: 0.15, highs: 0.2, lowCorner: 240, highCorner: 5200 },
-    'Next room': { sweep: -0.66, sweepPeak: 0.15, gain: 6, output: 3 },
-    'Under water': { sweep: -0.78, sweepPeak: 0.8, gain: 5, output: 1 },
-    Rising: { sweep: 0.52, sweepPeak: 0.65, output: 3 },
+    'Next room': { sweep: -0.66, sweepPeak: 0.15, gain: 6, output: -2 },
+    'Under water': { sweep: -0.78, sweepPeak: 0.8, gain: 5, output: -5 },
+    Rising: { sweep: 0.52, sweepPeak: 0.65, output: -2 },
     'From a telephone': {
       sweep: 0.62,
       sweepPeak: 0.25,
@@ -242,7 +251,7 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
       middle: 0.3,
       gain: 10,
       amount: 1.5,
-      output: 5,
+      output: 1,
     },
     'Drums with weight': {
       place: 1,
@@ -252,7 +261,7 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
       highs: 0.2,
       lowCorner: 130,
       hold: 0.3,
-      output: -2,
+      output: 0,
     },
     'Keys run warm': {
       gain: 16,
@@ -261,34 +270,37 @@ export const CLUB_MIXER_DESCRIPTOR = wasmDeviceDescriptor(CLUB_MIXER_DEVICE, {
       highs: -0.3,
       highCorner: 3000,
       lowCorner: 200,
-      output: 0,
+      output: 1,
     },
     'Bass that stays': {
       gain: 10,
       hold: 1,
-      lows: 0.3,
-      middle: 0.1,
-      highs: -0.55,
+      lows: 0.2,
+      middle: 0.45,
+      highs: -0.9,
       lowCorner: 120,
-      output: 2,
+      output: -3.5,
+      highCorner: 2400,
     },
     'Old booth': {
       place: 2,
       gain: 14,
       amount: 1.4,
-      lows: 0.3,
-      middle: 0.1,
+      lows: 0.1,
+      middle: 0.35,
       highs: -0.45,
       highCorner: 5200,
       hiss: 0.45,
-      output: 3,
+      output: 0,
+      sweep: -0.22,
+      sweepPeak: 0.1,
     },
   },
 })
 
 export type ClubMixer = WasmDevice<typeof CLUB_MIXER_PARAMS>
 
-/** A mixer to play with both hands: three big knobs that take the lows, the middle or the highs out of a track and bring them back, a sweep, and a push that stays smooth. */
+/** A warm mixer to play with both hands: the lows swell as you lean on it, three big knobs throw out the lows, the middle or the highs, and a sweep sings a little. */
 export function createClubMixer(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof CLUB_MIXER_PARAMS> = {},
