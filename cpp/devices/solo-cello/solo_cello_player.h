@@ -120,19 +120,19 @@ struct Join {
     const float clean = leap ? 0.4f : 0.15f, light = leap ? 0.82f : 0.5f;
     dip = noise = 0.0f;
     if (kind > light) {
-      dip = 1.0f + 4.0f * rng.uniform();
-      noise = 2.0f + 5.0f * rng.uniform() + 0.4f * dip;
+      dip = 0.8f + 1.6f * rng.uniform();
+      noise = 0.5f + 1.8f * rng.uniform() + 0.4f * dip;
     } else if (kind > clean) {
       if (rng.uniform() < 0.5f) {
-        dip = 0.8f + 2.0f * rng.uniform();
+        dip = 0.3f + 0.9f * rng.uniform();
       } else {
-        noise = 2.0f + 5.0f * rng.uniform();
+        noise = 0.5f + 1.8f * rng.uniform();
       }
     }
     dip *= min(loose, 1.0f);
     noise *= min(loose, 1.0f);
     dip_at = clamp((far < 1.5f ? 0.035f : 0.02f) + 0.03f * loose * rng.gaussian(), 0.004f, 0.12f);
-    level = clamp(-0.4f + 2.2f * loose * rng.gaussian(), -6.0f, 4.0f);
+    level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
     roll = rng.uniform() < 0.2f * loose ? 0.2f : clamp(std::exp(0.4f * loose * rng.gaussian()), 0.4f, 1.8f);
   }
 };

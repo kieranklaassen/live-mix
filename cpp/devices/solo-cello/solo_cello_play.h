@@ -269,7 +269,7 @@ inline void SoloCello::move(int v, Key& key) {
     // The keys under the old finger come along, or there would be no way back.
     const float way = voice.arm.way();
     voice.key = -1;
-    voice.arm.leave(0.05f);
+    voice.arm.leave(0.09f);
     start(to, key, 0.0f, true, way);
     voices_[to].arm.carry(voice.arm);
     voices_[to].hand.carry(voice.hand, join);

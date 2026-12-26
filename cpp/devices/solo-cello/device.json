@@ -44,6 +44,12 @@
       "name": "String under the bow",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "slips",
+      "name": "Slips in each period",
+      "unit": "",
+      "display": true
     }
   ],
   "params": [
@@ -99,7 +105,7 @@
       "name": "Attack",
       "min": 0.02,
       "max": 3,
-      "default": 0.09,
+      "default": 0.075,
       "taper": "log",
       "unit": "s",
       "description": "How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks."
@@ -158,7 +164,7 @@
         "Fresh bow"
       ],
       "default": 0,
-      "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a note of its own with a bow of its own."
+      "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow."
     },
     {
       "key": "slide",
@@ -256,11 +262,154 @@
     }
   ],
   "presets": {
-    "Slow solo": {}
+    "Slow solo": {},
+    "Low drone": {
+      "string": 1,
+      "leftHand": 2,
+      "attack": 0.7,
+      "release": 2.2,
+      "swell": 0.25,
+      "speed": 0.35,
+      "vibrato": 0.1,
+      "sympathy": 0.8,
+      "room": 0.42
+    },
+    "Bridge whisper": {
+      "place": 0.95,
+      "press": 0.3,
+      "speed": 0.6,
+      "attack": 0.25,
+      "vibrato": 0.15,
+      "hand": 0.5,
+      "release": 0.9,
+      "room": 0.4
+    },
+    "Over the board": {
+      "place": 0.04,
+      "press": 0.36,
+      "speed": 0.72,
+      "attack": 0.3,
+      "vibrato": 0.2,
+      "vibratoDelay": 0.6,
+      "release": 0.8,
+      "room": 0.35
+    },
+    "Plucked bass": {
+      "stroke": 4,
+      "place": 0.35,
+      "release": 1.1,
+      "sympathy": 0.25,
+      "room": 0.12,
+      "vibrato": 0.3
+    },
+    "Ringing pluck": {
+      "stroke": 4,
+      "place": 0.12,
+      "attack": 0.12,
+      "release": 5,
+      "sympathy": 1,
+      "room": 0.5,
+      "vibrato": 0.45,
+      "vibratoDelay": 0.08
+    },
+    "Tremolo cue": {
+      "stroke": 3,
+      "strokeRate": 10,
+      "place": 0.62,
+      "press": 0.55,
+      "release": 0.3,
+      "vibrato": 0.15,
+      "room": 0.45
+    },
+    "Short strokes": {
+      "stroke": 1,
+      "press": 0.6,
+      "attack": 0.03,
+      "release": 0.5,
+      "leftHand": 2,
+      "room": 0.3
+    },
+    "Thrown bow": {
+      "stroke": 2,
+      "strokeRate": 7.5,
+      "press": 0.56,
+      "place": 0.5,
+      "release": 0.6,
+      "leftHand": 2,
+      "room": 0.28
+    },
+    "Double stops": {
+      "leftHand": 2,
+      "press": 0.58,
+      "speed": 0.6,
+      "sympathy": 0.75,
+      "vibrato": 0.3,
+      "swell": 0.35,
+      "room": 0.3
+    },
+    "Muted lullaby": {
+      "mute": 0.65,
+      "attack": 0.28,
+      "release": 1.2,
+      "swell": 0.6,
+      "place": 0.25,
+      "rosin": 0.12,
+      "vibrato": 0.32,
+      "vibratoRate": 4.3,
+      "room": 0.3
+    },
+    "Wolf let loose": {
+      "wolf": 1,
+      "string": 2,
+      "vibrato": 0,
+      "press": 0.62,
+      "sympathy": 0.7,
+      "swell": 0.2,
+      "release": 0.8,
+      "room": 0.3
+    },
+    "Broad song": {
+      "speed": 0.78,
+      "press": 0.66,
+      "swell": 0.85,
+      "vibrato": 0.75,
+      "vibratoRate": 5.6,
+      "slide": 0.55,
+      "sympathy": 0.6,
+      "room": 0.35
+    },
+    "High on the C string": {
+      "string": 1,
+      "press": 0.6,
+      "vibrato": 0.55,
+      "slide": 0.5,
+      "place": 0.28,
+      "attack": 0.16
+    },
+    "Rosin and grit": {
+      "rosin": 0.95,
+      "press": 0.86,
+      "speed": 0.36,
+      "place": 0.62,
+      "attack": 0.02,
+      "swell": 0.2,
+      "vibrato": 0.2,
+      "leftHand": 1,
+      "room": 0.08
+    },
+    "Sliding hand": {
+      "slide": 1,
+      "vibrato": 0.6,
+      "vibratoDelay": 0.1,
+      "attack": 0.2,
+      "release": 0.7,
+      "swell": 0.65,
+      "room": 0.32
+    }
   },
   "origin": {
     "kind": "new",
-    "note": "Written for live-mix on cpp/kit. Four digital waveguide strings with a twisting wave beside the sideways one, a bow whose grip follows the warmth of the rosin (after the published studies of rosin that softens as it is warmed), solved exactly at every sample at twice the rate, one bridge that all strings share and eight resonances of the body that move it, and forty resonances that are heard. The bow is kept in the playable range of weight for its speed and place by the known law of its two edges. A player with two hands and an ear works the controls. The figures are voiced by measurement and are not those of a particular instrument."
+    "note": "Written for live-mix on cpp/kit. Four digital waveguide strings with a twisting wave beside the sideways one, a bow whose grip follows the warmth of the rosin (after the published studies of rosin that softens as it is warmed), solved exactly at every sample at twice the rate, one bridge that all strings share and eight resonances of the body that move it, and a hundred and sixty resonances that are heard. The bow is kept in the playable range of weight for its speed and place by the known law of its two edges. A player with two hands and an ear works the controls. The figures are voiced by measurement and are not those of a particular instrument."
   },
   "fingers": true
 }

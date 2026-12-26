@@ -46,7 +46,7 @@ class Bridge {
   void init(float rate) {
     rate_ = rate;
     static constexpr float hz[kModes] = {97.0f, 138.0f, 174.0f, 219.0f, 292.0f, 368.0f, 455.0f, 570.0f};
-    static constexpr float q[kModes] = {14.0f, 18.0f, 26.0f, 26.0f, 26.0f, 28.0f, 30.0f, 30.0f};
+    static constexpr float q[kModes] = {14.0f, 18.0f, 60.0f, 26.0f, 26.0f, 28.0f, 30.0f, 30.0f};
     static constexpr float ease[kModes] = {0.008f, 0.004f, 0.0f, 0.014f, 0.010f, 0.012f, 0.011f, 0.009f};
     for (int k = 0; k < kModes; ++k) {
       modes_.set(k, hz[k], q[k], rate);
@@ -61,7 +61,7 @@ class Bridge {
   // From a bridge that hardly gives at the body's main note to one that gives
   // as much as the string does.
   void set_wolf(float amount) {
-    ease_[kWolf] = 0.004f + 0.17f * amount * amount;
+    ease_[kWolf] = 0.002f + 0.19f * amount * amount;
     give_ = kStiff;
     for (int k = 0; k < kModes; ++k) give_ += ease_[k] * modes_.damp[k] * modes_.a2[k];
   }
@@ -177,6 +177,14 @@ class Body {
     return heard_[i] + (heard_[i + 1] - heard_[i]) * (at - static_cast<float>(i));
   }
 
+  // What is left after that, in dB: every semitone from the open C up, played
+  // and measured on the finished instrument. A player has learnt it as well.
+  static float learnt(float hz) {
+    const float at = clamp(12.0f * std::log2(hz / 65.406f), 0.0f, static_cast<float>(kLearnt) - 1.01f);
+    const int i = static_cast<int>(at);
+    return kKnown[i] + (kKnown[i + 1] - kKnown[i]) * (at - static_cast<float>(i));
+  }
+
   // Nobody plays without moving, and the wood throws each resonance another way:
   // every one of them comes and goes by itself, over some tenths of a second.
   // Called once a control step of `dt` seconds.
@@ -221,6 +229,13 @@ class Body {
   }
 
  private:
+  static constexpr int kLearnt = 49;
+  static constexpr float kKnown[kLearnt] = {
+      -2.2f, 1.0f, -4.6f, 0.3f, -0.2f, 1.0f, 0.4f, -3.5f, -1.5f, -3.9f, -0.3f, -2.2f,
+      -5.9f, -0.2f, -4.4f, 0.5f, -0.9f, 0.9f, 0.1f, -2.4f, 1.4f, -4.8f, 2.9f, 1.9f,
+      -1.2f, 0.8f, -3.2f, 2.0f, -0.2f, 2.3f, 3.2f, -1.9f, 1.8f, -1.9f, 4.4f, 1.1f,
+      -3.0f, 3.3f, -2.4f, 3.4f, 1.3f, 4.0f, 5.0f, 2.9f, 4.6f, -6.1f, 4.5f, 2.2f,
+      0.5f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;
 
@@ -230,7 +245,7 @@ class Body {
   static float shape(float hz) {
     static constexpr int kPoints = 14;
     static constexpr float at[kPoints] = {60.0f, 97.0f, 138.0f, 204.0f, 300.0f, 450.0f, 600.0f, 800.0f, 1100.0f, 1500.0f, 2100.0f, 2700.0f, 3600.0f, 5200.0f};
-    static constexpr float db[kPoints] = {-24.0f, -5.0f, -6.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.5f, 1.5f, -2.0f, -11.0f, -15.0f};
+    static constexpr float db[kPoints] = {-44.0f, -9.0f, -6.0f, -2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.5f, 1.5f, -2.0f, -11.0f, -15.0f};
     if (hz <= at[0]) return db[0];
     for (int i = 1; i < kPoints; ++i) {
       if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log2(hz / at[i - 1]) / std::log2(at[i] / at[i - 1]);
@@ -245,11 +260,11 @@ class Body {
       float re = 0.0f, im = 0.0f;
       for (int k = 0; k < kModes; ++k) {
         const float x = (f / hz_[k] - hz_[k] / f) / modes_.damp[k];
-        const float d = left_[k] / (modes_.damp[k] * (1.0f + x * x));
+        const float d = 0.5f * (left_[k] + right_[k]) / (modes_.damp[k] * (1.0f + x * x));
         re += d;
         im -= d * x;
       }
-      sum += (re * re + im * im) / static_cast<float>(n * n);
+      sum += (re * re + im * im) / (static_cast<float>(n) * std::sqrt(static_cast<float>(n)));
     }
     return std::sqrt(sum);
   }
