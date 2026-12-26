@@ -641,6 +641,10 @@ void test_the_whole_desk() {
       EXPECT(std::fabs(is) < 2.4, label);
     }
   }
+  // It opens the sum over firm lows.
+  const double lows = whole.wider(2, 45.0f), highs = whole.wider(2, 6000.0f);
+  std::snprintf(label, sizeof label, "the sum has what tells the sides apart %+.2f dB over what they share, in the lows %+.2f", highs, lows);
+  EXPECT(highs > 0.8 && highs < 2.0 && std::fabs(lows) < 0.3, label);
 }
 
 }  // namespace

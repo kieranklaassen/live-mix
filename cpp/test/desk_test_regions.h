@@ -128,6 +128,15 @@ void test_character() {
   EXPECT_NEAR(level(20.0f, 0.1f, 1.0f), 1.0, 0.1, "the lows stand where the place has them");
   desk.set_place(2);
   EXPECT_NEAR(level(20.0f, 0.1f, 1.0f), 3.0, 0.15, "and go to where another has them");
+  // A turn of the place under a sound takes its time; before the first sound it is there.
+  std::vector<float> under = sine(20.0f, 0.1f, 48000.0f, 0.1f), same = under;
+  for (size_t i = 0; i < 2400; ++i) desk.process(&under[i], &same[i], 1.0f, 1.0f);
+  desk.set_place(0);
+  for (size_t i = 2400; i < 2400 + 2 * kit::Regions::kEvery; ++i) desk.process(&under[i], &same[i], 1.0f, 1.0f);
+  EXPECT(desk.turned(0) > 2.3f, "a place that is turned under a sound comes in over some looks");
+  desk.reset();
+  desk.set_place(2);
+  EXPECT_NEAR(desk.turned(0), 3.0, 0.01, "and before the first sound it is there at once");
   EXPECT_NEAR(desk.turned(0), 3.0, 1.0e-3, "to the end");
   std::vector<float> l = noise(0.2f, 48000.0f, 0.9f), r = noise(0.2f, 48000.0f, 0.9f);
   const std::vector<float> was = l;
