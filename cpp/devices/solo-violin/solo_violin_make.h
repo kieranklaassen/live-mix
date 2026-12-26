@@ -21,11 +21,12 @@ constexpr bowed::Instrument a_violin() {
   it.pluck_quick = 0.0002f, it.pluck_soft = 0.0018f, it.pluck_lags = 0.012f, it.pluck_edge = 1.7f;
   it.turns_in = 0.029f, it.turn_floats = 0.9f, it.leans_edge = 36.0f; it.leans_loud = 0.2f, it.rounds = 7.0f;
   it.soft_far = 20.0f, it.loud_far = 3.0f, it.leans_place = 0.6f, it.leans_press = 0.25f, it.leans_roll = 1.9f;
-  it.touches = 0.012f, it.touches_more = 3.0f, it.springs = true;
+  it.touches = 0.036f, it.touches_more = 8.0f, it.rings = 4.0f, it.springs = true;
+  it.moves = 1.0f, it.opens = 1.0f, it.sways_least = 0.35f, it.roll_floats = 1.7f;
   it.plain_edge = 24.0f, it.thins = 0.75f, it.pads = 0.5f;
 
   it.spans = 5.0f, it.easy_up = 10.0f, it.board_up = 30.0f, it.high_costs = 0.9f, it.high_costs_top = 0.05f, it.open_costs = 32.0f;
-  it.way_near = 0.02f, it.way_step = 0.010f, it.way_leap = 0.010f;
+  it.way_near = 0.034f, it.way_step = 0.028f, it.way_leap = 0.010f;
   it.slide_least = 0.08f, it.slide_more = 0.1f, it.slide_far = 0.010f;
   it.roll = 0.75f, it.roll_low = 60.0f, it.roll_low_span = 10.0f, it.roll_narrows = 0.25f, it.roll_slows = 0.08f;
   it.flat = 6.0f, it.flat_hz = 0.01f, it.flat_low = 0.0f, it.flat_low_note = 60.0f;
@@ -62,21 +63,21 @@ constexpr bowed::Instrument a_violin() {
   it.heard_from = 180.0f, it.heard_to = 9000.0f, it.learnt_hz = 195.998f;
   // One row for each wood.
   const float learnt[3][49] = {
-      {-4.8f, -2.6f, -1.0f, -2.1f, -1.7f, -1.2f, 2.7f, 0.2f, -2.3f, -2.8f, -1.9f, -0.7f,
-       -1.6f, -0.9f, 1.1f, -2.0f, -2.1f, -1.7f, 2.2f, -2.2f, -2.7f, -3.6f, -2.0f, 0.3f,
-       -5.8f, -1.9f, -1.3f, -2.3f, -5.8f, -3.6f, -5.6f, -3.0f, -6.9f, -4.4f, -1.9f, -1.7f,
-       -6.6f, 0.4f, -0.7f, 0.3f, -3.8f, -8.5f, -8.6f, -4.3f, -13.1f, -4.7f, 0.5f, -6.8f,
-       -2.4f},
-      {-7.4f, -3.5f, -2.8f, -0.6f, -2.0f, -3.2f, -0.5f, 0.2f, -2.3f, -3.2f, -2.5f, -1.9f,
-       -4.8f, -1.4f, -0.9f, 0.5f, -1.7f, -2.3f, -0.3f, -3.3f, -3.8f, -2.2f, -2.3f, -2.0f,
-       -6.5f, -9.1f, -3.7f, -1.3f, -8.5f, -1.9f, -1.1f, -5.9f, -3.2f, -2.6f, -3.4f, -2.3f,
-       -7.7f, -5.7f, -2.6f, -3.0f, -7.5f, -2.7f, -6.3f, -7.2f, -8.9f, -6.6f, -4.9f, -5.9f,
+      {-4.8f, -2.6f, -1.0f, -2.1f, -1.7f, -1.2f, 2.7f, 0.2f, -2.2f, -2.8f, -1.8f, -0.7f,
+       -1.6f, -0.8f, 1.1f, -2.0f, -2.1f, -1.7f, 2.2f, -2.2f, -2.8f, -3.6f, -2.0f, 0.2f,
+       -5.8f, -1.9f, -1.3f, -2.3f, -5.8f, -3.6f, -5.5f, -3.0f, -6.8f, -4.4f, -1.8f, -1.7f,
+       -6.6f, 0.5f, -0.6f, 0.3f, -3.9f, -8.5f, -8.6f, -4.2f, -12.9f, -4.6f, 0.6f, -6.7f,
+       -2.3f},
+      {-7.4f, -3.5f, -2.8f, -0.6f, -2.0f, -3.1f, -0.5f, 0.3f, -2.3f, -3.1f, -2.4f, -1.9f,
+       -4.9f, -1.4f, -0.9f, 0.4f, -1.7f, -2.3f, -0.2f, -3.3f, -3.9f, -2.3f, -2.4f, -2.0f,
+       -6.5f, -9.2f, -3.7f, -1.4f, -8.5f, -1.9f, -1.1f, -5.9f, -3.2f, -2.6f, -3.3f, -2.2f,
+       -7.6f, -5.6f, -2.6f, -2.9f, -7.5f, -2.7f, -6.3f, -7.2f, -8.9f, -6.6f, -4.8f, -5.8f,
        -9.2f},
-      {-5.0f, -1.2f, -1.3f, -0.3f, -1.6f, 2.7f, 0.5f, -1.4f, -1.3f, -1.0f, 0.1f, -1.6f,
-       -1.4f, 0.2f, -0.2f, -0.4f, -1.5f, 3.0f, -2.3f, -4.0f, -0.7f, -0.0f, 3.4f, -5.1f,
-       -2.6f, -2.6f, -1.0f, -3.6f, -2.3f, -1.0f, -3.5f, -9.3f, 0.5f, 8.6f, 1.7f, -9.4f,
-       -3.4f, -3.7f, -0.4f, 0.1f, 0.2f, -3.1f, -7.2f, 1.1f, -1.9f, -2.8f, 1.0f, -11.5f,
-       -6.6f}};
+      {-5.0f, -1.2f, -1.3f, -0.3f, -1.5f, 2.7f, 0.4f, -1.4f, -1.3f, -1.0f, 0.1f, -1.6f,
+       -1.4f, 0.2f, -0.3f, -0.4f, -1.5f, 3.0f, -2.3f, -4.0f, -0.8f, -0.0f, 3.4f, -5.2f,
+       -2.6f, -2.6f, -1.0f, -3.6f, -2.3f, -1.0f, -3.5f, -9.3f, 0.5f, 8.6f, 1.7f, -9.3f,
+       -3.3f, -3.5f, -0.4f, 0.1f, 0.2f, -3.0f, -7.1f, 1.1f, -1.9f, -2.6f, 1.0f, -11.3f,
+       -6.5f}};
   it.learnt_count = 49;
   for (int w = 0; w < it.woods; ++w) {
     for (int k = 0; k < it.learnt_count; ++k) it.wood[w].learnt[k] = learnt[w][k];

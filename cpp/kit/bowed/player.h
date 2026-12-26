@@ -122,7 +122,7 @@ struct Join {
       seconds = (is.slide_least + is.slide_more * rng.uniform() + is.slide_far * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
       const float usual = far < 1.5f ? is.way_near : (far < 2.6f ? is.way_step : is.way_leap);
-      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 1.6f)), 0.004f, 0.09f) * quick;
+      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.75f * loose * clamp(rng.gaussian(), -2.0f, 1.5f)), 0.004f, 0.09f) * quick;
       falls = leap || seconds < 0.012f;
     }
     wait = 0.003f * rng.uniform() * min(loose, 1.0f);
@@ -141,7 +141,7 @@ struct Join {
       }
     }
     dip *= min(loose, 1.0f);
-    noise *= min(loose, 1.0f);
+    noise *= 0.4f * min(loose, 1.0f);
     dip_at = clamp(0.4f * seconds + 0.006f + 0.008f * loose * rng.gaussian(), 0.002f, 0.03f) * quick;
     heals = clamp(0.025f + 0.01f * loose * rng.gaussian(), 0.012f, 0.05f) * quick;
     level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
@@ -242,7 +242,7 @@ class LeftHand {
       turn_ += rate * dt;
       if (turn_ >= 1.0f) {
         turn_ -= 1.0f;
-        rate_drift_ = 0.4f * rate_drift_ + 0.6f * ask.hand * rng.bipolar();
+        rate_drift_ = 0.4f * rate_drift_ + 0.6f * ask.is->roll_floats * ask.hand * rng.bipolar();
         depth_drift_ = clamp(0.4f * depth_drift_ + 1.5f * ask.hand * rng.bipolar(), -0.7f, 0.8f);
       }
       // A hand is never quite where a clean wave would have it.

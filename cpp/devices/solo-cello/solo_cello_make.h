@@ -23,7 +23,7 @@ constexpr bowed::Instrument a_cello() {
   it.turns_in = 0.027f, it.turn_floats = 0.6f, it.leans_edge = 24.0f;
 
   it.spans = 5.0f, it.easy_up = 8.0f, it.board_up = 31.0f, it.high_costs = 1.1f, it.high_costs_top = 0.1f, it.open_costs = 32.0f;
-  it.way_near = 0.055f, it.way_step = 0.024f, it.way_leap = 0.012f;
+  it.way_near = 0.055f, it.way_step = 0.028f, it.way_leap = 0.012f;
   it.slide_least = 0.1f, it.slide_more = 0.12f, it.slide_far = 0.012f;
   it.roll = 0.54f, it.roll_low = 50.0f, it.roll_low_span = 13.0f, it.roll_narrows = 0.55f, it.roll_slows = 0.17f;
   it.flat = 10.0f, it.flat_hz = 0.023f, it.flat_low = 0.2f, it.flat_low_note = 52.0f;

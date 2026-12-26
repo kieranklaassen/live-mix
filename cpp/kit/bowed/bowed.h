@@ -133,6 +133,7 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
     float gain = 0.0f, gain_step = 0.0f;  // into the body
     float sharp = 0.0f, sharp_step = 0.0f, dull = 0.0f;  // how much more of its edge
     float thin = 0.0f;      // how much less of the rest
+    bool plucked = false;   // the last hand on it was a finger and not a bow
     float light = 0.0f;     // how lightly the finger touches it: 1 on the string's own nodes, less over a stop
     float rasp = 0.0f, rasp_step = 0.0f;  // the hair's own noise
     float hang = 0.0f, hang_step = 0.0f;  // how firmly it hangs on the bridge

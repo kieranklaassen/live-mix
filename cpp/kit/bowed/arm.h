@@ -44,6 +44,7 @@ class RightArm {
     noise_ = changing_ = own_ = own_to_ = 0.0f;
     plan(ask, rng, false);
     fresh_ = !joined && from_ == 0.0f;
+    walk_left_[0] = walk_left_[1] = 0.3f;
     // No two starts are alike: this one a little more from the string, the next
     // a little more out of the air.
     dig_ = 1.0f + 0.9f * hand * rng.bipolar();
@@ -103,6 +104,14 @@ class RightArm {
     noise_ = db_to_gain(join.noise) - 1.0f;
     own_to_ = 0.65f * join.level;
     changing_ = 1.0f;
+    // A note that has just come keeps what it came with for a moment.
+    if (ask.is->moves > 0.0f) {
+      for (int k = 0; k < 2; ++k) {
+        walk_[k] *= 0.6f;
+        walk_to_[k] = walk_mid_[k] = walk_[k];
+        walk_left_[k] = 0.25f + 0.3f * rng.uniform();
+      }
+    }
     plan(ask, rng, true);
     // However the line falls, the bow does not drop a joined note into a hole.
     const float deep = ask.swell > 0.01f ? 0.5f * down_ / ask.swell + 3.0f * ask.tension * min(3.3333f * ask.hand, 1.0f) + 5.5f : 30.0f;
@@ -117,6 +126,11 @@ class RightArm {
   }
   // A string crossed to: the hair that is used stays used.
   void carry(const RightArm& other) {
+    for (int k = 0; k < 3; ++k) {
+      walk_[k] = other.walk_[k];
+      walk_mid_[k] = other.walk_mid_[k];
+      walk_to_[k] = other.walk_to_[k];
+    }
     hair_ = other.hair_;
     strength_ = other.strength_;
     own_ = other.own_;
@@ -153,6 +167,8 @@ class RightArm {
   bool waiting() const { return since_ < 0.0f; }
   // How far from its place the bow stands: it is never led quite straight.
   float astray() const { return waver_place_; }
+  // And how far it has gone over from there, to the bridge or to the board, as a share of the knob.
+  float strays() const { return 0.13f * walk_[2]; }
   float speed() const { return speed_; }
   float weight() const { return weight_; }
   // While a joined note takes its place: all of it is there at once.
@@ -184,6 +200,8 @@ class RightArm {
   // Between two bounces the stick trembles over a string that is choked by the
   // landing: it rings on for less than it would by itself.
   bool chokes() const { return on_ && damps_ > 0.0f && stroke_ == kThrown; }
+  // Hair that comes down on a string that still swings takes most of that first.
+  bool lands() const { return on_ && springs_ && stroke_ == kThrown && bounce_at_ < 0.013f; }
   // A short stroke ends with the hair lying still on the string.
   bool stopped() const { return stopped_; }
   // How much louder or softer than meant this one stroke comes out.
@@ -208,6 +226,7 @@ class RightArm {
     strength_ += (strength_to_ - strength_) * min(1.0f, dt * (slurred() ? 90.0f : 16.0f));
     if (since_ < 0.0f && from_ == 0.0f) return;
     waver(ask.hand, dt, rng);
+    if (ask.is->moves > 0.0f) walk(ask.is->moves * min(3.3333f * ask.hand, 2.0f), dt, rng);
 
     float touch = lerp(0.7f, strength_, ask.touch);
     float loud = 0.95f * (touch - 0.7f);
@@ -269,7 +288,7 @@ class RightArm {
     }
 
     // From whatever the bow was doing to what is asked of it now.
-    speed_ = full * draw * (1.0f + waver_speed_ + kFlutter * ask.patchy * patch_) * (1.0f - 0.08f * easing);
+    speed_ = full * draw * (1.0f + waver_speed_ + 0.2f * walk_[0] + kFlutter * ask.patchy * patch_) * (1.0f - 0.08f * easing);
 
     // Rosin lies on the hair in patches of a few millimetres, and they go by as
     // fast as the bow does: no two periods are quite alike.
@@ -322,7 +341,7 @@ class RightArm {
     }
     // Under some half a newton, more on a heavier string, hair does not catch.
     const float catching = kCatchWeight * impedance * catches_ * clamp(2.0f * ask.press, 0.0f, 1.0f);
-    weight_ = max(edge * share_, catching) * lay * (1.0f + 0.3f * bite) * (1.0f + waver_weight_ + ask.patchy * patch_) * std::exp2(1.44f * lean_ * care);
+    weight_ = max(edge * share_, catching) * lay * (1.0f + 0.3f * bite) * (1.0f + waver_weight_ + 0.22f * walk_[1] + ask.patchy * patch_) * std::exp2(1.44f * lean_ * care);
   }
 
  private:
@@ -405,6 +424,22 @@ class RightArm {
     waver_weight_ += (waver_to_weight_ - waver_weight_) * k;
   }
 
+  // The arm is alive under a held note: now a quick lean, now a long one, and the speed,
+  // the weight and the place know nothing of one another.
+  void walk(float far, float dt, Rng& rng) {
+    for (int k = 0; k < 3; ++k) {
+      walk_left_[k] -= dt;
+      if (walk_left_[k] <= 0.0f) {
+        const float u = rng.uniform();
+        walk_left_[k] = 0.16f + 1.1f * u * u;
+        walk_to_[k] = far * clamp(rng.gaussian(), -1.7f, 1.7f);
+        walk_step_[k] = 2.6f / walk_left_[k];
+      }
+      walk_mid_[k] += (walk_to_[k] - walk_mid_[k]) * min(1.0f, dt * walk_step_[k]);
+      walk_[k] += (walk_mid_[k] - walk_[k]) * min(1.0f, dt * 14.0f);
+    }
+  }
+
   // How a note starts from the string: evenly faster, rounded off at the end.
   static float speeding(float u) {
     if (u <= 0.0f) return 0.0f;
@@ -416,6 +451,8 @@ class RightArm {
     // A heavy low string wants a few periods to come round.
     const float hurried = clamp(0.35f + 0.9f * ask.pace, 0.5f, 1.0f);
     float seconds = max((slurred_ && joined_ ? 0.012f : joined_ ? min(ask.attack, 0.05f) : ask.attack * hurried) * haste_, slurred_ && joined_ ? 0.0f : 4.0f * period);
+    // Out of the air a slow note comes in its own time, a quick one at once.
+    if (ask.is->opens > 0.0f && !joined_ && from_ == 0.0f) seconds *= 1.0f + ask.is->opens * smooth_step((ask.pace - 0.35f) * 2.0f);
     // From one bow straight into the next it is a turn like any other.
     if (from_ * way_ < 0.0f) seconds = min(seconds, max(0.035f, 4.0f * period));
     if (runs_) seconds = 0.014f;
@@ -465,7 +502,7 @@ class RightArm {
 
   // The bow bites, runs and is off again, and the string rings.
   void short_stroke(const Asked& ask, float period, float* draw, float* lay, float* least, float* bite) {
-    const float rise = clamp(0.25f * ask.attack, 0.006f, 0.06f) + period;
+    const float rise = clamp((springs_ ? 0.36f : 0.25f) * ask.attack, 0.006f, 0.06f) + period;
     const float length = springs_ ? min(0.045f + 5.0f * period + 0.25f * ask.attack, max(0.6f * ask.pace, 0.035f + period))
                                   : 0.075f + 7.0f * period + 0.25f * ask.attack;
     const float t = since_ / length;
@@ -493,9 +530,9 @@ class RightArm {
     bounce_at_ += dt;
     if (springs_) {
       // One touch: it lands, is heaviest soon, and is off again while the string rings.
-      const float stays = min(ask.is->touches + ask.is->touches_more * period, 0.5f * min(gap, max(ask.pace, 0.06f)));
+      const float stays = min(ask.is->touches + ask.is->touches_more * period, 0.58f * min(gap, max(ask.pace, 0.06f)));
       const float w = bounce_at_ / stays;
-      *draw = way_ * 1.5f * alike_ * (0.35f + 0.65f * height) * min(1.0f, 0.4f + since_ / 0.01f);
+      *draw = way_ * 1.5f * alike_ * (0.35f + 0.65f * height) * (0.2f + 0.8f * smooth_step(1.3f * w));
       *lay = w < 1.0f ? 1.9f * height * SineTable::lookup(0.5f * std::sqrt(w)) : 0.0f;
       *least = 0.6f;
       if (w >= 1.0f && (sprung_ || bounce_ >= 9)) return rest();
@@ -554,6 +591,7 @@ class RightArm {
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;
   float waver_place_ = 0.0f, waver_to_place_ = 0.0f;
+  float walk_[3] = {}, walk_mid_[3] = {}, walk_to_[3] = {}, walk_left_[3] = {}, walk_step_[3] = {};
   float sinks_at_ = 0.03f, noise_ = 0.0f, changing_ = 0.0f, own_ = 0.0f, own_to_ = 0.0f;
   float from_db_ = 8.0f, peak_at_ = 1.0f, falls_db_ = 10.0f, dies_ = 0.0f, down_ = 0.0f;
   float turns_in_ = 0.05f;

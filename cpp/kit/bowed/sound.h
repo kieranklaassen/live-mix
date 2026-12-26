@@ -255,11 +255,13 @@ inline void Bowed<Of>::step_voice(int v) {
 
   // The bow keeps its distance from the bridge, or nearly, while the string
   // gets shorter: up there it stands in the middle of what is left.
-  const bool plucked = voice.arm.on() ? stroke() == kPlucked : voice.pull.left > 0;
+  // A string that was plucked stays that when the key is let go, or it would swell there.
+  if (voice.arm.on()) voice.plucked = stroke() == kPlucked;
+  const bool plucked = voice.plucked && !voice.free;
   const float shorter = std::exp2(Of::kIs.follows * std::log2(kit::max(hz / make.open_hz, 1.0f)));
   // Hard is loud more than it is sharp: what is over the usual touch leans less.
   const float leans = voice.arm.leant(ask_.touch), leant = leans > 0.0f ? leans * Of::kIs.leans_loud : leans;
-  const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f) + (plucked ? 0.0f : Of::kIs.leans_place * leant), 0.0f, 1.0f);
+  const float knob = kit::clamp(ask_.place + 0.9f * (voice.slide - 0.5f) + (plucked ? 0.0f : Of::kIs.leans_place * leant + voice.arm.strays()), 0.0f, 1.0f);
   ask_.stands = knob;
   const float stands = plucked ? Of::kIs.pluck_far * std::pow(Of::kIs.pluck_near, knob) : Of::kIs.bow_far * std::pow(Of::kIs.bow_near, knob);
   const float place = kit::min(stands * shorter * (1.0f + 0.5f * voice.arm.astray()), plucked ? 0.46f : 0.3f);
@@ -274,6 +276,8 @@ inline void Bowed<Of>::step_voice(int v) {
     ring *= 0.05f + 0.95f * sympathy * sympathy;
     if (sympathy <= 0.0f) ring = 0.12f;
   } else {
+    // A string that was only touched has no hand to stop it, and the whole box behind it.
+    if (Of::kIs.rings > 0.0f && !sustains() && stroke() != kShort) ring = kit::max(ring, (plucked ? 0.6f : 1.0f) * Of::kIs.rings * std::sqrt(220.0f / hz));
     if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, Of::kIs.springs && sustains() ? 0.12f + 2.0f * ask_.pace : 9.0f);
     if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, 0.2f + (Of::kIs.springs && !sustains() ? 7.0f : 3.2f) * ask_.release);
     // A plucked string cannot be fed: the finger that presses less lets it die.
@@ -281,11 +285,15 @@ inline void Bowed<Of>::step_voice(int v) {
     ring *= voice.held;
     if (voice.left && !voice.arm.on()) ring = kit::min(ring, 0.22f);
     if (voice.arm.chokes()) ring = kit::min(ring, 0.35f);
+    if (voice.arm.lands()) ring = kit::min(ring, 0.1f);
     if (voice.arm.stopped()) ring = kit::min(ring, 0.12f);
   }
   // The hair lies in the way of the finest waves, the more the farther out it stands.
-  const float edge = (open ? make.edge_open : make.edge_stopped) * (1.0f - 0.45f * voice.light) *
-                     (Of::kIs.pads > 0.0f && !voice.free ? std::exp2(-Of::kIs.pads * std::log2(kit::max(hz / make.open_hz, 1.0f))) : 1.0f) * (bow_on ? std::exp2(1.6f * (knob - 0.4f)) : (plucked ? Of::kIs.pluck_edge : 1.0f));
+  const float shortness = std::log2(kit::max(hz / make.open_hz, 1.0f));
+  float edge = (open ? make.edge_open : make.edge_stopped) * (1.0f - 0.45f * voice.light) *
+               (Of::kIs.pads > 0.0f && !voice.free && !plucked ? std::exp2(-Of::kIs.pads * shortness) : 1.0f) *
+               (bow_on ? std::exp2(1.6f * (knob - 0.4f)) : (plucked ? Of::kIs.pluck_edge : 1.0f));
+  if (Of::kIs.rings > 0.0f && stroke() == kThrown && !voice.free) edge = make.edge_stopped * 1.4f * std::exp2(0.6f * shortness + 0.8f * (knob - 0.4f));
   if (std::fabs(hz - voice.designed_hz) > 0.004f * hz || std::fabs(ring - voice.designed_ring) > 0.02f * ring ||
       std::fabs(edge - voice.designed_edge) > 0.02f * edge) {
     voice.designed_hz = hz;
