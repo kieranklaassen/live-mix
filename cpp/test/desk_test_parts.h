@@ -127,6 +127,25 @@ void test_iron_memory() {
     EXPECT(finite(done) && peak(done) < 2500.0, "60 dB over full scale stays finite and bounded");
     EXPECT(peak(done, done.size() - 1000) == 0.0, "iron comes to exact silence");
   }
+
+  // The drive turned down, and off, under a loud low note: the full core does
+  // not throw out what it held.
+  for (float to : {0.0f, 0.05f, 1.0f}) {
+    for (float seconds : {0.0f, 0.005f, 0.02f}) {
+      iron.init(kRate);
+      iron.set(kit::steel_iron(0.4f));
+      const std::vector<float> note = sine(40.0f, 2.0f, kRate, 2.0f);
+      const size_t begin = note.size() / 2, turn = static_cast<size_t>(seconds * kRate);
+      double most = 0.0;
+      for (size_t i = 0; i < note.size(); ++i) {
+        const float way = i < begin ? 0.0f : i - begin < turn ? static_cast<float>(i - begin) / static_cast<float>(turn) : 1.0f;
+        float l = note[i], r = note[i];
+        iron.process(&l, &r, kit::Heat::at(4.0f + (to - 4.0f) * way));
+        most = std::max(most, std::fabs(static_cast<double>(l)));
+      }
+      EXPECT(most < 2.2, "a drive that falls leaves no more in the core than it can hold");
+    }
+  }
 }
 
 // --- the equaliser -----------------------------------------------------------------------------
