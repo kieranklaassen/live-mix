@@ -339,7 +339,13 @@ describe('a line on an instrument that joins a key that is held to the next', ()
   it('is held into the next by a bow, which plays a line so', async () => {
     const joined = (over: readonly number[]): boolean =>
       over.every((ms, n) => (n % 8 === 7 ? ms < -0.5 : ms > 5))
-    for (const sound of ['solo-cello']) {
+    for (const sound of [
+      'solo-violin',
+      'solo-viola',
+      'solo-cello',
+      'double-bass',
+      'string-section',
+    ]) {
       expect(await overIn({ sound })).toSatisfy(joined)
       // Each on a bow of its own, where its document says so.
       const notes = { it: { notes: STEPS, hold: 0.9 } }
@@ -350,7 +356,7 @@ describe('a line on an instrument that joins a key that is held to the next', ()
 
   it('is still held where one goes on from another that swells too', async () => {
     const play = { it: { notes: STEPS, hold: 1.04 } }
-    for (const sound of ['solo-cello', 'ribbon']) {
+    for (const sound of ['solo-violin', 'solo-cello', 'string-section', 'ribbon']) {
       const over = await overIn(
         { sound },
         { feel: STRICT, performing: EVEN, sections: { A: { bars: 2, play } } },

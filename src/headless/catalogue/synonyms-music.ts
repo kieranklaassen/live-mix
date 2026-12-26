@@ -49,10 +49,10 @@ export const PLAYED = {
     abyss, void, underworld, hell, nothingness = ~ dark cave, low, deep, cave (pad space)
   `,
   strings: `
-    strings, string section, string ensemble, string orchestra, violins = chamber strings, ensemble strings, full rank ensemble, strings in a hall ~ *
+    strings, string section, string ensemble, string orchestra, violins = string section, chamber strings, ensemble strings, full rank ensemble, strings in a hall ~ *
     violin, fiddle, violinist, nyckelharpa = fiddle, solo strings, solo bow, close solo ~ muted violins, three violins, wide vibrato (strings)
-    solo violin, lonely violin, single violin, one violin = fiddle, solo strings, solo bow, close solo, wandering solo
-    viola, violas = viola, viol
+    solo violin, lonely violin, single violin, one violin = solo violin, fiddle, solo strings, solo bow, close solo, wandering solo
+    viola, violas, solo viola, one viola = solo viola, viola, viol
     cello, cellist, violoncello = cello, cellos (drone)
     solo cello, one cello, close cello, lonely cello = solo cello, cello drone, cathedral cello, close bow, solo bow, bowed string ~ solo strings, cello ! section, tape, machine, short, muted (drone)
     string quartet, quartet, string trio, chamber music = chamber strings, four bows, viol consort, quiet duet
@@ -250,7 +250,7 @@ export const PLAYED = {
     slap bass, slapped bass, funk bass, funky bass, popped bass = slapped ~ rattling pick
     fretless bass, fretless = fretless
     double bass, upright bass, contrabass, stand up bass, jazz bass, acoustic bass, walking bass = upright, round upright, dark upright ! piano, parlour, bolted
-    bowed bass, bowed double bass, arco bass, bowed contrabass = arco bass, bowed bass (strings)
+    bowed bass, bowed double bass, arco bass, bowed contrabass = double bass, arco bass, bowed bass (strings)
     acid, acid bass, acid line, squelchy bass, squelch = acid, squelch
     wobble bass, wobbly bass, dubstep bass, wub, reese, moving bass = wobble, beating ladder pair, slow breathing, deep slow sweep, driven growl ~ growl bass (pad)
     growl bass, growling bass, talking bass, angry bass = growl, driven growl, growl bass, valve growl

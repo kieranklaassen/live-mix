@@ -956,7 +956,8 @@ the third stays the longest. With more, the root comes twice, and then the fifth
 
 `chords` of what is bowed, blown or sung go over into each other: those of
 `chamber-strings`, `bowed-string`, `flute`, `clarinet`, `horns`, `hand-horn` and
-`choir`, and of `solo-cello` where its `leftHand` is Fresh bow. A voice that keeps its note goes on for as long as the chords of the section
+`choir`, and of `solo-violin`, `solo-viola`, `solo-cello` and `double-bass` where
+their `leftHand` is Fresh bow. A voice that keeps its note goes on for as long as the chords of the section
 have it. What is left is held under the next chord until that has come up, which is
 three quarters of the `attack` of the instrument, and a quarter of that chord at most.
 So little falls away between two chords: `chamber-strings` with a new chord every 3 s
