@@ -347,7 +347,8 @@ inline void Bowed<Of>::move(int v, Key& key) {
     voice.arm.leave(0.012f, 0.004f + 0.008f * hands_.uniform());
     voice.left = true;
     start(to, key, 0.0f, true, way, voice.hand.rolling());
-    voices_[to].arm.carry(voice.arm);
+    // The bow goes on in its stroke. A pluck or a stroke for each key begins anew.
+    if (sustains()) voices_[to].arm.carry(voice.arm);
     voices_[to].comes = 0.999f;
     voices_[to].taken = sustains();
     voices_[to].hand.carry(voice.hand, join);

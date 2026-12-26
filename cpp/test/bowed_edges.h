@@ -50,10 +50,33 @@ inline void the_shortest_key_sounds(float note) {
   EXPECT(peak(ends.left, at(3.7), at(4.0)) == 0.0, "and the shortest keys leave nothing hanging");
 }
 
+// A stroke of its own is as strong as its own key, on whichever string it falls and
+// whatever is still held. A thrown bow comes down several times and no two notes take that
+// alike, so it is the mean of four notes that is told.
+inline void a_stroke_has_its_own_strength(float note) {
+  for (int stroke : {static_cast<int>(kPlucked), static_cast<int>(kShort), static_cast<int>(kThrown)}) {
+    double worst = 0.0;
+    for (float gain : {0.1f, 1.0f}) {
+      double mean = 0.0;
+      for (float over : {12.0f, 16.0f, 17.0f, 21.0f}) {
+        for (float held : {0.1f, 1.0f}) {
+          const Stereo s = play(with(kStill, {{kStroke, static_cast<float>(stroke)}, {kSympathy, 0.0f}}), {on(0.0, 1, note, held), on(1.5, 2, note + over, gain)}, 1.9);
+          double sum = 0.0;
+          for (int n = 1; n <= 5; ++n) sum += std::pow(tone_level(s.left, n * midi(note + over), kRate, at(1.505), at(1.89)), 2);
+          mean += (held > 0.5f ? 2.5 : -2.5) * std::log10(sum + 1.0e-20);
+        }
+      }
+      worst = std::max(worst, std::fabs(mean));
+    }
+    EXPECT(worst < (stroke == kPlucked ? 1.0 : 3.5), SAY("stroke %d beside a soft and a loud held key: %.1f dB apart", stroke, worst));
+  }
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
 inline void edges(const Instrument& is, float /*lowest*/, float string) {
   a_bow_that_waits_keeps_its_weight(is);
   the_shortest_key_sounds(string + 14.0f);
+  a_stroke_has_its_own_strength(string + 2.0f);
 }
 
 }  // namespace bowed_measure
