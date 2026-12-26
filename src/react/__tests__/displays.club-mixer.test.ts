@@ -11,6 +11,7 @@ import { fft } from '../../dsp/__tests__/render-support'
 import { PLAIN_COLOURS } from '../components/display-kit'
 import { CLUB_MIXER_FACES, clubBlockPlace, clubBlockY } from '../components/displays/club-mixer'
 import {
+  CLUB_REGIONS,
   clubCurveDb,
   clubGain,
   clubNowDb,
@@ -18,6 +19,8 @@ import {
   peakDb,
 } from '../components/displays/club-mixer-law'
 import { deskLayout, deskX, deskY } from '../components/displays/desk-parts'
+import { REGION_METERS } from '../components/displays/desk-regions'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const RATE = 48000
@@ -26,7 +29,10 @@ const { display } = CLUB_MIXER_FACES['club-mixer']
 const params = CLUB_MIXER_PARAMS
 type Values = Partial<Record<keyof typeof params, number>>
 const view = (values: Values = {}) => viewOf(display, params, { values })
-const NAMES = ['held', 'lowsHeld', 'middleHeld', 'highsHeld', 'turn', 'swell', 'damped', 'bent']
+const NAMES = [
+  ...['held', 'lowsHeld', 'middleHeld', 'highsHeld', 'turn', 'swell', 'damped', 'bent'],
+  ...REGION_METERS,
+]
 const REST = Object.fromEntries(NAMES.map((name) => [name, 0]))
 const { field } = deskLayout({ width: 128, height: 100 })
 
@@ -87,7 +93,9 @@ describe('club-mixer: the curve', () => {
     const heard = 20 * Math.log10(Math.sqrt((2 * power) / RATE) / size)
     const { lowsHeld, middleHeld, highsHeld, turn, swell, damped } = meters
     const held = [lowsHeld, middleHeld, highsHeld] as const
-    const drawn = clubNowDb(view(values), hz, { held, turn, swell, damped })
+    const drawn =
+      clubNowDb(view(values), hz, { held, turn, swell, damped }) +
+      balanceDb(hz, CLUB_REGIONS, meters)
     expect(Math.abs(drawn - clubCurveDb(view(values), hz)), 'it moves').toBeGreaterThan(0.3)
     expect(Math.abs(heard - drawn), `heard ${heard} drawn ${drawn}`).toBeLessThan(0.8)
   })

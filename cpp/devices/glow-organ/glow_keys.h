@@ -139,6 +139,7 @@ class Keyboard {
     }
     if (!again->held) ++held_;
     again->held = true;
+    again->done = false;
     // What the finger did before belongs to the strike before.
     again->pressed = false;
     again->taken_over = 0.0f;

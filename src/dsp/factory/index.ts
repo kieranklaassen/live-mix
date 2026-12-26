@@ -31,6 +31,7 @@ import { factoryTempo, patchAtTempo, phraseAtTempo, tempoRatio } from './tempo'
 import { type FactoryChain, type FactoryPreset, type FactorySound } from './types'
 import { type SoundVariation } from './vary'
 import { playAndVarySound, playSound, type WayPlaying } from './ways'
+import { mod12 } from './words'
 
 export { FACTORY_CHAINS } from './chains'
 export {
@@ -392,8 +393,6 @@ function settledPhrase(phrase: Phrase, keyTuning?: KeyTuning, loopSec?: number):
 const tunedAlready = (patch: Patch): Patch =>
   patch.tuning === undefined ? patch : { ...patch, tuning: undefined }
 
-const pitchClass = (note: number): number => ((Math.round(note) % 12) + 12) % 12
-
 /**
  * Render a factory sound: its phrase on its patch, looped without a seam
  * when the recipe asks for it, in the bank's own key or `transpose`
@@ -444,7 +443,7 @@ export async function renderFactorySound(
   const phrase = settledPhrase(
     played,
     sound.source === undefined
-      ? tuningOf(patch, keyTuning ?? { tuning: 'equal', root: pitchClass(transpose) })
+      ? tuningOf(patch, keyTuning ?? { tuning: 'equal', root: mod12(transpose) })
       : undefined,
     inKey.tuning === 'whole-cycles' ? inKey.durationSec : undefined,
   )

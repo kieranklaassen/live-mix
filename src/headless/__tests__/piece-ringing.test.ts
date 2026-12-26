@@ -14,6 +14,9 @@ import { chordSecOf, joinsHeld, voicesOf } from '../piece/voices'
 const PIANO: Strings = { voices: 48, endsSec: 0.1, undamped: true, lengthOf: () => Infinity }
 const [A0, C2, C4, FIS6, G6, C8] = [21, 36, 60, 90, 91, 108]
 
+/** The strings that one player bows, which are one instrument in four sizes. */
+const BOWS = ['double-bass', 'solo-cello', 'solo-viola', 'solo-violin']
+
 const key = (atSec: number, durSec: number, note = C4, gain = 0.7): Key => ({
   ...{ atSec, durSec, note, gain },
 })
@@ -315,8 +318,8 @@ describe('what an instrument makes of keys that are struck together', () => {
     expect(others.map(chordSecOf)).toEqual([undefined, undefined])
     const those = said.filter(([id]) => !others.includes(id))
     expect(those.map(([id]) => id).sort()).toEqual([
-      ...['bent-blade', 'chord-harp', 'fingertip', 'pedal-steel', 'ribbon', 'solo-cello'],
-      'step-line',
+      ...['bent-blade', 'chord-harp', 'double-bass', 'fingertip', 'pedal-steel', 'ribbon'],
+      ...['solo-cello', 'solo-viola', 'solo-violin', 'step-line', 'string-section'],
     ])
     expect(those.map(([id]) => [id, chordSecOf(id)])).toEqual(those)
     expect(chordSecOf('felt-piano')).toBeUndefined()
@@ -333,7 +336,13 @@ describe('what an instrument makes of keys that are struck together', () => {
     expect(paramOf('ribbon', 'second')?.choices?.[4]).toBe('Second finger')
     expect(paramOf('two-gates', 'second')?.choices?.[0]).toBe('Together')
     expect(paramOf('fingertip', 'fingers')?.choices?.[0]).toBe('Each its own')
-    expect(paramOf('solo-cello', 'leftHand')?.choices?.[2]).toBe('Fresh bow')
+    for (const id of BOWS) {
+      expect(paramOf(id, 'leftHand')?.choices?.[2]).toBe('Fresh bow')
+      expect(paramOf(id, 'stroke')?.choices?.[4]).toBe('Plucked')
+    }
+    expect(paramOf('string-section', 'way')?.choices).toEqual([
+      ...['Long and joined', 'A bow for each', 'Short bows', 'Thrown bows', 'Tremolo', 'Plucked'],
+    ])
     expect(paramOf('chord-harp', 'strum')).toMatchObject({ min: 0, unit: 'ms' })
     expect(headersOf('chord-harp')).toMatch(/kSingleBelowMs = 0\.5f/)
     const joining = (controls: Record<string, number>): string[] =>
@@ -342,14 +351,14 @@ describe('what an instrument makes of keys that are struck together', () => {
     expect(ones).toEqual([
       ...['acid-bass', 'fm-bass', 'ladder-bass', 'step-line', 'sub-bass', 'three-waves'],
     ])
-    const apart = { second: 4, leftHand: 2, fingers: 0, glide: 0 }
+    const apart = { second: 4, leftHand: 2, fingers: 0, glide: 0, way: 2 }
     expect(joining({ ...apart, range: 0, play: 2, voiceMode: 0, strum: 0 })).toEqual(ones)
     expect(joining({ ...apart, range: 0, play: 2, voiceMode: 1, strum: 0.4 })).toEqual(ones)
     const joined = { range: 0.5, play: 0, voiceMode: 2, strum: 0.5, glide: 0.2 }
-    expect(joining({ ...joined, second: 0, leftHand: 0, fingers: 1 }).sort()).toEqual(
+    expect(joining({ ...joined, second: 0, leftHand: 0, fingers: 1, way: 4 }).sort()).toEqual(
       [
         ...[...ones, 'chord-harp', 'ember', 'ensemble-poly', 'fingertip', 'hand-horn'],
-        ...['pedal-steel', 'ribbon', 'solo-cello', 'two-gates'],
+        ...['pedal-steel', 'ribbon', 'two-gates', 'string-section', ...BOWS],
       ].sort(),
     )
     // One of which nothing is known.

@@ -505,6 +505,23 @@ void more_keys_than_there_are() {
   for (int n = 0; n < 600; ++n) organ.note_off(n);
   render(organ, 9.0f, kRate);
   EXPECT(loudest(render(organ, 0.1f, kRate)) == 0.0, "and all let go");
+  // A key whose last ramp ends in the very chunk it is struck again in. Every
+  // moment around the end of its tail is tried, so one of them is that chunk.
+  int lost = 0;
+  constexpr int kTries = 900;
+  for (int n = 0; n < kTries; ++n) {
+    bare();
+    organ.note_on(1, key(57), 0.7f);
+    render(organ, 0.05f, kRate);
+    organ.note_off(1);
+    if (n > 0) render(organ, static_cast<float>(n * 16) / kRate, kRate);
+    organ.note_on(1, key(57), 0.7f);
+    if (rms(render(organ, 0.06f, kRate).left, at(0.03), at(0.06)) < 0.003) ++lost;
+    organ.note_off(1);
+  }
+  char label[96];
+  std::snprintf(label, sizeof label, "a key struck again as it dies away always sounds: %d of %d lost", lost, kTries);
+  EXPECT(lost == 0, label);
 }
 
 void cost() {

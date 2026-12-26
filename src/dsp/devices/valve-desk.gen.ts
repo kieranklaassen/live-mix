@@ -87,29 +87,29 @@ export const VALVE_DESK_PARAMS = {
   },
   lowBoost: {
     id: 7,
-    name: 'Low Boost',
+    name: 'Low boost',
     min: 0,
     max: 14,
     default: 0,
     taper: 'linear',
     unit: 'dB',
     description:
-      'Lifts the lows in one broad slope before the valve. Turned up together with Low Cut it gives weight at the bottom and a clear space over it.',
+      'Lifts the lows in one broad slope before the valve. Turned up together with Low cut it gives weight at the bottom and a clear space over it.',
   },
   lowCut: {
     id: 8,
-    name: 'Low Cut',
+    name: 'Low cut',
     min: 0,
     max: 14,
     default: 0,
     taper: 'linear',
     unit: 'dB',
     description:
-      'Takes the lows down, reaching further up than Low Boost does. Used with it the two do not cancel but tighten: full underneath, lean above.',
+      'Takes the lows down, reaching further up than Low boost does. Used with it the two do not cancel but tighten: full underneath, lean above.',
   },
   lowAt: {
     id: 9,
-    name: 'Low At',
+    name: 'Low at',
     min: 0,
     max: 2,
     default: 1,
@@ -117,7 +117,7 @@ export const VALVE_DESK_PARAMS = {
     unit: '',
     choices: ['30 Hz', '60 Hz', '100 Hz'],
     description:
-      'The place in the lows where Low Boost and Low Cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum.',
+      'The place in the lows where Low boost and Low cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum.',
   },
   air: {
     id: 10,
@@ -132,7 +132,7 @@ export const VALVE_DESK_PARAMS = {
   },
   airAt: {
     id: 11,
-    name: 'Air At',
+    name: 'Air at',
     min: 0,
     max: 2,
     default: 1,
@@ -144,7 +144,7 @@ export const VALVE_DESK_PARAMS = {
   },
   airWidth: {
     id: 12,
-    name: 'Air Width',
+    name: 'Air width',
     min: 0,
     max: 1,
     default: 0.65,
@@ -194,6 +194,10 @@ export const VALVE_DESK_METERS = {
   softening: { id: 0, name: 'Softening', unit: 'dB' },
   supply: { id: 1, name: 'Supply sag', unit: 'dB', display: true },
   lean: { id: 2, name: 'Valves filled', unit: '', display: true },
+  deepBy: { id: 3, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 4, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 5, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 6, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const VALVE_DESK_DEVICE = defineWasmDevice({
@@ -219,18 +223,10 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 2,
       air: 3,
       airWidth: 0.8,
-      output: 5,
+      output: 0.5,
       glow: 0.7,
     },
-    'Tight kick': {
-      gain: 6,
-      soften: 0.4,
-      recovery: 0.07,
-      lowBoost: 11,
-      lowCut: 8,
-      lowAt: 1,
-      output: 1,
-    },
+    'Tight kick': { gain: 6, soften: 0.4, recovery: 0.07, lowBoost: 11, lowCut: 8, lowAt: 1 },
     'Deep bass': {
       gain: 8,
       glow: 0.7,
@@ -240,7 +236,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 0,
       air: -6,
       airAt: 0,
-      output: -3,
+      output: -4,
     },
     'Glowing keys': {
       gain: 5,
@@ -251,7 +247,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 2,
       air: -5,
       airAt: 0,
-      output: 1,
+      output: -4,
     },
     'Silk strings': {
       gain: 3,
@@ -262,7 +258,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 11,
       airAt: 2,
       airWidth: 0.9,
-      output: 5,
+      output: 1.5,
     },
     'Drums run hot': {
       place: 1,
@@ -286,7 +282,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 7,
       airAt: 0,
       airWidth: 0.4,
-      output: 3,
+      output: 0.5,
     },
     'Voices as one': {
       place: 1,
@@ -296,9 +292,9 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowCut: 3,
       lowAt: 2,
       air: 5,
-      output: 5,
+      output: -0.5,
     },
-    'Leaning sum': { place: 2, gain: 9, soften: 0.2, sag: 1, lowBoost: 3, lowAt: 2, output: 4 },
+    'Leaning sum': { place: 2, gain: 9, soften: 0.2, sag: 1, lowBoost: 3, lowAt: 2, output: 0.5 },
     'Gentle master': {
       place: 2,
       gain: 3,
@@ -310,7 +306,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 4,
       airAt: 2,
       airWidth: 0.8,
-      output: 2,
+      output: -1,
     },
     'Old recording': {
       place: 2,
@@ -322,7 +318,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: -12,
       airAt: 0,
       hiss: 0.45,
-      output: 8,
+      output: 2.5,
     },
     'Under a blanket': {
       gain: 6,
@@ -331,7 +327,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 2,
       air: -12,
       airAt: 0,
-      output: -1,
+      output: -5,
     },
     'Breath up close': {
       gain: 12,
@@ -342,9 +338,9 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 12,
       airAt: 0,
       airWidth: 0.35,
-      output: 4,
+      output: -1,
     },
-    'Swells back': { gain: 15, soften: 0.9, recovery: 1.5, sag: 0.8, output: 5 },
+    'Swells back': { gain: 15, soften: 0.9, recovery: 1.5, sag: 0.8, output: 1.5 },
     'Thin and near': {
       gain: 4,
       glow: 0.8,
@@ -354,7 +350,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 6,
       airAt: 0,
       airWidth: 1,
-      output: 7.5,
+      output: 6,
     },
     'Weight and space': {
       place: 1,

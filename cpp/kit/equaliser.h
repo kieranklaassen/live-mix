@@ -89,8 +89,12 @@ class Curve {
     const double w0 = turn(hz);
     const double wide = 1.0 / clamp(q, 0.3f, 100.0f);
     const double x = 3.14159265358979323846 / w0;
-    const double top = 1.0 / ((x * x - 1.0) * (x * x - 1.0) + x * x * wide * wide);
-    solve(poles_at(w0, wide), 1.0, w0, 1.0 / (wide * wide), top, false);
+    const auto level = [&](double f) { return 1.0 / ((f * f - 1.0) * (f * f - 1.0) + f * f * wide * wide); };
+    // Solved at the corner, or where that comes close to half the rate, under
+    // it: two points that lie so near each other leave the band below to
+    // itself, and a cut at 18 kHz stood 1 dB up at 11.
+    const double middle = w0 < 2.0 ? w0 : (w0 > 2.4 ? 1.4 : 2.0 - 1.5 * (w0 - 2.0));
+    solve(poles_at(w0, wide), 1.0, middle, level(middle / w0), level(x), false);
   }
 
   // Once a sample, before the sections that read it.

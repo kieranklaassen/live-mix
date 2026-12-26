@@ -156,6 +156,7 @@ export class MpeReader {
   release(): FingerEvent[] {
     this.end(() => true)
     for (const channel of this.channels) channel.pedal = false
+    this.channels.forEach((_, channel) => this.settle(channel))
     return this.taken()
   }
 
@@ -215,8 +216,9 @@ export class MpeReader {
     if (size > MPE_MOST_MEMBERS) return
     const all = Array.from({ length: 16 }, (_, i) => i + 1)
     const before = all.map((channel) => this.placeOf(channel))
-    const [mine, other] = master === LOWER_MASTER ? ['lower', 'upper'] : ['upper', 'lower']
-    const there = this.guessed ? 0 : this.zoneSizes[other as keyof MpeZones]
+    const [mine, other]: (keyof MpeZones)[] =
+      master === LOWER_MASTER ? ['lower', 'upper'] : ['upper', 'lower']
+    const there = this.guessed ? 0 : this.zoneSizes[other]
     this.guessed = false
     this.zoneSizes = {
       ...this.zoneSizes,
@@ -315,6 +317,9 @@ export class MpeReader {
       case CONTROLLER.allSoundOff:
       case CONTROLLER.allNotesOff:
         this.end((note) => note.channel === channel || this.hand(note) === channel)
+        this.channels.forEach((_, each) => {
+          if (each === channel || this.masterOf(each) === channel) this.settle(each)
+        })
         return
       default:
         return
@@ -375,9 +380,15 @@ export class MpeReader {
     if (!note) return
     if (this.channels[this.hand(note)].pedal) note.left = { hand: this.own(note), velocity }
     else this.end((each) => each === note, velocity)
+    this.settle(channel)
+  }
+
+  /**
+   * The last finger off a member channel takes its bend and its press along. The slide stays
+   * where it is: a controller may leave out one that has not changed since.
+   */
+  private settle(channel: number): void {
     if (this.masterOf(channel) === null) return
-    // The last finger off a member channel takes its bend and its press along. The slide stays
-    // where it is: a controller may leave out one that has not changed since.
     if (this.notes.some((each) => each.channel === channel && !each.left)) return
     Object.assign(this.channels[channel], { bend: 0, press: 0 })
   }

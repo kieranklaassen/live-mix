@@ -187,6 +187,10 @@ export const PUNCH_DESK_METERS = {
   lean: { id: 3, name: 'Amplifier filled', unit: '', display: true },
   lift: { id: 4, name: 'Front on top', unit: 'dB', display: true },
   ring: { id: 5, name: 'Ring of the iron', unit: '', display: true },
+  deepBy: { id: 6, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 7, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 8, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 9, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const PUNCH_DESK_DEVICE = defineWasmDevice({
@@ -214,6 +218,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       high: 5,
       highAt: 0,
       snap: 0.8,
+      output: 2.5,
     },
     'Snare crack': {
       gain: 7,
@@ -224,6 +229,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       high: 4,
       highAt: 1,
       snap: 0.9,
+      output: -1,
     },
     'Drums as one': {
       place: 1,
@@ -236,6 +242,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 3,
       shelves: 1,
       snap: 0.75,
+      output: 2,
     },
     'Dirty drums': {
       place: 1,
@@ -301,7 +308,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 0,
       shelves: 1,
       snap: 0.2,
-      output: 2,
+      output: 4,
     },
     'Thick keys': {
       gain: 7,
@@ -313,7 +320,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 1,
       snap: 0.1,
       iron: 0.7,
-      output: -2,
+      output: -3.5,
     },
     'Sum, a little hot': { place: 2, gain: 7, high: 3, highAt: 3, snap: 0.8 },
     'Sum, pushed': {
@@ -350,7 +357,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 2,
       snap: 0,
       hiss: 0.45,
-      output: 1,
+      output: -1.5,
     },
   },
 })

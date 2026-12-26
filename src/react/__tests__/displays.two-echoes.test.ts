@@ -152,5 +152,11 @@ describe('the two reels', () => {
     expect(fresh.drag(fresh.x, fresh.y)).toEqual({ newTime: expect.closeTo(360, 3) as number })
     const tied = display.handles?.(view({ tie: 4 }))[1]
     expect(tied?.drag(tied.x, tied.y).oldTime).toBeCloseTo(480, 3)
+    // At an end of its range the new reel has not all of its share, and a still hand moves nothing.
+    for (let tie = 1; tie < 6; tie++)
+      for (const oldTime of [120, 150, 900, 1200]) {
+        const rim = display.handles?.(view({ tie, oldTime }))[1]
+        expect(rim?.drag(rim.x, rim.y, {}).oldTime, `${tie} at ${oldTime}`).toBeCloseTo(oldTime, 2)
+      }
   })
 })

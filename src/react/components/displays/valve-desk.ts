@@ -47,10 +47,13 @@ import {
   drawPlace,
   drawReading,
   stripHandle,
+  height,
 } from './desk-parts'
+import { followRegions, regionsDb } from './desk-regions'
 import {
   VALVE_AIR_HZ,
   VALVE_LOW_HZ,
+  VALVE_REGIONS,
   valveBent,
   valveChoice,
   valveCurveDb,
@@ -61,7 +64,7 @@ import {
 
 // --- What can be dragged ---------------------------------------------------------
 
-/** Low Cut reaches further up than Low Boost: its point stands two octaves over the marked place. */
+/** Low cut reaches further up than Low boost: its point stands two octaves over the marked place. */
 const CUT_OVER = 4
 
 /**
@@ -109,8 +112,8 @@ function bandHandle(
 
 function valveHandles(view: DisplayView): readonly DisplayHandle[] {
   return [
-    bandHandle(view, 'lowBoost', 'Low Boost', 'lowAt', VALVE_LOW_HZ),
-    bandHandle(view, 'lowCut', 'Low Cut', 'lowAt', VALVE_LOW_HZ, CUT_OVER),
+    bandHandle(view, 'lowBoost', 'Low boost', 'lowAt', VALVE_LOW_HZ),
+    bandHandle(view, 'lowCut', 'Low cut', 'lowAt', VALVE_LOW_HZ, CUT_OVER),
     {
       ...bandHandle(view, 'air', 'Air', 'airAt', VALVE_AIR_HZ),
       wheel: (steps) => ({ airWidth: clamp(view.value('airWidth') + 0.05 * steps, 0, 1) }),
@@ -138,6 +141,7 @@ interface ValveState {
   supply: number
   lean: number
   level: number
+  regions: number[]
 }
 
 /** A list of numbers, each the mean of those up to `reach` steps to its sides; the ends stay. */
@@ -205,9 +209,6 @@ function drawGlow(frame: DisplayFrame<ValveState>, wire: readonly Point[], field
 
 // --- One frame ---------------------------------------------------------------------------
 
-/** A reading that is a height: nothing under zero, and nothing that is not a number. */
-const height = (reading: number): number => (reading > 0 && Number.isFinite(reading) ? reading : 0)
-
 function listen(frame: DisplayFrame<ValveState>): void {
   const { state, dt, powered } = frame
   const read = (name: string): number => (powered ? height(frame.meter(name)) : 0)
@@ -227,8 +228,10 @@ function draw(frame: DisplayFrame<ValveState>): void {
 
   const rest = deskCurve(field, (hz) => valveCurveDb(frame, hz))
   const whole = frame.powered ? valveLiftDb(frame) - state.supply : 0
+  const gains = followRegions(state.regions, frame, VALVE_REGIONS)
   const wire = rest.map(([x, y]): Point => {
-    const db = whole + valveLeftDb(frame, hzOfX(x, field), state.softening)
+    const hz = hzOfX(x, field)
+    const db = whole + valveLeftDb(frame, hz, state.softening) + regionsDb(hz, VALVE_REGIONS, gains)
     return [x, clamp(y - (db / (2 * DESK_DB)) * field.h, field.y - 3, field.y + field.h + 2)]
   })
   drawGlow(frame, wire, field)
@@ -265,11 +268,11 @@ export const VALVE_DESK_FACES: Readonly<Record<'valve-desk', PlateFace>> = {
       ],
       live: { meters: true, signal: true, spectrum: true },
       info: 'The curve of the equaliser as a glowing wire. What is quiet lifts it, what is loud lets it sink, the lows least. The glow leans out where the sound is, and spreads and pales as the supply sags. Drag the bands or the strip at the foot.',
-      init: () => ({ heard: [], softening: 0, supply: 0, lean: 0, level: 0 }),
+      init: () => ({ heard: [], softening: 0, supply: 0, lean: 0, level: 0, regions: [] }),
       draw,
       handles: valveHandles,
     }),
     face: ['gain', 'soften', 'glow', 'sag'],
-    labels: { lowBoost: 'Boost', lowCut: 'Cut' },
+    labels: { lowBoost: 'Low boost' },
   },
 }

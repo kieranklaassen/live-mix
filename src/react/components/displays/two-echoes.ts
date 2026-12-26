@@ -137,11 +137,14 @@ function twoEchoesHandles(view: DisplayView): DisplayHandle[] {
       name: 'New Time',
       x: rim(at.fresh)[0],
       y: rim(at.fresh)[1],
-      // Tied, the two reels keep their share: the hand turns both.
-      drag: (x, y) =>
-        share > 0
-          ? within('oldTime', timeAt(at.fresh, fresh, x, y) / share)
-          : within('newTime', timeAt(at.fresh, fresh, x, y)),
+      // Tied, the hand turns both reels, from where they stood: at an end of its range the new
+      // one has not all of its share.
+      drag: (x, y, hold) => {
+        const time = timeAt(at.fresh, fresh, x, y)
+        if (share <= 0) return within('newTime', time)
+        const now = view.value('oldTime') / timeAt(at.fresh, fresh, ...rim(at.fresh))
+        return within('oldTime', time * (hold ? (hold.share ??= now) : now))
+      },
       reset: (): Record<string, number> =>
         share > 0
           ? { oldTime: view.spec('oldTime')?.default ?? 480 }

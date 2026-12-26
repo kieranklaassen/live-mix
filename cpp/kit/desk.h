@@ -55,6 +55,36 @@
 namespace livemix {
 namespace kit {
 
+// A number a desk can be sent, or silence for a fault upstream.
+inline float sane(float x) { return std::fabs(x) <= 100.0f ? x : 0.0f; }
+
+// The same, held at 24 dB over full scale.
+inline float within_ceiling(float x) {
+  constexpr float kCeiling = 16.0f;
+  if (x >= -kCeiling && x <= kCeiling) return x;
+  return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
+}
+
+// A knob followed sample by sample through two poles, so it neither starts
+// nor stops with a corner: a gain that is sent into a bend shows one.
+struct Follow {
+  Smoother first, last;
+  float value = 0.0f;
+  void set_time(float seconds, float sample_rate) {
+    first.set_time(0.6f * seconds, sample_rate);
+    last.set_time(0.6f * seconds, sample_rate);
+  }
+  void set(float to, bool moving) {
+    first.set(to, moving);
+    if (!moving) last.snap(to), value = to;
+  }
+  float next() {
+    last.set_target(first.next());
+    return value = last.next();
+  }
+  bool settled() const { return first.settled() && last.value == first.target; }
+};
+
 // -18 dBFS, the peak of a sine at a desk's home level.
 constexpr float kHome = 0.12589254f;
 
@@ -205,6 +235,18 @@ struct SideTolerance {
     return spec;
   }
 };
+
+// A side on its way from one strip to another.
+inline SideTolerance between(const SideTolerance& a, const SideTolerance& b, float t) {
+  SideTolerance out;
+  out.gain = lerp(a.gain, b.gain, t);
+  out.low_corner = lerp(a.low_corner, b.low_corner, t);
+  out.high_corner = lerp(a.high_corner, b.high_corner, t);
+  out.rail = lerp(a.rail, b.rail, t);
+  out.knee = lerp(a.knee, b.knee, t);
+  out.bias = lerp(a.bias, b.bias, t);
+  return out;
+}
 
 struct StripTolerance {
   SideTolerance side[2];  // left and right of one strip: near each other
@@ -396,8 +438,15 @@ class SumBus {
 // desk can sleep and a pause between two songs is silence. Runs at the
 // device's own rate, added after kit::Twice; 8 ns a sample.
 //
-//   hiss_[c].init(sample_rate(), tolerance.seed + c);  hiss_[c].set(param(kHiss), 1.0f, primed());
+// Every side of every strip at every place hisses by itself (hiss_seed): many
+// that were alike would add up as one sound in the middle and not as a crowd.
+//
+//   hiss_[c].init(sample_rate(), kit::hiss_seed(tolerance, place, c));  hiss_[c].set(param(kHiss), 1.0f, primed());
 //   out[c] += hiss_[c].process(in_left != 0.0f || in_right != 0.0f);
+inline uint64_t hiss_seed(const StripTolerance& own, int place, int side) {
+  return 8u * static_cast<uint64_t>(own.seed) + 2u * static_cast<uint64_t>(place) + static_cast<uint64_t>(side);
+}
+
 class Hiss {
  public:
   static constexpr float kHoldSeconds = 1.5f;

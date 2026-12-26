@@ -164,6 +164,7 @@ import { STOPS_DESCRIPTOR, STOPS_DEVICE } from './stops.gen'
 import { STRETCH_DESCRIPTOR, STRETCH_DEVICE } from './stretch.gen'
 import { STRING_BASS_DESCRIPTOR, STRING_BASS_DEVICE } from './string-bass.gen'
 import { STRING_MACHINE_DESCRIPTOR, STRING_MACHINE_DEVICE } from './string-machine.gen'
+import { STRING_SECTION_DESCRIPTOR, STRING_SECTION_DEVICE } from './string-section.gen'
 import { STRUCK_FILTERS_DESCRIPTOR, STRUCK_FILTERS_DEVICE } from './struck-filters.gen'
 import { SUB_BASS_DESCRIPTOR, SUB_BASS_DEVICE } from './sub-bass.gen'
 import { SUSTAINER_DESCRIPTOR, SUSTAINER_DEVICE } from './sustainer.gen'
@@ -367,6 +368,7 @@ export * from './stops.gen'
 export * from './stretch.gen'
 export * from './string-bass.gen'
 export * from './string-machine.gen'
+export * from './string-section.gen'
 export * from './struck-filters.gen'
 export * from './sub-bass.gen'
 export * from './sustainer.gen'
@@ -572,6 +574,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   STRETCH_DESCRIPTOR,
   STRING_BASS_DESCRIPTOR,
   STRING_MACHINE_DESCRIPTOR,
+  STRING_SECTION_DESCRIPTOR,
   STRUCK_FILTERS_DESCRIPTOR,
   SUB_BASS_DESCRIPTOR,
   SUSTAINER_DESCRIPTOR,
@@ -778,6 +781,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   STRETCH_DEVICE,
   STRING_BASS_DEVICE,
   STRING_MACHINE_DEVICE,
+  STRING_SECTION_DEVICE,
   STRUCK_FILTERS_DEVICE,
   SUB_BASS_DEVICE,
   SUSTAINER_DEVICE,
@@ -849,12 +853,12 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'bowls', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'breath', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'breath-pacer', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
-  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 4 },
+  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 9, memoryMb: 4 },
   { id: 'bronze-vowels', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
-  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
+  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'channel-strip', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -866,7 +870,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'clock-room', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'closed-eyes', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'club-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 8, memoryMb: 4 },
+  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 12, memoryMb: 4 },
   { id: 'coloured-noise', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'common-air', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'common-tones', instrument: false, samples: false, zones: false, meters: 72, memoryMb: 8 },
@@ -902,7 +906,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'glitch', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
   { id: 'glitch-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'glow-organ', instrument: true, samples: false, zones: false, meters: 13, memoryMb: 4 },
-  { id: 'glue-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
+  { id: 'glue-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'graft', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'grain-cloud', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 10 },
   { id: 'grain-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
@@ -917,7 +921,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'howl', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'ice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'imprint', instrument: false, samples: false, zones: false, meters: 30, memoryMb: 4 },
-  { id: 'iron-desk', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
+  { id: 'iron-desk', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 4 },
   { id: 'isochronic', instrument: true, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'ladder-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'late-vibrato', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
@@ -953,7 +957,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'prepared-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'prism', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 16 },
   { id: 'pulses', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
-  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
+  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'radio', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 're-amp', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'returning-wave', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -1005,6 +1009,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'stretch', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 24 },
   { id: 'string-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'string-machine', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'string-section', instrument: true, samples: false, zones: false, meters: 60, memoryMb: 8 },
   { id: 'struck-filters', instrument: true, samples: false, zones: false, meters: 36, memoryMb: 4 },
   { id: 'sub-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'sustainer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
@@ -1029,7 +1034,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'undervoice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'underwater', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'unsung-voice', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
-  { id: 'valve-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'valve-desk', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'vessel', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   {
     id: 'vintage-digital',

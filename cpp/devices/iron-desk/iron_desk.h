@@ -21,13 +21,14 @@
 #include "coils.h"
 #include "params.gen.h"
 #include "transformers.h"
+#include "weight.h"
 
 namespace livemix {
 
 class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
  public:
   static constexpr int kLatency = kit::Twice::kLatency;
-  enum Meter { kLevel, kFlux, kCoil, kHeld, kForward, kRounded, kBent };  // in the order of device.json
+  enum Meter { kLevel, kFlux, kCoil, kHeld, kForward, kRounded, kBent, kDeepBy };  // in the order of device.json
 
   void init(float sample_rate) {
     using namespace iron_desk;
@@ -51,9 +52,10 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     bus_.init(2.0f * rate);
     pair_.init(2.0f * rate);
     out_.init(2.0f * rate);
+    weight_.init(rate, Weight::kLowsHz, Weight::kMiddleHz, Weight::kHighsHz);
     // The longest silence inside: the way there and back of kit::Twice, and
     // the slow swing of a coupling capacitor through nought.
-    idle_.reset(rate, 0.25f);
+    idle_.reset(rate, 2.0f);  // as long as the iron remembers a low note
     level_fall_ = 1.0f / (0.12f * rate);
     asleep_ = false;
     for (int id = 0; id < kNumParams; ++id) apply(id);
@@ -71,6 +73,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
       silence_output(frames);
       return;
     }
+    if (asleep_) weight_.reset();  // at the place it was turned to meanwhile
     asleep_ = false;
     for (int i = 0; i < frames; ++i) {
       float in[2];
@@ -94,6 +97,8 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
         out_.process(a, b, last_);
       });
 
+      weight_.process(&left, &right, heat.share, heat.in);
+
       const float size = kit::max(std::fabs(left), std::fabs(right));
       remember(&level_, size);
       remember(&rounded_, static_cast<float>(point_.lost()));
@@ -113,6 +118,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   // the share of the wave that the pair bends away.
   float meter(int index) const {
     using namespace iron_desk;
+    if (index >= kDeepBy) return weight_.turned(index - kDeepBy);
     if (asleep_) return index == kLevel ? kQuiet : 0.0f;
     switch (index) {
       case kLevel: return kit::max(kQuiet, kit::gain_to_db(level_ / kit::kHome));
@@ -125,6 +131,9 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
       default: return 0.0f;
     }
   }
+
+  // For the harness: the circuit by itself, with the balance it is given left alone.
+  void circuit_alone() { weight_.hold_still(); }
 
  private:
   static constexpr float kMost = 1000.0f;
@@ -219,13 +228,15 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     bus_.reset();
     pair_.reset();
     out_.reset();
+    weight_.set_place(place());
+    weight_.reset();
     level_ = rounded_ = fed_ = added_ = 0.0f;
     turned_ = 1.0f;
     for (kit::Smoother* smooth : {&gain_, &iron_, &output_, &own_[0], &own_[1]}) smooth->snap(smooth->target);
     amount_.set(param(iron_desk::kAmount), false);
     places_.set(place(), false);
-    for (int s = 0; s < 2; ++s) hiss_[s].init(sample_rate(), hiss_seed_ + static_cast<uint32_t>(s));
-    set_hiss(false);
+    hiss_of_ = 0;
+    own_hiss();
     asleep_ = true;
   }
 
@@ -238,7 +249,9 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     switch (id) {
       case kPlace:
         places_.set(place(), glide);
+        weight_.set_place(place());
         set_hiss(glide);
+        own_hiss();
         break;
       case kStrip: set_strip(glide); break;
       case kGain: gain_.set(kit::db_to_gain(param(kGain)), glide); break;
@@ -265,13 +278,22 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   void set_strip(bool glide) {
     using namespace iron_desk;
     const kit::StripTolerance own = kit::strip_tolerance(choice(kStrip));
-    hiss_seed_ = own.seed;
     coils_.set_strip(own);
     input_.set(own.side[0].bend(input_iron()), own.side[1].bend(input_iron()));
     out_.set(own.side[0].bend(output_iron()), own.side[1].bend(output_iron()));
     pair_.set(own.side[0].bend(pair_of_transistors()), own.side[1].bend(pair_of_transistors()));
     bus_.set(own.side[0].bend(bus_pair()), own.side[1].bend(bus_pair()));
     for (int s = 0; s < 2; ++s) own_[s].set(own.side[s].gain - 1.0f, glide);
+    own_hiss();
+  }
+
+  // A noise of its own for each side of this strip at this place.
+  void own_hiss() {
+    const kit::StripTolerance own = kit::strip_tolerance(choice(iron_desk::kStrip));
+    if (hiss_of_ == kit::hiss_seed(own, place(), 0)) return;
+    hiss_of_ = kit::hiss_seed(own, place(), 0);
+    for (int s = 0; s < 2; ++s) hiss_[s].init(sample_rate(), kit::hiss_seed(own, place(), s));
+    set_hiss(false);
   }
 
   // A pair of transistors hisses a little darkly, and behind the resistors of
@@ -295,9 +317,10 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   kit::Stage bus_;
   kit::Stage pair_;
   iron_desk::OutputIron out_;
+  kit::Character<iron_desk::Weight> weight_;
   kit::Hiss hiss_[2];
   kit::IdleGate idle_;
-  uint32_t hiss_seed_ = 1;
+  uint64_t hiss_of_ = 0;
   kit::Heat first_, strip_, sum_, last_;
   kit::PlaceParts at_was_ = {};
   float drive_ = 0.0f;  // how hard the working point is moved

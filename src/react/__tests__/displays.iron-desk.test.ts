@@ -8,14 +8,17 @@ import { IRON_DESK_PARAMS } from '../../dsp/devices/iron-desk.gen'
 import { fft } from '../../dsp/__tests__/render-support'
 import { loadWasmDevice } from '../../dsp/__tests__/wasm-device-harness'
 import { PLAIN_COLOURS } from '../components/display-kit'
+import { deskLayout, deskX } from '../components/displays/desk-parts'
 import { IRON_DESK_FACES } from '../components/displays/iron-desk'
 import {
+  IRON_REGIONS,
   ironAtRest,
   ironCurveDb,
   ironDrive,
   ironFlux,
   ironTurnDb,
 } from '../components/displays/iron-desk-law'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const RATE = 48000
@@ -24,7 +27,19 @@ const { display } = IRON_DESK_FACES['iron-desk']
 const params = IRON_DESK_PARAMS
 type Values = Partial<Record<keyof typeof params, number>>
 const view = (values: Values) => viewOf(display, params, { values })
-const METERS = ['level', 'flux', 'coil', 'held', 'forward', 'rounded', 'bent'] as const
+const METERS = [
+  'level',
+  'flux',
+  'coil',
+  'held',
+  'forward',
+  'rounded',
+  'bent',
+  'deepBy',
+  'thickBy',
+  'middleBy',
+  'topBy',
+] as const
 type Readings = Record<(typeof METERS)[number], number>
 
 /** The left side of the device on a sound, and its readings after the last block. */
@@ -85,15 +100,20 @@ describe('iron-desk: the heavy line', () => {
         b += out[from + n] * tone(hz, n + RATE / hz / 4)
       }
       const heard = 20 * Math.log10(Math.hypot(a, b) / (RATE / 2) / 0.002)
-      const drawn = ironCurveDb(view(values), hz, '', now.coil) + ironTurnDb(view(values), hz, now)
+      const drawn =
+        ironCurveDb(view(values), hz, '', now.coil) +
+        ironTurnDb(view(values), hz, now) +
+        balanceDb(hz, IRON_REGIONS, now)
       expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(1.2)
     }
   })
   it('stands before a sound where a quiet one comes through', async () => {
     for (const values of [{ gain: 0 }, { gain: 16 }, { gain: 12, place: 1 }] as Values[]) {
-      const { out } = await played(values, 0.5, (n) => 0.002 * tone(1000, n))
+      const { out, now } = await played(values, 0.5, (n) => 0.002 * tone(1000, n))
       const heard = 20 * Math.log10(Math.max(...out.slice(-4800)) / 0.002)
-      const drawn = ironTurnDb(view(values), 1000, ironAtRest(view(values)))
+      const drawn =
+        ironTurnDb(view(values), 1000, ironAtRest(view(values))) +
+        balanceDb(1000, IRON_REGIONS, now)
       expect(Math.abs(heard - drawn), `${heard} drawn ${drawn}`).toBeLessThan(0.3)
     }
   })
@@ -125,6 +145,30 @@ describe('iron-desk: the rings', () => {
     // A closed ring has a second half, behind the wire.
     expect(full.length).toBeGreaterThan(calm.length)
     expect(rings({ flux: 0 })).toEqual([])
+  })
+  it('stand in fine turns where the sound is, from a quiet one on, taller as it grows', () => {
+    // A tone at 500 Hz alone, at home and 40 dB under it, and nothing the iron would tell of.
+    const turns = (db: number) => {
+      const spectrum = new Float32Array(1024).fill(-120)
+      for (let bin = 19; bin < 24; bin++) spectrum[bin] = db
+      const signal = { ...testSignal(0.01, 0.01), spectrum }
+      return drawnPaths(runDisplay(display, params, 1.5, { signal }))
+        .filter(
+          ({ kind, colour, points }) =>
+            kind === 'fill' && colour === PLAIN_COLOURS.ink && points.length > 20,
+        )
+        .map(({ points }) => {
+          const ys = points.map(([, y]) => y)
+          return { x: points[0][0], tall: Math.max(...ys) - Math.min(...ys) }
+        })
+    }
+    const [home, quiet, none] = [turns(-18), turns(-58), turns(-120)]
+    const most = (all: { tall: number }[]) => Math.max(...all.map(({ tall }) => tall))
+    expect(most(quiet)).toBeGreaterThan(3)
+    expect(most(home)).toBeGreaterThan(most(quiet) + 5)
+    expect(none).toEqual([])
+    const { field } = deskLayout({ width: 128, height: 100 })
+    for (const { x } of home) expect(Math.abs(x - deskX(500, field))).toBeLessThan(25)
   })
   it('open round the band of the middle as its coil gives way', () => {
     expect(rings({ coil: 0.5 }, { middle: 12 }).length).toBeGreaterThan(4)

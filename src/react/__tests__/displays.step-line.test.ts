@@ -134,6 +134,22 @@ describe('the round', () => {
   })
 })
 
+it('begins anew in a row that is shorter than the one it was in', () => {
+  const state = lineState()
+  const notes = CHORD.map((frequency, id) => ({ id, frequency, gain: 0.7, age: 1, released: null }))
+  const run = (row: number, step: number) =>
+    runDisplay(display, params, 0.2, {
+      ...{ state, notes, signal: testSignal(), values: { play: 1, row } },
+      meters: { step, levelNow: 0.4, cutoffNow: 900, strikes: step, pitchNow: CHORD[0] },
+    })
+  const lengths = LINE_ROWS.map(({ steps }) => steps.length)
+  const [long, short] = [Math.max(...lengths), Math.min(...lengths)]
+  expect(long).toBeGreaterThan(short)
+  run(lengths.indexOf(long), long)
+  run(lengths.indexOf(short), 1)
+  expect(state.step).toBe(0)
+})
+
 it('keeps the line a hand has played when it falls silent', () => {
   const state = lineState()
   const run = (pitchNow: number, levelNow: number) => {

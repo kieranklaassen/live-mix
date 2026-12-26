@@ -211,6 +211,7 @@ const PLACES: Readonly<Record<string, Place>> = {
       into: [-18, 'changed: the mix (into)'],
       fadeIn: [1, 'changed: the mix (fadeIn)'],
       fadeOut: [1, 'changed: the mix (fadeOut)'],
+      desk: ['iron-desk', 'changed: the mix (desk)'],
       moves: [{ level: [-6, 0] }, 'moves now: "mix.level" (over the whole piece)'],
     },
   ],

@@ -119,6 +119,7 @@ class Machine {
         moving_ = moving_ || !(heard_[h].settled() && again_[h].settled() && turned_[h].settled());
       }
     }
+    lead_ += lead_step_;
     for (int h = 0; h < Heads; ++h) {
       dip_[h] += dip_step_[h];
       const float ears = heard_[h].value, back = again_[h].value;
@@ -242,7 +243,9 @@ class Machine {
       play_.set(make_, tone, quick, build_.low_hz, build_.dark_octaves, kit::min(deepest, 1.0f), rate_);
     }
     // The playback amplifier holds the sound back; the heads stand nearer by what the tape does in that time.
-    lead_ = play_.late() * tape_.speed();
+    const double lead = play_.late() * tape_.speed();
+    lead_step_ = fresh_ ? 0.0 : (lead - lead_) * (1.0 / kStep);
+    if (fresh_) lead_ = lead;
     fresh_ = false;
 
     leash_ = 1.0f / (1.0f + lamp_ * (1.0f / (kLeash * kLeash)));
@@ -267,7 +270,7 @@ class Machine {
   kit::Rng noise_;
   kit::OnePole grain_low_;
   Make make_;
-  double lead_ = 0.0, loud_at_ = -1.0e9;
+  double lead_ = 0.0, lead_step_ = 0.0, loud_at_ = -1.0e9;
   float dip_[Heads] = {}, dip_step_[Heads] = {};
   float noise_scale_ = 1.0f;
   float dipped_ = -1.0f, toned_ = -1.0f, quick_ = -1.0f;

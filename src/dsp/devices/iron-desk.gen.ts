@@ -54,7 +54,7 @@ export const IRON_DESK_PARAMS = {
   },
   lowCut: {
     id: 4,
-    name: 'Low Cut',
+    name: 'Low cut',
     min: 0,
     max: 4,
     default: 0,
@@ -77,7 +77,7 @@ export const IRON_DESK_PARAMS = {
   },
   lowAt: {
     id: 6,
-    name: 'Low At',
+    name: 'Low at',
     min: 0,
     max: 3,
     default: 1,
@@ -100,7 +100,7 @@ export const IRON_DESK_PARAMS = {
   },
   middleAt: {
     id: 8,
-    name: 'Middle At',
+    name: 'Middle at',
     min: 0,
     max: 5,
     default: 2,
@@ -165,6 +165,10 @@ export const IRON_DESK_METERS = {
   forward: { id: 4, name: 'Forward', unit: '', display: true },
   rounded: { id: 5, name: 'Rounded', unit: '', display: true },
   bent: { id: 6, name: 'Bent', unit: '', display: true },
+  deepBy: { id: 7, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 8, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 9, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 10, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const IRON_DESK_DEVICE = defineWasmDevice({
@@ -182,13 +186,29 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
   description:
     'A strip, a group or the sum of a thick mixing desk: class A transistors between two pieces of iron, with an equaliser of coils. Lows bloom and the middle steps forward.',
   presets: {
-    'Bass that holds': { gain: 9, low: 5, lowAt: 1, middle: 3, middleAt: 1, iron: 0.75 },
-    'Kick with a floor': { gain: 7, lowCut: 1, low: 8, lowAt: 1, middle: -8, middleAt: 0 },
-    'Snare body': { gain: 10, low: 5, lowAt: 3, middle: 5, middleAt: 4, high: 4 },
-    Overheads: { lowCut: 3, middle: -6, middleAt: 0, high: 8 },
+    'Bass that holds': {
+      gain: 9,
+      low: 5,
+      lowAt: 1,
+      middle: 3,
+      middleAt: 1,
+      iron: 0.75,
+      output: -1.5,
+    },
+    'Kick with a floor': {
+      gain: 7,
+      lowCut: 1,
+      low: 8,
+      lowAt: 1,
+      middle: -8,
+      middleAt: 0,
+      output: 4,
+    },
+    'Snare body': { gain: 10, low: 5, lowAt: 3, middle: 5, middleAt: 4, high: 4, output: -1.5 },
+    Overheads: { lowCut: 3, middle: -6, middleAt: 0, high: 8, output: 3 },
     'Guitar up front': { gain: 11, lowCut: 2, middle: 7, middleAt: 3 },
     'Voice close by': { gain: 5, lowCut: 2, low: -3, lowAt: 3, middle: 4, middleAt: 4, high: 5 },
-    'Warm keys': { gain: 6, low: 4, lowAt: 3, middle: -4, middleAt: 3, high: -8 },
+    'Warm keys': { gain: 6, low: 4, lowAt: 3, middle: -4, middleAt: 3, high: -8, output: -1 },
     'Open strings': { gain: -3, lowCut: 1, low: 3, lowAt: 3, middle: -5, middleAt: 1, high: 9 },
     'Pad behind the rest': { low: -5, lowAt: 2, middle: -7, middleAt: 3, high: -9 },
     'Drum group': {
@@ -200,6 +220,7 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
       middleAt: 1,
       high: 8,
       iron: 0.6,
+      output: 2.5,
     },
     'Music group': { place: 1, gain: 5, low: -4, lowAt: 3, middle: 4, middleAt: 2 },
     'Choir of voices': {
@@ -222,6 +243,7 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
       middleAt: 0,
       high: 7,
       iron: 0.3,
+      output: 1,
     },
     'All of it hot': {
       place: 2,

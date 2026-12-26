@@ -92,8 +92,10 @@ export function drawString(
     x + lean * u * u + aside * belly(u),
     foot + (tip - foot) * u,
   ]
-  const along = (aside: (u: number) => number): Point[] =>
-    Array.from({ length: POINTS + 1 }, (_, i) => place(i / POINTS, aside(i / POINTS)))
+  const alongOf = <T>(value: (u: number) => T): T[] =>
+    Array.from({ length: POINTS + 1 }, (_, i) => value(i / POINTS))
+  const along = (aside: (i: number) => number): Point[] =>
+    Array.from({ length: POINTS + 1 }, (_, i) => place(i / POINTS, aside(i)))
   const swell = PX_PER_MS * room * (0.35 + 0.65 * level)
   const heavy = look.low ? 0.9 : 0
 
@@ -114,12 +116,15 @@ export function drawString(
     const span = HIGH_OCTAVE - LOW_OCTAVE
     const left = polyPhaseMs(set.amount, turn)
     const right = polyPhaseMs(set.amount, turn, true)
-    const kept = (u: number, ms: number): number =>
-      polyComb(set.amount, ms, Math.pow(2, LOW_OCTAVE + (u * (foot - tip) * span) / at.field.h))
+    const kept = (ms: number): number[] =>
+      alongOf((u) =>
+        polyComb(set.amount, ms, Math.pow(2, LOW_OCTAVE + (u * (foot - tip) * span) / at.field.h)),
+      )
+    const [keptLeft, keptRight] = [kept(left), kept(right)]
     for (const share of THREADS) {
       const threads = [
-        along((u) => -wide * share * kept(u, left)),
-        along((u) => wide * share * kept(u, right)),
+        along((i) => -wide * share * keptLeft[i]),
+        along((i) => wide * share * keptRight[i]),
       ]
       if (share === 1) fillBetween(ctx, threads[0], threads[1], colour, 0.2 * bright * look.share)
       for (const thread of threads)
@@ -133,16 +138,17 @@ export function drawString(
   } else {
     // Each line of the buckets as a few threads, the outer one where the line is.
     const copies = polyLines(set.effect, set.amount, 0, 0).length
+    const lines = alongOf((u) => {
+      const there = turn + TWIST * u
+      return polyLines(set.effect, set.amount, there, 3 * there)
+    })
     for (let line = 0; line < copies; line++) {
       const { gain } = polyLines(set.effect, set.amount, turn, turn)[line]
       if (gain < 0.02) continue
       for (const share of THREADS) {
         trace(
           ctx,
-          along((u) => {
-            const there = turn + TWIST * u
-            return swell * share * polyLines(set.effect, set.amount, there, 3 * there)[line].off
-          }),
+          along((i) => swell * share * lines[i][line].off),
           {
             colour,
             width: (share === 1 ? 1.2 : 0.5) + 0.5 * heavy,

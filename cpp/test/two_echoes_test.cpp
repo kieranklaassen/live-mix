@@ -414,6 +414,25 @@ static double corner(const std::vector<float>& x, size_t from) {
   return worst;
 }
 
+// With a brighter Tone the sound is held back less, and the head steps back to
+// where it has been: there is always sound there.
+static void a_head_steps_back() {
+  static livemix::two_echoes_parts::Tape<4096, 1> tape;
+  tape.restart();
+  livemix::two_echoes_parts::Tape<4096, 1>::Head head;
+  int blank = 0;
+  for (int i = 0; i < 48000; ++i) {
+    if (tape.due()) tape.run(1.0);
+    tape.write(0, 1.0f);
+    const double distance = i % 11 < 5 ? 1000.0 : 1003.5;
+    if (i > 2000 && tape.read(tape.find(head, distance), 0) < 0.99f) ++blank;
+    tape.advance();
+  }
+  char label[80];
+  std::snprintf(label, sizeof label, "a head that steps back finds the sound again (%d samples lost)", blank);
+  EXPECT(blank == 0, label);
+}
+
 static void no_clicks() {
   const std::vector<float> tone = sine(110.0f, 1.0f, kRate, 0.3f);
   // It fades in: a hard start on the tape is a corner of its own, and a tape
@@ -549,6 +568,7 @@ int main() {
   motor();
   singing();
   chorus_and_spring();
+  a_head_steps_back();
   no_clicks();
   housekeeping();
 

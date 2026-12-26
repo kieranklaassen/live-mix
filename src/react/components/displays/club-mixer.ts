@@ -46,6 +46,7 @@ import {
   type PlateFace,
 } from '../plate-display'
 import {
+  CLUB_REGIONS,
   closeHz,
   closeTurn,
   clubCurveDb,
@@ -71,6 +72,7 @@ import {
   drawReading,
   stripHandle,
 } from './desk-parts'
+import { followRegions, regionsDb } from './desk-regions'
 
 // --- What can be dragged ---------------------------------------------------------
 
@@ -189,6 +191,7 @@ interface ClubState extends ClubLean {
   held: [number, number, number]
   bent: number
   level: number
+  regions: number[]
   /** How full each block is, 0 to 1. */
   full: [number, number, number]
 }
@@ -282,9 +285,12 @@ function draw(frame: DisplayFrame<ClubState>): void {
   drawScale(frame, field)
 
   const set = deskCurve(field, (hz) => clubCurveDb(frame, hz))
-  const now = deskCurve(field, (hz) => clubNowDb(frame, hz, state))
+  const gains = followRegions(state.regions, frame, CLUB_REGIONS)
+  const now = deskCurve(
+    field,
+    (hz) => clubNowDb(frame, hz, state) + regionsDb(hz, CLUB_REGIONS, gains),
+  )
   const sweep = frame.value('sweep')
-  const behind = deskCurve(field, (hz) => isolatorDb(hz, edges[1], edges[2], clubParts(frame)))
 
   clipped(ctx, { x: field.x, y: field.y - 2, w: field.w, h: field.h + 2 }, () => {
     for (let part = 0; part < 3; part++) {
@@ -309,7 +315,11 @@ function draw(frame: DisplayFrame<ClubState>): void {
     }
     trace(ctx, set, { colour: colours.ink, width: 1, alpha: INK.back })
     // What the curtain hides is still where the hands left it.
-    if (sweep !== 0) trace(ctx, behind, { colour: colours.ink, width: 1, dash: [1.5, 3] })
+    if (sweep !== 0) {
+      const parts = clubParts(frame)
+      const behind = deskCurve(field, (hz) => isolatorDb(hz, edges[1], edges[2], parts))
+      trace(ctx, behind, { colour: colours.ink, width: 1, dash: [1.5, 3] })
+    }
   })
   drawCurtain(frame, field, deskX(closeHz(Math.max(0, -sweep)), field), true)
   drawCurtain(frame, field, deskX(emptyHz(Math.max(0, sweep)), field), false)
@@ -357,6 +367,7 @@ export const CLUB_MIXER_FACES: Readonly<Record<'club-mixer', PlateFace>> = {
         damped: 0,
         bent: 0,
         level: 0,
+        regions: [],
       }),
       draw,
       handles: clubHandles,

@@ -50,11 +50,13 @@ let module: WebAssembly.Module
 let compModule: WebAssembly.Module
 // A device that takes time: the limiter looks 77 samples ahead.
 let limiterModule: WebAssembly.Module
+// An instrument that a finger bends and presses.
+let wavesModule: WebAssembly.Module
 
 beforeAll(async () => {
-  ;[module, compModule, limiterModule] = await Promise.all(
-    ['plate-reverb.wasm', 'ambient-comp.wasm', 'ambient-limiter.wasm'].map(async (file) =>
-      WebAssembly.compile(await readFile(join(wasmDir, file))),
+  ;[module, compModule, limiterModule, wavesModule] = await Promise.all(
+    ['plate-reverb.wasm', 'ambient-comp.wasm', 'ambient-limiter.wasm', 'three-waves.wasm'].map(
+      async (file) => WebAssembly.compile(await readFile(join(wasmDir, file))),
     ),
   )
 })
@@ -185,6 +187,22 @@ describe('WasmDeviceProcessor', () => {
     const out = outputs()
     processor.process(block(0.25), out)
     expect(out[0][0][0]).toBeCloseTo(0.25, 6)
+  })
+
+  it('hands a finger on to the note it is on, and to no other', () => {
+    function played(...fingers: DeviceMessage[]): Float32Array {
+      const { processor, port } = construct([], { module: wavesModule, deviceId: 'three-waves' })
+      port.receive({ type: 'note-on', noteId: 1, frequency: 220, gain: 0.8 })
+      for (const finger of fingers) port.receive(finger)
+      const out = outputs(4096)
+      processor.process([], out)
+      return out[0][0]
+    }
+    const struck = played()
+    expect(struck.some((sample) => Math.abs(sample) > 0.001)).toBe(true)
+    expect(played({ type: 'note-finger', noteId: 2, axis: 0, value: 12 })).toEqual(struck)
+    expect(played({ type: 'note-finger', noteId: 1, axis: 0, value: 12 })).not.toEqual(struck)
+    expect(played({ type: 'note-finger', noteId: 1, axis: 1, value: 1 })).not.toEqual(struck)
   })
 
   describe('meters', () => {

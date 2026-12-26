@@ -44,7 +44,7 @@
     },
     {
       "key": "lowCut",
-      "name": "Low Cut",
+      "name": "Low cut",
       "choices": ["Off", "50 Hz", "80 Hz", "160 Hz", "300 Hz"],
       "default": 0,
       "description": "Takes away what lies under this pitch, steeply. It sits before the amplifier, so the desk no longer bends for rumble nobody hears."
@@ -60,7 +60,7 @@
     },
     {
       "key": "lowAt",
-      "name": "Low At",
+      "name": "Low at",
       "choices": ["35 Hz", "60 Hz", "110 Hz", "220 Hz"],
       "default": 1,
       "description": "Where Low begins to work. Low corners move only the floor of a sound, high ones its whole body."
@@ -76,7 +76,7 @@
     },
     {
       "key": "middleAt",
-      "name": "Middle At",
+      "name": "Middle at",
       "choices": ["360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"],
       "default": 2,
       "description": "Where Middle works. Low down the band is wide and moves the body, higher up it is narrower and moves speech, strings and bite."
@@ -158,6 +158,30 @@
       "name": "Bent",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "deepBy",
+      "name": "Deep lows turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "thickBy",
+      "name": "Low middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleBy",
+      "name": "Middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "topBy",
+      "name": "Highs turned",
+      "unit": "dB",
+      "display": true
     }
   ],
   "presets": {
@@ -167,7 +191,8 @@
       "lowAt": 1,
       "middle": 3,
       "middleAt": 1,
-      "iron": 0.75
+      "iron": 0.75,
+      "output": -1.5
     },
     "Kick with a floor": {
       "gain": 7,
@@ -175,7 +200,8 @@
       "low": 8,
       "lowAt": 1,
       "middle": -8,
-      "middleAt": 0
+      "middleAt": 0,
+      "output": 4
     },
     "Snare body": {
       "gain": 10,
@@ -183,13 +209,15 @@
       "lowAt": 3,
       "middle": 5,
       "middleAt": 4,
-      "high": 4
+      "high": 4,
+      "output": -1.5
     },
     "Overheads": {
       "lowCut": 3,
       "middle": -6,
       "middleAt": 0,
-      "high": 8
+      "high": 8,
+      "output": 3
     },
     "Guitar up front": {
       "gain": 11,
@@ -212,7 +240,8 @@
       "lowAt": 3,
       "middle": -4,
       "middleAt": 3,
-      "high": -8
+      "high": -8,
+      "output": -1
     },
     "Open strings": {
       "gain": -3,
@@ -238,7 +267,8 @@
       "middle": -4,
       "middleAt": 1,
       "high": 8,
-      "iron": 0.6
+      "iron": 0.6,
+      "output": 2.5
     },
     "Music group": {
       "place": 1,
@@ -273,7 +303,8 @@
       "middle": -4,
       "middleAt": 0,
       "high": 7,
-      "iron": 0.3
+      "iron": 0.3,
+      "output": 1
     },
     "All of it hot": {
       "place": 2,

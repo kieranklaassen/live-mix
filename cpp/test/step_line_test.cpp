@@ -236,6 +236,14 @@ static void a_row_is_a_part_of_the_hand() {
   play(0.7f);
   let_go(2, 0.6f);
   EXPECT(peak(play(0.3f)) == 0.0, "and nothing is left once it is let go");
+  // A row that starts with a rest takes the key over from the hand, and the key goes before its first step.
+  plain({{p::kRow, 2.0f}, {p::kRate, 60.0f}});
+  device.note_on(3, key_hz(50), 0.7f);
+  play(0.3f);
+  device.set_param(p::kPlay, 1.0f);
+  play(0.05f);
+  let_go(3, 1.5f);
+  EXPECT(peak(play(0.3f)) == 0.0, "a note the hand began does not hang when a row takes over");
 }
 
 // --- pitch -----------------------------------------------------------------------

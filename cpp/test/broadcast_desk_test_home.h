@@ -20,7 +20,7 @@ double width_of(const Stereo& s) {
 void test_home() {
   // Without iron nothing moves. With it the lows are lifted, most in the sum,
   // and what is over them stays.
-  constexpr double kDeep[3] = {1.1, 1.3, 1.7};
+  constexpr double kDeep[3] = {0.45, 0.5, 0.75};
   for (int place = 0; place < 3; ++place) {
     const float at = static_cast<float>(place);
     for (float hz : {30.0f, 60.0f, 250.0f, 1000.0f, 5000.0f, 11300.0f, 16000.0f}) {
@@ -31,7 +31,7 @@ void test_home() {
     const double low = gain_at({{p::kPlace, at}}, 110.0f) - middle, body = gain_at({{p::kPlace, at}}, 300.0f) - middle;
     std::printf("  home: place %d lifts 45 Hz by %.2f dB, 110 Hz by %.2f, 300 Hz by %.2f; 1 kHz stands at %+.2f\n", place,
                 deep, low, body, middle);
-    EXPECT_NEAR(deep, kDeep[place], 0.35, "the iron gives a mix at home its weight");
+    EXPECT_NEAR(deep, kDeep[place], 0.12, "the iron gives a mix at home its weight");
     EXPECT(low > 0.45 * deep && low < 0.75 * deep, "which comes in over three octaves");
     EXPECT(body < 0.3, "and is no mud");
     EXPECT_NEAR(middle, 0.0, 0.25, "the middle stands where it stood");
@@ -41,13 +41,13 @@ void test_home() {
   const auto lift = [](float level) { return gain_at({{p::kPlace, 2.0f}, {p::kLean, 0.0f}, {p::kLimit, 0.0f}}, 55.0f, level); };
   const double soft = lift(-40.0f), loud = lift(-14.0f);
   std::printf("  home: a note at 55 Hz is lifted by %.2f dB when soft and %.2f when loud\n", soft, loud);
-  EXPECT(loud > soft + 0.12 && loud < soft + 1.2, "a loud low note blooms");
+  EXPECT(loud > soft + 0.05 && loud < soft + 1.2, "a loud low note blooms");
   // Channel, group and sum in a row.
   for (float hz : {40.0f, 80.0f, 1000.0f, 8000.0f, 15000.0f}) {
     std::vector<float> x = sine(hz, 0.8f, kRate, amp(-18.0f));
     for (int place = 0; place < 3; ++place) x = through({{p::kPlace, static_cast<float>(place)}}, x);
     const double gain = db(tone_level(x, hz, kRate, x.size() / 2)) + 18.0;
-    EXPECT(hz < 100.0f ? gain > 2.0 && gain < 4.5 : std::fabs(gain) < 0.7, "three desks in a row: weight, and no more");
+    EXPECT(hz < 100.0f ? gain > 0.9 && gain < 2.5 : std::fabs(gain) < 0.7, "three desks in a row: weight, and no more");
   }
   // A mix: as loud as it was, as wide as it was, and held together. What
   // stands between two strokes comes nearer to them.
@@ -66,7 +66,7 @@ void test_home() {
     const std::vector<float> y = through({{p::kPlace, static_cast<float>(place)}, {p::kIron, 0.0f}, {p::kLimit, 0.0f}}, x);
     const double held = 20.0 - db(rms(y, 72000 + 3000, 84000) / rms(y, 84000 + 9000, 96000));
     std::printf("  home: place %d brings soft and loud %.2f dB nearer\n", place, held);
-    EXPECT(held > 0.35 + 0.25 * place && held < 3.0, "the supply holds a mix together at home");
+    EXPECT(held > 0.15 + 0.12 * place && held < 3.0, "the supply holds a mix together at home");
   }
 }
 

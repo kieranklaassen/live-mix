@@ -257,6 +257,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
         if (shared_choice_ != apart()) {
           shared_choice_ = apart();
           hand_.share(apart());
+          // The keys that are down are dealt out anew.
+          if (running_ && by_hand()) give_out(-1, false);
         }
         aim_second(!glide);
         [[fallthrough]];
@@ -292,6 +294,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
           hand_.share(apart());
         }
         lay_row();
+        // A row may have left an oscillator an octave off its key.
+        if (running_ && by_hand()) give_out(-1, false);
         break;
       case kRow:
         lay_row();

@@ -43,12 +43,21 @@ import {
   type DisplayView,
   type PlateFace,
 } from '../plate-display'
-import { bandHandles, drawScale } from './desk-curve'
-import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { bandHandles, deskCurve, drawScale } from './desk-curve'
+import {
+  deskLayout,
+  deskY,
+  drawLamp,
+  drawPlace,
+  drawReading,
+  sane,
+  stripHandle,
+} from './desk-parts'
+import { followRegions, regionsAtRest, regionsDb } from './desk-regions'
 import {
   GLUE_HOME_DB,
+  GLUE_REGIONS,
   glueCurveDb,
-  glueDriveDb,
   glueEndShare,
   glueHoldDb,
   glueMadeDb,
@@ -116,6 +125,7 @@ interface GlueState {
   kept: number
   bent: number
   level: number
+  regions: number[]
   /** 0 at rest and 1 while there is sound. */
   awake: number
   /** How much of the sound is at each thread, 0..1. */
@@ -209,10 +219,6 @@ function drawHand(frame: DisplayFrame<GlueState>, field: Box, hold: number): voi
 
 // --- One frame ---------------------------------------------------------------------------
 
-/** A reading within what it can be, and nothing that is not a number. */
-const sane = (reading: number, low: number, high: number): number =>
-  Number.isFinite(reading) ? clamp(reading, low, high) : 0
-
 function listen(frame: DisplayFrame<GlueState>, field: Box): void {
   const { state, dt, powered } = frame
   const signal = powered ? (frame.signal?.input ?? frame.signal?.output) : undefined
@@ -235,12 +241,7 @@ function listen(frame: DisplayFrame<GlueState>, field: Box): void {
 }
 
 /** A curve over the field, a point for every second pixel, on past its edges where it goes there. */
-function lineOf(field: Box, db: (hz: number) => number): Point[] {
-  const points: Point[] = []
-  for (let x = 0; x <= field.w; x += 2)
-    points.push([field.x + x, deskY(clamp(db(hzOfX(field.x + x, field)), -60, 40), field)])
-  return points
-}
+const lineOf = (field: Box, db: (hz: number) => number): Point[] => deskCurve(field, db, -60, 40)
 
 function draw(frame: DisplayFrame<GlueState>): void {
   const { ctx, colours, state } = frame
@@ -254,8 +255,11 @@ function draw(frame: DisplayFrame<GlueState>): void {
   const curve = (hz: number): number => glueCurveDb(frame, hz)
   // The tips stand where the knobs let a quiet sound through, the line where the device says it is.
   const made = glueMadeDb(frame)
-  const quiet = (hz: number): number => curve(hz) + made
-  const now = (hz: number): number => curve(hz) + glueTurnDb(hz, state.made, state.hold)
+  const soft = regionsAtRest(frame, GLUE_REGIONS)
+  const quiet = (hz: number): number => curve(hz) + made + regionsDb(hz, GLUE_REGIONS, soft)
+  const gains = followRegions(state.regions, frame, GLUE_REGIONS)
+  const now = (hz: number): number =>
+    curve(hz) + glueTurnDb(hz, state.made, state.hold) + regionsDb(hz, GLUE_REGIONS, gains)
 
   const home = glueHoldDb(frame, GLUE_HOME_DB)
 
@@ -285,8 +289,8 @@ function draw(frame: DisplayFrame<GlueState>): void {
 
   drawPlace(frame, layout)
   if (frame.signal && frame.powered) drawReading(frame, layout, dbText(state.made - state.hold))
-  // The light fills with what Gain drives into the desk, and burns through at a tenth of the wave bent away.
-  drawLamp(frame, layout, gainToDb(state.level) + glueDriveDb(frame), clamp(10 * state.bent, 0, 1))
+  // The light fills with what comes in, and burns through at a tenth of the wave bent away.
+  drawLamp(frame, layout, gainToDb(state.level), clamp(10 * state.bent, 0, 1))
 }
 
 export const GLUE_DESK_FACES: Readonly<Record<'glue-desk', PlateFace>> = {
@@ -317,7 +321,16 @@ export const GLUE_DESK_FACES: Readonly<Record<'glue-desk', PlateFace>> = {
       ],
       live: { meters: true, signal: true, spectrum: true },
       info: 'The curve of the equaliser on threads that one hand draws together. The more is held, the further they all lean and the deeper the heavy line sinks. The tips over it are what comes up when it lets go, the line at the foot is how far a loud mix would draw them. Drag the bands or the strip.',
-      init: () => ({ made: 0, hold: 0, kept: 0, bent: 0, level: 0, awake: 0, parts: [] }),
+      init: () => ({
+        made: 0,
+        hold: 0,
+        kept: 0,
+        bent: 0,
+        level: 0,
+        awake: 0,
+        parts: [],
+        regions: [],
+      }),
       draw,
       handles: glueHandles,
     }),

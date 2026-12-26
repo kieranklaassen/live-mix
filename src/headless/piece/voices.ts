@@ -21,7 +21,7 @@ const OTHERS: Readonly<Record<number, readonly string[]>> = {
   ],
   10: [
     ...['bronze-vowels', 'coloured-noise', 'dusk', 'fingertip', 'graft', 'pedal-steel'],
-    'shortwave',
+    ...['shortwave', 'string-section'],
   ],
   8: [
     ...['atmosphere', 'aurora', 'binaural', 'breath-pacer', 'clarinet', 'drone', 'flute'],
@@ -37,7 +37,7 @@ const OTHERS: Readonly<Record<number, readonly string[]>> = {
     ...['thesis', 'west-coast'],
   ],
   6: ['ensemble-poly', 'hand-horn', 'overtone'],
-  4: ['solo-cello', 'string-bass'],
+  4: ['double-bass', 'solo-cello', 'solo-viola', 'solo-violin', 'string-bass'],
   2: ['ribbon', 'two-gates'],
   // These slide from one key to the next where both are held.
   1: ['acid-bass', 'fm-bass', 'ladder-bass', 'step-line', 'sub-bass', 'three-waves'],
@@ -58,11 +58,15 @@ export const voicesOf = (deviceId: string): number => VOICES.get(deviceId) ?? US
 const CHORD_SEC = new Map([
   ['bent-blade', 0.06],
   ['chord-harp', 0.03],
+  ['double-bass', 0.06],
   ['fingertip', 0.06],
   ['pedal-steel', 0.05],
   ['ribbon', 0.06],
   ['solo-cello', 0.06],
+  ['solo-viola', 0.06],
+  ['solo-violin', 0.06],
   ['step-line', 0.06],
+  ['string-section', 0.06],
 ])
 
 /** How long an instrument takes for one chord. Nothing for one that strikes every key, whenever it comes. */
@@ -87,7 +91,11 @@ const JOINS_WHERE = new Map<string, (controls: Controls) => boolean>([
   // Unless the last choice gives another held key a finger of its own.
   ['ribbon', ({ second }) => second !== 4],
   // Unless each note gets a bow of its own.
-  ['solo-cello', ({ leftHand }) => leftHand !== 2],
+  ...['double-bass', 'solo-cello', 'solo-viola', 'solo-violin'].map(
+    (id) => [id, ({ leftHand }: Controls) => leftHand !== 2] as const,
+  ),
+  // Long bows, one for each note, or a trembling one: a short, thrown or plucked note is one of its own.
+  ['string-section', ({ way }) => way === 0 || way === 1 || way === 4],
   // Both oscillators on one key, the first choice of what the second follows.
   ['two-gates', ({ second }) => second === 0],
 ])
@@ -107,6 +115,11 @@ const SUNG: readonly string[] = ['choir']
 const PLUCKED_WHERE = new Map<string, (controls: Controls) => boolean>([
   // Plucked, the first of its three ways to play.
   ['bowed-string', ({ mode }) => mode === 0],
+  // The last of the ways a bow can go, which is none.
+  ...['double-bass', 'solo-cello', 'solo-viola', 'solo-violin'].map(
+    (id) => [id, ({ stroke }: Controls) => stroke === 4] as const,
+  ),
+  ['string-section', ({ way }) => way === 5],
 ])
 
 /** How much of its attack a note has behind it when it is about half as loud as it will be: bows begin slowly. */

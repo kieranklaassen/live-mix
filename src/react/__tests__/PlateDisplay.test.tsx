@@ -261,7 +261,11 @@ describe('when a display is drawn', () => {
     const { device, unwatch } = await makeMetered(fixture)
     const draw = vi.fn()
     const view = render(
-      <DevicePlate device={device} skin={{ ...BASE, display: live(draw) }} data-testid="plate" />,
+      <DevicePlate
+        device={device}
+        skin={{ ...BASE, display: { ...live(draw), init: () => ({}) } }}
+        data-testid="plate"
+      />,
       { wrapper: fixture.wrapper },
     )
     expect(runningDisplays()).toBe(1)
@@ -287,6 +291,8 @@ describe('when a display is drawn', () => {
     expect(unwatch).toHaveBeenCalledTimes(1)
     expect((draw.mock.calls.at(-1)?.[0] as DisplayFrame).powered).toBe(false)
     expect((draw.mock.calls.at(-1)?.[0] as DisplayFrame).signal).toBeNull()
+    // What it kept of the sound went with the power: it is drawn as one that never ran.
+    expect((draw.mock.calls.at(-1)?.[0] as DisplayFrame).state).not.toBe(frame.state)
     act(() => {
       device.bypass = false
     })

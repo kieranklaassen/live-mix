@@ -212,6 +212,16 @@ describe('MpeReader', () => {
     expect(mpe.read(pedal(3, 0))).toEqual([up(1)])
   })
 
+  it('begins the next note of a channel straight, after all were ended at once', () => {
+    const mpe = reader()
+    mpe.read([...on(2, 60), ...bend(2, FULL), ...press(2, 127)])
+    expect(mpe.release()).toEqual([up(1)])
+    expect(mpe.read(on(2, 62))).toEqual([down(2, 62)])
+    mpe.read(bend(2, 0))
+    expect(mpe.read([0xb0, 123, 0])).toEqual([up(2)])
+    expect(mpe.read(on(2, 64))).toEqual([down(3, 64)])
+  })
+
   it('ends a key struck twice, takes a note on of no velocity for a note off, and all notes off', () => {
     const mpe = reader()
     mpe.read(on(2, 60))

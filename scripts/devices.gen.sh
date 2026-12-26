@@ -330,6 +330,8 @@ build_generated_devices() {
     cpp/devices/string-bass/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device string-machine \
     cpp/devices/string-machine/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=8388608 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device string-section \
+    cpp/devices/string-section/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device struck-filters \
     cpp/devices/struck-filters/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device sub-bass \
@@ -741,6 +743,8 @@ test_generated_devices() {
     cpp/test/string_bass_test.cpp
   native_test string_machine_test \
     cpp/test/string_machine_test.cpp
+  native_test string_section_test \
+    cpp/test/string_section_test.cpp
   native_test struck_filters_test \
     cpp/test/struck_filters_test.cpp
   native_test sub_bass_test \

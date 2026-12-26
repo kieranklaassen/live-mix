@@ -6,6 +6,7 @@
 import { clamp, dbToGain, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { highShelfDb, lowShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 // --- The device's numbers ------------------------------------------------------
 
@@ -28,7 +29,7 @@ const CORNER_Q = 0.75
 const BEST_FLUX = 0.33
 const BLOOM_HZ = 130
 const WARM = 0.02
-const BLOOM = 0.66
+const BLOOM = 0.52
 const HALF = 0.158
 /** `steel_iron(0.9)`: where a sine at full scale fills the core. */
 const FULL_HZ = 90 * 2 ** (-2 * 0.9)
@@ -175,4 +176,16 @@ export function ironTurnDb(view: DisplayView, hz: number, now: IronNow): number 
   const corner = above(hz, CORNER_HZ / more, CORNER_Q * more)
   const last = plus([1 - output, 0], corner, output)
   return now.held + dbOf(pair) + dbOf(bloom) + dbOf(last)
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Weight`: where its regions part, and `kPlaces` at rest. */
+export const IRON_REGIONS: DeskRegions = {
+  corners: [130, 520, 3600],
+  rest: [
+    [-0.4, 2.3, 0.9, 0.9],
+    [0.2, 1.4, 0, 0.6],
+    [2.4, 1.6, -0.6, 1],
+  ],
 }

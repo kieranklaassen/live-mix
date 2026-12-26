@@ -7,9 +7,10 @@
 // iron is hit. The point on the hump sets both. The heavy line is what the
 // desk does now. A front throws the second ink up over the curve; then the
 // supply gives way and the heavy line sinks under it, by as many dB as the
-// whole is held back. It thickens as the sound does: under 2.6 kHz by how far
-// the amplifier is on its bend, and in the lows by how full the iron's core
-// is. The bars at the foot are the sound that comes out, each with a cap that
+// whole is held back. It is as thick at each place as there is sound that the
+// amplifier has to carry there, from a quiet one on. And it thickens as the
+// sound does: under 2.6 kHz by how far the amplifier is on its bend, and in the
+// lows by how full the iron's core is. The bars at the foot are the sound that comes out, each with a cap that
 // stays a moment where the last front stood.
 //
 // The arithmetic is the device's own (`cpp/devices/punch-desk/`: the
@@ -56,17 +57,20 @@ import {
   drawPlace,
   drawReading,
   stripHandle,
+  height,
 } from './desk-parts'
+import { followRegions, regionsDb } from './desk-regions'
 import {
-  CORE_HZ,
   MIDDLE_HZ,
   PUNCH_HARD_FRONT,
   PUNCH_HIGH_HZ,
   PUNCH_LOW_HZ,
   PUNCH_MIDDLE_HZ,
   RING_HZ,
+  PUNCH_REGIONS,
   choice,
   punchBent,
+  punchCoreHz,
   punchCurveDb,
   punchLiftDb,
   punchRingDb,
@@ -159,6 +163,8 @@ const BARS_HIGH = 0.72
 /** How long a cap stays where a front left it, and how fast it falls after, in shares of a second. */
 const CAP_STAYS = 0.35
 const CAP_FALLS = 1.4
+/** How much thicker the heavy line is over the fullest bar, in pixels. */
+const CARRIED = 5
 
 interface PunchState {
   bars: number[]
@@ -170,6 +176,7 @@ interface PunchState {
   lift: number
   ring: number
   level: number
+  regions: number[]
 }
 
 /** The sound that comes out, in bars with caps. */
@@ -205,9 +212,6 @@ function drawBars(frame: DisplayFrame<PunchState>, field: Box): void {
 }
 
 // --- One frame ---------------------------------------------------------------------------
-
-/** A reading that is a height: nothing under zero, and nothing that is not a number. */
-const height = (reading: number): number => (reading > 0 && Number.isFinite(reading) ? reading : 0)
 
 function listen(frame: DisplayFrame<PunchState>): void {
   const { state, dt, powered } = frame
@@ -255,14 +259,19 @@ function draw(frame: DisplayFrame<PunchState>): void {
   const down = (-state.turn / (2 * DESK_DB)) * field.h
   const bent = 44 * punchBent(state.lean)
   const full = 5 * Math.min(1, state.core)
-  const now = rest.map(([x, y]): Point => [x, Math.min(y + down, field.y + field.h + 2)])
+  const core = punchCoreHz(frame.value('iron'))
+  const gains = followRegions(state.regions, frame, PUNCH_REGIONS)
+  const now = above(rest, field, (hz) => regionsDb(hz, PUNCH_REGIONS, gains)).map(
+    ([x, y]): Point => [x, Math.min(y + down, field.y + field.h + 2)],
+  )
   brushed(
     frame,
     now,
     (index) => {
       const hz = hzOfX(now[index][0], field)
       const under = 1 / Math.hypot(1, hz / MIDDLE_HZ)
-      return 2 + Math.min(9, bent * under + full * Math.min(1, CORE_HZ / hz))
+      const carried = CARRIED * (state.bars[Math.floor((now[index][0] - field.x) / BAR)] ?? 0)
+      return 2 + Math.min(10, carried + bent * under + full * Math.min(1, core / hz))
     },
     colours.ink,
   )
@@ -300,7 +309,7 @@ export const PUNCH_DESK_FACES: Readonly<Record<'punch-desk', PlateFace>> = {
         'iron',
       ],
       live: { meters: true, signal: true, spectrum: true },
-      info: 'The curve of the equaliser, which every stroke hits. The front leaps over it; then the supply gives way and the heavy line sinks by what is held back, thicker as it bends. Drag the bands, the front or the strip at the foot.',
+      info: 'The curve of the equaliser, which every stroke hits. The front leaps over it; then the supply gives way and the heavy line sinks by what is held back, thick where the sound is and thicker as it bends. Drag the bands, the front or the strip at the foot.',
       init: () => ({
         bars: [],
         caps: [],
@@ -311,6 +320,7 @@ export const PUNCH_DESK_FACES: Readonly<Record<'punch-desk', PlateFace>> = {
         lift: 0,
         ring: 0,
         level: 0,
+        regions: [],
       }),
       draw,
       handles: punchHandles,

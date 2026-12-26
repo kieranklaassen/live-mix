@@ -23,12 +23,18 @@ using Settings = std::vector<std::pair<int, float>>;
 inline char label[240];  // for the sentence of an expectation
 #define SAY(...) (std::snprintf(label, sizeof label, __VA_ARGS__), label)
 
+// Most tests measure the circuit by itself; what the desk does to the balance on
+// top of that is measured in desk_test_whole.h, and what has to hold for all of
+// it is run a second time with this off.
+inline bool circuit_alone = true;
+
 inline GlueDesk& desk() {
   static GlueDesk device;
   return device;
 }
 inline void prepare(const Settings& settings, float rate = kRate) {
   desk().init(rate);
+  if (circuit_alone) desk().circuit_alone();
   for (const auto& [id, value] : settings) desk().set_param(id, value);
 }
 inline Stereo through(const Stereo& x, const Settings& settings, float rate = kRate) {

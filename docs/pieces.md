@@ -956,7 +956,8 @@ the third stays the longest. With more, the root comes twice, and then the fifth
 
 `chords` of what is bowed, blown or sung go over into each other: those of
 `chamber-strings`, `bowed-string`, `flute`, `clarinet`, `horns`, `hand-horn` and
-`choir`, and of `solo-cello` where its `leftHand` is Fresh bow. A voice that keeps its note goes on for as long as the chords of the section
+`choir`, and of `solo-violin`, `solo-viola`, `solo-cello` and `double-bass` where
+their `leftHand` is Fresh bow. A voice that keeps its note goes on for as long as the chords of the section
 have it. What is left is held under the next chord until that has come up, which is
 three quarters of the `attack` of the instrument, and a quarter of that chord at most.
 So little falls away between two chords: `chamber-strings` with a new chord every 3 s
@@ -1459,9 +1460,9 @@ channel as long as none is put before it. A sound meets its strip at -20 LUFS, l
 part, and its level is turned after that.
 
 The desk goes with a chain and with effects of your own, which come after its sum. A strip moves as
-an effect of its part does, under the name of the desk: `"pad.iron-desk.drive": [0, 6]`. The
+an effect of its part does, under the name of the desk: `"pad.iron-desk.gain": [0, 6]`. The
 document keeps the one word, and the line `mix:` of an answer names it. A change to another desk,
-or `null` for none, takes with it the moves that turned the old one, and says so.
+or `null` for none, takes with it how the old one was set and the moves that turned it, and says so.
 
 From code the same is laid on a score by `deskOperations`, as in [the
 score](./score.md#a-whole-mix-on-one-desk).

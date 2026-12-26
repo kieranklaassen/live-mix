@@ -15,7 +15,6 @@ Not proven:
 - Strips of one cassette wander together only when they started together.
 - Leak is between left and right. Another strip cannot be heard from here.
   A sound in the middle does not leak.
-- A channel and a group are alike at home level and part from Gain 12 on.
+- Alone, a channel narrows little and rounds little; the box is heard on the sum.
 - With the tape on the desk is not flat, on purpose: a hill of 2 dB at 90 Hz
   and 3 dB gone at 13 kHz for each strip or group a sound passes.
-- Level is given back for an average piece. High peaks come out up to 1 dB low.

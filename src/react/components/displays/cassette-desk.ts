@@ -46,6 +46,7 @@ import {
 import {
   CASSETTE_HIGH_HZ,
   CASSETTE_LOW_HZ,
+  CASSETTE_REGIONS,
   cassetteCurveDb,
   cassetteCut,
   cassetteHissDb,
@@ -75,6 +76,7 @@ import {
   drawReading,
   stripHandle,
 } from './desk-parts'
+import { followRegions, regionsDb, type RegionGains } from './desk-regions'
 
 // --- What can be dragged ---------------------------------------------------------
 
@@ -96,6 +98,7 @@ interface CassetteState extends TapeState {
   dull: number
   through: number
   level: number
+  regions: number[]
 }
 
 // --- The line ---------------------------------------------------------------------------
@@ -113,9 +116,11 @@ function placed(
   passes: number,
   dull: number,
 ): number[] {
-  const turn = frame.state.turn
+  const { turn, regions } = frame.state
+  const gains = regions as unknown as RegionGains
   return pieces.map(({ hz }) => {
-    const db = turn + cassetteWholeDb(frame, hz, passes, dull)
+    const db =
+      turn + cassetteWholeDb(frame, hz, passes, dull) + regionsDb(hz, CASSETTE_REGIONS, gains)
     return deskY(Math.max(db, -2 * DESK_DB), field)
   })
 }
@@ -153,8 +158,9 @@ function drawCopies(
   pieces: readonly Piece[],
 ): void {
   const passes = cassettePasses(frame)
+  let places: number[] = []
   for (let copy = 0; copy < passes; copy++) {
-    const places = placed(frame, field, pieces, Math.max(copy, 1), 0)
+    if (copy !== 1) places = placed(frame, field, pieces, Math.max(copy, 1), 0)
     // Wandering adds up as chance does.
     const off = Math.sqrt(copy / passes)
     stroke(
@@ -249,6 +255,7 @@ function draw(frame: DisplayFrame<CassetteState>): void {
   const { ctx, colours, state } = frame
   ground(frame)
   listen(frame)
+  followRegions(state.regions, frame, CASSETTE_REGIONS)
   const layout = deskLayout(frame)
   const { field } = layout
   drawScale(frame, field)
@@ -291,7 +298,7 @@ export const CASSETTE_DESK_FACES: Readonly<Record<'cassette-desk', PlateFace>> =
       ],
       live: { meters: true, signal: true },
       info: 'The curve of the equaliser as it comes off the tape. It wanders as the deck pulls, wear and flaws bite into it, and every bounce lays an older copy under it. The dust is the hiss that comes through now. Drag the two bands, or the strip at the foot.',
-      init: () => ({ ...freshTape(), turn: 0, dull: 0, through: 1, level: 0 }),
+      init: () => ({ ...freshTape(), turn: 0, dull: 0, through: 1, level: 0, regions: [] }),
       draw,
       handles: cassetteHandles,
     }),

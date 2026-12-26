@@ -101,7 +101,7 @@ class WorkingPoint {
   static constexpr float kSettles = 0.04f;               // and until the middle has followed
   static constexpr double kFed = 0.4;                    // the part of the swing that is the whole sound
   static constexpr float kLost = 0.03f;                  // of the top, always: 0.3 dB
-  static constexpr float kSharp = 0.30f;                 // and the most of a loud front: 3.1 dB
+  static constexpr float kSharp = 0.22f;                 // and the most of a loud front: 2.2 dB
   static constexpr float kFull = 0.5f;                   // the swing of the top that costs half of it
   static constexpr float kLets = 0.06f;                  // seconds until the next front is let through
   static constexpr int kEvery = 32;                      // samples between two looks

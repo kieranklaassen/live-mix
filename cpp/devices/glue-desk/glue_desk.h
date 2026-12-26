@@ -31,13 +31,14 @@
 #include "cell.h"
 #include "holds.h"
 #include "params.gen.h"
+#include "together.h"
 
 namespace livemix {
 
 class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
  public:
   static constexpr int kLatency = kit::Twice::kLatency;  // latencySamples in device.json
-  enum Meter { kReduction, kGiven, kLevel, kTurn, kKept, kBent };  // in the order of device.json
+  enum Meter { kReduction, kGiven, kLevel, kTurn, kKept, kBent, kDeepBy };  // in the order of device.json
 
   void init(float sample_rate) {
     using namespace glue_desk;
@@ -48,6 +49,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     bus_hold_.init(sr);
     channel_hold_.init(sr);
     cell_.init(sr);
+    together_.init(sr, Together::kLowsHz, Together::kMiddleHz, Together::kHighsHz);
     leak_.init(sr);
     leak_.set(-78.0f, 2500.0f);
     twice_.init();
@@ -85,8 +87,8 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     for (int i = 0; i < frames; ++i) {
       float l, r;
       take_input(i, &l, &r);
-      l = sane(l);
-      r = sane(r);
+      l = kit::sane(l);
+      r = kit::sane(r);
       const bool sounding = l != 0.0f || r != 0.0f;
       if (resting_) {
         if (!sounding) {
@@ -111,6 +113,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   // compressor's dB a long passage has left there, which go only slowly; and
   // the share of the wave that the amplifiers bend away.
   float meter(int index) const {
+    if (index >= kDeepBy) return together_.turned(index - kDeepBy);
     switch (index) {
       case kReduction: return held_ == 0.0f ? 0.0f : -present_ * held_;
       case kGiven: return present_ * cell_.given();
@@ -133,6 +136,9 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   }
   bool asleep() const { return resting_; }
 
+  // For the harness: the circuit by itself, with the balance it is given left alone.
+  void circuit_alone() { together_.hold_still(); }
+
  private:
   static constexpr int kClock = 32;
   static constexpr int kWarm = 64;                   // what the way to twice the rate has to hear before it is used
@@ -152,35 +158,12 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
 
   enum { kLowBand, kLowMidBand, kHighMidBand, kHighBand, kBands };
 
-  // A knob followed sample by sample through two poles, so that it neither
-  // starts nor stops with a corner.
-  struct Follow {
-    kit::Smoother first, last;
-    float value = 0.0f;
-    void set_time(float seconds, float rate) {
-      first.set_time(0.6f * seconds, rate);
-      last.set_time(0.6f * seconds, rate);
-    }
-    void set(float to, bool moving) {
-      first.set(to, moving);
-      if (!moving) last.snap(to), value = to;
-    }
-    float next() {
-      last.set_target(first.next());
-      return value = last.next();
-    }
-    bool settled() const { return first.settled() && last.value == first.target; }
-  };
-
-  // A number a desk can be sent, or silence for a fault upstream.
-  static float sane(float x) { return std::fabs(x) <= 100.0f ? x : 0.0f; }
-
   void apply(int id, bool moving) {
     using namespace glue_desk;
     const float value = param(id);
     const int choice = static_cast<int>(value + 0.5f);
     switch (id) {
-      case kPlace: places_.set(choice, moving); set_hiss(moving); break;
+      case kPlace: places_.set(choice, moving); together_.set_place(choice); set_hiss(moving); break;
       case kStrip: turn_strip(choice, moving); set_hiss(moving); break;
       case kGain: gain_.set(kit::db_to_gain(value), moving); set_makeup(moving); break;
       case kAmount: amount_.set(value, moving); set_makeup(moving); break;
@@ -266,6 +249,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   void rest_amplifiers() {
     twice_.reset();
     amplifiers_.reset();
+    together_.reset();
     fed_ = added_ = 0.0f;
   }
   void stand() {
@@ -292,6 +276,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     turn();
     if (still_) cell_.stand(makeup_.value);
     resting_ = still_ = false;
+    together_.reset();
     clock_.reset(kClock);
     moved_ = turning_ = true;
     even_now_ = even_step_ = 0.0f;
@@ -311,16 +296,6 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     amplifiers_.set(own_[0], own_[1]);
     amplifiers_.set_back(kBackHz, 2.0f * sample_rate());
     turning_ = true;
-  }
-  static kit::SideTolerance between(const kit::SideTolerance& a, const kit::SideTolerance& b, float t) {
-    kit::SideTolerance out;
-    out.gain = kit::lerp(a.gain, b.gain, t);
-    out.low_corner = kit::lerp(a.low_corner, b.low_corner, t);
-    out.high_corner = kit::lerp(a.high_corner, b.high_corner, t);
-    out.rail = kit::lerp(a.rail, b.rail, t);
-    out.knee = kit::lerp(a.knee, b.knee, t);
-    out.bias = kit::lerp(a.bias, b.bias, t);
-    return out;
   }
 
   void turn_holds() {
@@ -342,7 +317,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   void control() {
     if (blend_.remaining > 0) {
       const float t = blend_.next();
-      for (int s = 0; s < 2; ++s) own_[s] = between(from_[s], to_[s], t);
+      for (int s = 0; s < 2; ++s) own_[s] = kit::between(from_[s], to_[s], t);
       if (blend_.remaining == 0) {
         land_strip();
       } else {
@@ -402,13 +377,6 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
 
   // --- a sample ------------------------------------------------------------------------------
 
-  // A part's heat: its drive, and apart from it the share of what is linear.
-  static kit::Heat heat_at(float drive, float share) {
-    kit::Heat heat = kit::Heat::at(drive);
-    heat.share = heat.in > 0.0f ? kit::min(share, 1.0f) : 0.0f;
-    return heat;
-  }
-
   // What is followed sample by sample, while any of it moves.
   void turn() {
     const kit::PlaceParts& at = places_.tick();
@@ -422,9 +390,9 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     present_ = kit::min(4.0f * amount, 1.0f);
     // strip and bus tell the three places apart: 1 0, 1 1, 0 1.
     const float sum = 1.0f - at.strip;
-    line_ = heat_at(drive_ * at.strip, share_ * at.strip);
-    adder_ = heat_at(drive_ * at.sum * kit::lerp(kGroupDrive, kSumDrive, sum), share_ * at.sum);
-    leaking_ = heat_at(share_ * at.sum, share_ * at.sum);
+    line_ = kit::heat_at(drive_ * at.strip, share_ * at.strip);
+    adder_ = kit::heat_at(drive_ * at.sum * kit::lerp(kGroupDrive, kSumDrive, sum), share_ * at.sum);
+    leaking_ = kit::heat_at(share_ * at.sum, share_ * at.sum);
     ear_pole_ = kit::lerp(ear_group_, ear_sum_, sum);
     ground_ = kit::lerp(kit::lerp(kGround[0], kGround[1], at.bus), kGround[2], sum);
     if (sum != had_sum_) had_sum_ = sum, moved_ = true;
@@ -489,6 +457,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
       even_now_ += 0.5f * even_step_;
       amplifiers_.process(a, b, line_, adder_, drive, even_now_);
     });
+    together_.process(left, right, share_, drive_);
   }
 
   static constexpr float kBackHz = 6000.0f;
@@ -499,6 +468,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   glue_desk::BusHold bus_hold_;
   glue_desk::ChannelHold channel_hold_;
   glue_desk::FaderCell cell_;
+  kit::Character<glue_desk::Together> together_;
   glue_desk::Amplifiers amplifiers_;
   kit::Bleed leak_;
   kit::Twice twice_;
@@ -507,8 +477,8 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   uint64_t hiss_of_ = 0;  // the strip and the place whose noise it is; none is 0
   kit::ControlClock clock_;
 
-  Follow amount_, gain_, output_;
-  Follow makeup_;
+  kit::Follow amount_, gain_, output_;
+  kit::Follow makeup_;
   kit::Smoother threshold_, ratio_, attack_, release_, auto_;
   kit::SideTolerance own_[2], from_[2], to_[2];  // the strip's two sides, and between which two strips
   kit::LinearRamp blend_;

@@ -14,9 +14,9 @@ import { type FootPoint } from './foot'
 import { powerOf } from './range'
 import { oneAtATime } from './one-voice'
 import { pedalled } from './ringing'
-import { onEachBeat, SHORTEST_SEC, slurred, slursOf } from './slurs'
+import { onEachBeat, SHORTEST_SEC, slurred, slursOf, TIED_SEC } from './slurs'
 import { stopped } from './stopping'
-import { linesOf, type Strike, strikesOf, type StruckIn } from './strikes'
+import { joinsHeldOn, linesOf, type Strike, strikesOf, type StruckIn } from './strikes'
 import { secondsIn, type Stroke, swellOf } from './swell'
 import { type PlacedSection, type Timeline } from './timeline'
 import { tunedParts } from './tuned'
@@ -227,7 +227,8 @@ function notesOf(
     /** When a beat of the section is written, in seconds. A pickup of a piece that loops is before its start. */
     const secondsAt = (beat: number): number => timeline.secondsAt(start + beat)
     const slurs = swells && slursOf(lines, arcs, section.beatsPerBar, secondsAt)
-    const together = togetherIn(slurs ? slurred(struck, slurs, timeline.seconds) : struck)
+    const tied = joinsHeldOn(sound.plays) ? TIED_SEC : 0
+    const together = togetherIn(slurs ? slurred(struck, slurs, timeline.seconds, tied) : struck)
 
     /** How hard the section has the part play at a second, beside what its notes say. */
     const markedAt = (sec: number): number =>

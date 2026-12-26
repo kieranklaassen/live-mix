@@ -535,6 +535,8 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     by_hand_ = by_hand;
     row_wave_ = !by_hand;
     steps_.set_on(!by_hand);
+    // No step ends a note the hand began: it is let go here.
+    if (!by_hand) contour_.let_go();
     // The row's own first step takes over from a key that is down, and by hand
     // the newest key goes on from what sounds.
     if (by_hand && held_ > 0) {

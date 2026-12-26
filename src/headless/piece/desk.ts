@@ -7,7 +7,7 @@
 
 import { type PatchDevice } from '../../core/devices/patch'
 import { type JsonValue } from '../../core/json'
-import { DESK_PLACE, DESK_STRIPS, type DeskId, DESKS, isDesk } from '../../score/desk'
+import { type Desk, DESK_PLACE, DESK_STRIPS, DESKS, isDesk } from '../../score/desk'
 import { type KnownDevices, readEffect } from '../devices'
 import { type FieldReader, inside, isMap } from '../fields'
 import { listed, sameName } from '../names'
@@ -19,10 +19,7 @@ const GIVEN = ['place', 'strip']
 const PATH = inside(MIX, 'desk')
 
 /** A desk as a piece asks for it: which, and what is set on all of it alike. */
-export interface PieceDesk {
-  readonly desk: DeskId
-  readonly params?: Readonly<Record<string, number>>
-}
+export type PieceDesk = Desk
 
 const DESKS_SAID = listed(DESKS.map(quoted), 'or')
 
