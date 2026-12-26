@@ -120,4 +120,27 @@ describe('a change to a piece on a desk', () => {
     expect(changed.issues.map(issueLine).join('\n')).toContain(why)
     expect(lines(await checkPiece(changed.document))).toEqual([])
   })
+
+  it('takes how the strips of the one before were set with it', async () => {
+    const set = {
+      ...SONG,
+      mix: { desk: { device: 'iron-desk', params: { amount: 0.7, iron: 0.9 } } },
+    }
+    const changed = changePiece(set, { mix: { desk: { device: 'valve-desk' } } })
+    expect(changed.document.mix).toEqual({ desk: { device: 'valve-desk' } })
+    expect(changed.issues.map(issueLine).join('\n')).toContain('"params"')
+    expect(lines(await checkPiece(changed.document))).toEqual([])
+    const more = changePiece(set, { mix: { desk: { params: { amount: 0.4 } } } })
+    expect(more.document.mix).toEqual({
+      desk: { device: 'iron-desk', params: { amount: 0.4, iron: 0.9 } },
+    })
+  })
+
+  it('takes one desk for the same however it is spelled', async () => {
+    const same = changePiece(MOVED, { mix: { desk: 'Iron Desk' } })
+    expect(same.document.parts).toEqual(MOVED.parts)
+    const spelled = { ...MOVED, mix: { desk: 'Iron Desk' } }
+    const other = changePiece(spelled, { mix: { desk: 'valve-desk' } })
+    expect(lines(await checkPiece(other.document))).toEqual([])
+  })
 })
