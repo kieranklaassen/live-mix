@@ -195,14 +195,7 @@
     {
       "key": "part",
       "name": "Part",
-      "choices": [
-        "Everybody",
-        "First violins",
-        "Second violins",
-        "Violas",
-        "Cellos",
-        "Basses"
-      ],
+      "choices": ["Everybody", "First violins", "Second violins", "Violas", "Cellos", "Basses"],
       "default": 0,
       "description": "Who plays. Everybody shares the keys out as an orchestrator would, tune on top and basses below. One group alone plays all the keys itself."
     },
@@ -223,32 +216,21 @@
     {
       "key": "fingers",
       "name": "Fingers",
-      "choices": [
-        "Pressed",
-        "Harmonics"
-      ],
+      "choices": ["Pressed", "Harmonics"],
       "default": 0,
       "description": "Pressed fingers give the full tone. Harmonics only touch the string, for a pale whistling sound with air in it and no vibrato."
     },
     {
       "key": "basses",
       "name": "Basses",
-      "choices": [
-        "As written",
-        "An octave below",
-        "Resting"
-      ],
+      "choices": ["As written", "An octave below", "Resting"],
       "default": 0,
       "description": "What the basses do when everybody plays: share in the keys, double the lowest key an octave down, or rest."
     },
     {
       "key": "seats",
       "name": "Players",
-      "choices": [
-        "One each",
-        "Four each",
-        "Eight each"
-      ],
+      "choices": ["One each", "Four each", "Eight each"],
       "default": 2,
       "description": "How many people sit in each group. One each is a small band of soloists, four are close and bare, eight are broad."
     },
@@ -405,7 +387,150 @@
     }
   ],
   "presets": {
-    "Warm film pad": {}
+    "Warm film pad": {},
+    "Chorale": {
+      "seats": 1,
+      "swell": 0.5,
+      "breath": 0.75,
+      "vibrato": 0.35,
+      "slide": 0.1,
+      "apart": 0.35,
+      "room": 0.4,
+      "release": 0.6
+    },
+    "High shimmer": {
+      "way": 4,
+      "fingers": 1,
+      "basses": 2,
+      "swell": 0.55,
+      "strokes": 7,
+      "apart": 0.8,
+      "attack": 0.6,
+      "release": 1.6,
+      "width": 1,
+      "room": 0.5,
+      "volume": 3
+    },
+    "Low doom": {
+      "part": 5,
+      "swell": 0.9,
+      "press": 0.72,
+      "place": 0.5,
+      "vibrato": 0.2,
+      "attack": 0.3,
+      "release": 1.2,
+      "tuning": 0.6,
+      "slide": 0.6,
+      "volume": 3
+    },
+    "Pulse of short bows": {
+      "way": 2,
+      "attack": 0.02,
+      "apart": 0.3,
+      "swell": 0.75,
+      "room": 0.2,
+      "volume": 5
+    },
+    "Thrown and ringing": {
+      "way": 3,
+      "swell": 0.6,
+      "room": 0.25,
+      "apart": 0.4,
+      "volume": 9
+    },
+    "Pizzicato": {
+      "way": 5,
+      "basses": 1,
+      "swell": 0.7,
+      "room": 0.35,
+      "volume": -2
+    },
+    "Tremolo fear": {
+      "way": 4,
+      "place": 0.9,
+      "swell": 0.6,
+      "strokes": 12,
+      "tuning": 0.7,
+      "vibrato": 0,
+      "attack": 0.2,
+      "touch": 0.9
+    },
+    "Muted night": {
+      "mute": 1,
+      "swell": 0.35,
+      "vibrato": 0.3,
+      "attack": 0.4,
+      "release": 1.2,
+      "breath": 0.8,
+      "volume": 4
+    },
+    "Harmonics": {
+      "fingers": 1,
+      "seats": 1,
+      "swell": 0.6,
+      "attack": 0.35,
+      "release": 1,
+      "room": 0.45
+    },
+    "The big tune": {
+      "swell": 0.95,
+      "vibrato": 0.8,
+      "slide": 0.6,
+      "press": 0.6,
+      "basses": 1,
+      "breath": 0.65,
+      "release": 0.5,
+      "volume": -7
+    },
+    "Over the board": {
+      "place": 0.02,
+      "swell": 0.4,
+      "vibrato": 0.12,
+      "attack": 0.35,
+      "release": 0.9,
+      "press": 0.35,
+      "apart": 0.7,
+      "volume": 2
+    },
+    "Cellos alone": {
+      "part": 4,
+      "swell": 0.75,
+      "vibrato": 0.65,
+      "slide": 0.5,
+      "room": 0.25,
+      "volume": 3
+    },
+    "Five soloists": {
+      "seats": 0,
+      "swell": 0.6,
+      "breath": 0.7,
+      "width": 0.5,
+      "room": 0.12,
+      "slide": 0.45,
+      "volume": 3
+    },
+    "A bow for each": {
+      "way": 1,
+      "swell": 0.85,
+      "attack": 0.03,
+      "press": 0.65,
+      "room": 0.2,
+      "release": 0.15,
+      "breath": 0.3,
+      "volume": -8
+    },
+    "Out of nowhere": {
+      "attack": 2.6,
+      "release": 3.5,
+      "swell": 0.8,
+      "place": 0.75,
+      "apart": 1,
+      "vibrato": 0.25,
+      "tuning": 0.65,
+      "room": 0.6,
+      "breath": 0.9,
+      "volume": -5
+    }
   },
   "origin": {
     "kind": "new",

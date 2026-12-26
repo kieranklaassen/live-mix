@@ -35,6 +35,7 @@ class Row {
     set_mute(0.0f);
     chance_.seed(0x5A1u + 13u * static_cast<uint32_t>(group * kRowsOfGroup + number));
     turn_at_ = 0;
+    wood_.leads(-1);
     for (int k = 0; k < kWoodRows; ++k) {
       pushed_[k] = swayed_[k] = four(0.0f);
       wood_.shade(k, plain_[k]);
@@ -69,11 +70,12 @@ class Row {
   // partials of a held note move against each other.
   void sways(float hand, float per) {
     turn_at_ = (turn_at_ + 1) & 3;
-    for (int k = turn_at_; k < kWoodRows; k += 4) {
+    wood_.leads(turn_at_);
+    for (int k = 4 * turn_at_; k < 4 * turn_at_ + 4; ++k) {
       pushed_[k] += four(0.05f) * (four(9.5f) * chance_.next() - pushed_[k]);
       swayed_[k] += four(0.06f) * (pushed_[k] - swayed_[k]);
       const Four gain = most(least(four(1.0f) + swayed_[k] * four(0.42f * hand), four(1.9f)), four(0.3f));
-      wood_.lead(k, dressed_[k] * gain, 0.25f * per);
+      wood_.lead(k, dressed_[k] * gain, per);
     }
   }
 

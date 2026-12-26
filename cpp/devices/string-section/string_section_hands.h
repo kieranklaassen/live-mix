@@ -43,6 +43,15 @@ inline void Player::leans() {
   bite_ += 0.7f;
 }
 
+// Another bow is another stroke: it lasts as long as it lasts, lies a little elsewhere
+// and has a colour of its own.
+inline void Player::new_bow(float loose) {
+  lasts_ = std::exp(0.3f * loose * clamp(rng_.gaussian(), -1.5f, 1.5f));
+  tint_ = 2.2f * loose * clamp(rng_.gaussian(), -1.6f, 1.6f);
+  shifts_ = 0.05f * loose * clamp(rng_.gaussian(), -1.6f, 1.6f);
+  falls_ = 1.0f - db_to_gain(-3.0f - 5.0f * rng_.uniform());
+}
+
 inline void Player::roll(const Asked& ask, bool goes_on) {
   const float loose = 2.0f * ask.hand;
   roll_waits_ = plan_.roll_waits * std::exp(0.45f * loose * clamp(rng_.gaussian(), -2.0f, 2.0f));
@@ -74,12 +83,18 @@ inline void Player::begin(const Asked& ask) {
   roll(ask, false);
   if (rng_.uniform() < 0.3f) turn_ = rng_.uniform();
   on_ = true;
+  heard_turn_ = false;
   hushed_ = false;
   lifting_ = false;
   turning_ = false;
   way_ = trembles_ && rng_.uniform() < 0.5f ? -plan_.way : plan_.way;
+  towards_ = way_;
   since_ = since_turn_ = note_age_ = 0.0f;
-  hair_ = kHair * (0.02f + 0.3f * ask.hand * rng_.uniform());
+  // Nobody has as much hair left as another when a chord begins.
+  hair_ = kHair * (0.02f + 1.4f * ask.hand * rng_.uniform());
+  new_bow(2.0f * ask.hand);
+  behind_ = 0.02f + 0.5f * ask.apart * rng_.uniform();
+  takes_ = 1.0f + 2.0f * ask.hand * (0.45f * rng_.uniform() - 0.25f);
   if (!sounding) {
     speed_ = 0.0f;
     down_ = 100.0f;
@@ -161,7 +176,7 @@ inline void Player::join(const Asked& ask, bool turns) {
   dip_back_ = (0.018f + 0.034f * rng_.uniform()) * clamp(1.6f * plan_.pace, 0.5f, 1.0f);
   // With a bow each there is a breath of air between two notes, longer when there is time.
   if (turns && way_kind_ == kEachBow) {
-    dip_ = 1.0f - (1.0f - dip_) * db_to_gain(-7.0f - 6.0f * rng_.uniform());
+    dip_ = 1.0f - (1.0f - dip_) * db_to_gain(-9.0f - 8.0f * rng_.uniform());
     dip_back_ *= 1.5f;
   }
   changing_ = 1.0f;
@@ -172,9 +187,12 @@ inline void Player::join(const Asked& ask, bool turns) {
     accent(runs * loose * (0.4f + 2.4f * rng_.uniform() * rng_.uniform()), 0.045f);
   }
   if (turns) {
-    turned_from_ = way_;
+    turned_from_ = towards_;
     way_ = plan_.way == way_ ? -way_ : plan_.way;
+    towards_ = -towards_;
+    heard_turn_ = false;
     hair_ = kHair * 0.03f;
+    new_bow(loose);
     since_turn_ = 0.0f;
     turning_ = true;
     turn_long_ = 0.05f * std::exp(0.5f * loose * clamp(rng_.gaussian(), -1.2f, 1.6f) * 0.5f);
@@ -209,7 +227,11 @@ inline void Player::step(const Asked& ask, const Felt* felt, float gain, float d
   const float own = follow * (1.0f - 0.5f * late_);
   bend_ = std::fabs(felt->bend - bend_) < 1.0e-4f ? felt->bend : bend_ + (felt->bend - bend_) * own;
   slide_ += (felt->slide - slide_) * own;
-  const float asked = felt->pressed ? felt->press * ask.swell * (1.0f / 0.65f) : ask.swell * (1.0f + 1.4f * ask.touch * (gain - 0.7f));
+  // One hand leads the swell and forty follow, some at once and some late, and each
+  // makes as much of it as they like.
+  followed_ = followed_ < 0.0f || since_ == 0.0f ? ask.swell : followed_ + (ask.swell - followed_) * min(1.0f, dt / behind_);
+  const float swell = followed_ < 0.004f ? followed_ : 0.65f * std::pow(followed_ * (1.0f / 0.65f), takes_);
+  const float asked = felt->pressed ? felt->press * swell * (1.0f / 0.65f) : swell * (1.0f + 1.4f * ask.touch * (gain - 0.7f));
   const float meant = clamp(asked, ask.swell > 0.0f && !felt->pressed ? 0.02f : 0.0f, 1.0f);
   if (since_ == 0.0f && !turning_) {
     // Out of a much softer note a new one starts with an accent.
@@ -226,10 +248,10 @@ inline void Player::step(const Asked& ask, const Felt* felt, float gain, float d
   leads_ += (clamp(50.0f * (colour_ - dynamic_), 0.0f, 1.0f) - leads_) * min(1.0f, dt * 9.0f);
   was_ = dynamic_;
   // Softly the bow goes away from the bridge, strongly it comes nearer.
-  leaning_.step(rng_, dt, 0.15f, 1.6f);
-  straying_.step(rng_, dt, 0.25f, 2.5f);
-  hurrying_.step(rng_, dt, 0.15f, 1.6f);
-  const float place = ask.place + stands_ + moved_ + 0.11f * ask.hand * straying_.value + 0.9f * (slide_ - 0.5f) + 0.16f * clamp((colour_ - 0.65f) * (colour_ < 0.65f ? 1.6f : 1.0f), -1.0f, 0.35f);
+  leaning_.step(rng_, dt, 0.25f, 1.7f);
+  straying_.step(rng_, dt, 0.3f, 2.5f);
+  hurrying_.step(rng_, dt, 0.25f, 1.7f);
+  const float place = ask.place + stands_ + moved_ + shifts_ + 0.11f * ask.hand * straying_.value + 0.9f * (slide_ - 0.5f) + 0.16f * clamp((colour_ - 0.65f) * (colour_ < 0.65f ? 0.5f : 0.7f), -1.0f, 0.35f);
   knob_ = clamp(place, 0.0f, 1.0f);
   // Quite near the bridge the hair is too light for that place: the string slips more
   // than once in a period, its own note comes and goes and the whistling does too.
@@ -359,7 +381,7 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   // A string wants some speed to sing at all. What is softer than that is not a
   // slower bow but one that floats, farther from the ear.
   if (accent_ > 0.02f) accent_ -= accent_ * min(1.0f, dt / accent_long_);
-  const float level = loudness(dynamic_) - down_ + strong_ + waver_ + accent_ + plan_.lean_db + 1.5f * loose * hurrying_.value;
+  const float level = loudness(dynamic_) - down_ + strong_ + accent_ + plan_.lean_db + (waver_ + 2.4f * loose * hurrying_.value) * (1.0f - 0.7f * leads_);
   const float starts = way_kind_ == kJoined || way_kind_ == kEachBow ? 1.0f - smooth_step((since_ - max(0.08f, 7.0f * period)) * 6.0f) : 0.0f;
   const float drawn = max(level, -13.0f + 8.0f * starts);
   fade_ = db_to_gain(level - drawn) * smooth_step(dynamic_ * 40.0f);
@@ -368,7 +390,7 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   if (way_kind_ == kShort) {
     // The arm gets going, and on a low string the string takes its time as well.
     const float length = min(0.085f + 6.0f * period + 0.25f * ask.attack, 0.035f + 2.0f * period + 0.33f * plan_.pace) * odd_;
-    const float rise = min((0.03f + 2.6f * period + 0.12f * ask.attack) * (0.7f + 0.3f * lands_) , 0.75f * length);
+    const float rise = min((0.044f + 3.0f * period + 0.12f * ask.attack) * (0.7f + 0.3f * lands_) , 0.75f * length);
     const float t = since_ / length;
     draw = way_ * 1.5f * smooth_step(since_ / rise) * (1.0f - 0.5f * smooth_step(1.6f * t - 0.6f));
     lay = t < 0.7f ? 1.0f : clamp((1.0f - t) * 3.3f, 0.0f, 1.0f);
@@ -388,7 +410,7 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
     const float length = clamp((0.018f + 4.8f * period) * (0.75f + 0.4f * strong) * touch_, 0.014f, 0.11f);
     const float t = since_ / length;
     moved_ = 0.4f * (strong - 0.65f);
-    draw = way_ * 1.4f * (0.35f + 0.65f * smooth_step(1.3f * t)) * odd_;
+    draw = way_ * 1.4f * (0.2f + 0.8f * smooth_step(1.2f * t)) * odd_;
     lay = lands_ * (0.6f + 0.55f * std::exp(-2.5f * t)) * clamp((1.0f - t) * 2.2f, 0.0f, 1.0f);
     bite = (0.25f + 0.9f * strong * strong) * bite_ * std::exp(-since_ / (0.006f + 0.8f * period));
     least = 0.55f;
@@ -420,32 +442,34 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
     // The hand is on its way before the weight lets the string go.
     const float moves = min(0.04f / max(full, 1.0e-3f), 0.3f) * clamp(since_ / (1.5f * period), 0.0f, 1.0f);
     const float up = moves + (1.0f - moves) * smooth_step(since_ / seconds);
-    float going = way_;
+    float going = towards_;
     if (turning_) {
       const float s = smooth_step(since_turn_ / turn_long_);
-      going = turned_from_ + (way_ - turned_from_) * s;
-      lay *= 0.4f + 0.6f * std::fabs(2.0f * s - 1.0f);
+      const float there = 1.0f - std::fabs(2.0f * s - 1.0f);
+      if (heard_turn_) {
+        // A good arm keeps the string singing through a turn, and it only sinks. Which
+        // way the hair runs nobody hears, so here it goes on as it did.
+        going *= 1.0f - 0.8f * min(1.0f, loose) * falls_ * there;
+      } else {
+        going = turned_from_ + (towards_ - turned_from_) * s;
+        lay *= 1.0f - 0.6f * there;
+      }
       if (since_turn_ >= turn_long_) turning_ = false;
     } else if (since_turn_ < since_) {
       lay *= 1.0f + 0.6f * std::exp(-(since_turn_ - turn_long_) / (5.0f * period));
     }
     draw = going * up * (1.0f - dip);
-    hair_ += std::fabs(draw) * full * dt;
-    if (!turning_ && !lifting_ && hair_ > kHair * (0.8f + 0.2f * own_opens_ * 0.8f)) {
+    // A soft bow lasts six seconds and more, a loud one two.
+    hair_ += kHair * dt / (lasts_ * 1.7f * std::exp2(1.9f * (1.0f - clamp(dynamic_, 0.0f, 1.0f))));
+    if (!turning_ && !lifting_ && hair_ > kHair) {
       // Everybody turns when their own hair is used up, so a held chord never stops.
-      turned_from_ = way_;
       way_ = -way_;
       hair_ = 0.0f;
       since_turn_ = 0.0f;
       turning_ = true;
-      turn_long_ = 0.05f * std::exp(0.4f * loose * clamp(rng_.gaussian(), -1.2f, 1.6f) * 0.5f);
-      // Now and then one is heard to turn.
-      if (rng_.uniform() < 0.3f * loose) {
-        turn_long_ *= 1.6f;
-        accent(1.0f + 2.0f * rng_.uniform(), 0.12f);
-      }
-      note_age_ = 0.3f * opens;
-      own_from_ *= 0.7f;
+      new_bow(loose);
+      turn_long_ = lerp(0.05f, 0.06f + 0.06f * rng_.uniform(), min(1.0f, loose));
+      heard_turn_ = true;
     }
     const float quick = clamp(1.0f - (attack_ - 0.02f) / 0.4f, 0.0f, 1.0f);
     const float fresh = 1.0f - smooth_step((since_ - max(0.09f, 6.0f * period)) * 5.0f);
@@ -478,13 +502,22 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   const float warm = 0.5f * (v / place_) * kSoftens;
   const float drop = (kCold - kWarm) * (1.0f - 1.0f / (1.0f + warm + warm * warm));
   const float edge = 2.0f * z * v / (place_ * max(drop, 0.02f));
-  const float p = clamp(ask.press + 0.3f * (colour_ - 0.65f) + 0.2f * leads_ + 0.1f * loose * leaning_.value + 0.1f * bite - 0.08f * height(), 0.0f, 1.05f) * 0.76f - 0.38f;
+  const float p = clamp(ask.press + (colour_ < 0.65f ? 0.06f : 0.2f) * (colour_ - 0.65f) + 0.2f * leads_ + 0.1f * loose * leaning_.value + 0.1f * bite - 0.08f * height(), 0.0f, 1.05f) * 0.76f - 0.38f;
   const float out = knob_ - 0.4f;
   const float middle = 0.15f * std::exp2((out < 0.0f ? 1.6f : 1.35f) * out);
   const float share = min(middle * std::exp2((p < 0.0f ? 4.0f : 4.2f) * p), 0.95f);
   const float catching = 0.6f * z * catches * clamp(2.0f * ask.press, 0.0f, 1.0f);
   weight_ = max(edge * share, min(catching, 0.5f * edge)) * (1.0f - glass_ * (0.22f + 0.6f * flicker_)) * lay * (1.0f + 0.3f * bite);
-  scratch_ = 0.5f + 1.5f * bite + (turning_ ? 0.5f : 0.0f) + (trembles_ ? 0.6f : 0.0f);
+  // The string goes on singing while the bow turns, softer, and then the rosin takes hold
+  // of it again. A soft beginning is heard to touch it as well.
+  if (heard_turn_) {
+    const float t = since_turn_ / turn_long_;
+    fade_ *= 1.0f - 0.4f * min(1.0f, loose) * falls_ * (t < 0.5f ? smooth_step(2.2f * t) : 1.0f - smooth_step((t - 0.5f) * 1.6f));
+    if (t > 4.0f) heard_turn_ = false;
+  }
+  const float grips = (heard_turn_ && since_turn_ > 0.5f * turn_long_ ? std::exp(-(since_turn_ - 0.5f * turn_long_) / 0.035f) : 0.0f) +
+                      (way_kind_ == kJoined && since_ < 0.3f ? 1.3f * std::exp(-since_ / 0.04f) * clamp(1.6f - 1.6f * dynamic_, 0.0f, 1.0f) : 0.0f);
+  scratch_ = 0.5f + 1.6f * min(1.0f, loose) * grips + 1.5f * bite + (turning_ ? 0.5f : 0.0f) + (trembles_ ? 0.6f : 0.0f);
 }
 
 }  // namespace string_section
