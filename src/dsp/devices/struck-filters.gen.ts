@@ -435,7 +435,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       spread: 0.15,
       volume: -5,
     },
-    'Breath on the offbeat': {
+    'Breath off the beat': {
       tune: 26,
       ring: 1.2,
       hit: 0.35,

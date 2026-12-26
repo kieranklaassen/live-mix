@@ -47,6 +47,7 @@ import { CONSTELLATION_DESCRIPTOR, CONSTELLATION_DEVICE } from './constellation.
 import { CURRENTS_DESCRIPTOR, CURRENTS_DEVICE } from './currents.gen'
 import { DEEP_ROOTS_DESCRIPTOR, DEEP_ROOTS_DEVICE } from './deep-roots.gen'
 import { DISTANCE_DESCRIPTOR, DISTANCE_DEVICE } from './distance.gen'
+import { DOUBLE_BASS_DESCRIPTOR, DOUBLE_BASS_DEVICE } from './double-bass.gen'
 import { DRONE_DESCRIPTOR, DRONE_DEVICE } from './drone.gen'
 import { DROPLETS_DESCRIPTOR, DROPLETS_DEVICE } from './droplets.gen'
 import { DRUM_KIT_DESCRIPTOR, DRUM_KIT_DEVICE } from './drum-kit.gen'
@@ -147,6 +148,8 @@ import { SIZE_DESCRIPTOR, SIZE_DEVICE } from './size.gen'
 import { SKIPPING_STONE_DESCRIPTOR, SKIPPING_STONE_DEVICE } from './skipping-stone.gen'
 import { SLOW_ACCORD_DESCRIPTOR, SLOW_ACCORD_DEVICE } from './slow-accord.gen'
 import { SOLO_CELLO_DESCRIPTOR, SOLO_CELLO_DEVICE } from './solo-cello.gen'
+import { SOLO_VIOLA_DESCRIPTOR, SOLO_VIOLA_DEVICE } from './solo-viola.gen'
+import { SOLO_VIOLIN_DESCRIPTOR, SOLO_VIOLIN_DEVICE } from './solo-violin.gen'
 import { SPECTRAL_BLUR_DESCRIPTOR, SPECTRAL_BLUR_DEVICE } from './spectral-blur.gen'
 import { SPIRAL_DESCRIPTOR, SPIRAL_DEVICE } from './spiral.gen'
 import { SPREAD_DESCRIPTOR, SPREAD_DEVICE } from './spread.gen'
@@ -161,6 +164,7 @@ import { STOPS_DESCRIPTOR, STOPS_DEVICE } from './stops.gen'
 import { STRETCH_DESCRIPTOR, STRETCH_DEVICE } from './stretch.gen'
 import { STRING_BASS_DESCRIPTOR, STRING_BASS_DEVICE } from './string-bass.gen'
 import { STRING_MACHINE_DESCRIPTOR, STRING_MACHINE_DEVICE } from './string-machine.gen'
+import { STRING_SECTION_DESCRIPTOR, STRING_SECTION_DEVICE } from './string-section.gen'
 import { STRUCK_FILTERS_DESCRIPTOR, STRUCK_FILTERS_DEVICE } from './struck-filters.gen'
 import { SUB_BASS_DESCRIPTOR, SUB_BASS_DEVICE } from './sub-bass.gen'
 import { SUSTAINER_DESCRIPTOR, SUSTAINER_DEVICE } from './sustainer.gen'
@@ -247,6 +251,7 @@ export * from './constellation.gen'
 export * from './currents.gen'
 export * from './deep-roots.gen'
 export * from './distance.gen'
+export * from './double-bass.gen'
 export * from './drone.gen'
 export * from './droplets.gen'
 export * from './drum-kit.gen'
@@ -347,6 +352,8 @@ export * from './size.gen'
 export * from './skipping-stone.gen'
 export * from './slow-accord.gen'
 export * from './solo-cello.gen'
+export * from './solo-viola.gen'
+export * from './solo-violin.gen'
 export * from './spectral-blur.gen'
 export * from './spiral.gen'
 export * from './spread.gen'
@@ -361,6 +368,7 @@ export * from './stops.gen'
 export * from './stretch.gen'
 export * from './string-bass.gen'
 export * from './string-machine.gen'
+export * from './string-section.gen'
 export * from './struck-filters.gen'
 export * from './sub-bass.gen'
 export * from './sustainer.gen'
@@ -449,6 +457,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   CURRENTS_DESCRIPTOR,
   DEEP_ROOTS_DESCRIPTOR,
   DISTANCE_DESCRIPTOR,
+  DOUBLE_BASS_DESCRIPTOR,
   DRONE_DESCRIPTOR,
   DROPLETS_DESCRIPTOR,
   DRUM_KIT_DESCRIPTOR,
@@ -549,6 +558,8 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   SKIPPING_STONE_DESCRIPTOR,
   SLOW_ACCORD_DESCRIPTOR,
   SOLO_CELLO_DESCRIPTOR,
+  SOLO_VIOLA_DESCRIPTOR,
+  SOLO_VIOLIN_DESCRIPTOR,
   SPECTRAL_BLUR_DESCRIPTOR,
   SPIRAL_DESCRIPTOR,
   SPREAD_DESCRIPTOR,
@@ -563,6 +574,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   STRETCH_DESCRIPTOR,
   STRING_BASS_DESCRIPTOR,
   STRING_MACHINE_DESCRIPTOR,
+  STRING_SECTION_DESCRIPTOR,
   STRUCK_FILTERS_DESCRIPTOR,
   SUB_BASS_DESCRIPTOR,
   SUSTAINER_DESCRIPTOR,
@@ -652,6 +664,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   CURRENTS_DEVICE,
   DEEP_ROOTS_DEVICE,
   DISTANCE_DEVICE,
+  DOUBLE_BASS_DEVICE,
   DRONE_DEVICE,
   DROPLETS_DEVICE,
   DRUM_KIT_DEVICE,
@@ -752,6 +765,8 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   SKIPPING_STONE_DEVICE,
   SLOW_ACCORD_DEVICE,
   SOLO_CELLO_DEVICE,
+  SOLO_VIOLA_DEVICE,
+  SOLO_VIOLIN_DEVICE,
   SPECTRAL_BLUR_DEVICE,
   SPIRAL_DEVICE,
   SPREAD_DEVICE,
@@ -766,6 +781,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   STRETCH_DEVICE,
   STRING_BASS_DEVICE,
   STRING_MACHINE_DEVICE,
+  STRING_SECTION_DEVICE,
   STRUCK_FILTERS_DEVICE,
   SUB_BASS_DEVICE,
   SUSTAINER_DEVICE,
@@ -862,6 +878,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'currents', instrument: false, samples: false, zones: false, meters: 12, memoryMb: 4 },
   { id: 'deep-roots', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'distance', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
+  { id: 'double-bass', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
   { id: 'drone', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'droplets', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'drum-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -976,6 +993,8 @@ export const GENERATED_WASM_DEVICES = [
   },
   { id: 'slow-accord', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'solo-cello', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
+  { id: 'solo-viola', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
+  { id: 'solo-violin', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
   { id: 'spectral-blur', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'spiral', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'spread', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
@@ -990,6 +1009,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'stretch', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 24 },
   { id: 'string-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'string-machine', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'string-section', instrument: true, samples: false, zones: false, meters: 60, memoryMb: 8 },
   { id: 'struck-filters', instrument: true, samples: false, zones: false, meters: 36, memoryMb: 4 },
   { id: 'sub-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'sustainer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },

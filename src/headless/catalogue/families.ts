@@ -17,7 +17,7 @@ const PLAYED: Readonly<Partial<Record<CatalogueFamily, readonly string[]>>> = {
   drums: ['drum-kit', 'club-kit', 'glitch-kit', 'night-drum', 'struck-filters'],
   strings: [
     ...['chamber-strings', 'bowed-string', 'string-machine', 'tape-orchestra', 'feedback'],
-    'solo-cello',
+    ...['solo-cello', 'solo-violin', 'solo-viola', 'double-bass', 'string-section'],
   ],
   plucked: [
     ...['acoustic-guitar', 'guitar', 'pedal-steel', 'harp', 'chord-harp', 'zither', 'west-coast'],

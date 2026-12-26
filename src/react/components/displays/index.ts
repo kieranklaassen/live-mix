@@ -132,6 +132,10 @@ import { GLOW_ORGAN_FACES } from './glow-organ'
 import { CASSETTE_DESK_FACES } from './cassette-desk'
 import { GLUE_DESK_FACES } from './glue-desk'
 import { SOLO_CELLO_FACES } from './solo-cello'
+import { STRING_SECTION_FACES } from './string-section'
+import { SOLO_VIOLIN_FACES } from './solo-violin'
+import { SOLO_VIOLA_FACES } from './solo-viola'
+import { DOUBLE_BASS_FACES } from './double-bass'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -265,4 +269,8 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...CASSETTE_DESK_FACES,
   ...GLUE_DESK_FACES,
   ...SOLO_CELLO_FACES,
+  ...STRING_SECTION_FACES,
+  ...SOLO_VIOLIN_FACES,
+  ...SOLO_VIOLA_FACES,
+  ...DOUBLE_BASS_FACES,
 }

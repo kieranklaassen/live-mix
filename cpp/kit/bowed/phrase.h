@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../../kit/kit.h"
+#include "instrument.h"
 
 namespace livemix {
-namespace solo_cello {
+namespace bowed {
 
 using namespace kit;
 
@@ -64,7 +64,7 @@ struct Roll {
   // `tension` is the phrase's, `pace` the seconds a note has lasted lately and
   // `delay` the knob's. `rolling` says that the hand rolls already.
   static float smooth(float x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x * x * (3.0f - 2.0f * x)); }
-  void draw(float tension, float pace, float delay, float note, bool rolling, float hand, Rng& rng) {
+  void draw(float tension, float pace, float delay, float note, bool rolling, float hand, const Instrument& is, Rng& rng) {
     const float loose = min(hand * 3.3333f, 2.0f);  // one at the usual setting
     goes_on = rolling && rng.uniform() < 0.45f - 0.4f * smooth(pace);
     waits = delay * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)) * std::exp2(-0.8f * tension) * clamp(0.12f + 0.72f * pace, 0.25f, 1.0f);
@@ -73,9 +73,9 @@ struct Roll {
     rate = 1.0f + 0.09f * tension * min(loose, 1.0f) + 0.05f * loose * rng.bipolar();
     // The thicker the string and the farther apart its places, the slower and the
     // narrower the hand rolls.
-    const float low = clamp((50.0f - note) * (1.0f / 13.0f), 0.0f, 1.0f);
-    width *= 1.0f - 0.55f * low;
-    rate *= 1.0f - 0.17f * low;
+    const float low = clamp((is.roll_low - note) * (1.0f / is.roll_low_span), 0.0f, 1.0f);
+    width *= 1.0f - is.roll_narrows * low;
+    rate *= 1.0f - is.roll_slows * low;
     // Now and then a note begins pale and warms late, or is left quite straight.
     // Not where the line leans in.
     const float straight = rng.uniform();
@@ -90,5 +90,5 @@ struct Roll {
   }
 };
 
-}  // namespace solo_cello
+}  // namespace bowed
 }  // namespace livemix

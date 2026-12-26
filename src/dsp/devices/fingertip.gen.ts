@@ -485,7 +485,7 @@ export const FINGERTIP_DESCRIPTOR = wasmDeviceDescriptor(FINGERTIP_DEVICE, {
       ring: 0.85,
       volume: -8,
     },
-    'Voices over the water': {
+    'Voices over water': {
       material: 2,
       front: 0.1,
       fingers: 0,

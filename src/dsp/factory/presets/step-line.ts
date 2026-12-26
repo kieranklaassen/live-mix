@@ -9,11 +9,11 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Key = readonly [at: number, hold: number, note: number, gain: number]
 /** Keys of a hand, in seconds; one that starts before the last has ended slides. */
-const line = (keys: readonly Key[]): Phrase => ({
+const line = /* @__NO_SIDE_EFFECTS__ */ (keys: readonly Key[]): Phrase => ({
   notes: keys.map(([atSec, durSec, note, gain]) => ({ atSec, durSec, note, gain })),
 })
 /** A chord held for a row to play on. */
-const held = (...keys: readonly number[]): Phrase => ({
+const held = /* @__NO_SIDE_EFFECTS__ */ (...keys: readonly number[]): Phrase => ({
   notes: keys.map((note, i) => ({ atSec: 0, durSec: 7, note, gain: i === 0 ? 0.8 : 0.7 })),
 })
 
@@ -67,7 +67,7 @@ const STABS = line([
   [5.25, 1.3, 57, 0.8],
 ])
 
-const wall = (gain: number) =>
+const wall = /* @__NO_SIDE_EFFECTS__ */ (gain: number) =>
   ({
     deviceId: 'ambient-limiter',
     preset: 'Wall only',

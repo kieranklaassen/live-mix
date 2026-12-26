@@ -8,7 +8,7 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Tone = readonly [beat: number, beats: number, note: number, gain: number]
 /** A tune for one hand, at so many seconds a beat. */
-const tune = (beatSec: number, tones: readonly Tone[]): Phrase => ({
+const tune = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, tones: readonly Tone[]): Phrase => ({
   notes: tones.map(([beat, beats, note, gain]) => ({
     atSec: beat * beatSec,
     durSec: beats * beatSec,
@@ -272,7 +272,7 @@ export const FINGERTIP_PRESETS: readonly FactoryPreset[] = [
     category: 'voice',
     description:
       'Closed, dark voices that gather slowly, each a little beside the other, heard over open ground.',
-    instrument: { deviceId: 'fingertip', preset: 'Voices over the water' },
+    instrument: { deviceId: 'fingertip', preset: 'Voices over water' },
     effects: [{ deviceId: 'distance', preset: 'Open air' }],
     preview: GATHERING,
   },

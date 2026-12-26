@@ -7,7 +7,7 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Hit = readonly [beat: number, note: number, gain: number, beats?: number]
 /** Notes at so many seconds a beat, each held for as many beats as it says, or half of one. */
-const played = (beatSec: number, hits: readonly Hit[]): Phrase => ({
+const played = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, hits: readonly Hit[]): Phrase => ({
   notes: hits.map(([beat, note, gain, beats = 0.5]) => ({
     atSec: beat * beatSec,
     durSec: beats * beatSec,
@@ -16,7 +16,7 @@ const played = (beatSec: number, hits: readonly Hit[]): Phrase => ({
   })),
 })
 /** Keys held for the pulse or the row to strike. */
-const held = (...keys: readonly number[]): Phrase => ({
+const held = /* @__NO_SIDE_EFFECTS__ */ (...keys: readonly number[]): Phrase => ({
   notes: keys.map((note, i) => ({ atSec: 0, durSec: 6.4, note, gain: i === 0 ? 0.85 : 0.75 })),
 })
 
@@ -100,7 +100,7 @@ const DROPS = played(0.4, [
   [13, 60, 0.8],
 ])
 
-const on = (
+const on = /* @__NO_SIDE_EFFECTS__ */ (
   preset: string,
   params: Readonly<Record<string, number>> = {},
 ): FactoryPreset['instrument'] => ({ deviceId: 'two-gates', preset, params })

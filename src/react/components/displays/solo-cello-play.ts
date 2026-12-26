@@ -4,11 +4,11 @@
 // the hair goes by, and what has ended comes to rest.
 
 import { clamp, dice, follow } from '../display-kit'
-import { type DisplayFrame } from '../plate-display'
+import { type DisplayFrame, type DisplayNote } from '../plate-display'
 import { type HeardLevel } from './instrument-parts'
 import { heavyAtRest, heavyOf, type Dust } from './solo-cello-hands'
+import { CELLO, type BowedSize } from './bowed-sizes'
 import {
-  OPEN_HZ,
   PARTS,
   STRINGS,
   bowStands,
@@ -19,16 +19,14 @@ import {
   roundSeconds,
   speedAt,
   swingShare,
+  touchedAt,
   widest,
   wrap,
 } from './solo-cello-law'
-import { WOODS, offOf, woodLight, type CelloView } from './solo-cello-wood'
+import { WOODS, woodLight, type CelloView } from './solo-cello-wood'
 
-/** How far a string swings that swings as wide as it can, in pixels at the bridge's size. */
-const SWING = 25
 /** How long the way of a finger is seen, in seconds. */
 export const WAY_SEC = 0.9
-const LETTERS = ['C', 'G', 'D', 'A'] as const
 
 export interface StringSeen {
   /** Its wave, its first partial in step, and the running sum of it. */
@@ -44,9 +42,15 @@ export interface StringSeen {
   /** How far the finger is rolled, -1 to 1, and how surely it is there. */
   roll: number
   finger: number
-  /** Where the finger lies, or lay before it was taken off, and how much of the string its last note had. */
+  /** Where the string that swings ends: at the finger that presses it, or at the nut. */
+  end: number
+  /** Where the finger lies, or lay before it was taken off, and how lightly, 0..1. */
   lay: number
-  last: number
+  light: number
+  /** Where a second finger touches it over the first one, for a harmonic; 0 for none. */
+  touch: number
+  /** How high it sounds, or sounded last. */
+  hz: number
   /** The bow's weight on it, in newtons. */
   lies: number
   phase: number
@@ -81,7 +85,11 @@ export interface CelloState extends HeardLevel {
   still: number
 }
 
-const stringAtRest = (n: number): StringSeen => {
+/** In how many like parts it swings: one from the bridge to a finger that presses, more under one that touches. */
+export const partsOf = (one: Pick<StringSeen, 'end' | 'stop'>): number =>
+  Math.max(1, Math.round(one.end / one.stop))
+
+const stringAtRest = (n: number, hz: number): StringSeen => {
   const wave = oneCorner()
   const sum = gone(wave)
   return {
@@ -93,8 +101,11 @@ const stringAtRest = (n: number): StringSeen => {
     calm: 1,
     roll: 0,
     finger: 0,
+    end: 1,
     lay: 1,
-    last: 1,
+    light: 0,
+    touch: 0,
+    hz,
     lies: 0,
     phase: 0.31 * n,
     own: false,
@@ -104,10 +115,11 @@ const stringAtRest = (n: number): StringSeen => {
   }
 }
 
-export const celloAtRest = (): CelloState => ({
-  strings: Array.from({ length: STRINGS }, (_, n) => stringAtRest(n)),
+/** An instrument nobody plays: the bow waits over its strings. */
+export const bowedAtRest = (of: BowedSize): CelloState => ({
+  strings: Array.from({ length: STRINGS }, (_, n) => stringAtRest(n, of.openHz[n])),
   newest: 2,
-  stands: bowStands(0.4, false),
+  stands: bowStands(0.4, false, of),
   heavy: 0.5,
   there: 0,
   gone: 0,
@@ -126,6 +138,7 @@ export const celloAtRest = (): CelloState => ({
   heard: [],
   shown: 0,
 })
+export const celloAtRest = (): CelloState => bowedAtRest(CELLO)
 
 const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds)
 
@@ -145,19 +158,46 @@ function takeWave(frame: DisplayFrame<CelloState>, one: StringSeen): boolean {
   return true
 }
 
-function feelString(frame: DisplayFrame<CelloState>, n: number, live: boolean): void {
+/** From this much of the string on it counts as open. */
+const OPEN = 0.985
+/** The setting of Left hand at which the finger only touches the string. */
+export const TOUCHES = 3
+
+/**
+ * How high a string is that sounds in all its length. The device tunes one down
+ * for a key under it and has no word for that, so the key says it: the newest
+ * that lies so low, or for the other strings of a chord the one nearest to it.
+ */
+function tunedTo(notes: readonly DisplayNote[], openHz: number, newest: boolean): number {
+  let found: DisplayNote | null = null
+  for (const note of notes) {
+    if (note.frequency > openHz * 1.021) continue
+    const held = Number(note.released === null)
+    const was = Number(found?.released === null)
+    const nearer = newest ? note.age <= (found?.age ?? 0) : note.frequency > (found?.frequency ?? 0)
+    if (!found || held > was || (held === was && nearer)) found = note
+  }
+  return found?.frequency ?? openHz
+}
+
+function feelString(
+  frame: DisplayFrame<CelloState>,
+  of: BowedSize,
+  n: number,
+  live: boolean,
+): void {
   const { state, dt } = frame
   const one = state.strings[n]
-  const said = (name: string) => (live ? Math.max(0, frame.meter(`${name}${LETTERS[n]}`)) : 0)
+  const said = (name: string) => (live ? Math.max(0, frame.meter(`${name}${of.letters[n]}`)) : 0)
   const wide = swingShare(said('ring'))
   const stop = clamp(said('stop') || 1, 0.02, 1)
   one.lies = said('lies')
-  const played = live && (one.lies > 0.01 || stop < 0.985)
+  const played = live && (one.lies > 0.01 || stop < OPEN)
   // An open string that was plucked has neither a finger nor the bow on it to know it by.
   const newest = n === state.newest
   if (!one.own && (played || (live && newest && wide > 0.3))) {
     // A finger that comes down stands where it stands; it did not slide there.
-    Object.assign(one, { own: true, stop, calm: stop, last: stop, way: [], phase: 0 })
+    Object.assign(one, { own: true, stop, calm: stop, way: [], phase: 0 })
   }
   one.free = played ? 0 : one.free + dt
   if (one.own && !played && ((wide < 0.2 && one.wide < 0.2) || (one.free > 4 && !newest)))
@@ -167,9 +207,20 @@ function feelString(frame: DisplayFrame<CelloState>, n: number, live: boolean): 
   one.stop += (to - one.stop) * ease(dt, 0.016)
   one.calm += (one.stop - one.calm) * ease(dt, 0.2)
   one.roll = clamp((1200 * Math.log2(one.calm / one.stop)) / 40, -1, 1)
-  one.finger = follow(one.finger, played && stop < 0.985 ? 1 : 0, dt, 0.03, 0.16)
-  if (played) one.last = one.stop
-  if (played && stop < 0.985) one.lay = one.stop
+  one.finger = follow(one.finger, played && stop < OPEN ? 1 : 0, dt, 0.03, 0.16)
+  const touches = Math.round(frame.value('leftHand')) === TOUCHES
+  if (!one.own) Object.assign(one, { end: 1, touch: 0 })
+  else if (played || (newest && wide > 0.3)) {
+    one.hz = one.stop < OPEN ? of.openHz[n] / one.stop : tunedTo(frame.notes, of.openHz[n], newest)
+    const touched = touches ? touchedAt(one.stop) : null
+    const pressed = touched !== null && touched.end < OPEN
+    one.end = touched?.end ?? one.stop
+    one.touch = pressed ? touched.at : 0
+    if (stop < OPEN) {
+      one.lay = pressed ? touched.end : one.stop
+      one.light = touched && !pressed ? 1 : 0
+    }
+  }
   one.wide = follow(one.wide, one.own ? wide : 0.55 * wide, dt, 0.05, 0.12)
   if (played) {
     const last = one.way[one.way.length - 1]
@@ -186,12 +237,13 @@ export function feelCello(
   plucked: boolean,
 ): void {
   const { state, dt } = frame
+  const { of } = view
   const live = frame.powered && frame.signal !== null
   if (live) state.newest = clamp(Math.round(frame.meter('string')), 0, STRINGS - 1)
-  for (let n = 0; n < STRINGS; n++) feelString(frame, n, live)
+  for (let n = 0; n < STRINGS; n++) feelString(frame, of, n, live)
   const newest = state.strings[state.newest]
   const heard = live && takeWave(frame, newest)
-  const hz = OPEN_HZ[state.newest] / newest.stop
+  const { hz } = newest
   let sounds = false
   let down = false
   state.strings.forEach((one, n) => {
@@ -200,9 +252,10 @@ export function feelCello(
       for (let k = 0; k < PARTS; k++) one.wave[k] += (newest.wave[k] - one.wave[k]) * ease(dt, 0.08)
       one.sum = gone(one.wave)
     }
-    if (!one.own) one.halves = partialShared(OPEN_HZ[n], hz) ?? 2
-    one.scale = (SWING * one.wide) / Math.max(1e-6, widest(one.sum))
-    one.phase = wrap(one.phase + dt / roundSeconds(OPEN_HZ[n] / one.stop))
+    if (!one.own) one.halves = partialShared(of.openHz[n], hz) ?? 2
+    // The shorter the parts it swings in, the less far aside each of them goes.
+    one.scale = (of.swing * one.wide) / Math.max(1e-6, widest(one.sum)) / Math.sqrt(partsOf(one))
+    one.phase = wrap(one.phase + dt / roundSeconds(one.own ? one.hz : of.openHz[n]))
     sounds ||= one.own && one.wide > 0.12
     down ||= one.lies > 0.01
   })
@@ -231,11 +284,12 @@ function feelBow(
   down: boolean,
 ): void {
   const { state, dt } = frame
+  const { of } = view
   const live = 1 - state.rest
   const place = clamp(frame.meter('place'), 0, 0.5)
   if (live > 0.05 && place > 0)
     state.stands += (place * newest.stop - state.stands) * (state.rest > 0.8 ? 1 : ease(dt, 0.06))
-  if (live <= 0.05) state.stands = bowStands(frame.value('place'), plucked)
+  if (live <= 0.05) state.stands = bowStands(frame.value('place'), plucked, of)
   state.there = follow(state.there, down ? 1 : 0.5, dt, 0.03, 0.14)
   const heavy = down ? heavyOf(newest.lies) : heavyAtRest(frame.value('press'))
   state.heavy = follow(state.heavy, heavy, dt, 0.06, 0.12)
@@ -246,8 +300,7 @@ function feelBow(
   } else state.draw = follow(Math.abs(state.draw), 0, dt, 0.05, 0.05) * Math.sign(state.draw)
   // The hair and the string it holds go together: metres a second in the measure of the string's own swing.
   const size = view.size(state.stands)
-  const hz = OPEN_HZ[state.newest] / newest.stop
-  const speed = (newest.scale * size * state.draw) / roundSeconds(hz)
+  const speed = (newest.scale * size * state.draw) / roundSeconds(newest.hz)
   if (down) state.gone = (state.gone + clamp(speed, -60, 60) * dt) % 12000
   const struck = frame.notes.reduce((most, note) => Math.max(most, Math.exp(-note.age / 0.13)), 0)
   state.pluck = plucked && frame.signal ? struck : 0
@@ -260,7 +313,7 @@ function feelBow(
     const n = (state.thrown = (state.thrown + 1) % 4096)
     state.dust.push({
       x: view.x(state.stands) + 7 * (dice(n, 1) - 0.5),
-      y: view.y(state.stands, offOf(state.newest)) + 4 * (dice(n, 2) - 0.5),
+      y: view.y(state.stands, view.off(state.newest)) + 4 * (dice(n, 2) - 0.5),
       vx: 34 * (dice(n, 3) - 0.5),
       vy: -Math.sign(state.draw) * (8 + 30 * dice(n, 4)),
       age: 0,

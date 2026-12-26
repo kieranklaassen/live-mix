@@ -7,7 +7,7 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Tone = readonly [beat: number, beats: number, note: number, gain: number]
 /** A line for one hand, at so many seconds a beat. */
-const line = (beatSec: number, tones: readonly Tone[]): Phrase => ({
+const line = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, tones: readonly Tone[]): Phrase => ({
   notes: tones.map(([beat, beats, note, gain]) => ({
     atSec: beat * beatSec,
     durSec: beats * beatSec,
