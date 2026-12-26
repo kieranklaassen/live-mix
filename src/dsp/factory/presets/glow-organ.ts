@@ -8,7 +8,7 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Note = readonly [beat: number, beats: number, note: number, gain?: number]
 /** Notes at so many seconds a beat, each held a little short of the next. */
-const line = (beatSec: number, notes: readonly Note[]): Phrase => ({
+const line = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, notes: readonly Note[]): Phrase => ({
   notes: notes.map(([beat, beats, note, gain = 0.7]) => ({
     atSec: beat * beatSec,
     durSec: Math.max(0.05, beats * beatSec - 0.03),

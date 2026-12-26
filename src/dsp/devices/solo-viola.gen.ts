@@ -456,7 +456,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       room: 0.3,
       volume: -10,
     },
-    'Round under the finger': {
+    'Round under a finger': {
       stroke: 4,
       place: 0.2,
       attack: 0.1,

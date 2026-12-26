@@ -480,7 +480,7 @@ export const SOLO_VIOLA_PRESETS: readonly FactoryPreset[] = [
     category: 'plucked',
     instrument: {
       deviceId: 'solo-viola',
-      preset: 'Round under the finger',
+      preset: 'Round under a finger',
       params: { release: 0.7, room: 0.1, volume: -17 },
     },
     effects: [{ deviceId: 'ambient-comp', preset: 'Pluck tamer', params: { ratio: 2, makeup: 2 } }],

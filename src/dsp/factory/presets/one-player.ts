@@ -6,7 +6,10 @@ import { type Phrase } from '../types'
 export type Tone = readonly [beat: number, beats: number, note: number, gain: number]
 
 /** A tune for one player, at so many seconds a beat. */
-export const tune = (beatSec: number, tones: readonly Tone[]): Phrase => ({
+export const tune = /* @__NO_SIDE_EFFECTS__ */ (
+  beatSec: number,
+  tones: readonly Tone[],
+): Phrase => ({
   notes: tones.map(([beat, beats, note, gain]) => ({
     atSec: beat * beatSec,
     durSec: beats * beatSec,
@@ -16,7 +19,7 @@ export const tune = (beatSec: number, tones: readonly Tone[]): Phrase => ({
 })
 
 /** The same few beats for notes that are all as long as each other; a note of zero is a rest. */
-export const steps = (
+export const steps = /* @__NO_SIDE_EFFECTS__ */ (
   beatSec: number,
   beats: number,
   notes: readonly (readonly [note: number, gain: number])[],

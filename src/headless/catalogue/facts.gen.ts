@@ -589,7 +589,7 @@ fingertip|-23 700 .085 .63 4.6 24 108
  Nail on wood|-27 380 0 .63 4.6 24 108
  Struck plate|-20 870 .14 3 7 36 108
  Raw bow|-23 2500 .02 .24 4.2 24 108
- Voices over the water|-21 450 .18 2 6 24 108
+ Voices over water|-21 450 .18 2 6 24 108
 flame-organ|-24 610 .35 .96 5 24 108
  Warm flame pad|-24 610 .35 .96 5 24 108
  Candle flute|-25 370 .36 .36 4.4 24 108
@@ -1262,7 +1262,7 @@ solo-viola|-26 560 .12 .55 4.5 24 108
  Broken glass|-24 1300 .84 .85 4.9 24 108
  Breath on the board|-26 420 .27 .82 4.8 36 90
  Lullaby with a mute|-25 430 .24 .91 4.9 30 96
- Round under the finger|-27 410 .015 0 .85 24 96
+ Round under a finger|-27 410 .015 0 .85 24 96
  Bright and picked|-25 1000 .01 0 .93 24 96
  Shiver|-24 580 .15 .47 4.5 24 108
  Thrown bow|-25 650 .045 0 1.3 24 108
@@ -1437,7 +1437,7 @@ struck-filters|-34 280 0 0 .55 24 108
  Metal drops|-35 880 0 0 .83 24 108
  Dripping cave|-30 990 0 0 3.2 24 108
  Walking drums|-31 200 0 .015 4 24 108
- Breath on the offbeat|-36 2100 0 .22 4.2 24 108
+ Breath off the beat|-36 2100 0 .22 4.2 24 108
  Broken machine|-31 540 0 0 4 24 108
  Heartbeat|-35 110 0 .28 4.3 24 108
  Chord as a kit|-31 210 0 .59 4.6 24 108

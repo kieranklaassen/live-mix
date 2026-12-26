@@ -7,7 +7,11 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Hit = readonly [beat: number, note: number, gain: number]
 /** Strokes of a hand, at so many seconds a beat. */
-const strokes = (beatSec: number, holdSec: number, hits: readonly Hit[]): Phrase => ({
+const strokes = /* @__NO_SIDE_EFFECTS__ */ (
+  beatSec: number,
+  holdSec: number,
+  hits: readonly Hit[],
+): Phrase => ({
   notes: hits.map(([beat, note, gain]) => ({
     atSec: beat * beatSec,
     durSec: holdSec,
@@ -16,7 +20,7 @@ const strokes = (beatSec: number, holdSec: number, hits: readonly Hit[]): Phrase
   })),
 })
 /** Keys held for a row to strike. */
-const held = (...keys: readonly number[]): Phrase => ({
+const held = /* @__NO_SIDE_EFFECTS__ */ (...keys: readonly number[]): Phrase => ({
   notes: keys.map((note, i) => ({ atSec: 0, durSec: 6.6, note, gain: i === 0 ? 0.85 : 0.75 })),
 })
 
@@ -370,7 +374,7 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
       'Nothing but breath through small filters, a running row of hats with a lilt and a pitch you choose.',
     instrument: {
       deviceId: 'struck-filters',
-      preset: 'Breath on the offbeat',
+      preset: 'Breath off the beat',
       params: { volume: 1.7 },
     },
     effects: [{ deviceId: 'plate-reverb', preset: 'Tight room', params: { mix: 0.1 } }],
@@ -384,7 +388,7 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
       'Short dry puffs with a hollow note behind them, shaken in threes, a shaker with something in its hand.',
     instrument: {
       deviceId: 'struck-filters',
-      preset: 'Breath on the offbeat',
+      preset: 'Breath off the beat',
       params: {
         tune: 14,
         row: 3,

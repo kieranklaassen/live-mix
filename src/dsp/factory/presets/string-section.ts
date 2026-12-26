@@ -8,7 +8,7 @@ import { type FactoryPreset, type Phrase } from '../types'
 
 type Tone = readonly [beat: number, beats: number, note: number, gain: number]
 /** Notes for several hands, at so many seconds a beat. */
-const score = (beatSec: number, tones: readonly Tone[]): Phrase => ({
+const score = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, tones: readonly Tone[]): Phrase => ({
   notes: tones.map(([beat, beats, note, gain]) => ({
     atSec: beat * beatSec,
     durSec: beats * beatSec,
@@ -18,7 +18,7 @@ const score = (beatSec: number, tones: readonly Tone[]): Phrase => ({
 })
 type Chord = readonly [beat: number, beats: number, gain: number, ...notes: number[]]
 /** Whole chords, each held for so many beats. */
-const chords = (beatSec: number, all: readonly Chord[]): Phrase =>
+const chords = /* @__NO_SIDE_EFFECTS__ */ (beatSec: number, all: readonly Chord[]): Phrase =>
   score(
     beatSec,
     all.flatMap(([beat, beats, gain, ...notes]) =>
@@ -26,7 +26,11 @@ const chords = (beatSec: number, all: readonly Chord[]): Phrase =>
     ),
   )
 /** A figure in even steps: 0 for a rest. */
-const steps = (beatSec: number, beats: number, notes: readonly (readonly [number, number])[]) =>
+const steps = /* @__NO_SIDE_EFFECTS__ */ (
+  beatSec: number,
+  beats: number,
+  notes: readonly (readonly [number, number])[],
+) =>
   score(
     beatSec,
     notes.map(([note, gain], at): Tone => [at, beats, note, gain]).filter(([, , note]) => note),
