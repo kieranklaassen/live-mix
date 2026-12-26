@@ -30,9 +30,9 @@ using namespace kit;
 //   groan, and a start has to find its way to the first clean period.
 class BowedString {
  public:
-  static constexpr int kLine = 4096;  // both ways along the string at 96 kHz down to 24 Hz
+  static constexpr int kLine = 8192;  // both ways along the string at 192 kHz down to 24 Hz
   static constexpr int kMask = kLine - 1;
-  static constexpr int kTwist = 1024;
+  static constexpr int kTwist = 2048;
   static constexpr int kTwistMask = kTwist - 1;
 
   // What the string is made of; told once.

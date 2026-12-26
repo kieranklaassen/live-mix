@@ -72,11 +72,42 @@ inline void a_stroke_has_its_own_strength(float note) {
   }
 }
 
+// The lowest there is, dragged down to near where the string ends, has its pitch at every rate, and
+// the first the room answers is its nearest wall.
+inline void the_highest_rates(const Instrument& is, float lowest) {
+  const float bend = std::ceil(12.0f * std::log2(is.lowest_hz * 1.1f / midi(lowest)));
+  for (float rate : {176400.0f, 192000.0f}) {
+    for (float down : {0.0f, bend}) {
+      const double hz = midi(lowest + down);
+      const Stereo s = play(kStill, {on(0.0, 1, lowest), finger(0.0, 1, 0, down)}, 1.6, rate);
+      double best = 0.0, off = 0.0;
+      for (double c = -500.0; c <= 500.0; c += 5.0) {
+        double sum = 0.0;
+        for (int n = 1; n <= 6; ++n) sum += tone_level(s.left, n * hz * std::exp2(c / 1200.0), rate, at(0.8, rate), at(1.6, rate));
+        if (sum > best) best = sum, off = c;
+      }
+      EXPECT(std::fabs(off) <= 15.0, SAY("at %.0f Hz a note of %.1f Hz is %.0f cents off", rate, hz, off));
+    }
+    static Room room;
+    room.init(is, rate);
+    room.set_size(1.0f);
+    const int first = static_cast<int>(7.0f * is.room * 0.001f * rate);
+    float early = 0.0f;
+    for (int i = 0; i < first; ++i) {
+      float left, right;
+      room.process(i == 0 ? 1.0f : 0.0f, i == 0 ? 1.0f : 0.0f, &left, &right);
+      early = std::max(early, std::max(std::fabs(left), std::fabs(right)));
+    }
+    EXPECT(early == 0.0f, SAY("at %.0f Hz the room answers before its nearest wall: %g", rate, early));
+  }
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
-inline void edges(const Instrument& is, float /*lowest*/, float string) {
+inline void edges(const Instrument& is, float lowest, float string) {
   a_bow_that_waits_keeps_its_weight(is);
   the_shortest_key_sounds(string + 14.0f);
   a_stroke_has_its_own_strength(string + 2.0f);
+  the_highest_rates(is, lowest);
 }
 
 }  // namespace bowed_measure

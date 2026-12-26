@@ -409,7 +409,8 @@ class Room {
 
  private:
   static constexpr int kEarly = 4;
-  DelayLine<8192> lines_[kLines];
+  // The longest way round is 47 ms in the largest room, and at 192 kHz that is 8967 samples.
+  DelayLine<16384> lines_[kLines];
   DelayLine<8192> early_;
   int lengths_[kLines] = {}, early_left_[kEarly] = {}, early_right_[kEarly] = {};
   float keep_[kLines] = {}, dull_[kLines] = {}, dull_a_ = 0.5f, rate_ = 48000.0f, edge_hz_ = 3000.0f;
