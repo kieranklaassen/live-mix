@@ -107,6 +107,7 @@ import { TWO_GATES_PRESETS } from './two-gates'
 import { THREE_WAVES_PRESETS } from './three-waves'
 import { FINGERTIP_PRESETS } from './fingertip'
 import { GLOW_ORGAN_PRESETS } from './glow-organ'
+import { SOLO_CELLO_PRESETS } from './solo-cello'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -214,4 +215,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   THREE_WAVES_PRESETS,
   FINGERTIP_PRESETS,
   GLOW_ORGAN_PRESETS,
+  SOLO_CELLO_PRESETS,
 ].flat()

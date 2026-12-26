@@ -975,7 +975,7 @@ export const GENERATED_WASM_DEVICES = [
     memoryMb: 12,
   },
   { id: 'slow-accord', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
-  { id: 'solo-cello', instrument: true, samples: false, zones: false, meters: 7, memoryMb: 4 },
+  { id: 'solo-cello', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
   { id: 'spectral-blur', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'spiral', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'spread', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },

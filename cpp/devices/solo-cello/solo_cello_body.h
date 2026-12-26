@@ -217,6 +217,17 @@ class Body {
     *right = r[0] + r[1] + r[2] + r[3];
   }
 
+  // For a picture: how strongly the resonances swing now, those from `from` up
+  // to `to` together, as loud as they are heard.
+  float swings(int from, int to) const {
+    float sum = 0.0f;
+    for (int k = from; k < to; ++k) {
+      const float gain = left_[k] * left_[k] + right_[k] * right_[k];
+      sum += 0.5f * gain * (modes_.s1[k] * modes_.s1[k] + modes_.s2[k] * modes_.s2[k]);
+    }
+    return std::sqrt(sum);
+  }
+
   void settle() { modes_.settle(); }
   void silence() {
     modes_.silence();
