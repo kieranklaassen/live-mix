@@ -16,7 +16,7 @@ const S = (part) => ({ id: 'string-section', set: { part, seats: part === 'Basse
 export const voices = { v1: S('First violins'), v2: S('Second violins'), va: S('Violas'), vc: S('Cellos'), cb: S('Basses'),
   sv: { id: 'solo-violin', set: {}, segs: [] }, sa: { id: 'solo-viola', set: {}, segs: [] }, sc: { id: 'solo-cello', set: {}, segs: [] }, sb: { id: 'double-bass', set: {}, segs: [] } }
 const add = (v, at, way, dyn, text, more = {}) => voices[v].segs.push({ at, way, dyn: dyn.map(([b, d]) => [at + b, d]), text, ...more })
-const tasto = { place: 0.02, mute: 0.7, vibrato: 0.18, press: 0.4, attack: 0.5, release: 0.9 }
+const tasto = { place: 0.12, mute: 0.25, vibrato: 0.18, press: 0.4, attack: 0.5, release: 0.9 }
 
 // A. Everybody under a cloth: chords that come and go like breath, over the fingerboard.
 add('cb', 0, 'long', [[0, 0.04], [6, 0.16], [8, 0.1], [14, 0.24], [18, 0.16], [22, 0.32], [28, 0.16], [32, 0.04]], 'D2/8, Bb1/4 G1/3.8, A1/4 Eb2/4 A1/4 D2/4,', tasto)
@@ -24,7 +24,7 @@ add('vc', 0, 'long', [[0, 0.04], [5, 0.18], [8, 0.12], [14, 0.27], [17, 0.17], [
 add('va', 0, 'long', [[0, 0.04], [5, 0.2], [8, 0.12], [13, 0.3], [17, 0.18], [22, 0.38], [28, 0.17], [32, 0.04]], '-/1 F3/3 E3/2 F3/1.8, F3/4 G3/3.8, A3/3 F3/1 G3/2 Bb3/2 A3/4 A3/4,', tasto)
 add('v2', 0, 'long', [[4, 0.04], [7, 0.18], [9, 0.12], [14, 0.32], [17, 0.18], [22, 0.42], [28, 0.17], [32, 0.04]], '-/4 C4/3.6, Bb3/2 D4/2 D4/2 C4/1.8, C4/2 E4/2 Eb4/4 D4/2 C#4/2 F4/2 E4/2,', tasto)
 add('v1', 0, 'long', [[6, 0.03], [8, 0.16], [11, 0.27], [15, 0.18], [17, 0.2], [22, 0.46], [26, 0.25], [31, 0.03]], '-/6 A4/5 G4/1 Bb4/3 A4/0.8, A4/1 C5/0.5 F5/2.5 D5/1 Bb4/2.8, A4/2 G4/2 A4/3.8,', tasto)
-add('sa', 12, 'long', [[0, 0.1], [2, 0.3], [4, 0.2], [8, 0.34], [11, 0.42], [16, 0.2], [20, 0.05]], '-/2 D4/.75 E4/.75 G4/2.5, -/.5 C5/1.5 A4/.5 F4/.5 G4/2.5, -/.5 E4/1 D4/.5 C#4/1 D4/3.6,', { place: 0.1, mute: 0.5, vibrato: 0.3, press: 0.42, attack: 0.2 })
+add('sa', 12, 'long', [[0, 0.1], [2, 0.3], [4, 0.2], [8, 0.34], [11, 0.42], [16, 0.2], [20, 0.05]], '-/2 D4/.75 E4/.75 G4/2.5, -/.5 C5/1.5 A4/.5 F4/.5 G4/2.5, -/.5 E4/1 D4/.5 C#4/1 D4/3.6,', { place: 0.19, mute: 0.15, vibrato: 0.3, press: 0.42, attack: 0.2 })
 
 // B. One long tune, first the cellos, then everybody; joined, to the top and down again.
 const sing = { place: 0.36, mute: 0, vibrato: 0.6, press: 0.56, attack: 0.12, release: 0.35, slide: 0.4 }
@@ -128,6 +128,6 @@ add('cb', 308, 'long', [[0, 0.03], [4, 0.2], [10, 0.26], [16, 0.14], [23, 0.02]]
 add('vc', 308, 'long', [[0, 0.03], [4, 0.22], [10, 0.3], [16, 0.15], [23, 0.02]], 'A2/4 B2/4 G2/3.8, A2/4 A2/7.6,', tasto)
 add('va', 308, 'long', [[0, 0.03], [4, 0.24], [10, 0.34], [16, 0.15], [23, 0.02]], 'F#3/4 G3/4 E3/3.8, F#3/2 G3/2 F#3/7.6,', tasto)
 add('v2', 308, 'long', [[1, 0.03], [4, 0.22], [10, 0.34], [16, 0.15], [23, 0.02]], '-/1 D4/3 D4/4 C#4/3.8, D4/2 E4/2 D4/7.4,', tasto)
-add('sv', 308, 'long', [[1, 0.15], [4, 0.45], [6, 0.35], [8, 0.5], [12, 0.25], [15, 0.05]], '-/1.5 A4/1.5 D5/.6 E5/.6 F#5/2.4 E5/.5 D5/.9, B4/1 D5/1 C#5/2.2, -/.4 D5/4,', { ...sing, place: 0.14, mute: 0.35, vibratoTo: [[308, 0.3], [313, 0.55], [320, 0.3], [324, 0.03]] })
+add('sv', 308, 'long', [[1, 0.15], [4, 0.45], [6, 0.35], [8, 0.5], [12, 0.25], [15, 0.05]], '-/1.5 A4/1.5 D5/.6 E5/.6 F#5/2.4 E5/.5 D5/.9, B4/1 D5/1 C#5/2.2, -/.4 D5/4,', { ...sing, place: 0.24, mute: 0.1, vibratoTo: [[308, 0.3], [313, 0.55], [320, 0.3], [324, 0.03]] })
 add('v1', 320, 'long', [[0, 0.04], [4, 0.2], [8, 0.12], [11.5, 0.02]], 'D6/4 A6/7.2,', { ...tasto, place: 0.3, fingers: 'Harmonics' })
 add('sb', 328, 'pluck', [[0, 0.3], [2, 0.3]], '-/1.5 D2/2.5', { ...pluck, release: 3 })

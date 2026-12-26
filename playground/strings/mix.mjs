@@ -6,7 +6,7 @@ const [, , dir, out] = process.argv, db = (x) => 10 ** (x / 20)
 // level, place from left to right, how much of it goes to the hall
 const L = { v1: [-1.5, 0, -9.5], v2: [0, 0, -9.5], va: [1.5, 0, -9], vc: [2, 0, -10], cb: [3, 0, -12], sv: [-5, -0.22, -11], sa: [-3, 0.1, -11], sc: [-4, 0.2, -11.5], sb: [-3, 0.35, -13] }
 // the hand of whoever recorded it, on the quiet scenes
-const ride = { A: 2.5, B: 4, C: 3.5, D: 5.5, E: 3, F: 4, G: 2, H: 3 }
+const ride = { A: 5, B: 4.5, C: 3.5, D: 6.5, E: 2.5, F: 4, G: 2, H: 5 }
 let m, w
 for (const [k, [g, pan, send]] of Object.entries(L)) {
   const p = readWav(`${dir}/${k}.wav`), n = p[0].length; m ??= [new Float32Array(n), new Float32Array(n)]; w ??= [new Float32Array(n), new Float32Array(n)]
