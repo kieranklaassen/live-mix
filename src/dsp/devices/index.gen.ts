@@ -58,6 +58,7 @@ import { ENSEMBLE_POLY_DESCRIPTOR, ENSEMBLE_POLY_DEVICE } from './ensemble-poly.
 import { EXPANSE_DESCRIPTOR, EXPANSE_DEVICE } from './expanse.gen'
 import { FALLING_DESCRIPTOR, FALLING_DEVICE } from './falling.gen'
 import { FEEDBACK_DESCRIPTOR, FEEDBACK_DEVICE } from './feedback.gen'
+import { FINGERTIP_DESCRIPTOR, FINGERTIP_DEVICE } from './fingertip.gen'
 import { FLAME_ORGAN_DESCRIPTOR, FLAME_ORGAN_DEVICE } from './flame-organ.gen'
 import { FLANGER_DESCRIPTOR, FLANGER_DEVICE } from './flanger.gen'
 import { FLOCK_DESCRIPTOR, FLOCK_DEVICE } from './flock.gen'
@@ -252,6 +253,7 @@ export * from './ensemble-poly.gen'
 export * from './expanse.gen'
 export * from './falling.gen'
 export * from './feedback.gen'
+export * from './fingertip.gen'
 export * from './flame-organ.gen'
 export * from './flanger.gen'
 export * from './flock.gen'
@@ -448,6 +450,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   EXPANSE_DESCRIPTOR,
   FALLING_DESCRIPTOR,
   FEEDBACK_DESCRIPTOR,
+  FINGERTIP_DESCRIPTOR,
   FLAME_ORGAN_DESCRIPTOR,
   FLANGER_DESCRIPTOR,
   FLOCK_DESCRIPTOR,
@@ -645,6 +648,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   EXPANSE_DEVICE,
   FALLING_DEVICE,
   FEEDBACK_DEVICE,
+  FINGERTIP_DEVICE,
   FLAME_ORGAN_DEVICE,
   FLANGER_DEVICE,
   FLOCK_DEVICE,
@@ -849,6 +853,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'expanse', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 6 },
   { id: 'falling', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 10 },
   { id: 'feedback', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'fingertip', instrument: true, samples: false, zones: false, meters: 32, memoryMb: 4 },
   { id: 'flame-organ', instrument: true, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'flanger', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'flock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },

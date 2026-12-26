@@ -105,6 +105,7 @@ import { ENSEMBLE_POLY_PRESETS } from './ensemble-poly'
 import { STEP_LINE_PRESETS } from './step-line'
 import { TWO_GATES_PRESETS } from './two-gates'
 import { THREE_WAVES_PRESETS } from './three-waves'
+import { FINGERTIP_PRESETS } from './fingertip'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -210,4 +211,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   STEP_LINE_PRESETS,
   TWO_GATES_PRESETS,
   THREE_WAVES_PRESETS,
+  FINGERTIP_PRESETS,
 ].flat()
