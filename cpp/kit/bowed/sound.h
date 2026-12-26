@@ -289,8 +289,12 @@ inline void Bowed<Of>::step_voice(int v) {
   }
   const float trim = voice.string.bridge_lag() + bridge_.lag(hz, make.impedance) * inner_rate_;
   if (voice.hand.take_fall() && !voice.string.falling()) {
-    if (voice.level > 1.0e-5f) voice.string.fall(static_cast<int>(voice.hand.falls_in() * inner_rate_));
-    voice.string.jump_length(hz, voice.place, trim);
+    if (voice.hand.fits()) {
+      voice.string.refit(hz, voice.place, trim);
+    } else {
+      if (voice.level > 1.0e-5f) voice.string.fall(static_cast<int>(0.009f * inner_rate_));
+      voice.string.jump_length(hz, voice.place, trim);
+    }
   } else {
     voice.string.set_length(hz, voice.place, trim, clock_.period * times_);
   }
@@ -301,6 +305,19 @@ inline void Bowed<Of>::step_voice(int v) {
   const float easing = voice.hand.travelling() ? 4.0f * t * (1.0f - t) * kit::min(1.0f, 0.3f + 0.1f * voice.hand.far()) : 0.0f;
   voice.arm.step(ask_, make.impedance, voice.place, 1.0f / hz, snaps, easing, dt_, hands_);
   voice.string.expect_snap(voice.arm.speed(), voice.place);
+  if (voice.taken) {
+    // What rings there still is let go of first.
+    voice.comes = voice.level > 1.0e-3f ? kit::max(0.0f, voice.comes - dt_ * 400.0f) : 0.0f;
+    if (voice.comes <= 0.0f) {
+      voice.taken = false;
+      voice.string.sets_out(voice.arm.speed(), hz);
+      voice.speed = voice.arm.speed();
+      voice.weight = voice.arm.weight();
+      voice.bowed = 1.0f;  // the finger knows already what this bow takes off the pitch
+    }
+  } else if (voice.comes < 1.0f) {
+    voice.comes = kit::min(1.0f, voice.comes + dt_ * 125.0f);
+  }
   voice.speed_step = (voice.arm.speed() - voice.speed) * n;
   voice.weight_step = (voice.arm.weight() - voice.weight) * n;
 
@@ -348,12 +365,12 @@ inline void Bowed<Of>::step_voice(int v) {
     voice.evened_for = goal;
     voice.evened_to = kit::db_to_gain(-body_.learnt(goal)) / kit::max(body_.answer(goal), 1.0e-3f);
   }
-  voice.evened += (voice.evened_to - voice.evened) * (voice.level < 1.0e-4f ? 1.0f : kit::min(1.0f, dt_ * 35.0f));
+  voice.evened += (voice.evened_to - voice.evened) * (voice.level < 1.0e-4f ? 1.0f : kit::min(1.0f, dt_ * (voice.arm.slurred() ? 110.0f : 35.0f)));
   const float evened = voice.evened;
   // An open string gives itself away: it is louder, and the bow goes easier on it.
   const float eased = open ? 1.0f - 0.23f * voice.bowed : 1.0f;
   const float gain = balance * evened * eased / std::pow(make.impedance, Of::kIs.evens);
-  voice.gain_step = (gain - voice.gain) * n;
+  voice.gain_step = (gain * voice.comes - voice.gain) * n;
   // Near the bridge the short end of the string is stiff and hands the box the
   // hair's own scratch; over the board, on a thick string or high up on it, the
   // corner that runs along the string is round and little of it is left.

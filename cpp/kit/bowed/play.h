@@ -266,7 +266,8 @@ inline void Bowed<Of>::start(int v, Key& key, float wait, bool joined, float way
   voice.bend = voice.felt.bend;
   voice.slide = voice.felt.slide;
   voice.held = 1.0f;
-  voice.left = false;
+  voice.left = voice.taken = false;
+  voice.comes = 1.0f;
   const float up = reach(v, key.hz);
   voice.free = false;
   Roll roll;
@@ -294,11 +295,12 @@ inline void Bowed<Of>::move(int v, Key& key) {
   const float goes = 12.0f * std::log2(key.hz / kit::max(voice.meant, 1.0f));
   Join join;
   if (sings) {
-    join.draw(ask_.slide, goes, last_far_ > 5.5f || key.gain > voice.arm.strength() + 0.04f, slid_, ask_.hand, Of::kIs, hands_);
+    join.draw(ask_.slide, goes, last_far_ > 5.5f || key.gain > voice.arm.strength() + 0.04f, slid_, ask_.hand, ask_.pace, Of::kIs, hands_);
   } else {
     join.far = std::fabs(goes);
-    join.seconds = 0.016f;
-    join.plain = true;
+    join.seconds = 0.006f;
+    join.wait = 0.0f;
+    join.falls = join.plain = true;
   }
   slid_ = join.sings;
   last_far_ = join.far;
@@ -320,10 +322,12 @@ inline void Bowed<Of>::move(int v, Key& key) {
     // The keys under the old finger come along, or there would be no way back.
     const float way = voice.arm.way();
     voice.key = -1;
-    voice.arm.leave(0.02f, 0.04f);
+    voice.arm.leave(0.012f, 0.004f + 0.008f * hands_.uniform());
     voice.left = true;
     start(to, key, 0.0f, true, way, voice.hand.rolling());
     voices_[to].arm.carry(voice.arm);
+    voices_[to].comes = 0.999f;
+    voices_[to].taken = sustains();
     voices_[to].hand.carry(voice.hand, join);
     voices_[to].arm.take(ask_, join, hands_);
     for (Key& other : keys_) {

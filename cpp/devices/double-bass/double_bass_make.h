@@ -22,7 +22,7 @@ constexpr bowed::Instrument a_double_bass() {
   it.turns_in = 0.034f, it.turn_floats = 0.6f, it.leans_edge = 20.0f;
 
   it.spans = 3.0f, it.easy_up = 7.0f, it.board_up = 26.0f, it.high_costs = 1.3f, it.high_costs_top = 0.2f, it.open_costs = 14.0f;
-  it.way_near = 0.075f, it.way_step = 0.032f, it.way_leap = 0.018f;
+  it.way_near = 0.05f, it.way_step = 0.026f, it.way_leap = 0.018f;
   it.slide_least = 0.13f, it.slide_more = 0.14f, it.slide_far = 0.014f;
   it.roll = 0.5f, it.roll_low = 43.0f, it.roll_low_span = 14.0f, it.roll_narrows = 0.45f, it.roll_slows = 0.15f;
   it.flat = 9.0f, it.flat_hz = 0.04f, it.flat_low = 0.2f, it.flat_low_note = 45.0f;

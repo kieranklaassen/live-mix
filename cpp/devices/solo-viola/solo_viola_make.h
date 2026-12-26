@@ -22,7 +22,7 @@ constexpr bowed::Instrument a_viola() {
   it.turns_in = 0.031f, it.turn_floats = 0.9f, it.leans_edge = 15.0f;
 
   it.spans = 5.0f, it.easy_up = 9.0f, it.board_up = 29.0f, it.high_costs = 1.0f, it.high_costs_top = 0.1f, it.open_costs = 32.0f;
-  it.way_near = 0.045f, it.way_step = 0.018f, it.way_leap = 0.012f;
+  it.way_near = 0.036f, it.way_step = 0.018f, it.way_leap = 0.012f;
   it.slide_least = 0.09f, it.slide_more = 0.11f, it.slide_far = 0.011f;
   it.roll = 0.68f, it.roll_low = 55.0f, it.roll_low_span = 10.0f, it.roll_narrows = 0.35f, it.roll_slows = 0.12f;
   it.flat = 7.0f, it.flat_hz = 0.014f, it.flat_low = 0.0f, it.flat_low_note = 60.0f;

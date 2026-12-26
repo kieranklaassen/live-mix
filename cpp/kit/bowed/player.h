@@ -96,45 +96,54 @@ struct Join {
   float seconds = 0.045f;  // the finger's whole way
   float wait = 0.01f;      // before it sets out; the edge of the sound goes first
   bool sings = false;      // a slide that is meant to be heard
+  bool falls = false;      // no way at all: the next finger is there already
   float dip = 0.0f;        // dB the bow gives, and where that is deepest
   float dip_at = 0.03f;
+  float heals = 0.03f;     // seconds from there until the bow is itself again
   float noise = 0.0f;      // dB the hair is louder at the change
   float level = 0.0f;      // dB the new note finds for itself
   float far = 0.0f;
   bool plain = false;      // one bow and one breath over all the notes in it
 
   // `slide` is the knob, `eager` whether this note asks for a slide: a louder
-  // key, or one after a leap. `just` says that the last join was a slide.
-  void draw(float slide, float semitones, bool eager, bool just, float hand, const Instrument& is, Rng& rng) {
+  // key, or one after a leap. `just` says that the last join was a slide, and `pace`
+  // how many seconds a note lasts.
+  void draw(float slide, float semitones, bool eager, bool just, float hand, float pace, const Instrument& is, Rng& rng) {
+    // In a quick line all of it is shorter.
+    const float quick = 0.45f + 0.55f * smooth_step((pace - 0.12f) * 4.0f);
     far = semitones < 0.0f ? -semitones : semitones;
     const float loose = min(hand * 3.3333f, 2.0f);  // one at the usual setting
-    const bool leap = far > 5.5f;
-    const float chance = (leap ? slide * slide * std::sqrt(slide) : slide * std::sqrt(slide)) * (eager ? 1.7f : 0.75f);
+    const bool leap = far > 2.6f;
+    // Over a step now and then; over more only for one who asks for it.
+    const float asked = max(slide - 0.4f, 0.0f) * 1.6667f;
+    const float chance = (leap ? asked * std::sqrt(asked) : slide * std::sqrt(slide)) * (eager ? 1.1f : 0.55f);
     sings = rng.uniform() < max(chance, (slide - 0.9f) * 10.0f) && (!just || slide > 0.85f);
     if (sings) {
       seconds = (is.slide_least + is.slide_more * rng.uniform() + is.slide_far * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
-      const float usual = far < 1.5f ? is.way_near : (far < 5.5f ? is.way_step : is.way_leap);
-      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)), 0.006f, 0.12f);
+      const float usual = far < 1.5f ? is.way_near : (far < 2.6f ? is.way_step : is.way_leap);
+      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 1.6f)), 0.004f, 0.09f) * quick;
+      falls = leap || seconds < 0.012f;
     }
-    wait = 0.006f + 0.01f * rng.uniform() * loose;
+    wait = 0.003f * rng.uniform() * min(loose, 1.0f);
     // Clean, light, or with a breath.
     const float kind = rng.uniform();
-    const float clean = leap ? 0.4f : 0.15f, light = leap ? 0.82f : 0.5f;
+    const float clean = leap ? 0.25f : 0.12f, light = leap ? 0.55f : 0.35f;
     dip = noise = 0.0f;
     if (kind > light) {
-      dip = 0.5f + 1.2f * rng.uniform();
+      dip = leap ? 0.8f + 2.2f * rng.uniform() : 1.5f + 4.0f * rng.uniform();
       noise = 0.5f + 1.8f * rng.uniform() + 0.4f * dip;
     } else if (kind > clean) {
       if (rng.uniform() < 0.5f) {
-        dip = 0.3f + 0.9f * rng.uniform();
+        dip = 0.5f + 1.5f * rng.uniform();
       } else {
         noise = 0.5f + 1.8f * rng.uniform();
       }
     }
     dip *= min(loose, 1.0f);
     noise *= min(loose, 1.0f);
-    dip_at = clamp((far < 1.5f ? 0.035f : 0.02f) + 0.03f * loose * rng.gaussian(), 0.004f, 0.12f);
+    dip_at = clamp(0.4f * seconds + 0.006f + 0.008f * loose * rng.gaussian(), 0.002f, 0.03f) * quick;
+    heals = clamp(0.025f + 0.01f * loose * rng.gaussian(), 0.012f, 0.05f) * quick;
     level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
   }
 };
@@ -152,7 +161,7 @@ class LeftHand {
     travel_ = 1.0f;
     travel_step_ = 0.0f;
     fall_ = true;
-    falls_in_ = 0.009f;
+    fits_ = false;
     far_ = wait_ = 0.0f;
     falls_ = false;
     open_ = open;
@@ -174,8 +183,7 @@ class LeftHand {
     travel_ = 0.0f;
     wait_ = join.wait;
     // A finger that has no way to go still needs a moment to press the string.
-    falls_ = join.seconds < 0.02f || (join.far > 5.5f && !join.sings);
-    falls_in_ = clamp(0.4f * join.seconds, 0.003f, 0.008f);
+    falls_ = join.falls;
     travel_step_ = 1.0f / max(join.seconds, 0.012f);
     far_ = join.far;
     take(roll, join);
@@ -211,7 +219,7 @@ class LeftHand {
       if (falls_ || travel_ >= 1.0f) {
         travel_ = 1.0f;
         at_ = to_;
-        fall_ = falls_;
+        fall_ = fits_ = falls_;
         falls_ = false;
       } else {
         // It leaves at once and settles slowly, up or down.
@@ -268,7 +276,8 @@ class LeftHand {
   float at() const { return at_; }
   float far() const { return far_; }
   float goal() const { return to_; }  // where it is or will be, in semitones
-  float falls_in() const { return falls_in_; }  // seconds
+  // Whether it is the string of the note before that is stopped anew, and sounds on.
+  bool fits() const { return fits_; }
 
  private:
   // The roll goes on over the change, or rests and comes again.
@@ -282,8 +291,8 @@ class LeftHand {
   float at_ = 0.0f, from_ = 0.0f, to_ = 0.0f, travel_ = 1.0f, travel_step_ = 0.0f, wait_ = 0.0f;
   float miss_ = 0.0f, mend_ = 0.0f, since_ = 0.0f, turn_ = 0.0f, rolled_ = 0.0f, bend_ = 0.0f;
   float rate_drift_ = 0.0f, depth_drift_ = 0.0f;
-  float falls_in_ = 0.01f, far_ = 0.0f, wander_ = 0.0f;
-  bool fall_ = false, falls_ = false, open_ = true;
+  float far_ = 0.0f, wander_ = 0.0f;
+  bool fall_ = false, falls_ = false, fits_ = false, open_ = true;
 };
 
 }  // namespace bowed

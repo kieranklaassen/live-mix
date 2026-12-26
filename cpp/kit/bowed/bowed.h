@@ -142,6 +142,8 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
     bool runs = false;
     bool free = true;       // nobody has a finger on it
     bool left = false;      // the finger has gone over to another string
+    bool taken = false;     // the bow comes over to it from another one and has not got there
+    float comes = 1.0f;     // how far it has
   };
 
   void apply(int id);
