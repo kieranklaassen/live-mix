@@ -1,27 +1,11 @@
-import { type FactoryPreset, type Phrase } from '../types'
+import { type FactoryPreset } from '../types'
+import { steps, tune } from './one-player'
 
 // One cello, and one person who plays it. So a preview is written as a cellist
 // would play it: keys that overlap where the left hand goes on in one bow, a
 // rest where the bow leaves the string, and two keys at once only where two
 // strings beside each other can hold them. The rooms are short and small, and
 // most of them are the instrument's own. What is worth hearing is the string.
-
-type Tone = readonly [beat: number, beats: number, note: number, gain: number]
-/** A tune for one player, at so many seconds a beat. */
-const tune = (beatSec: number, tones: readonly Tone[]): Phrase => ({
-  notes: tones.map(([beat, beats, note, gain]) => ({
-    atSec: beat * beatSec,
-    durSec: beats * beatSec,
-    note,
-    gain,
-  })),
-})
-/** The same few beats for notes that are all as long as each other. */
-const steps = (beatSec: number, beats: number, notes: readonly (readonly [number, number])[]) =>
-  tune(
-    beatSec,
-    notes.map(([note, gain], at) => [at, beats, note, gain] as const).filter(([, , note]) => note),
-  )
 
 /** A slow line in the middle of the instrument that rises a sixth and comes home. */
 const SLOW_LINE = tune(0.64, [
@@ -351,7 +335,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
         hand: 0.12,
         swell: 0.2,
         room: 0.12,
-        volume: -1,
+        volume: -2.5,
       },
     },
     effects: [{ deviceId: 'ambient-eq', preset: 'Shaded', params: { air: -3, highCut: 6500 } }],
