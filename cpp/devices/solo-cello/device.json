@@ -442,7 +442,7 @@
       "name": "Attack",
       "min": 0.02,
       "max": 3,
-      "default": 0.1,
+      "default": 0.12,
       "taper": "log",
       "unit": "s",
       "description": "How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks."

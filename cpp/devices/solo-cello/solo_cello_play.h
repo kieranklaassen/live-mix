@@ -255,7 +255,7 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
   roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), rolling, ask_.hand, hands_);
   voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), roll);
   // What a bow usually takes off the pitch is in the finger already.
-  float flat = 10.0f + 0.023f * key.hz;
+  float flat = 10.0f + 0.023f * key.hz - 0.2f * kit::clamp(52.0f - note_of(key.hz), 0.0f, 16.0f);
   if (stroke() == kPlucked) flat = 0.0f;
   if (stroke() == kTremolo) flat = trembles_flat(key.hz);
   voice.hand.expect(flat);

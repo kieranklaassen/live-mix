@@ -291,13 +291,15 @@ inline void SoloCello::step_voice(int v) {
   // The ear: every few periods, while the bow is on.
   voice.ear.listen(meant, sample_rate());
   voice.ear_time += dt_;
-  if (voice.ear_time > kit::min(5.0f / meant, kit::max(0.02f, 1.5f / meant))) {
+  // After whole periods, or the other partials would tilt what it takes for the pitch.
+  const float turns = kit::clamp(std::ceil(0.02f * meant), 2.0f, 5.0f);
+  if (voice.ear_time + 0.5f * dt_ >= turns / meant) {
     float cents = 0.0f;
     if (voice.ear.judge(meant, voice.ear_time, &cents) && bow_on && !dragged && !voice.hand.travelling() &&
-        std::fabs(cents) < 170.0f && voice.arm.slips() > 0.6f && voice.arm.slips() < 1.4f) {
+        std::fabs(cents) < 170.0f && voice.arm.slips() > 0.75f && voice.arm.slips() < 1.4f) {
       // Only a string that sings has a pitch to go by, and under a bow that keeps
       // turning the wave is thrown about.
-      if (stroke() != kTremolo) voice.hand.mend(kit::clamp(cents, -25.0f, 25.0f), kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
+      if (stroke() != kTremolo) voice.hand.mend(kit::clamp(cents, -25.0f, 25.0f), kit::min(0.45f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
     }
     voice.ear.settle();
     voice.ear_time = 0.0f;

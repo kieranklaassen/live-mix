@@ -324,7 +324,7 @@ class RightArm {
     breath_ += breath_step_ * dt;
     if (breath_ >= 1.0f) breath_ -= 1.0f;
     const float dying = min(dies_ * max(0.0f, t - 1.3f * open), 15.0f);
-    const float swings = breath_db_ * SineTable::lookup(breath_) * smooth_step(t * 0.8f - 0.2f);
+    const float swings = breath_db_ * (0.4f + 0.8f * SineTable::lookup(breath_)) * smooth_step(t * 0.8f - 0.2f);
     const float down = 2.0f * ask.swell * hold * (from_db_ * (1.0f - opened) + falls_db_ * gone + dying + swings - 1.6f * ask.tension * min(3.3333f * ask.hand, 1.0f));
     // The arm has weight: it goes from where the last note left it.
     down_ += (down - down_) * (fresh_ ? 1.0f : min(1.0f, dt * 17.0f));
@@ -374,7 +374,7 @@ class RightArm {
     // The hand moves before the weight lets the string go, so the hair is on its
     // way when it catches: a string pulled from full rest keeps one waiting for
     // twice as many periods.
-    const float moves = from_ != 0.0f ? 0.0f : min(0.045f / max(full * arch, 1.0e-3f), 0.45f) * clamp(since_ / period, 0.0f, 1.0f);
+    const float moves = from_ != 0.0f ? 0.0f : min(0.045f / max(full * arch, 1.0e-3f), clamp(0.2f + 20.0f * period, 0.25f, 0.45f)) * clamp(since_ / period, 0.0f, 1.0f);
     const float up = moves + (1.0f - moves) * speeding(since_ / seconds);
     float going = way_ * arch, turns = 0.0f;
     if (turning_) {

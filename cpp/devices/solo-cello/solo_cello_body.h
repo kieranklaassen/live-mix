@@ -190,7 +190,7 @@ class Body {
   // Called once a control step of `dt` seconds.
   void sway(float amount, float dt, Rng& rng) {
     // A step for one of them, now one in a few and now a neighbour far off.
-    if ((++turn_ & 1) == 0) goes_[(turn_ * 37 >> 1) % kModes] = clamp(rng.gaussian(), -2.0f, 2.0f);
+    if ((++turn_ & 1) == 0) goes_[(turn_ * 37 >> 1) % kModes] = clamp(rng.gaussian(), -2.0f, 1.5f);
     const float k = min(1.0f, dt * 8.0f);
     for (int m = 0; m < kModes; ++m) {
       sway_[m] += (goes_[m] - sway_[m]) * k;
@@ -242,10 +242,10 @@ class Body {
  private:
   static constexpr int kLearnt = 49;
   static constexpr float kKnown[kLearnt] = {
-      -6.1f, -2.3f, -4.1f, -1.8f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.7f, -0.2f, -2.1f,
-      -4.5f, -1.1f, -1.9f, -0.8f, -1.4f, 0.5f, -1.3f, -1.9f, 0.4f, -1.6f, 2.1f, 0.7f,
-      -2.0f, -0.3f, -1.0f, 1.6f, 0.2f, 1.1f, 0.5f, 0.1f, 1.6f, 0.0f, 3.3f, 1.1f,
-      -0.8f, 1.1f, 2.2f, 4.3f, 1.9f, 4.6f, 3.1f, 3.1f, 3.5f, -1.5f, 3.6f, 5.4f,
+      -6.1f, -2.3f, -4.1f, -1.8f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.8f, -0.2f, -2.1f,
+      -4.5f, -1.1f, -1.9f, -0.7f, -1.4f, 0.6f, -1.4f, -1.9f, 0.3f, -1.7f, 2.0f, 0.7f,
+      -2.0f, -0.4f, -1.1f, 1.6f, 0.1f, 1.0f, 0.5f, 0.1f, 1.6f, 0.0f, 3.3f, 1.2f,
+      -0.8f, 1.2f, 2.2f, 4.3f, 2.0f, 4.6f, 3.1f, 3.0f, 3.5f, -1.5f, 3.6f, 5.4f,
       2.4f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;

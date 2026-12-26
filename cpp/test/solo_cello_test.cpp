@@ -132,13 +132,23 @@ void sings_from_soft_to_hard() {
   EXPECT(turned <= 3 && worst > 0.5, SAY("one slip a period from C2 to A4 and from soft to hard: %d of %d notes under nine tenths, worst %.2f", turned, all, worst));
 }
 
+// The same from all of the first partials, each by what it has to say: the lowest
+// one of a low string is weak and half the wood's.
+double pitch_of(const std::vector<float>& x, double hz, double from, double to) {
+  double sum = 0.0, weights = 0.0;
+  for (int n = 1; n <= 5; ++n) {
+    const double w = tone_level(x, n * hz, kRate, at(from), at(to));
+    sum += w * cents(pitch(x, n * hz, from, to), n * hz), weights += w;
+  }
+  return sum / weights;
+}
+
 void is_in_tune() {
   double early = 0.0, late = 0.0;
-  for (float note : {36.0f, 41.0f, 46.0f, 50.0f, 55.0f, 60.0f, 64.0f, 69.0f, 74.0f, 81.0f}) {
+  for (float note : {36.0f, 37.0f, 39.0f, 41.0f, 43.0f, 46.0f, 50.0f, 55.0f, 60.0f, 64.0f, 69.0f, 74.0f, 81.0f}) {
     const Stereo s = play({{kVibrato, 0.0f}, {kRoom, 0.0f}, {kHand, 0.0f}}, {on(0.0, 1, note)}, 1.6);
-    const double hz = midi(note);
-    early = std::max(early, std::fabs(cents(pitch(s.left, hz, 0.3, 0.7), hz)));
-    late = std::max(late, std::fabs(cents(pitch(s.left, hz, 0.7, 1.5), hz)));
+    early = std::max(early, std::fabs(pitch_of(s.left, midi(note), 0.3, 0.7)));
+    late = std::max(late, std::fabs(pitch_of(s.left, midi(note), 0.7, 1.5)));
   }
   EXPECT(early < 3.0 && late < 1.5, SAY("in tune from 0.3 s on: %.2f cents at most, %.2f later", early, late));
 

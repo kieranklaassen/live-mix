@@ -67,7 +67,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Attack',
     min: 0.02,
     max: 3,
-    default: 0.1,
+    default: 0.12,
     taper: 'log',
     unit: 's',
     description:
