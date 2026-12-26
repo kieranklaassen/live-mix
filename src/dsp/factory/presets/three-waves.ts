@@ -444,8 +444,8 @@ export const THREE_WAVES_PRESETS: readonly FactoryPreset[] = [
     preview: FLOOR,
   },
   {
-    id: 'three-waves-heavy-door',
-    name: 'Heavy door',
+    id: 'three-waves-heavy-sole',
+    name: 'Heavy sole',
     category: 'bass',
     description:
       'A square sub that knocks and then closes behind each note, pushed until its bass stands up by itself.',

@@ -313,8 +313,8 @@ describe('the sound of a part', () => {
   it.each([
     ['fat analog', 'ember'],
     ['analog synth', 'ember'],
-    ['poly synth', 'dusk'],
-    ['mono synth', 'ladder-bass'],
+    ['poly synth', 'ensemble-poly'],
+    ['mono synth', 'three-waves'],
     ['hoover', 'ember', 'Super Saw'],
     ['fm electric', 'fm-glass', 'Tine keys'],
   ])('is a synthesizer for what people call one: %s', async (asked, id, preset?: string) => {

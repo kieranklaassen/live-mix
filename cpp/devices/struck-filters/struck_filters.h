@@ -51,7 +51,8 @@ namespace livemix {
 
 class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
  public:
-  static constexpr int kVoices = struck_filters_bank::kDrums;
+  static constexpr int kVoices = 8;
+  static_assert(kVoices == struck_filters_bank::kDrums, "the filters are made for as many drums");
   static constexpr int kFingers = 16;
   enum Play : int { kByHand = 0, kTogether, kAsKit, kUpward, kByChance };
   enum Meter : int { kMeterFirst = 0, kMeterSecond, kMeterPitch, kMeterStep, kMeterDrums };

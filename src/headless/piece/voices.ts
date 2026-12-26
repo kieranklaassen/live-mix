@@ -10,7 +10,7 @@ const USUAL = 12
 
 /** Those that have others, by what their sources say: a test reads it there. */
 const OTHERS: Readonly<Record<number, readonly string[]>> = {
-  128: ['wheel-and-dog'],
+  128: ['glow-organ', 'wheel-and-dog'],
   48: ['zone-sampler'],
   32: ['felt-piano', 'harp'],
   20: ['tine-piano'],
@@ -19,16 +19,28 @@ const OTHERS: Readonly<Record<number, readonly string[]>> = {
     ...['organ', 'sampler', 'staircase', 'string-machine', 'tape-orchestra', 'twin-bars'],
     ...['wavetable', 'zither'],
   ],
-  10: ['bronze-vowels', 'coloured-noise', 'dusk', 'graft', 'pedal-steel', 'shortwave'],
+  10: [
+    ...['bronze-vowels', 'coloured-noise', 'dusk', 'fingertip', 'graft', 'pedal-steel'],
+    'shortwave',
+  ],
   8: [
     ...['atmosphere', 'aurora', 'binaural', 'breath-pacer', 'clarinet', 'drone', 'flute'],
-    ...['grain-synth', 'horns', 'isochronic', 'outdoors', 'still-point', 'tanpura', 'thesis'],
-    'west-coast',
+    ...[
+      'grain-synth',
+      'horns',
+      'isochronic',
+      'outdoors',
+      'still-point',
+      'struck-filters',
+      'tanpura',
+    ],
+    ...['thesis', 'west-coast'],
   ],
-  6: ['hand-horn', 'overtone'],
-  4: ['string-bass'],
+  6: ['ensemble-poly', 'hand-horn', 'overtone'],
+  4: ['solo-cello', 'string-bass'],
+  2: ['ribbon', 'two-gates'],
   // These slide from one key to the next where both are held.
-  1: ['acid-bass', 'fm-bass', 'ladder-bass', 'sub-bass'],
+  1: ['acid-bass', 'fm-bass', 'ladder-bass', 'step-line', 'sub-bass', 'three-waves'],
 }
 
 const VOICES = new Map(
@@ -46,7 +58,11 @@ export const voicesOf = (deviceId: string): number => VOICES.get(deviceId) ?? US
 const CHORD_SEC = new Map([
   ['bent-blade', 0.06],
   ['chord-harp', 0.03],
+  ['fingertip', 0.06],
   ['pedal-steel', 0.05],
+  ['ribbon', 0.06],
+  ['solo-cello', 0.06],
+  ['step-line', 0.06],
 ])
 
 /** How long an instrument takes for one chord. Nothing for one that strikes every key, whenever it comes. */
@@ -60,10 +76,20 @@ const JOINS_WHERE = new Map<string, (controls: Controls) => boolean>([
   ['chord-harp', ({ strum }) => strum >= 0.5],
   // Legato, the last of its three voice modes.
   ['ember', ({ voiceMode }) => voiceMode === 2],
+  // All six voices on one key, or a note that slides in from the one before it.
+  ['ensemble-poly', ({ play, glide }) => play === 1 || glide > 0],
+  // Any but the first, in which each finger has a note of its own.
+  ['fingertip', ({ fingers }) => fingers !== 0],
   // Solo, the first of its two ways to play.
   ['hand-horn', ({ play }) => play === 0],
   // As far as it bends from a string that is held.
   ['pedal-steel', ({ range }) => range > 0],
+  // Unless the last choice gives another held key a finger of its own.
+  ['ribbon', ({ second }) => second !== 4],
+  // Unless each note gets a bow of its own.
+  ['solo-cello', ({ leftHand }) => leftHand !== 2],
+  // Both oscillators on one key, the first choice of what the second follows.
+  ['two-gates', ({ second }) => second === 0],
 ])
 
 /**

@@ -208,8 +208,8 @@ export const STEP_LINE_PRESETS: readonly FactoryPreset[] = [
   },
   // Arpeggio of glass.
   {
-    id: 'step-line-chandelier-stairs',
-    name: 'Chandelier stairs',
+    id: 'step-line-crystal-stairs',
+    name: 'Crystal stairs',
     category: 'plucked',
     description:
       'Thin, ringing drops run up and down two octaves of a held chord, each left to ring into bright air.',

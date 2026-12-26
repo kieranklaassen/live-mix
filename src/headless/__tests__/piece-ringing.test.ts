@@ -314,7 +314,10 @@ describe('what an instrument makes of keys that are struck together', () => {
     expect(said.filter(([id]) => others.includes(id))).toHaveLength(2)
     expect(others.map(chordSecOf)).toEqual([undefined, undefined])
     const those = said.filter(([id]) => !others.includes(id))
-    expect(those.map(([id]) => id).sort()).toEqual(['bent-blade', 'chord-harp', 'pedal-steel'])
+    expect(those.map(([id]) => id).sort()).toEqual([
+      ...['bent-blade', 'chord-harp', 'fingertip', 'pedal-steel', 'ribbon', 'solo-cello'],
+      'step-line',
+    ])
     expect(those.map(([id]) => [id, chordSecOf(id)])).toEqual(those)
     expect(chordSecOf('felt-piano')).toBeUndefined()
   })
@@ -325,16 +328,29 @@ describe('what an instrument makes of keys that are struck together', () => {
     expect(paramOf('hand-horn', 'play')?.choices).toEqual(['Solo', 'Chords'])
     expect(paramOf('ember', 'voiceMode')?.choices).toEqual(['Poly', 'Mono', 'Legato'])
     expect(paramOf('pedal-steel', 'range')).toMatchObject({ min: 0, unit: 'st' })
+    expect(paramOf('ensemble-poly', 'play')?.choices?.[1]).toBe('Unison')
+    expect(paramOf('ensemble-poly', 'glide')).toMatchObject({ min: 0 })
+    expect(paramOf('ribbon', 'second')?.choices?.[4]).toBe('Second finger')
+    expect(paramOf('two-gates', 'second')?.choices?.[0]).toBe('Together')
+    expect(paramOf('fingertip', 'fingers')?.choices?.[0]).toBe('Each its own')
+    expect(paramOf('solo-cello', 'leftHand')?.choices?.[2]).toBe('Fresh bow')
     expect(paramOf('chord-harp', 'strum')).toMatchObject({ min: 0, unit: 'ms' })
     expect(headersOf('chord-harp')).toMatch(/kSingleBelowMs = 0\.5f/)
     const joining = (controls: Record<string, number>): string[] =>
       instruments.filter(({ id }) => joinsHeld(id, controls)).map(({ id }) => id)
     const ones = instruments.filter(({ id }) => voicesOf(id) === 1).map(({ id }) => id)
-    expect(ones).toEqual(['acid-bass', 'fm-bass', 'ladder-bass', 'sub-bass'])
-    expect(joining({ range: 0, play: 1, voiceMode: 0, strum: 0 })).toEqual(ones)
-    expect(joining({ range: 0, play: 1, voiceMode: 1, strum: 0.4 })).toEqual(ones)
-    expect(joining({ range: 0.5, play: 0, voiceMode: 2, strum: 0.5 }).sort()).toEqual(
-      [...ones, 'chord-harp', 'ember', 'hand-horn', 'pedal-steel'].sort(),
+    expect(ones).toEqual([
+      ...['acid-bass', 'fm-bass', 'ladder-bass', 'step-line', 'sub-bass', 'three-waves'],
+    ])
+    const apart = { second: 4, leftHand: 2, fingers: 0, glide: 0 }
+    expect(joining({ ...apart, range: 0, play: 2, voiceMode: 0, strum: 0 })).toEqual(ones)
+    expect(joining({ ...apart, range: 0, play: 2, voiceMode: 1, strum: 0.4 })).toEqual(ones)
+    const joined = { range: 0.5, play: 0, voiceMode: 2, strum: 0.5, glide: 0.2 }
+    expect(joining({ ...joined, second: 0, leftHand: 0, fingers: 1 }).sort()).toEqual(
+      [
+        ...[...ones, 'chord-harp', 'ember', 'ensemble-poly', 'fingertip', 'hand-horn'],
+        ...['pedal-steel', 'ribbon', 'solo-cello', 'two-gates'],
+      ].sort(),
     )
     // One of which nothing is known.
     expect(joinsHeld('an-instrument-of-somebody', {})).toBe(false)
