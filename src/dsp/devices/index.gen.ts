@@ -119,6 +119,7 @@ import { RETURNING_WAVE_DESCRIPTOR, RETURNING_WAVE_DEVICE } from './returning-wa
 import { REVEAL_DESCRIPTOR, REVEAL_DEVICE } from './reveal.gen'
 import { REVERSE_DELAY_DESCRIPTOR, REVERSE_DELAY_DEVICE } from './reverse-delay.gen'
 import { REWIND_DESCRIPTOR, REWIND_DEVICE } from './rewind.gen'
+import { RIBBON_DESCRIPTOR, RIBBON_DEVICE } from './ribbon.gen'
 import { RIDGE_LINES_DESCRIPTOR, RIDGE_LINES_DEVICE } from './ridge-lines.gen'
 import { RING_DESCRIPTOR, RING_DEVICE } from './ring.gen'
 import { RINGING_ORDER_DESCRIPTOR, RINGING_ORDER_DEVICE } from './ringing-order.gen'
@@ -306,6 +307,7 @@ export * from './returning-wave.gen'
 export * from './reveal.gen'
 export * from './reverse-delay.gen'
 export * from './rewind.gen'
+export * from './ribbon.gen'
 export * from './ridge-lines.gen'
 export * from './ring.gen'
 export * from './ringing-order.gen'
@@ -495,6 +497,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   REVEAL_DESCRIPTOR,
   REVERSE_DELAY_DESCRIPTOR,
   REWIND_DESCRIPTOR,
+  RIBBON_DESCRIPTOR,
   RIDGE_LINES_DESCRIPTOR,
   RING_DESCRIPTOR,
   RINGING_ORDER_DESCRIPTOR,
@@ -685,6 +688,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   REVEAL_DEVICE,
   REVERSE_DELAY_DEVICE,
   REWIND_DEVICE,
+  RIBBON_DEVICE,
   RIDGE_LINES_DEVICE,
   RING_DEVICE,
   RINGING_ORDER_DEVICE,
@@ -889,6 +893,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'reveal', instrument: false, samples: false, zones: false, meters: 47, memoryMb: 4 },
   { id: 'reverse-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 20 },
   { id: 'rewind', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'ribbon', instrument: true, samples: false, zones: false, meters: 5, memoryMb: 4 },
   { id: 'ridge-lines', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'ring', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'ringing-order', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },

@@ -119,6 +119,7 @@ import { PUNCH_DESK_FACES } from './punch-desk'
 import { BROADCAST_DESK_FACES } from './broadcast-desk'
 import { CLUB_MIXER_FACES } from './club-mixer'
 import { CHANNEL_STRIP_FACES } from './channel-strip'
+import { RIBBON_FACES } from './ribbon'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -239,4 +240,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...BROADCAST_DESK_FACES,
   ...CLUB_MIXER_FACES,
   ...CHANNEL_STRIP_FACES,
+  ...RIBBON_FACES,
 }
