@@ -65,6 +65,7 @@ class Row {
       const Key* key = player.key >= 0 ? &keys[player.key] : nullptr;
       player.step(ask, key ? &key->felt : nullptr, key ? key->gain : 0.7f, dt);
       busy = busy || player.sounds() || player.rings();
+      if (player.asks_wood()) player.hears_wood(answers(static_cast<int>(&player - players), player.means()));
     }
     seen_ = peak_;
     if (!awake_) {
@@ -144,6 +145,22 @@ class Row {
   static constexpr int kEar = 4;  // the ear takes one sample of so many: it only wants the pitch
   static constexpr float kRound[kGroups] = {330.0f, 600.0f, 850.0f, 1100.0f, 1200.0f};
 
+  // What the wood of player `p` makes of a note, in dB against its whole compass.
+  float answers(int p, float hz) const {
+    float power = 0.0f;
+    for (int n = 1; n <= 6; ++n) {
+      float re = 0.0f, im = 0.0f;
+      for (int k = 0; k < kWoodRows; ++k) {
+        const float x = hz * static_cast<float>(n) / stands_[k][p], a = 1.0f - x * x, b = x / narrow_[k][p];
+        const float g = plain_[k][p] * b / (a * a + b * b);
+        re += g * b;
+        im += g * a;
+      }
+      power += (re * re + im * im) / static_cast<float>(n * n);
+    }
+    return 10.0f * std::log10(power + 1.0e-9f) - usual_[p];
+  }
+
   // The wood of one instrument: no two of a group are cut from one tree.
   void carve(const Kind& kind, int p, Rng& rng) {
     float hz = 0.0f;
@@ -167,7 +184,14 @@ class Row {
       const float up = std::log2(max(hz, 200.0f) / 750.0f);
       veiled_[k][p] = db_to_gain(up < 0.0f ? 1.5f : max(1.5f - 11.0f * up, -19.0f));
       wood_.set(k, p, there ? hz : 1000.0f, q, rate_);
+      stands_[k][p] = hz;
+      narrow_[k][p] = q;
     }
+    usual_[p] = 0.0f;
+    float sum = 0.0f;
+    constexpr int kNotes = 12;
+    for (int i = 0; i < kNotes; ++i) sum += answers(p, midi_to_hz(lerp(kind.easy_low - 4.0f, kind.easy_high, static_cast<float>(i) / (kNotes - 1))));
+    usual_[p] = sum / kNotes;
   }
   static float outline(const Kind& kind, float hz) {
     if (hz <= kind.at[0]) return kind.db[0];
@@ -208,6 +232,7 @@ class Row {
   Four wave_[kStretch] = {}, hiss_[kStretch] = {}, sound_[kStretch] = {};
   Four round_ = {}, was_ = {}, round_a_ = {}, gain_ = {}, gain_to_ = {}, gain_step_ = {}, sharp_ = {}, sharp_to_ = {}, sharp_step_ = {}, rasp_ = {}, rasp_to_ = {}, rasp_step_ = {};
   Four re_ = {}, im_ = {}, last_re_ = {}, last_im_ = {}, phase_re_ = {1, 1, 1, 1}, phase_im_ = {}, turn_re_ = {}, turn_im_ = {}, fade_ = {};
+  float stands_[kWoodRows][4] = {}, narrow_[kWoodRows][4] = {}, usual_[4] = {};  // hertz and sharpness of each resonance
   float listened_[4] = {};
   int heard_[4] = {};
   int group_ = 0;

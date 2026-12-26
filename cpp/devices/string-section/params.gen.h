@@ -3,7 +3,7 @@
 // Parameter ids and ranges of String Section, shared with
 // src/dsp/devices/string-section.gen.ts:
 //    0  part: 0 Everybody, 1 First violins, 2 Second violins, 3 Violas, 4 Cellos, 5 Basses, default 0
-//    1  way: 0 Long and joined, 1 A bow for each, 2 Short bows, 3 Tremolo, 4 Plucked, default 0
+//    1  way: 0 Long and joined, 1 A bow for each, 2 Short bows, 3 Thrown bows, 4 Tremolo, 5 Plucked, default 0
 //    2  fingers: 0 Pressed, 1 Harmonics, default 0
 //    3  basses: 0 As written, 1 An octave below, 2 Resting, default 0
 //    4  seats: 0 One each, 1 Four each, 2 Eight each, default 2
@@ -59,7 +59,7 @@ enum Param : int {
 };
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, -24.0f};
-inline constexpr float kParamMax[kNumParams] = {5.0f, 4.0f, 1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 3.0f, 5.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 15.0f, 1.0f, 1.0f, 1.0f, 12.0f};
+inline constexpr float kParamMax[kNumParams] = {5.0f, 5.0f, 1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 3.0f, 5.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 15.0f, 1.0f, 1.0f, 1.0f, 12.0f};
 inline constexpr float kParamDefault[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.65f, 0.5f, 0.07f, 0.4f, 0.5f, 0.4f, 0.0f, 0.5f, 1.0f, 0.3f, 0.5f, 0.4f, 0.5f, 9.5f, 0.6f, 0.7f, 0.3f, 0.0f};
 
 }  // namespace string_section

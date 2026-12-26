@@ -70,7 +70,7 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   void cue(string_section::Player& player, int key, const string_section::Gesture& gesture);
   string_section::Player& player(int index) { return rows_[index >> 2].players[index & 3]; }
   const string_section::Player& player(int index) const { return rows_[index >> 2].players[index & 3]; }
-  bool sustains() const { return ask_.way != string_section::kShort && ask_.way != string_section::kPlucked; }
+  bool sustains() const { return ask_.way != string_section::kShort && ask_.way != string_section::kThrown && ask_.way != string_section::kPlucked; }
   int find(int note_id) const;
 
   string_section::Row rows_[string_section::kRowsInAll];

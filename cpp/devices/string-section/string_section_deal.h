@@ -74,6 +74,7 @@ inline void StringSection::note_off(int note_id) {
   bool drawn[string_section::kGroups] = {};
   for (int i = 0; i < kPlayers; ++i) {
     string_section::Player& one = player(i);
+    if (one.key == k && one.rings()) one.hush();
     if (one.wanted_key() != k || (!one.sounds() && !one.waits())) continue;
     const int group = (i >> 2) / string_section::kRowsOfGroup;
     if (next >= 0 && likes(group, keys_[next].note) < 9.0f) {
@@ -290,7 +291,10 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
   g.dip = 0.4f + 1.8f * hands_.uniform() * loose + (far > 5.5f ? 1.0f : 0.0f);
   const float soft = clamp(1.35f - 0.5f * key.gain, 0.7f, 1.4f);
   g.spread = (0.004f + 0.075f * ask_.apart) * soft * clamp(0.35f + 0.8f * pace_, 0.35f, 1.0f) + 0.3f * ask_.attack * ask_.apart;
-  if (!sustains()) g.spread *= 0.6f;
+  if (ask_.way == kShort) g.spread *= 0.6f;
+  // From the first bow that touches to the last, and from the first finger.
+  if (ask_.way == kThrown) g.spread = (0.004f + 0.028f * ask_.apart) * soft;
+  if (ask_.way == kPlucked) g.spread = (0.005f + 0.046f * ask_.apart) * soft;
   ways_[group] = ways_[group] > 0.0f ? -1.0f : 1.0f;
   g.way = ways_[group];
   return g;

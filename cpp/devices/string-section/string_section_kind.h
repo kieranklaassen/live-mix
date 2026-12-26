@@ -11,7 +11,7 @@ inline float smooth_step(float x) {
 }
 
 enum Group { kLowest = 0, kFirsts = 4, kGroups };  // basses, cellos, violas, seconds, firsts
-enum Way { kJoined = 0, kEachBow, kShort, kTrembling, kPlucked };
+enum Way { kJoined = 0, kEachBow, kShort, kThrown, kTrembling, kPlucked };
 
 constexpr int kRowsOfGroup = 2;                       // four players in each
 constexpr int kRowsInAll = kGroups * kRowsOfGroup;    // from the basses at the back to the firsts

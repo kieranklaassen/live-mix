@@ -213,11 +213,12 @@
         "Long and joined",
         "A bow for each",
         "Short bows",
+        "Thrown bows",
         "Tremolo",
         "Plucked"
       ],
       "default": 0,
-      "description": "What the bows do with a key: carry one note into the next, turn for each note, bite and let go, tremble, or stay away while fingers pluck."
+      "description": "What the bows do with a key: join it to the last, turn for each, bite and stop, fall and bounce off so that it rings, tremble, or let fingers pluck."
     },
     {
       "key": "fingers",

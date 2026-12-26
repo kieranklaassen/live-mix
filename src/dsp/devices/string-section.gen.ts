@@ -22,13 +22,20 @@ export const STRING_SECTION_PARAMS = {
     id: 1,
     name: 'Way to play',
     min: 0,
-    max: 4,
+    max: 5,
     default: 0,
     taper: 'linear',
     unit: '',
-    choices: ['Long and joined', 'A bow for each', 'Short bows', 'Tremolo', 'Plucked'],
+    choices: [
+      'Long and joined',
+      'A bow for each',
+      'Short bows',
+      'Thrown bows',
+      'Tremolo',
+      'Plucked',
+    ],
     description:
-      'What the bows do with a key: carry one note into the next, turn for each note, bite and let go, tremble, or stay away while fingers pluck.',
+      'What the bows do with a key: join it to the last, turn for each, bite and stop, fall and bounce off so that it rings, tremble, or let fingers pluck.',
   },
   fingers: {
     id: 2,

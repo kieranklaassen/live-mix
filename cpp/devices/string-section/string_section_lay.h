@@ -29,7 +29,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   const float sounding = hz * cents_to_ratio(bows || lifting_ ? mend_ : 0.0f);
   const float period = rate_ / sounding;
   const float shorter = std::pow(max(hz / midi_to_hz(kind.open[string_]), 1.0f), 0.45f);
-  const float knob = clamp(ask.place + stands_ + 0.9f * (slide_ - 0.5f), 0.0f, 1.0f);
+  const float knob = clamp(ask.place + stands_ + moved_ + 0.9f * (slide_ - 0.5f), 0.0f, 1.0f);
   float place = plucked ? 0.4f * std::pow(0.16f, knob) : 0.21f * std::pow(0.17f, knob);
   if (ask.harmonics) place *= 1.25f;
   place = min(place * shorter, plucked ? 0.46f : 0.3f);
@@ -37,7 +37,10 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
 
   float ring = kind.ring / hz;
   if (plucked) ring *= 0.8f * held_;
-  if (!on_) ring = min(ring, 0.15f + ask.release);
+  // A thrown bow leaves the finger where it is: the string rings on until the key is up.
+  if (!on_ && !(way_kind_ == kThrown && !hushed_)) ring = min(ring, 0.15f + ask.release);
+  // After a short stroke the bow stays where it stopped, on the string.
+  if (!on_ && way_kind_ == kShort) ring = min(ring, 0.09f + 4.0f / hz);
   float edge = kind.edge[string_] * (bows ? std::exp2(1.3f * (knob - 0.4f)) : 1.0f);
   if (ask.harmonics) edge *= 0.3f;
   if (std::fabs(sounding - told_hz_) > 0.004f * sounding || std::fabs(ring - told_ring_) > 0.03f * ring || std::fabs(edge - told_edge_) > 0.03f * edge ||
@@ -97,14 +100,16 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   // A finger that draws the string aside and lets it slip off its tip.
   if (pull_ > 0) {
     const int aside = max(2.0f, 0.009f * rate_ * per);
-    if (pull_ == 1) pull_force_ = 1.9f * std::sqrt(z) * db_to_gain(clamp(loudness(dynamic_), -40.0f, 6.0f) * 0.9f) * (0.8f + 0.4f * rng_.uniform());
+    if (pull_ == 1) pull_force_ = 1.9f * std::sqrt(z) * db_to_gain(clamp(loudness(dynamic_), -40.0f, 6.0f) * 1.2f + 1.8f * rng_.gaussian());
     if (pull_ <= aside) {
       const float to = pull_force_ * smooth_step(static_cast<float>(pull_) / static_cast<float>(aside));
       strings.push_step[lane] = (to - strings.push[lane]) * per;
       ++pull_;
     } else {
       const float soft = clamp(std::log(ask.attack / 0.02f) * 0.15f, 0.0f, 1.0f);
-      const float slip = 0.0004f + 0.003f * soft * soft + 0.03f / hz;
+      // The soft pad of a thumb rolls off the string, a hard finger lets it snap.
+      const float pad = 1.0f - clamp(dynamic_ * 1.15f, 0.0f, 1.0f);
+      const float slip = 0.0003f + 0.005f * pad * pad + 0.003f * soft * soft + (0.01f + 0.05f * pad) / hz;
       strings.push_step[lane] = -pull_force_ / (slip * rate_);
       if (++pull_ > aside + 1 + static_cast<int>(slip * rate_ * per)) pull_ = 0;
     }
@@ -116,9 +121,11 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   // more than one over the board, and a player draws it less far there.
   float level = plucked ? 1.0f : std::pow(place_ * 10.0f, 1.2f) * fade_;
   if (way_kind_ == kShort) level *= 2.1f;
+  if (way_kind_ == kThrown) level *= 3.4f;
   if (plucked) level *= 1.8f;
+  if (slaps_ > 0.0f) level *= 1.0f + 0.4f * slaps_;
   if (ask.harmonics) level *= 1.3f;
-  level *= db_to_gain(kind.loud) * std::pow(z, 0.45f);
+  level *= db_to_gain(kind.loud + even_db_) * std::pow(z, 0.45f);
   gain_ = level;
   const float high_up = max(0.0f, at_ + bend_ - 9.0f);
   float shelf = 14.0f * (knob - 0.4f) + 8.0f * (ask.press - 0.5f) + clamp(28.0f * (dynamic_ - 0.65f), -15.0f, 6.5f) + 4.0f * (min(arch_, 1.2f) - 0.8f) - 4.0f * changing_ - 0.3f * high_up;
@@ -126,7 +133,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   if (way_kind_ == kEachBow) shelf += 3.0f;
   if (trembles_) shelf += 8.0f;  // the light end of the bow
   sharp_ = db_to_gain(clamp(shelf, -24.0f, 12.0f)) - 1.0f;
-  rasp_ = plucked ? 0.0f : (trembles_ ? 0.063f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * place_ * 10.0f * scratch_ * (1.0f + 1.5f * max(0.0f, knob - 0.5f)) * (ask.harmonics ? 1.6f : 1.0f);
+  rasp_ = plucked ? 0.5f * slaps_ : (trembles_ ? 0.063f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * place_ * 10.0f * scratch_ * (1.0f + 1.5f * max(0.0f, knob - 0.5f)) * (ask.harmonics ? 1.6f : 1.0f);
   const float quick = still ? 1.0f : 0.35f;
   (*gains)[lane] += (gain_ - (*gains)[lane]) * quick;
   (*sharps)[lane] += (sharp_ - (*sharps)[lane]) * quick;

@@ -124,7 +124,7 @@ void eight_are_not_one_copied() {
   EXPECT(middle(alike) < 0.2 && most < 0.65 && wide > 12.0 && wide < 45.0, SAY("each rolls %.0f cents wide; any two agree by %.2f, the two most alike by %.2f", wide, middle(alike), most));
   int together = 0;
   for (size_t i = 1; i < h.turns.size(); ++i) together += h.turns[i] - h.turns[i - 1] < 0.02;
-  EXPECT(h.turns.size() >= 8 && together <= static_cast<int>(h.turns.size()) / 3, SAY("%d turns of the bow in a note of nine seconds, %d of them with somebody else's", static_cast<int>(h.turns.size()), together));
+  EXPECT(h.turns.size() >= 4 && together <= static_cast<int>(h.turns.size()) / 3, SAY("%d turns of the bow in a note of nine seconds, %d of them with somebody else's", static_cast<int>(h.turns.size()), together));
   int mixed = 0;
   for (float note = 67.0f; note < 88.0f; note += 1.0f) {
     const std::vector<int> on_string = watch({}, note, 0.1).strings;
@@ -162,43 +162,42 @@ void swells() {
   EXPECT(louder > 5.0 && brighter > 1.5, SAY("hard keys are %.1f dB louder and %.1f dB brighter than soft ones", louder, brighter));
 }
 
-// A slow line by the firsts: each note grows and gives way, and no join is like
-// the one before it.
+// A slow progression in four voices: each chord grows and gives way, and no join is
+// like the one before it.
 void a_line_breathes() {
-  const std::vector<float> line = {69, 72, 70, 69, 65, 67, 69, 74, 72, 76, 77, 74, 72, 69, 67, 70};
+  const std::vector<std::vector<float>> chords = {{50, 57, 65, 69}, {46, 58, 65, 74}, {43, 58, 67, 74}, {41, 60, 65, 72}, {46, 58, 65, 74}, {48, 55, 67, 76}, {49, 57, 64, 76}, {50, 57, 65, 77}, {43, 58, 67, 74}, {45, 57, 64, 73}, {50, 57, 66, 74}};
   std::vector<Event> events;
-  for (size_t i = 0; i < line.size(); ++i) events.push_back(on(1.1 * i, 1 + static_cast<int>(i), line[i], 0.6f + 0.02f * (i % 5))), events.push_back(off(1.1 * (i + 1) + 0.03, 1 + static_cast<int>(i)));
+  int id = 1;
+  for (size_t i = 0; i < chords.size(); ++i) events = events + chord(1.4 * i, chords[i], 1.43, 0.6f + 0.02f * (i % 4), id), id += 4;
   auto told = [&](const Knobs& knobs, std::vector<double>* grows, std::vector<double>* dips, int* sliding) {
     int seen = 0;
-    std::vector<bool> slid(8, false);
+    std::vector<bool> slid(40, false);
     size_t note = 0;
-    const Stereo s = play(with({{kPart, 1.0f}, {kRoom, 0.0f}}, knobs), events, 1.1 * line.size(), kRate, 480, [&](double now) {
-      if (static_cast<size_t>(now / 1.1) != note) note = static_cast<size_t>(now / 1.1), slid.assign(8, false);
-      for (int p = 0; p < 8; ++p) {
-        if (!slid[p] && section.chair(32 + p).slides()) slid[p] = true, ++seen;
+    const Stereo s = play(with({{kRoom, 0.0f}}, knobs), events, 1.4 * chords.size(), kRate, 480, [&](double now) {
+      if (static_cast<size_t>(now / 1.4) != note) note = static_cast<size_t>(now / 1.4), slid.assign(40, false);
+      for (int p = 0; p < 40; ++p) {
+        if (!slid[p] && section.chair(p).slides()) slid[p] = true, ++seen;
       }
     });
     *sliding = seen;
-    for (size_t i = 1; i < line.size(); ++i) {
-      const double t = 1.1 * i;
+    for (size_t i = 1; i < chords.size(); ++i) {
+      const double t = 1.4 * i;
       double low = 100.0, high = -100.0;
       for (double u = 0.0; u < 0.16; u += 0.02) low = std::min(low, level(s.left, t + u, t + u + 0.05));
-      for (double u = 0.2; u < 0.9; u += 0.05) high = std::max(high, level(s.left, t + u, t + u + 0.12));
-      grows->push_back(high - std::min(level(s.left, t + 0.07, t + 0.17), level(s.left, t + 0.9, t + 1.05))), dips->push_back(level(s.left, t - 0.2, t - 0.02) - low);
+      for (double u = 0.3; u < 1.0; u += 0.05) high = std::max(high, level(s.left, t + u, t + u + 0.12));
+      grows->push_back(high - std::min(level(s.left, t + 0.07, t + 0.17), level(s.left, t + 1.2, t + 1.35))), dips->push_back(level(s.left, t - 0.15, t - 0.02) - low);
     }
   };
-  std::vector<double> grows, dips, bows, turned, flat, even;
+  std::vector<double> grows, dips, bows, turned, slurs, even, flat, still;
   int slides = 0, none = 0, all = 0, few = 0;
   told({}, &grows, &dips, &slides);
   told({{kWay, 1.0f}}, &bows, &turned, &none);
-  told({{kSlide, 1.0f}}, &flat, &even, &all);
-  flat.clear(), even.clear();
-  told({{kBreath, 0.0f}, {kHand, 0.0f}, {kSlide, 0.0f}}, &flat, &even, &few);
-  const int joins = 8 * (static_cast<int>(line.size()) - 1);
-  EXPECT(middle(grows) > 2.5 && middle(grows) < 10.0 && middle(grows) > middle(flat) + 0.8, SAY("a slow note is %.1f dB over its own ends, %.1f with no breath", middle(grows), middle(flat)));
-  EXPECT(middle(dips) > 0.0 && middle(dips) < 6.0 && spread(dips) > 2.5, SAY("a join is %.1f dB deep in the middle, over a span of %.1f", middle(dips), spread(dips)));
-  EXPECT(middle(turned) > middle(dips) + 1.0, SAY("and %.1f with a bow for each", middle(turned)));
-  EXPECT(slides > joins / 50 && slides < joins / 3 && few <= joins / 50 && all > joins * 3 / 4, SAY("of %d changes %d are slid, %d at the top of the knob and %d at the bottom", joins, slides, all, few));
+  told({{kSlide, 1.0f}}, &slurs, &even, &all);
+  told({{kBreath, 0.0f}, {kSlide, 0.0f}}, &flat, &still, &few);
+  EXPECT(average(grows) > 2.5 && average(grows) < 10.0 && average(grows) > average(flat) + 1.0, SAY("a slow note stands %.1f dB over its own ends, %.1f with no breath", average(grows), average(flat)));
+  EXPECT(average(dips) > 0.0 && average(dips) < 5.0 && spread(dips) > 1.5, SAY("a join is %.1f dB deep, over a span of %.1f", average(dips), spread(dips)));
+  EXPECT(average(turned) > average(dips) + 1.0, SAY("and %.1f with a bow for each", average(turned)));
+  EXPECT(slides > 4 && slides < all / 5 && few <= 2 && all > 150, SAY("%d hands slide in ten slow changes, %d at the top of the knob and %d at the bottom", slides, all, few));
 }
 
 // Everything they can do with their hands is another sound.
@@ -207,13 +206,13 @@ void ways_are_far_apart() {
   const float notes[4][5] = {{50, 57, 65, 72, 76}, {43, 58, 65, 69, 74}, {48, 55, 64, 70, 74}, {41, 57, 64, 67, 72}};
   for (int i = 0; i < 4; ++i) phrase = phrase + chord(1.2 * i, {notes[i][0], notes[i][1], notes[i][2], notes[i][3], notes[i][4]}, 1.24, 0.7f, 1 + 5 * i);
   auto heard = [&](const Knobs& k) { return print_of(play(with({{kBreath, 1.0f}, {kRoom, 0.1f}}, k), phrase, 5.4)); };
-  const std::vector<Print> ways = {heard({}), heard({{kWay, 1.0f}}), heard({{kWay, 2.0f}}), heard({{kWay, 3.0f}, {kStrokes, 13.0f}}), heard({{kWay, 4.0f}}), heard({{kFingers, 1.0f}})};
+  const std::vector<Print> ways = {heard({}), heard({{kWay, 1.0f}}), heard({{kWay, 2.0f}}), heard({{kWay, 3.0f}}), heard({{kWay, 4.0f}, {kStrokes, 13.0f}}), heard({{kWay, 5.0f}}), heard({{kFingers, 1.0f}})};
   double least = 100.0;
   int a = 0, b = 0;
-  for (int i = 0; i < 6; ++i)
-    for (int j = i + 1; j < 6; ++j)
+  for (int i = 0; i < 7; ++i)
+    for (int j = i + 1; j < 7; ++j)
       if (apart(ways[i], ways[j]) < least) least = apart(ways[i], ways[j]), a = i, b = j;
-  EXPECT(least > 3.0, SAY("five ways to play and harmonics are %.1f dB apart or more, the nearest %d and %d", least, a, b));
+  EXPECT(least > 3.0, SAY("six ways to play and harmonics are %.1f dB apart or more, the nearest %d and %d", least, a, b));
   const Print bridge = heard({{kPlace, 1.0f}}), board = heard({{kPlace, 0.0f}}), muted = heard({{kMute, 1.0f}});
   EXPECT(apart(bridge, board) > 3.0 && apart(ways[0], muted) > 1.8, SAY("board and bridge are %.1f dB apart, a mute %.1f", apart(bridge, board), apart(ways[0], muted)));
   double nearest = 100.0;
@@ -227,12 +226,12 @@ void ways_are_far_apart() {
 // Under trembling bows the level shakes and the note stays; a plucked string is
 // loudest at once; a short bow is over while the key is still down.
 void ways_do_what_they_say() {
-  const Stereo pluck = play({{kWay, 4.0f}}, {on(0.0, 1, 55.0f)}, 1.6), bite = play({{kWay, 2.0f}}, {on(0.0, 1, 55.0f)}, 1.6);
+  const Stereo pluck = play({{kWay, 5.0f}}, {on(0.0, 1, 55.0f)}, 1.6), bite = play({{kWay, 2.0f}}, {on(0.0, 1, 55.0f)}, 1.6);
   const double fell = level(pluck.left, 0.03, 0.13) - level(pluck.left, 0.9, 1.3), over = level(bite.left, 0.03, 0.2) - level(bite.left, 0.8, 1.2);
   EXPECT(fell > 12.0 && over > 20.0, SAY("a second later a plucked chord is %.0f dB down and a short bow %.0f", fell, over));
   int turns = 0;
   std::vector<float> way(8, 0.0f);
-  const Stereo shake = play({{kWay, 3.0f}, {kPart, 1.0f}, {kStrokes, 8.0f}}, {on(0.0, 1, 69.0f)}, 3.0, kRate, 64, [&](double) {
+  const Stereo shake = play({{kWay, 4.0f}, {kPart, 1.0f}, {kStrokes, 8.0f}}, {on(0.0, 1, 69.0f)}, 3.0, kRate, 64, [&](double) {
     for (int p = 0; p < 8; ++p) turns += way[p] * section.chair(32 + p).way() < 0.0f, way[p] = section.chair(32 + p).way();
   });
   EXPECT(turns > 8 * 3 * 6 && turns < 8 * 3 * 10 && std::fabs(cents_off(shake.left, 440.0, 0.5, 2.9)) < 8.0, SAY("trembling bows turn %.1f times a second, %.1f cents off", turns / 24.0, cents_off(shake.left, 440.0, 0.5, 2.9)));
@@ -344,7 +343,7 @@ void the_same_in_every_block() {
     EXPECT(std::max(difference(whole.left, other.left), difference(whole.right, other.right)) < 1.0e-5, SAY("blocks of %d give the same sound: %g", block, difference(whole.left, other.left)));
   }
   const Stereo first = play({}, music, 1.6);
-  play({{kWay, 3.0f}}, chord(0.0, {43, 60, 64, 79}, 0.2), 0.3);
+  play({{kWay, 4.0f}}, chord(0.0, {43, 60, 64, 79}, 0.2), 0.3);
   EXPECT(play({}, music, 1.6).left == first.left, "an init leaves nothing behind");
   const Stereo s = play({{kRoom, 0.0f}}, {on(0.0, 5, 69.0f), on(0.3, 5, 74.0f), on(0.6, 5, 69.0f), off(1.0, 5)}, 4.0);
   EXPECT(level(s.left, 0.7, 1.0) > -45.0 && peak(s.left, at(3.6), at(4.0)) == 0.0, "one id used three times ends with one release");

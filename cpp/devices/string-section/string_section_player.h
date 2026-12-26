@@ -101,7 +101,9 @@ class Player {
     cue_in_ = seconds;
     stops_in_ = -1.0f;
   }
+  void hush() { hushed_ = true; }
   void stop(float seconds) {
+    hushed_ = true;
     if (!sounds() && cue_ == kNothing) return;
     stops_in_ = seconds;
     // A note that was never begun is still played, if only just.
@@ -114,11 +116,20 @@ class Player {
   bool rings() const { return ring_ > 0.0f; }
   int wanted_key() const { return cue_ != kNothing ? cue_key_ : key; }
   bool free() const { return cue_ == kNothing && (!on_ || lifting_ || stops_in_ >= 0.0f); }
+  bool throws() const { return way_kind_ == kThrown; }
   float late() const { return late_; }
   float note() const { return static_cast<float>(kKinds[group_].open[string_]) + at_; }
   float way() const { return way_; }
   float goal() const { return cue_ != kNothing ? cue_note_ : static_cast<float>(kKinds[group_].open[string_]) + to_; }
   float bow_at() const { return on_ ? (way_ > 0.0f ? hair_ / kHair : 1.0f - hair_ / kHair) : 0.0f; }
+  // Told once a note how much the wood gives of it against its other notes, a player
+  // leans in or holds back by most of that.
+  bool asks_wood() const { return asks_wood_; }
+  void hears_wood(float db) {
+    asks_wood_ = false;
+    even_db_ = clamp(-0.7f * db, -7.0f, 7.0f);
+  }
+  float means() const { return midi_to_hz(static_cast<float>(kKinds[group_].open[string_]) + to_); }
   bool bows() const { return on_ && std::fabs(speed_) > 0.0f; }
   int string() const { return string_; }
   bool slides() const { return travel_ < 1.0f && travel_step_ < 14.0f; }
@@ -167,7 +178,7 @@ class Player {
   float own_from_ = 1.0f, own_opens_ = 1.0f, own_falls_ = 1.0f, own_breath_ = 0.0f, breath_ = 0.0f, own_db_ = 0.0f;
   float dip_ = 0.0f, dip_at_ = 0.01f, dip_back_ = 0.03f, dip_left_ = 0.0f, changing_ = 0.0f;
   float beat_left_ = 0.0f, beat_long_ = 0.1f, odd_ = 1.0f, waver_ = 0.0f, waver_to_ = 0.0f, waver_left_ = 0.0f;
-  float struck_ = 0.7f;
+  float struck_ = 0.7f, touch_ = 0.03f, lands_ = 1.0f, moved_ = 0.0f, slaps_ = 0.0f;
   // The left hand.
   int string_ = 1;
   float at_ = 2.0f, from_ = 2.0f, to_ = 2.0f, travel_ = 1.0f, travel_step_ = 0.0f, miss_ = 0.0f, mend_ = 0.0f;
@@ -182,6 +193,8 @@ class Player {
   // What the string was last told.
   float place_ = 0.1f, told_hz_ = 0.0f, told_ring_ = 0.0f, told_edge_ = 0.0f, lag_ = 3.0f;
   int told_string_ = -1;
+  bool asks_wood_ = false, hushed_ = false;
+  float even_db_ = 0.0f;
   float gain_ = 0.0f, sharp_ = 0.0f, rasp_ = 0.0f;
 };
 
