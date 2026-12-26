@@ -119,6 +119,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'two-echoes',
   'punch-desk',
   'broadcast-desk',
+  'club-mixer',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

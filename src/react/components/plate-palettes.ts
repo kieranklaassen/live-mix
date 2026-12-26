@@ -222,6 +222,7 @@ export const PLATE_PALETTES = {
   'two-echoes': { plate: '#c80082', ink: '#fff4fb', accent: '#ffd95e' },
   'punch-desk': { plate: '#fa0050', ink: '#000000', accent: '#fff4d6' },
   'broadcast-desk': { plate: '#008200', ink: '#ffffff', accent: '#ffdf7a' },
+  'club-mixer': { plate: '#aaff00', ink: '#101a00', accent: '#d10056' },
 } as const satisfies Record<string, PlatePalette>
 
 /**

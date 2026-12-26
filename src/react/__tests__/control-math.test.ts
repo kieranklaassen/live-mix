@@ -361,6 +361,7 @@ describe('the stock devices', () => {
       'cascade.repeats',
       'chamber-strings.players',
       'chord-clock.ratios',
+      'club-mixer.strip',
       'constellation.shuffle',
       'constellation.stars',
       'currents.bands',

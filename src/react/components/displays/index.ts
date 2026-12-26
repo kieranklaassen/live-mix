@@ -117,6 +117,7 @@ import { ROSE_WINDOW_FACES } from './rose-window'
 import { TWO_ECHOES_FACES } from './two-echoes'
 import { PUNCH_DESK_FACES } from './punch-desk'
 import { BROADCAST_DESK_FACES } from './broadcast-desk'
+import { CLUB_MIXER_FACES } from './club-mixer'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -235,4 +236,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...TWO_ECHOES_FACES,
   ...PUNCH_DESK_FACES,
   ...BROADCAST_DESK_FACES,
+  ...CLUB_MIXER_FACES,
 }
