@@ -47,7 +47,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   static constexpr int kRowSteps = 5;
   enum Second : int { kTogether = 0, kOwnKey, kFixed, kSlow };
   enum Play : int { kStruck = 0, kHeld, kPulse, kInRow };
-  enum Meter : int { kLight1 = 0, kLight2, kFolds, kStep };
+  enum Meter : int { kLight1 = 0, kLight2, kFolds, kStep, kFolds2, kPitch1, kPitch2, kApart };
 
   void init(float sample_rate) {
     using namespace two_gates;
@@ -189,9 +189,17 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       case kLight2:
         return running_ ? kit::min(1.0f, osc_[1].cell.n) : 0.0f;
       case kFolds:
-        return running_ ? fold_now_ : 0.0f;
+        return running_ ? folds_now_[0] : 0.0f;
       case kStep:
         return player_.running() && play() == kInRow ? static_cast<float>(player_.step() + 1) : 0.0f;
+      case kFolds2:
+        return running_ ? folds_now_[1] : 0.0f;
+      case kPitch1:
+        return running_ ? hz_now_[0] : 0.0f;
+      case kPitch2:
+        return running_ ? hz_now_[1] : 0.0f;
+      case kApart:
+        return running_ && second() == kOwnKey && !osc_[1].shared ? 1.0f : 0.0f;
       default:
         return 0.0f;
     }
@@ -559,7 +567,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       float folds = fold * (0.51f + 0.70f * felt + kLeanFold * lean) + motion * voltage + 0.45f * osc.draw.fold + 0.8f * (osc.slide.next() - 0.5f) +
                     kFoldDrift * drift * osc.fold_drift.next(kPeriod);
       folds = kit::clamp(folds * (o == 0 ? 1.0f : 0.75f + 0.25f * alone), 0.0f, 1.0f);
-      if (o == 0) fold_now_ = folds;
+      folds_now_[o] = folds;
+      hz_now_[o] = static_cast<float>(hz[o]);
       const float most = kFoldHz / (static_cast<float>(hz[o]) * swing[o]);
       const float drive = kit::max(FoldTable::kRestDrive,
                                    kit::min(most, FoldTable::kRestDrive + (FoldTable::kFullDrive - FoldTable::kRestDrive) *
@@ -690,7 +699,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   float summer_ = 1.0f, wire_ = 1.0f;
   float heard_falls_ = 0.0f;
   float last_first_ = 0.0f;
-  float fold_now_ = 0.0f;
+  float folds_now_[2] = {0.0f, 0.0f};  // what a display reads: how far each is folded,
+  float hz_now_[2] = {0.0f, 0.0f};     // and the pitch it has
   int ringing_out_ = 0;
   bool running_ = false;
   bool fixed_ = false;

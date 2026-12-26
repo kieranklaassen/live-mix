@@ -225,6 +225,26 @@
       "key": "step",
       "name": "Step of the row",
       "display": true
+    },
+    {
+      "key": "folds2",
+      "name": "Fold of the second now",
+      "display": true
+    },
+    {
+      "key": "pitch1",
+      "name": "Pitch of the first",
+      "display": true
+    },
+    {
+      "key": "pitch2",
+      "name": "Pitch of the second",
+      "display": true
+    },
+    {
+      "key": "apart",
+      "name": "A key for each",
+      "display": true
     }
   ],
   "presets": {

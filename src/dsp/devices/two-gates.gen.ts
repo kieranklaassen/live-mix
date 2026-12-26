@@ -282,6 +282,10 @@ export const TWO_GATES_METERS = {
   light2: { id: 1, name: 'Light in the second gate', unit: '', display: true },
   folds: { id: 2, name: 'Fold now', unit: '', display: true },
   step: { id: 3, name: 'Step of the row', unit: '', display: true },
+  folds2: { id: 4, name: 'Fold of the second now', unit: '', display: true },
+  pitch1: { id: 5, name: 'Pitch of the first', unit: '', display: true },
+  pitch2: { id: 6, name: 'Pitch of the second', unit: '', display: true },
+  apart: { id: 7, name: 'A key for each', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const TWO_GATES_DEVICE = defineWasmDevice({
