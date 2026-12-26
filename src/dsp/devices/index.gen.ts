@@ -798,7 +798,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'ear-shift', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'echo-memory', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 20 },
   { id: 'ember', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'ensemble-poly', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'ensemble-poly', instrument: true, samples: false, zones: false, meters: 29, memoryMb: 4 },
   { id: 'expanse', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 6 },
   { id: 'falling', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 10 },
   { id: 'feedback', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
