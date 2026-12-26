@@ -812,6 +812,38 @@ point, in short:
 | `wire-lantern`   | The default on a slow chord: every note carries its own fourth under its octave, which may cloud close chords. Bow models no friction, and the solids are 2 to 3 dB apart under Breath.                                                |
 | `singing-sand`   | Dry from the middle up in Far rain and Flint plucks, where single grains may sound like a bad line, and the bottom of Lockstep, which may be too weak to play a tune on.                                                               |
 
+### The studio of December: what measurement says is weak
+
+Nine instruments, two effects and seven mixing desks. The owner has heard short
+clips of some of them and asked for a cello that joins its notes like a person,
+and for desks that give way smoothly; both were made anew, and he has heard the
+cello's phrase since. Everything else below was measured and not listened to.
+What each device was left with is in full in `cpp/devices/<id>/WEAK.md`. In short:
+
+| Device           | Listen first, and what is weak                                                                                                                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ensemble-poly`  | The default on a slow chord: many players, or a shimmer? Near the top of Resonance the filter plays a note of its own. "Left running" goes on after the keys are let go until another way of playing is chosen.            |
+| `three-waves`    | Push turned from none to half on a low held note, then to full: the bass comes up, then a growl. With much Resonance the loop can break into a howl. Saw and wide pulse are 0.5 dB apart.                                  |
+| `step-line`      | A slow low line with joined keys. The rows of steps are 1 to 3 dB apart, since they differ in where the steps fall. How far a slide strays from Glide is chance, and may sound careless.                                   |
+| `fingertip`      | A slow tune on String: do the joins, the lean and the shaking belong to one hand? The lowest String keys, hardly touched or pressed hard near the front, are rough. Skin is some 20 dB softer at the back.                 |
+| `solo-cello`     | A slow line on the D string. A finger begins to roll sooner than players' do, a held note is cleaner between its partials than a recording, and the goal of a line is guessed. Four strings sound at once.                 |
+| `two-gates`      | One note played softly, hard and four times quickly; then Fold up slowly under a low note. Deep Bend with Gate on Level is bright over 5 kHz. A soft stroke on a cold gate is very dull.                                   |
+| `ribbon`         | A slow melody with keys held into each other, then the same detached. A key struck within 30 ms of the last slides and a later one is struck, so loose playing has both. The pedal's joins can flutter.                    |
+| `glow-organ`     | A cluster built one key at a time: do held keys give way? What two keys make between them lies 37 dB under, which may be too little. The bounce times of the contacts are guessed.                                         |
+| `struck-filters` | One low key struck again and again at one force. Press feeds the filters and does not damp. The first quarter of Grit is faint, and high keys with a short Ring are nearly all click.                                      |
+| `channel-strip`  | Drive turned slowly from 0.4 to 1 on a mix: no stair. The defaults hold loud notes by some 10 dB, so a full mix is better begun from Master glue. Quick settings of the compressor make dirt on chords.                    |
+| `two-echoes`     | "One on each side" on a plucked line, then Old Time turned while a chord repeats. At the top of Repeats a loop finds one tone and holds it. The choices of Sides are places and measure 1 to 3 dB apart.                   |
+| `broadcast-desk` | A whole mix on the desk against the same mix without, equally loud: more under 60 Hz, a little less over 500 Hz. The limiter's first stroke after a silence passes, and bleed is heard on wide sounds alone.               |
+| `iron-desk`      | A mix through the sum with Gain at 0, 8 and 16: the lows swell behind the kick and the top turns soft. A pushed channel gives a decibel less from 60 to 250 Hz, and a loud kick moves what plays beside it by some 3 dB.   |
+| `valve-desk`     | A mix pushed 10 dB over home: it sinks by 4 to 6 dB, fuller below and softer on top, and comes back slowly. Warm, or restless? With every knob at the top a peak can pass far over full scale.                             |
+| `punch-desk`     | Drums in a group with Gain at 8 and Snap from none to full: a crack, or a click? A driven mix gets up to 3 dB brighter round 8 kHz, and Gain near its top holds a loud mix by about 9 dB.                                  |
+| `glue-desk`      | A hot mix on the sum, switched off and on. It still moves by 2.6 dB in a beat there. Drums with Gain over 10 come out up to 7 dB quieter, and Threshold over 0 does nothing with Gain at 0.                                |
+| `cassette-desk`  | A held piano: it swings by 2 cents, 3 at the slow speed. Breathing past the middle can seem to pump on a dense mix, and a channel gets thin and boxy with Gain from 18 on.                                                 |
+| `club-mixer`     | A mix at the sum with Gain at 0 and at 8: the middle leans back round each kick, and that is to read as groove. The lows thrown out and back are gone in 40 ms. A desk on every track and on the sum adds its swell twice. |
+
+At a home level the three places of each desk, and the desks themselves, are
+close to one another. They part as they are pushed.
+
 ## Effect presets
 
 Every effect comes with presets of its own: sixteen each or more (Band Pulse,
