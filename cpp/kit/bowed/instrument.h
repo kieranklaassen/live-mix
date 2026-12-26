@@ -49,14 +49,15 @@ struct Instrument {
   // share of a period it takes besides, and how much more of its edge a string keeps when no hair lies on it.
   float pluck_quick = 0.0f, pluck_soft = 0.0f, pluck_lags = 0.0f, pluck_edge = 1.0f;
   float turns_in = 0.0f, turn_floats = 0.0f;   // seconds a turn takes, and how much of the weight goes meanwhile
-  float leans_edge = 0.0f;   // dB more edge for a key as hard as can be
-  float leans_loud = 1.0f;   // how much of what leans is left past the usual touch
+  // Seconds after which a bow turns under a held note, very soft and very loud, however
+  // much hair is left: nobody draws one to its end.
+  float turns_soft = 0.0f, turns_loud = 0.0f;
   float rounds = 0.0f;       // dB less edge for each octave a note lies over 500 Hz
   // From a breath to all there is: dB a very soft key and a very hard one lie farther
-  // out than the usual touch would take them, how far the bow goes over to the board
-  // and to the bridge with that, how much lighter and heavier it lies, and how much
-  // narrower and wider the finger rolls.
-  float soft_far = 0.0f, loud_far = 0.0f, leans_place = 0.0f, leans_press = 0.0f, leans_roll = 0.0f;
+  // out than the usual touch would take them, how much lighter and heavier the bow lies
+  // with that, and how much narrower and wider the finger rolls. The colour stays nearly
+  // what it is: players who are 10 or 20 dB softer keep it within 2.
+  float soft_far = 0.0f, loud_far = 0.0f, leans_press = 0.0f, leans_roll = 0.0f;
   // How a thrown stick meets the string: seconds it stays there and periods more, and
   // whether the string rings on under it as long as it can.
   float touches = 0.0f, touches_more = 0.0f;
