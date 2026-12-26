@@ -39,7 +39,7 @@ export const CASSETTE_DESK_PARAMS = {
     taper: 'linear',
     unit: 'dB',
     description:
-      'How hard the sound is sent into the small amplifier and onto the tape. The level is given back. Far up it crunches, first on the strokes and then all through.',
+      'How hard the sound is sent into the small amplifier and onto the tape. The level is given back. Far up it crunches, and in a channel it gets tight and boxy too.',
   },
   amount: {
     id: 3,
@@ -107,7 +107,7 @@ export const CASSETTE_DESK_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the noise reduction is off. Up lets strokes stand out and lifts what follows them, hiss and all, while quiet passages sink and lose their highs.',
+      'How far the noise reduction is off. Up lets strokes stand out and lifts what follows them, hiss and all, and faint highs go dull until the next stroke.',
   },
   wow: {
     id: 9,
@@ -152,7 +152,7 @@ export const CASSETTE_DESK_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much the tracks beside each other hear of one another. Up draws left and right together, the highs before the rest.',
+      'How much the tracks beside each other hear of one another. Up draws left and right together, the highs first. What is alike on both sides has nothing to leak.',
   },
   hiss: {
     id: 13,
@@ -202,17 +202,25 @@ export const CASSETTE_DESK_DESCRIPTOR = wasmDeviceDescriptor(CASSETTE_DESK_DEVIC
     'A channel, a group or the sum of a small mixer with a four-track cassette deck built in: a narrow, warm band, a pitch that is never still and a noise reduction that breathes.',
   presets: {
     'Voice on track two': { strip: 2, gain: 8, low: -6, high: 4, breathing: 0.55, wow: 0.2 },
-    'Crunch with no tape': { tape: 2, gain: 26, low: 1, high: -5, output: 1 },
-    'Crunched drum room': { gain: 23, breathing: 0.8, speed: 0, low: 2, high: 3, output: -1 },
+    'Crunch with no tape': { tape: 2, gain: 26, low: 1, high: -5, output: -2 },
+    'Crunched drum room': { gain: 23, breathing: 0.8, speed: 0, low: 2, high: 3, output: -3 },
     'Drums on cassette': { place: 1, gain: 11, breathing: 0.5, low: 4, high: 2, wow: 0.15 },
     'Copied four times': { bounces: 4, wear: 0.35, hiss: 0.25, wow: 0.35 },
     'Seasick keys': { speed: 0, wow: 0.95, breathing: 0.3, high: 3 },
     'Left in the sun': { speed: 0, wear: 1, wow: 0.65, hiss: 0.45, low: -3 },
-    'The hiss breathes': { hiss: 0.85, breathing: 1, gain: 4, strip: 3 },
+    'The hiss breathes': { hiss: 1, breathing: 0.75, gain: 5, strip: 3 },
     'Open and steady': { gain: -4, wow: 0.12, breathing: 0.05, wear: 0, leak: 0.05, high: 3 },
-    'Loud highs go soft': { gain: 11, high: 10, low: 2, breathing: 0.1 },
+    'Loud highs go soft': { gain: 13, high: 10, low: 1, breathing: 0.05, output: -1 },
     'Round bass': { gain: 11, low: 6, high: -9, wow: 0.12, breathing: 0.1, output: -2 },
-    'Small and near': { gain: 9, low: -10, high: 6, breathing: 0.45, output: 2 },
+    'Small and near': {
+      speed: 0,
+      gain: 5,
+      low: -10,
+      high: 7,
+      wow: 0.2,
+      breathing: 0.05,
+      output: 1,
+    },
     'Pads that sway': {
       speed: 0,
       wow: 0.6,

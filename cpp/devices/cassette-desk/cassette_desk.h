@@ -15,6 +15,7 @@
 // - A channel has the input amplifier (console.h). It runs on a low voltage,
 //   so it stops soon and sooner to one side. Up to full level it is clean,
 //   and Gain up to 30 dB is there to run it into its rails step by step.
+//   Turned up it loses the lowest lows and the top, as its gain is bought.
 //   A group and the sum have an adding amplifier in its place.
 // - The tape (tape.h) is in a channel and in a group. In the sum it stands
 //   still, unless Tape says otherwise, and what is left is the amplifier and
@@ -209,7 +210,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
       case kHigh: high_.set(param(kHigh), primed()); break;
       case kSpeed: fast_.set(param(kSpeed) > 0.5f ? 1.0f : 0.0f, primed()); break;
       case kBreathing: breathing_.set(param(kBreathing), primed()); break;
-      case kWow: wow_.set(std::pow(param(kWow), 1.6f), primed()); break;
+      case kWow: wow_.set(std::pow(param(kWow), 1.4f), primed()); break;
       case kWear: wear_.set(param(kWear), primed()); break;
       case kBounces: passes_.set(1.0f + std::floor(param(kBounces) + 0.5f), primed()); break;
       case kLeak: leak_.set(param(kLeak), primed()); break;
@@ -363,7 +364,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     deck_.flaws = kit::min(1.0f, 0.35f * wear * wear * passes * (0.7f + 0.6f * edge_.value));
     deck_.depth = share * (0.25f + 0.75f * wear);
     times_ = passes;
-    near_ = share * slow * passes * (0.02f * (0.5f + edge_.value) + 0.9f * wear * wear);
+    near_ = share * slow * passes * (0.02f * (0.5f + edge_.value) + 0.9f * wear * std::sqrt(std::sqrt(wear)));
     band_.set(fast_.value, share * passes, 0.5f * (left.low_corner + right.low_corner), 0.5f * (left.high_corner + right.high_corner));
     tape_.set_breathing(breathing_.value);
     tape_.set_hold(kHold);
@@ -371,14 +372,14 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     const float leak = leak_.value;
     leaking_ = leak > 0.0f || moving;
     // -60 dB at the bottom, -17 at the top, and again with each pass.
-    const float across = leak > 0.0f ? kit::min(-60.0f + 42.0f * std::sqrt(leak) + 10.0f * std::log10(passes), -13.0f) : -120.0f;
+    const float across = leak > 0.0f ? kit::min(-60.0f + 43.0f * std::sqrt(leak) + 10.0f * std::log10(passes), -12.0f) : -120.0f;
     bleed_.set(across, 3500.0f);
 
     kit::StageSpec small;
     small.up = 2.6f, small.down = 2.0f, small.knee = 1.0f;
-    small.shift = 0.4f, small.conduct = 0.8f, small.recover = 0.06f;
+    small.shift = 0.4f, small.conduct = 0.8f, small.recover = 0.06f, small.second = 0.006f;
     input_.set(left.bend(small), right.bend(small));
-    small.up = 2.4f, small.down = 2.2f, small.shift = 0.0f;
+    small.up = 2.4f, small.down = 2.2f, small.shift = 0.0f, small.second = 0.003f;
     adding_.set(left.bend(small), right.bend(small));
     turned_ = moving;
   }
@@ -393,14 +394,17 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     all_.share = all_.in == 0.0f ? 0.0f : share;
     at_input_ = part_of(at.input);
     at_sum_ = part_of(at.sum);
+    input_.set_gain(at_input_.in);
     // A group draws half of what the whole mix draws from the supply.
     leaning_ = at_sum_.share * at.output * at.output;
     // What a piece of music at home level loses on average to the rails, the
     // tape and the supply, for each drive: so Gain changes how the desk
     // sounds and not how loud. Measured, and followed within 1 dB.
     const float over = 20.0f * std::log10(kit::max(drive, 1.0e-3f)) - 8.0f;
-    const float slope = 1.3f + at.sum * (0.2f + 1.1f * at.output * at.output) + tape_share_ * (2.05f - 0.35f * at.sum);
-    const float lost = slope * std::log(1.0f + std::exp(0.2f * over)) - 0.15f;
+    const float slope = 1.3f + at.sum * (0.35f + 0.95f * at.output * at.output) + tape_share_ * (2.05f - 0.35f * at.sum);
+    // Far up the input's own corners take from it too.
+    const float thinned = 0.55f * at.input * std::log(1.0f + std::exp(0.3f * (over - 14.0f)));
+    const float lost = slope * std::log(1.0f + std::exp(0.2f * over)) + thinned + 0.05f - 0.2f * tape_share_;
     lift_ = 1.0f + all_.share * (kit::db_to_gain(lost) - 1.0f);
   }
   kit::Heat part_of(float part) const {

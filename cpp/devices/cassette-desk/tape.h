@@ -71,15 +71,17 @@ class Follower {
 
 // A cassette has some 50 dB between its hiss and where it is full, so the
 // desk squeezes what goes onto it 2 : 1 and opens it again by as much when it
-// comes off. In a perfect world the two cancel. Three things keep them from it, and `breathing` is how far off
-// they are:
+// comes off. In a perfect world the two cancel. Four things keep them from
+// it, and `breathing` is how far off they are:
 //
 //   - the squeezing is late on a stroke, so its front goes onto the tape hot
 //     and stands out;
 //   - the opening is late in closing, so what follows a stroke is lifted, hiss
 //     and all, and sinks back;
-//   - it opens too far: what is quiet gets quieter, and duller, since the
-//     highs are what it listens to most.
+//   - it opens too far: what is quiet gets quieter;
+//   - and it has a second opening for the highs alone, that listens to them
+//     alone. Where they are faint it shuts too far, so a sound goes dull
+//     between two strokes of a cymbal and clears with each.
 //
 // The tape is a slow thing before it is a bent one. As it fills, less stays on
 // it, and the opening takes away as much again: a loud passage is held down
@@ -96,12 +98,14 @@ class Tape {
     rate_ = rate;
     peaks_.init(rate);
     high_peaks_.init(rate);
+    air_peaks_.init(rate);
     load_ = 1.0 - std::exp(-kit::kTwoPi * 1500.0f / (2.0f * rate));
     const double turn = std::tan(kit::kPi * 5000.0 / (2.0 * rate));
     split_ = turn / (1.0 + turn);
     level_.set_times(0.003f, 0.08f, rate);
     fill_.set_times(0.012f, 0.24f, rate);
     rub_.set_times(0.0015f, 0.05f, rate);
+    air_.set_times(0.002f, 0.045f, rate);
     set_breathing(0.0f);
     reset();
   }
@@ -109,12 +113,14 @@ class Tape {
   void reset() {
     peaks_.reset();
     high_peaks_.reset();
+    air_peaks_.reset();
     level_.reset(0.0);
     fill_.reset(0.0);
     rub_.reset(0.0);
+    air_.reset(0.0);
     squeeze_.reset(1.0 / 8.0);
     open_.reset(1.0 / 8.0);
-    held_ = low_ = kit::Two{};
+    held_ = low_ = under_ = kit::Two{};
     lift_ = kit::two(8.0), given_ = kit::two(1.0), total_ = kit::two(1.0);
     dull_ = kit::Two{};
     opened_ = kit::two(1.0 / 8.0);
@@ -132,6 +138,7 @@ class Tape {
   void tick() {
     peaks_.tick();
     high_peaks_.tick();
+    air_peaks_.tick();
   }
 
   // Once a sample, what goes onto the tape times the drive: `before` is half
@@ -158,11 +165,15 @@ class Tape {
     total_ = given_ * front * (opened_ / need) * (1.0 - 0.45 * b * shut);
 
     // The highs of what is on the tape rub each other out as it fills.
-    const kit::Two first = over_the_split(before), then = over_the_split(driven);
+    const kit::Two first = over_the_split(before, &low_), then = over_the_split(driven, &low_);
     const kit::Two high = kit::over(kit::size_of(first), kit::size_of(then));
     low_ = kit::size_of(low_) < 1.0e-15 ? kit::two(0.0) : low_;
     const kit::Two rubbed = rub_.take(kit::under(high_peaks_.take(high) * lift_, kit::two(1.5)));
-    dull_ = kRub * rubbed * rubbed * rubbed + 0.8 * b * shut;
+    // Split once more, so that a bass does not hold the highs' opening up.
+    const kit::Two top = kit::over(kit::size_of(over_the_split(first, &under_)), kit::size_of(over_the_split(then, &under_)));
+    under_ = kit::size_of(under_) < 1.0e-15 ? kit::two(0.0) : under_;
+    const kit::Two air = kit::root_of(kit::under(air_.take(air_peaks_.take(top)) * (1.0 / kAir), kit::two(1.0)));
+    dull_ = kRub * rubbed * rubbed * rubbed + kShut * b * (1.0 - air);
   }
 
   // Twice a sample, in place: onto the tape and off it. `share` fades it all.
@@ -181,7 +192,7 @@ class Tape {
   // Goes on by itself while the desk sleeps, until nothing is left. True when
   // it is at rest.
   bool rest() {
-    if (fill_.value()[0] + fill_.value()[1] == 0.0 && opened_[0] + opened_[1] == 0.25) return true;
+    if (fill_.value()[0] + fill_.value()[1] + air_.value()[0] + air_.value()[1] == 0.0 && opened_[0] + opened_[1] == 0.25) return true;
     listen(kit::Two{}, kit::Two{});
     return false;
   }
@@ -194,20 +205,22 @@ class Tape {
   float held(int side) const { return static_cast<float>(given_[side]); }
 
  private:
-  kit::Two over_the_split(kit::Two x) {
-    const kit::Two way = split_ * (x - low_), under = low_ + way;
-    low_ = under + way;
+  kit::Two over_the_split(kit::Two x, kit::Two* low) const {
+    const kit::Two way = split_ * (x - *low), under = *low + way;
+    *low = under + way;
     return x - under;
   }
 
-  static constexpr float kFlux = 0.4f;
-  static constexpr double kRub = 40.0;
+  static constexpr float kFlux = 0.36f;
+  static constexpr double kRub = 36.0;
+  static constexpr double kAir = 0.03;   // the highs over which their own opening stands open
+  static constexpr double kShut = 1.6;  // how far off the head it feels where there are none
 
   float rate_ = 48000.0f, breathing_ = 0.0f;
   double load_ = 0.1, split_ = 0.5, hold_ = 0.5;
-  Peaks peaks_, high_peaks_;
-  Follower level_, fill_, rub_, squeeze_, open_;
-  kit::Two held_ = {}, low_ = {}, dull_ = {};
+  Peaks peaks_, high_peaks_, air_peaks_;
+  Follower level_, fill_, rub_, air_, squeeze_, open_;
+  kit::Two held_ = {}, low_ = {}, under_ = {}, dull_ = {};
   kit::Two lift_ = {8.0, 8.0}, given_ = {1.0, 1.0}, total_ = {1.0, 1.0}, opened_ = {0.125, 0.125};
 };
 

@@ -16,26 +16,45 @@ namespace cassette_desk_dsp {
 // an amplifier that stands at its rail for a part of each wave has nothing
 // left for them in that time, so on average they are let down by as much as
 // the lows are cut, as a gain and not as a bend.
+//
+// The gain of the input is set by one resistor to ground with a capacitor in
+// series, and it is bought with speed. So the further it is turned up, the
+// higher the corner under which the capacitor lets the gain fall back to one,
+// and the lower the corner over which the amplifier cannot follow: 4 Hz and
+// far past hearing with no gain, 100 Hz and 10 kHz at the top. That is why
+// such an input gets tighter and boxier as it is made to crunch, where the
+// adding amplifier, whose gain stands still, stays full.
 class SmallAmp {
  public:
   void init(float rate) {
     pole_ = 1.0 - std::exp(-kit::kTwoPi * 2200.0f / (2.0f * rate));
+    turn_ = kit::kPi / (2.0f * rate);
+    set_gain(1.0f);
     stage_.init(2.0f * rate);
     peaks_.init(rate);
     level_.set_times(0.003f, 0.07f, rate);
     reset();
   }
   void reset() {
-    stage_.reset();
     peaks_.reset();
     level_.reset(0.0);
-    held_ = kit::Two{};
+    empty();
     left_ = kit::two(0.0);
   }
   // The same, but for the level, which goes on falling by itself.
   void empty() {
     stage_.reset();
-    held_ = kit::Two{};
+    held_ = under_ = slow_ = kit::Two{};
+  }
+  // The input's own two corners, for how far its gain is up, 1 for none.
+  void set_gain(float gain) {
+    const float up = kit::max(gain, 1.0f);
+    const float low = std::tan(turn_ * kUnderHz * up), top = std::tan(kit::min(turn_ * kOverHz / up, 1.4f));
+    under_pole_ = low / (1.0f + low);
+    slow_pole_ = top / (1.0f + top);
+    thin_ = 1.0 - 1.0 / up;
+    // The upper corner comes into hearing from here on.
+    slowed_ = kit::clamp((up - 2.0f) * 0.25f, 0.0f, 1.0f);
   }
   void set(const kit::StageSpec& left, const kit::StageSpec& right) { stage_.set(left, right); }
   void tick() { peaks_.tick(); }
@@ -53,9 +72,20 @@ class SmallAmp {
 
   // Twice a sample, in place.
   void process(float* left, float* right, const kit::Heat& heat) {
-    const kit::Two x = {*left, *right};
+    kit::Two x = {*left, *right};
+    if (thin_ > 0.0) {
+      const double share = heat.share;
+      const kit::Two rise = under_pole_ * (x - under_), under = under_ + rise;
+      under_ = settled(under + rise);
+      x = x - share * thin_ * under;
+      const kit::Two way = slow_pole_ * (x - slow_), slow = slow_ + way;
+      slow_ = settled(slow + way);
+      x += share * slowed_ * (slow - x);
+      *left = static_cast<float>(x[0]);
+      *right = static_cast<float>(x[1]);
+    }
     held_ += pole_ * (x - held_);
-    held_ = kit::size_of(held_) < 1.0e-15 ? kit::two(0.0) : held_;
+    held_ = settled(held_);
     const float low_left = static_cast<float>(held_[0]), low_right = static_cast<float>(held_[1]);
     float l = low_left, r = low_right;
     stage_.process(&l, &r, heat);
@@ -65,11 +95,16 @@ class SmallAmp {
   }
 
  private:
+  static constexpr float kUnderHz = 3.5f;
+  static constexpr float kOverHz = 320000.0f;
+  static kit::Two settled(kit::Two x) { return kit::size_of(x) < 1.0e-15 ? kit::two(0.0) : x; }
+
   kit::Stage stage_;
   Peaks peaks_;
   Follower level_;
-  double pole_ = 0.1;
-  kit::Two held_ = {}, left_ = {};
+  float turn_ = 1.0e-5f;
+  double pole_ = 0.1, under_pole_ = 0.0, slow_pole_ = 1.0, thin_ = 0.0, slowed_ = 0.0;
+  kit::Two held_ = {}, left_ = {}, under_ = {}, slow_ = {};
 };
 
 // A box that runs from a wall plug: every amplifier of the output hangs on
@@ -231,7 +266,7 @@ class Band {
       return;
     }
     // A wave of 6 cm: 45 Hz past the head at the slow speed, 90 at the fast.
-    const float bump = kit::lerp(1.0f, 0.68f, fast) * kBump * std::sqrt(times) * kit::min(1.0f, std::sqrt(times));
+    const float bump = kit::lerp(1.0f, 0.8f, fast) * kBump * std::sqrt(times) * kit::min(1.0f, std::sqrt(times));
     curve_[0].bell(45.0f * std::exp2(fast) * low, bump, 0.85f);
     curve_[1].low_cut(28.0f * low * std::sqrt(std::sqrt(times)), 0.8f);
     // Two cuts in a row, set so that 3 dB for each pass are gone at `top`, and
@@ -251,8 +286,8 @@ class Band {
 
  private:
   static constexpr float kBump = 2.6f;
-  static constexpr float kSlowTop = 8700.0f;  // 3 dB down after one pass
-  static constexpr float kFasterTop = 0.79f;  // and 15 kHz at the fast speed
+  static constexpr float kSlowTop = 8200.0f;  // 3 dB down after one pass
+  static constexpr float kFasterTop = 0.68f;  // and 13 kHz at the fast speed
 
   kit::Curve curve_[2];
   kit::Section of_[2];

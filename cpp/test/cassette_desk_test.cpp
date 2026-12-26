@@ -3,6 +3,7 @@
 // is asked to, and that nothing in it clicks, drifts or runs away.
 
 #include "../devices/cassette-desk/cassette_desk.h"
+#include "cassette_desk_test_input.h"
 #include "cassette_desk_test_sound.h"
 #include "support/test_kit.h"
 
@@ -13,13 +14,11 @@ using namespace cassette_desk_test;
 
 namespace {
 
-constexpr float kOn = 1.0f, kOff = 2.0f;  // the choices of Tape after By place
-
 // --- at rest -----------------------------------------------------------------------------------
 
 void test_band() {
   // The sum has no tape and is flat. A channel and a group are not, and that
-  // is what they are for: a hill in the lows, and the top going from 13 kHz on.
+  // is what they are for: a hill in the lows, and the top going from 11 kHz on.
   for (float place : {0.0f, 1.0f, 2.0f}) {
     const Setting here = still({{kPlace, place}});
     const double middle = response(here, 1000.0f);
@@ -34,7 +33,7 @@ void test_band() {
   }
   for (float speed : {0.0f, 1.0f}) {
     const Setting here = still({{kSpeed, speed}});
-    const float hill = speed < 0.5f ? 45.0f : 90.0f, top = speed < 0.5f ? 8500.0f : 14800.0f;
+    const float hill = speed < 0.5f ? 45.0f : 90.0f, top = speed < 0.5f ? 8100.0f : 13000.0f;
     const double middle = response(here, 700.0f), bump = response(here, hill) - middle, under = response(here, 20.0f) - middle;
     const double at_top = response(here, top) - middle;
     say("speed %g: %+.1f dB at %g Hz, %+.1f at 20 Hz, %+.1f at %g Hz", speed, bump, hill, under, at_top, top);
@@ -310,6 +309,18 @@ void test_breathing() {
   };
   say("quiet highs against the quiet middle: %+.1f dB with no breathing, %+.1f at full", tilt(0.0f), tilt(1.0f));
   EXPECT(tilt(1.0f) < tilt(0.0f) - 3.0, label);
+  // The highs' own opening shuts between two strokes of a cymbal, whatever
+  // the bass does: a faint 9 kHz under a loud 80 Hz, against the same after a
+  // loud 9 kHz.
+  const auto faint = [&](float amount) {
+    std::vector<float> both = sine(80.0f, 1.2f, kRate, 0.3f);
+    const std::vector<float> high = sine(9000.0f, 1.2f, kRate, 0.003f);
+    for (size_t i = 0; i < both.size(); ++i) both[i] += high[i];
+    start(still({{kBreathing, amount}}));
+    return db(tone_level(run(desk, both).left, 9000.0, kRate, kSettled) / 0.003);
+  };
+  say("a faint 9 kHz over a loud bass: %+.1f dB with no breathing, %+.1f as it stands at first, %+.1f at full", faint(0.0f), faint(0.2f), faint(1.0f));
+  EXPECT(faint(1.0f) < faint(0.0f) - 5.0 && faint(0.2f) < faint(0.0f) - 0.3, label);
   // The hiss stands up behind a stroke and lies down again.
   for (float amount : {0.0f, 1.0f}) {
     start(still({{kBreathing, amount}, {kHiss, 1.0f}}));
@@ -332,10 +343,10 @@ void test_breathing() {
 void test_leak() {
   double last = -200.0;
   for (float leak : {0.0f, 0.15f, 0.5f, 1.0f}) {
-    start(still({{kLeak, leak}}));
+    start(still({{kLeak, leak}, {kBreathing, 0.0f}}));
     const Stereo y = run(desk, sine(1000.0f, 1.0f, kRate, 0.1f), silence(1.0f, kRate));
     const double across = db(tone_level(y.right, 1000.0, kRate, kSettled) / tone_level(y.left, 1000.0, kRate, kSettled));
-    start(still({{kLeak, leak}}));
+    start(still({{kLeak, leak}, {kBreathing, 0.0f}}));
     const Stereo z = run(desk, sine(8000.0f, 1.0f, kRate, 0.1f), silence(1.0f, kRate));
     const double high = db(tone_level(z.right, 8000.0, kRate, kSettled) / tone_level(z.left, 8000.0, kRate, kSettled));
     say("leak %g: the empty side hears %.0f dB at 1 kHz and %.0f at 8", leak, across, high);
@@ -461,35 +472,6 @@ void test_hiss() {
 
 // --- nothing wrong -----------------------------------------------------------------------------
 
-// Every knob thrown from end to end and back while a low tone sounds, against
-// the same tone with the knob standing at either end.
-void test_clicks() {
-  const std::vector<float> x = sine(110.0f, 1.0f, kRate, 0.35f);
-  const Setting busy = {{kLow, 3.0f}, {kHigh, 3.0f}, {kGain, 4.0f}, {kWow, 0.6f}};
-  double worst = -200.0;
-  for (int id = 0; id < kNumParams; ++id) {
-    const float ends[2] = {kParamMin[id], kParamMax[id]};
-    double calm = 0.0;
-    for (float value : ends) {
-      start(with(busy, {{id, value}}));
-      calm = std::max(calm, edge(run(desk, x).left, 24000, 48000));
-    }
-    start(with(busy, {{id, ends[0]}}));
-    Stereo y = run(desk, std::vector<float>(x.begin(), x.begin() + 24000));
-    for (int part = 0; part < 4; ++part) {
-      desk.set_param(id, ends[1 - part % 2]);
-      const auto from = x.begin() + 24000 + part * 6000;
-      y = concat(y, run(desk, std::vector<float>(from, from + 6000)));
-    }
-    const double moved = edge(y.left, 24000, 48000);
-    const double over = db(std::max(moved - calm, 1.0e-9));
-    worst = std::max(worst, over);
-    std::snprintf(label, sizeof label, "control %d thrown end to end: %.0f dBFS over 5 kHz, %.0f standing still", id, db(moved), db(calm));
-    EXPECT(over < -58.0, label);
-  }
-  say("of %d controls thrown end to end the loudest adds %.0f dBFS over 5 kHz", static_cast<int>(kNumParams), worst);
-}
-
 void test_blocks_and_sleep() {
   // Sound, a silence long enough to sleep in with knobs turned in it, sound.
   const auto play = [&](int block) {
@@ -584,7 +566,7 @@ int main() {
   // Output is 12 dB up, Low and High 10 each, over rails at 1.7: 21 at most.
   spec.max_peak = 21.0f;
   check_effect(desk, spec, 48000.0f);
-  for (const auto test : {test_band, test_none, test_smooth, test_crunch, test_hold, test_highs, test_pitch, test_wear, test_bounces,
+  for (const auto test : {test_band, test_none, test_smooth, test_crunch, test_corners, test_letting_go, test_hold, test_highs, test_pitch, test_wear, test_bounces,
                           test_breathing, test_leak, test_sum, test_equaliser, test_strips, test_hiss, test_clicks, test_blocks_and_sleep,
                           test_rates, test_bad_input, test_cost})
     test();

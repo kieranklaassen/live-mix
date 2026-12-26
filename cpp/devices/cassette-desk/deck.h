@@ -92,8 +92,8 @@ class Motor {
 
   void turn(int64_t tick, double now, float speed, float share, float* late, float* pace) const {
     static constexpr float kHz[kWheels] = {0.29f, 0.53f, 0.86f, 1.31f, 7.2f, 14.4f};
-    // The swing of each in speed; a hundredth in all when they meet.
-    static constexpr float kSwing[kWheels] = {0.0012f, 0.0030f, 0.0020f, 0.0024f, 0.0011f, 0.0003f};
+    // The swing of each in speed; a little over a hundredth when they meet.
+    static constexpr float kSwing[kWheels] = {0.0008f, 0.0024f, 0.0024f, 0.0045f, 0.0016f, 0.0004f};
     // The capstan's part comes and goes with how the tape is held.
     const float hold = 0.65f + 0.35f * wheel(now, 0.41, start_[2]);
     for (int i = 0; i < kWheels; ++i) {

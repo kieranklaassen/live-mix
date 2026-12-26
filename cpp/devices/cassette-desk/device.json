@@ -51,7 +51,7 @@
       "max": 30,
       "default": 0,
       "unit": "dB",
-      "description": "How hard the sound is sent into the small amplifier and onto the tape. The level is given back. Far up it crunches, first on the strokes and then all through."
+      "description": "How hard the sound is sent into the small amplifier and onto the tape. The level is given back. Far up it crunches, and in a channel it gets tight and boxy too."
     },
     {
       "key": "amount",
@@ -99,7 +99,7 @@
       "min": 0,
       "max": 1,
       "default": 0.2,
-      "description": "How far the noise reduction is off. Up lets strokes stand out and lifts what follows them, hiss and all, while quiet passages sink and lose their highs."
+      "description": "How far the noise reduction is off. Up lets strokes stand out and lifts what follows them, hiss and all, and faint highs go dull until the next stroke."
     },
     {
       "key": "wow",
@@ -132,7 +132,7 @@
       "min": 0,
       "max": 1,
       "default": 0.15,
-      "description": "How much the tracks beside each other hear of one another. Up draws left and right together, the highs before the rest."
+      "description": "How much the tracks beside each other hear of one another. Up draws left and right together, the highs first. What is alike on both sides has nothing to leak."
     },
     {
       "key": "hiss",
@@ -166,7 +166,7 @@
       "gain": 26,
       "low": 1,
       "high": -5,
-      "output": 1
+      "output": -2
     },
     "Crunched drum room": {
       "gain": 23,
@@ -174,7 +174,7 @@
       "speed": 0,
       "low": 2,
       "high": 3,
-      "output": -1
+      "output": -3
     },
     "Drums on cassette": {
       "place": 1,
@@ -204,9 +204,9 @@
       "low": -3
     },
     "The hiss breathes": {
-      "hiss": 0.85,
-      "breathing": 1,
-      "gain": 4,
+      "hiss": 1,
+      "breathing": 0.75,
+      "gain": 5,
       "strip": 3
     },
     "Open and steady": {
@@ -218,10 +218,11 @@
       "high": 3
     },
     "Loud highs go soft": {
-      "gain": 11,
+      "gain": 13,
       "high": 10,
-      "low": 2,
-      "breathing": 0.1
+      "low": 1,
+      "breathing": 0.05,
+      "output": -1
     },
     "Round bass": {
       "gain": 11,
@@ -232,11 +233,13 @@
       "output": -2
     },
     "Small and near": {
-      "gain": 9,
+      "speed": 0,
+      "gain": 5,
       "low": -10,
-      "high": 6,
-      "breathing": 0.45,
-      "output": 2
+      "high": 7,
+      "wow": 0.2,
+      "breathing": 0.05,
+      "output": 1
     },
     "Pads that sway": {
       "speed": 0,
