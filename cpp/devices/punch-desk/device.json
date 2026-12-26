@@ -19,6 +19,28 @@
       "key": "core",
       "name": "Core filled",
       "display": true
+    },
+    {
+      "key": "turn",
+      "name": "What the supply leaves",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "lean",
+      "name": "Amplifier filled",
+      "display": true
+    },
+    {
+      "key": "lift",
+      "name": "Front on top",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "ring",
+      "name": "Ring of the iron",
+      "display": true
     }
   ],
   "params": [

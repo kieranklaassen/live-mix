@@ -183,6 +183,10 @@ export type PunchDeskParamName = keyof typeof PUNCH_DESK_PARAMS
 export const PUNCH_DESK_METERS = {
   reserve: { id: 0, name: 'Supply given way', unit: 'dB', display: true },
   core: { id: 1, name: 'Core filled', unit: '', display: true },
+  turn: { id: 2, name: 'What the supply leaves', unit: 'dB', display: true },
+  lean: { id: 3, name: 'Amplifier filled', unit: '', display: true },
+  lift: { id: 4, name: 'Front on top', unit: 'dB', display: true },
+  ring: { id: 5, name: 'Ring of the iron', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const PUNCH_DESK_DEVICE = defineWasmDevice({

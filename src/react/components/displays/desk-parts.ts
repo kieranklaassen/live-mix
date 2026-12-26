@@ -110,8 +110,8 @@ export function stripHandle(view: DisplayView): DisplayHandle {
 
 /**
  * The light of the strip at the head's right end. It fills with what goes in,
- * from 48 dB under full scale up, and turns to the second ink by `lean`, 0..1:
- * how far the desk is on its bend.
+ * from 48 dB under full scale up, and the second ink burns through it from the
+ * middle by `lean`, 0..1: how far the desk is on its bend.
  */
 export function drawLamp(
   frame: DisplayFrame,
@@ -123,7 +123,7 @@ export function drawLamp(
   const y = layout.head - 3.5
   const lit = clamp((inDb + 48) / 42, 0, 1)
   if (lit > 0) dot(frame.ctx, x, y, 3 * Math.sqrt(lit), frame.colours.ink)
-  if (lean > 0.02) dot(frame.ctx, x, y, 3, frame.colours.accent, { alpha: clamp(lean, 0, 1) })
+  if (lean > 0.02) dot(frame.ctx, x, y, 3 * Math.sqrt(clamp(lean, 0, 1)), frame.colours.accent)
   frame.ctx.beginPath()
   frame.ctx.arc(x, y, 3.5, 0, Math.PI * 2)
   frame.ctx.strokeStyle = frame.colours.ink

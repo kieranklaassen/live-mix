@@ -70,7 +70,7 @@ export function deskCurve(field: Box, db: (hz: number) => number): Point[] {
 /**
  * A line whose weight hangs under it: its upper edge is the curve, and
  * `width(i)` is how thick it is under point `i`, in pixels. It thins out over
- * the last few pixels at both ends, as a brush leaves the paper. For a desk
+ * a few pixels at both ends, as a brush leaves the paper. For a desk
  * that thickens a sound.
  */
 export function brushed(
@@ -82,8 +82,8 @@ export function brushed(
 ): void {
   const last = points.length - 1
   const lower = points.map(([x, y], index): Point => {
-    const end = Math.min(1, Math.min(index, last - index) / 5)
-    return [x, y - 1 + Math.max(1, width(index) * Math.sqrt(end))]
+    const end = Math.min(1, Math.min(index, last - index) / 14)
+    return [x, y - 1 + Math.max(1, width(index) * end * (2 - end))]
   })
   fillBetween(
     frame.ctx,

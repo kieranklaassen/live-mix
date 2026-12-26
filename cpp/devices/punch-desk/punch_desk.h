@@ -91,12 +91,22 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     idle_.settle(output_peak(frames), frames);
   }
 
-  // For the display: how far the supply has given way, in dB (0 to 14), and
-  // how full the output iron's core has been a moment ago (1 is full).
+  // For the display: how far the supply has given way, in dB (0 to 14); and
+  // of a moment ago, how full the output iron's core was (1 is full), how
+  // near the lows and the middle came to the amplifier's rails (1 is there),
+  // what a front was given on top, in dB, and how high the ring stood. The
+  // turn is what the supply and its regulator leave of the level now, in dB.
   float meter(int index) const {
     if (idle_.asleep()) return 0.0f;
-    if (index == 0) return -kit::gain_to_db(supply_.left());
-    return index == 1 ? core_ : 0.0f;
+    switch (index) {
+      case 0: return -kit::gain_to_db(supply_.left());
+      case 1: return core_;
+      case 2: return kit::gain_to_db(supply_.whole());
+      case 3: return lean_;
+      case 4: return kit::gain_to_db(1.0f + lift_);
+      case 5: return height_;
+      default: return 0.0f;
+    }
   }
 
  private:
@@ -196,7 +206,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     iron_.reset();
     ring_.reset();
     middle_.reset();
-    core_ = 0.0f;
+    core_ = lean_ = lift_ = height_ = 0.0f;
   }
 
   // Every kClock samples: what costs a square root or an exponential.
@@ -326,7 +336,8 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     const float size = 0.5f * (std::fabs(*left) + std::fabs(*right));
     supply_.tick(size * loudest_, share_ * depth_ * (0.3f + snap * (1.4f + 0.9f * snap)), kLift);
     const float gone = 1.0f - supply_.left(), near = kRails * gone * gone, by = 1.0f + near / (1.0f + 0.3f * near);
-    const float whole = supply_.whole() * (1.0f + kFirst * snap * supply_.front());
+    const float lift = kFirst * snap * supply_.front();
+    const float whole = supply_.whole() * (1.0f + lift);
     *left *= whole;
     *right *= whole;
     const kit::Heat strip = nearer(strip_heat_, by), sum = nearer(sum_heat_, by);
@@ -334,8 +345,10 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     // what went in.
     const float free = snap * (0.9f + 1.6f * snap) * (0.3f + 1.4f * winding) * supply_.front();
     const float height = ring_share_ * (winding * (0.055f + 0.15f * winding * winding) + free / (1.0f + 0.6f * free));
+    float most = 0.0f;
     twice_.process(left, right, [&](float* a, float* b) {
       const float low[2] = {middle_.process(0, *a), middle_.process(1, *b)};
+      most = kit::max(most, kit::max(std::fabs(low[0]), std::fabs(low[1])));
       float bent[2] = {low[0], low[1]};
       strip_.process(&bent[0], &bent[1], strip);
       bus_.process(&bent[0], &bent[1], sum);
@@ -345,8 +358,14 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     });
     ring_.process(left, right, height);
     const float full = kit::max(std::fabs(iron_.flux(0)), std::fabs(iron_.flux(1)));
-    core_ = full > core_ ? full : settle_to_zero(core_ * level_fall_);
+    remember(&core_, full);
+    remember(&lean_, most * loudest_ * by / punch_desk::kRail);
+    remember(&lift_, lift);
+    remember(&height_, height);
   }
+
+  // The highest of a moment ago, for a reading.
+  void remember(float* kept, float now) const { *kept = now > *kept ? now : settle_to_zero(*kept * level_fall_); }
 
   kit::ControlClock clock_;
   punch_desk::Band band_[3];
@@ -376,7 +395,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   kit::PlaceParts had_ = kit::parts_of(0);
   kit::Heat strip_heat_, sum_heat_, iron_heat_;
 
-  float core_ = 0.0f, level_fall_ = 0.0f;
+  float core_ = 0.0f, lean_ = 0.0f, lift_ = 0.0f, height_ = 0.0f, level_fall_ = 0.0f;
 };
 
 }  // namespace livemix
