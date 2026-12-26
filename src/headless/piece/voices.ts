@@ -47,8 +47,29 @@ const VOICES = new Map(
   Object.entries(OTHERS).flatMap(([count, ids]) => ids.map((id) => [id, Number(count)] as const)),
 )
 
-/** How many notes an instrument can sound at once. */
-export const voicesOf = (deviceId: string): number => VOICES.get(deviceId) ?? USUAL
+type Controls = Readonly<Record<string, number>>
+
+/** Players in one group of the string section, by its control for them. */
+const SEATS = [1, 4, 8]
+const GROUPS = 5
+
+/** Those whose keys are shared out among players, and are fewer where the players are. */
+const SHARED_OUT = new Map<string, (controls: Controls) => number>([
+  [
+    'string-section',
+    ({ seats, part, basses }) => {
+      const each = SEATS[seats] ?? 8
+      // One group alone, or all of them, less the basses where they rest or double.
+      return part > 0 ? each : each * (basses > 0 ? GROUPS - 1 : GROUPS)
+    },
+  ],
+])
+
+/** How many notes an instrument can sound at once, as its controls are set where they are said. */
+export function voicesOf(deviceId: string, controls?: Controls): number {
+  const most = VOICES.get(deviceId) ?? USUAL
+  return controls ? Math.min(most, SHARED_OUT.get(deviceId)?.(controls) ?? most) : most
+}
 
 /**
  * How long the keys of one chord may take to go down, in seconds, on an
@@ -71,8 +92,6 @@ const CHORD_SEC = new Map([
 
 /** How long an instrument takes for one chord. Nothing for one that strikes every key, whenever it comes. */
 export const chordSecOf = (deviceId: string): number | undefined => CHORD_SEC.get(deviceId)
-
-type Controls = Readonly<Record<string, number>>
 
 /** Those that do so where a control of theirs is set for it. */
 const JOINS_WHERE = new Map<string, (controls: Controls) => boolean>([

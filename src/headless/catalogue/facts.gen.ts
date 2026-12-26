@@ -419,6 +419,23 @@ deep-roots|-24 96 1.2 1.9 5.9 24 108
  Sand under glass|-29 910 0 1.6 5.6 24 108
  Odd undergrowth|-26 200 .78 1.4 5.4 24 108
  Stone choir|-21 1500 2 3 7 24 108
+double-bass|-28 340 .23 .61 4.6 24 84
+ Slow solo|-28 340 .23 .61 4.6 24 84
+ Walking pluck|-18 350 .02 0 .73 24 72
+ Long warm pluck|-19 250 .02 0 .89 24 78
+ Snap near the end|-25 550 .015 0 .74 24 108
+ Foundation|-25 360 .34 .46 4.5 24 84
+ Low drone|-27 190 .65 3.5 7.5 24 90
+ High solo song|-27 360 .32 .65 4.6 24 72
+ Chamber bass|-22 270 .14 .57 4.6 24 108
+ Gravel|-24 960 .15 .58 4.6 24 108
+ Iron at the bridge|-28 730 .32 .98 5 24 108
+ Fog over the board|-27 250 .42 1 5 24 72
+ Muted night|-25 280 .39 .99 5 24 84
+ Thunder tremolo|-26 460 .17 .51 4.5 24 108
+ Thrown bow|-27 430 .21 0 1.6 42 108
+ Short march|-25 330 .025 0 .21 30 108
+ Far harmonics|-26 330 .35 1.2 5.2 24 72
 drone|-26 140 1.1 3.9 7.9 24 108
  Open fifths|-26 140 1.1 3.9 7.9 24 108
  Tanpura|-28 300 .56 5 9 24 102
@@ -1235,6 +1252,40 @@ solo-cello|-24 980 .12 .65 4.7 24 108
  High on the C string|-28 560 .12 .5 4.5 24 108
  Rosin and grit|-27 2100 .16 .63 4.6 24 108
  Sliding hand|-27 750 .19 .75 4.8 24 108
+solo-viola|-26 560 .12 .55 4.5 24 108
+ Slow solo|-26 560 .12 .55 4.5 24 108
+ Inner voice|-25 510 .1 .45 4.4 30 102
+ Autumn song|-25 540 .26 .62 4.6 24 108
+ Veiled C string|-26 470 .23 .69 4.7 30 108
+ Plain and old|-24 1100 .02 .54 4.5 24 108
+ Near the bridge|-25 1000 .11 .57 4.6 24 108
+ Broken glass|-24 1300 .84 .85 4.9 24 108
+ Breath on the board|-26 420 .27 .82 4.8 36 90
+ Lullaby with a mute|-25 430 .24 .91 4.9 30 96
+ Round pluck|-24 460 .015 0 .85 24 96
+ Bright pluck|-21 850 .01 0 .93 24 96
+ Shiver|-24 580 .15 .47 4.5 24 108
+ Thrown bow|-25 650 .045 0 1.3 24 108
+ Dry short bows|-22 1400 .005 0 .13 24 108
+ Pale harmonics|-26 490 .21 1.2 5.2 24 102
+ Open drone|-20 410 .46 2.3 6.3 24 108
+solo-violin|-24 960 .13 .46 4.5 24 108
+ Slow solo|-24 960 .13 .46 4.5 24 108
+ Still and plain|-24 810 .09 .5 4.5 24 108
+ Chamber voice|-24 1300 .09 .4 4.4 24 108
+ Village fiddle|-21 3100 0 .24 4.2 24 108
+ Glass at the bridge|-23 2300 1.3 .67 4.7 24 102
+ Over the board|-26 570 .22 .57 4.6 24 102
+ Practice mute|-27 520 .18 .67 4.7 24 90
+ Plucked, dry|-25 550 .015 0 .72 24 102
+ Plucked and ringing|-20 510 .03 0 .65 24 96
+ Nervous tremolo|-21 2000 .1 .43 4.4 24 108
+ Whisper|-22 2100 .02 .94 4.9 24 108
+ Dark on the low|-26 580 .21 .47 4.5 30 108
+ Thrown bow|-25 1000 .035 0 1 24 108
+ Short and firm|-23 2100 .02 0 .17 24 108
+ Whistling harmonics|-24 850 .18 1.1 5.1 24 108
+ Drone of two|-24 1300 .025 2.2 6.2 24 108
 spun-wire|-27 770 .01 3.6 7.6 24 108
  Spun wire|-27 770 .01 3.6 7.6 24 108
  Feather wheel|-29 490 .005 6.1 10 24 108
@@ -1361,6 +1412,23 @@ string-machine|-23 650 .34 1.2 5.2 24 78
  Detuned strings|-22 650 .34 1.8 5.8 24 84
  Muted violins|-23 600 .59 1.3 5.3 24 96
  Bowed bass|-34 140 .035 .46 4.5 24 84
+string-section|-23 680 .45 .69 4.7 30 96
+ Warm film pad|-23 680 .45 .69 4.7 30 96
+ Chorale|-27 630 .27 .9 4.9 36 96
+ High shimmer|-30 620 .72 1.7 5.7 24 96
+ Low doom|-28 390 .6 1.7 5.7 24 84
+ Pulse of short bows|-24 640 .06 0 .46 24 84
+ Thrown and ringing|-21 500 .075 0 .69 42 84
+ Pizzicato|-32 580 .025 0 .79 24 90
+ Tremolo fear|-26 1700 .49 .49 4.5 36 84
+ Muted night|-27 410 .64 1.5 5.5 30 84
+ Harmonics|-29 390 .35 1.3 5.3 36 96
+ The big tune|-21 710 .48 .75 4.8 24 96
+ Over the board|-25 500 .6 1.2 5.2 36 96
+ Cellos alone|-24 800 .41 .63 4.6 24 96
+ Five soloists|-24 860 .24 .46 4.5 48 84
+ A bow for each|-27 800 .075 .25 4.3 24 84
+ Out of nowhere|-24 790 1.3 4.1 8.1 30 84
 struck-filters|-34 280 0 0 .55 24 108
  Deep kick|-34 170 0 0 .92 24 108
  Round toms|-35 200 0 0 .94 24 108
@@ -3832,6 +3900,86 @@ solo-cello-cradle-song|-28 350 .18 1.2 5.2 24 102
 solo-cello-practice-next-door|-31 230 .35 1.3 5.3 24 78
 solo-cello-wolf-at-the-door|-29 320 .045 1.3 5.3 24 108
 solo-cello-half-tamed|-29 220 .12 .49 4.5 24 108
+string-section-lamps-turned-low|-26 480 .79 1.1 5.1 36 96
+string-section-hymn-in-four-parts|-25 550 .25 .88 4.9 36 96
+string-section-the-whole-valley|-25 730 .48 .75 4.8 24 96
+string-section-bows-on-velvet|-27 410 .6 1.2 5.2 36 96
+string-section-snow-on-the-roof|-26 360 .64 1.5 5.5 30 84
+string-section-pale-ceiling|-28 380 .36 1.3 5.3 36 96
+string-section-leaves-before-rain|-27 600 .74 .93 4.9 48 96
+string-section-below-the-trapdoor|-27 240 .46 1.8 5.8 24 54
+string-section-five-at-a-table|-26 730 .24 .5 4.5 48 84
+string-section-rails-at-midnight|-26 590 .065 0 .45 24 84
+string-section-skipping-stones|-27 550 .075 0 .69 42 84
+string-section-on-tiptoe|-28 480 .025 0 .79 24 90
+string-section-barefoot-walk|-30 120 .03 0 2 24 108
+string-section-eight-by-the-window|-26 600 .41 .61 4.6 24 96
+string-section-heels-in-the-ground|-25 770 .08 .25 4.3 24 84
+string-section-shapes-in-the-fog|-27 420 1.7 4 8 30 96
+string-section-the-inner-voice|-26 580 .39 .62 4.6 24 96
+string-section-the-door-opens|-25 1000 .42 .46 4.5 24 84
+string-section-first-light-on-the-hill|-26 960 .38 .69 4.7 30 96
+string-section-frost-on-the-glass|-26 890 .73 1.7 5.7 24 96
+solo-violin-one-warm-line|-27 870 .1 .46 4.5 24 108
+solo-violin-song-on-the-g|-26 480 .19 .49 4.5 30 108
+solo-violin-all-in-one-bow|-27 970 .075 .35 4.4 24 108
+solo-violin-plain-as-a-hymn|-26 720 .09 .51 4.5 24 108
+solo-violin-dance-in-the-barn|-23 1300 .01 .42 4.4 24 108
+solo-violin-high-and-few|-29 1500 .18 .71 4.7 24 102
+solo-violin-hoarfrost|-29 1800 .37 .65 4.7 24 108
+solo-violin-feather-bow|-29 630 .23 .59 4.6 24 102
+solo-violin-mute-after-dark|-30 530 .18 .66 4.7 24 90
+solo-violin-fingers-only|-27 580 .015 0 .74 24 102
+solo-violin-held-in-the-lap|-26 500 .025 0 .63 24 96
+solo-violin-leaves-before-rain|-28 890 .14 .29 4.3 24 102
+solo-violin-trouble-on-the-stairs|-25 750 .1 .28 4.3 24 108
+solo-violin-hardly-a-sound|-32 570 .45 .74 4.7 24 96
+solo-violin-skipping-bow|-26 870 .035 0 1 24 108
+solo-violin-short-and-tidy|-28 1900 .015 0 .16 24 108
+solo-violin-whistle-in-string|-30 1000 .16 1.1 5.1 24 108
+solo-violin-a-pair-of-strings|-27 770 .12 .46 4.5 24 108
+solo-violin-open-for-hours|-25 740 .3 1.6 5.6 24 108
+solo-violin-full-voice|-24 1100 .14 .52 4.5 24 108
+solo-viola-voice-in-the-middle|-27 500 .12 .54 4.5 24 108
+solo-viola-between-the-others|-26 410 .1 .46 4.5 30 102
+solo-viola-late-october|-26 590 .21 .64 4.6 24 108
+solo-viola-down-in-the-cellar|-29 330 .18 .69 4.7 30 108
+solo-viola-older-than-the-house|-26 760 .02 .56 4.6 24 108
+solo-viola-water-under-a-bridge|-27 360 .08 .51 4.5 30 102
+solo-viola-narrow-eyes|-27 580 .11 .57 4.6 24 108
+solo-viola-splinters-of-ice|-30 1300 .48 .82 4.8 24 108
+solo-viola-mist-off-the-field|-32 360 .24 .85 4.9 36 90
+solo-viola-rocked-to-sleep|-30 420 .22 .67 4.7 30 96
+solo-viola-wrapped-in-wool|-28 330 .13 .62 4.6 24 84
+solo-viola-round-and-woody|-28 370 .015 0 .88 24 96
+solo-viola-let-them-ring|-28 470 .015 0 1.1 24 102
+solo-viola-shivers-at-the-tip|-29 670 .14 .4 4.4 24 108
+solo-viola-pebbles-on-water|-27 500 .045 0 1.3 24 108
+solo-viola-on-the-off-beat|-28 770 .015 0 .35 24 108
+solo-viola-pale-light|-30 680 .22 1.2 5.2 24 102
+solo-viola-open-string-below|-25 410 .46 1.4 5.4 24 102
+solo-viola-arm-in-arm|-27 450 .11 .67 4.7 24 108
+solo-viola-has-something-to-say|-25 560 .14 .54 4.5 24 108
+double-bass-slow-to-speak|-28 390 .33 .63 4.6 24 84
+double-bass-four-to-the-bar|-28 200 .025 0 2.1 24 72
+double-bass-last-table-by-door|-32 130 .025 .48 4.5 24 72
+double-bass-roof-and-road|-25 260 .025 0 2 24 84
+double-bass-slides-home|-28 270 .025 0 .82 24 84
+double-bass-floor-of-the-house|-27 120 .14 .73 4.7 24 84
+double-bass-bottom-of-the-lake|-28 110 .17 2.6 6.6 24 90
+double-bass-far-up-the-neck|-29 470 .32 .65 4.7 24 72
+double-bass-under-a-few-players|-28 380 .12 .49 4.5 24 108
+double-bass-long-dark-stairs|-27 170 .28 .48 4.5 24 108
+double-bass-dragging-a-chest|-28 170 .1 .64 4.6 24 108
+double-bass-cold-iron-gate|-30 430 .41 1.1 5.1 36 102
+double-bass-harbour-in-fog|-32 99 .32 .89 4.9 30 72
+double-bass-cradle-for-a-bear|-29 150 .38 .67 4.7 24 78
+double-bass-thunder-two-hills-off|-30 120 .32 .46 4.5 24 108
+double-bass-big-and-light|-27 300 .21 0 1.6 42 108
+double-bass-boots-in-the-yard|-28 260 .035 0 .28 24 84
+double-bass-lamps-over-water|-31 210 .33 1.1 5.1 24 72
+double-bass-a-heavy-door|-28 140 .25 2.1 6.1 24 90
+double-bass-finally-its-turn|-26 460 .36 .56 4.6 24 108
 `,
   effect: `
 plate-reverb|-22 280 1.8 -1

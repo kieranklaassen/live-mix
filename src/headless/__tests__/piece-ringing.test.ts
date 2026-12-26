@@ -306,6 +306,19 @@ describe('what an instrument makes of keys that are struck together', () => {
     return files.map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n')
   }
 
+  it('are fewer where fewer players share them out', () => {
+    const section = (seats: number, part: number, basses: number): number =>
+      voicesOf('string-section', { seats, part, basses })
+    const params = instruments.find(({ id }) => id === 'string-section')?.params
+    expect(params?.seats?.choices).toEqual(['One each', 'Four each', 'Eight each'])
+    expect(params?.basses?.choices).toEqual(['As written', 'An octave below', 'Resting'])
+    expect([section(2, 0, 0), section(1, 0, 2), section(0, 0, 0), section(0, 0, 1)]).toEqual([
+      ...[10, 10, 5, 4],
+    ])
+    expect([section(2, 1, 0), section(1, 3, 0), section(0, 5, 0)]).toEqual([8, 4, 1])
+    expect(voicesOf('felt-piano', {})).toBe(32)
+  })
+
   it('is a chord for as long as its source says, counted from the first of them', () => {
     const named = /constexpr\s+float\s+k(?:Chord|Gather|Gesture)Seconds\s*=\s*([\d.]+)f/g
     const said = instruments.flatMap(({ id }) =>

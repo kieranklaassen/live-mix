@@ -338,9 +338,10 @@ function goneAt(sec: number, key: Key, foot: readonly FootPoint[]): number {
 /** What a sound has under its keys. */
 export function stringsOf({ plays, role }: PartSound): Omit<Strings, 'lengthOf' | 'lapSec'> {
   if (plays.kind === 'recording') return { voices: Infinity, endsSec: ENDS_SEC, undamped: false }
-  const { release = 0 } = controlsOf(plays)
+  const controls = controlsOf(plays)
+  const { release = 0 } = controls
   return {
-    voices: voicesOf(plays.patch.instrument.deviceId),
+    voices: voicesOf(plays.patch.instrument.deviceId, controls),
     endsSec: Math.min(LONGEST_END_SEC, Math.max(ENDS_SEC, release)),
     // Keys that were recorded are those of a piano as a rule. No other instrument leaves out its last dampers.
     undamped: role === 'chords' && plays.zones !== undefined,
