@@ -108,7 +108,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     for (Voice& voice : voices_) forget(voice, note_id);
     const bool in_chord = now_ - chord_at_ <= window;
     const bool caught = hold_ == kFirstChord && in_chord;
-    const float hurry = in_chord ? 0.0f : kit::clamp((0.36f - since) * (1.0f / 0.24f), 0.0f, 1.0f);
+    const float hurry = since <= kChordSeconds ? 0.0f : kit::clamp((0.36f - since) * (1.0f / 0.24f), 0.0f, 1.0f);
     const int way = choice(fingertip::kFingers);
     Voice* finger = caught || way == kEach ? nullptr : finger_for(std::log2(frequency), way, window);
     if (finger) {
@@ -117,6 +117,10 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
       return;
     }
     let_go_of_the_empty();
+    // A hand that plays a line takes its last finger with it as it goes on.
+    if (way != kEach && since > kChordSeconds) {
+      for (Voice& voice : voices_) voice.passed = voice.passed || !voice.held;
+    }
     bool same = false;
     Voice& voice = pick(key, &same);
     voice.stamp = ++stamp_;
@@ -303,6 +307,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     bool sounding = false;
     bool held = false;      // on the surface: by a key or because it is caught
     bool caught = false, in_chord = false, first = false;
+    bool passed = false;    // let go, and the hand has gone on
 
     bool has(int id) const {
       if (now.id == id) return true;
@@ -425,7 +430,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     voice.now = voice.next;
     voice.strike = voice.next.gain + 0.02f;
     voice.at = 0.0f;
-    voice.pending = false;
+    voice.pending = voice.passed = false;
   }
 
   void start(Voice& voice) {
@@ -581,7 +586,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
         voice.at = kit::min(voice.at + dt * voice.haste * prompt * kPrompt[voice.material] / attack, 1.0f);
         voice.reached = voice.from + (1.0f - voice.from) * ease(voice.at);
       } else {
-        voice.reached *= std::exp(-5.0f * dt * std::exp2(1.6f * (knob(kFrontKnob) - 0.42f)) / param(kRelease));
+        voice.reached *= std::exp(-5.0f * dt * std::exp2(1.6f * (knob(kFrontKnob) - 0.42f)) / (voice.passed ? kit::min(param(kRelease), kPassed) : param(kRelease)));
         if (voice.reached < 3.0e-4f) voice.reached = 0.0f;
       }
     }
@@ -614,6 +619,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     // As the finger lifts, the air under it is heard.
     touch.air = kit::min(knob(kAirKnob) * (1.0f + 0.9f * lift) + 0.15f * lift, 1.0f);
     touch.ring = 0.06f * std::exp2(7.6f * knob(kRingKnob));
+    if (voice.passed && !voice.held) touch.ring *= 0.3f;
     touch.strike = strike > 0.0f ? kit::min(strike * (0.25f + 1.5f * knob(kPressKnob)) + 0.02f, 1.2f) : 0.0f;
     touch.share = share_;
     touch.down = voice.held;
@@ -681,6 +687,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
 
   static constexpr float kLevel = 0.13f;
   static constexpr float kGuard = 0.44f;
+  static constexpr float kPassed = 0.14f;  // seconds a finger needs to leave when the hand goes on
   static constexpr float kLate = 0.028f;  // seconds the last finger of a chord may be behind
   // How soon each of them speaks.
   static constexpr float kPrompt[kMaterials] = {0.7f, 1.0f, 2.0f, 0.9f, 1.0f};
