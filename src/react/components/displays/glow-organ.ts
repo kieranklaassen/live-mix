@@ -236,7 +236,7 @@ export const GLOW_ORGAN_FACES: Readonly<Record<string, PlateFace>> = {
       four: '4 foot',
       two: '2 foot',
       lower: 'Low keys',
-      lowerLevel: 'Low vol',
+      lowerLevel: 'Low level',
       vibratoRate: 'Vib rate',
     },
     sections: [

@@ -156,8 +156,8 @@ export const THREE_WAVES_FACES: Readonly<Record<string, PlateFace>> = {
     display: threeWaves,
     face: ['push', 'cutoff', 'resonance', 'contour'],
     labels: {
-      filterDecay: 'F decay',
-      filterSustain: 'F sust',
+      filterDecay: 'Filter decay',
+      filterSustain: 'Filter sustain',
       third: 'Third',
       modDepth: 'Bend by',
     },
