@@ -72,14 +72,15 @@ inline void beat(const Stereo& s, double hz, double expect, double* depth_db, do
   *rate_there = dominant_frequency(level, 20.0, expect * 0.6, expect * 1.6);
 }
 
-// How strong the partials of one key from the third on are, in dB to its first two.
+// Where the partials of one key lie, by their power: semitones over the key.
 inline double brightness(const std::vector<float>& x, double hz, double from, double to) {
-  double low = 0.0, high = 0.0;
+  double whole = 0.0, turned = 0.0;
   for (int n = 1; n * hz < 8000.0; ++n) {
     const double level = tone_level(x, n * hz, kRate, at(from), at(to));
-    (n < 3 ? low : high) += level * level;
+    whole += level * level;
+    turned += level * level * n;
   }
-  return 10.0 * std::log10(high / low);
+  return 12.0 * std::log2(turned / whole);
 }
 
 // What a click is and a tone is not: the largest second difference.

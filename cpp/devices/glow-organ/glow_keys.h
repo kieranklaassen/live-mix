@@ -10,9 +10,9 @@
 //       ──► contact 2' ──► tone k+2   ┘
 //
 //   a low key, where Lower asks for it:
-//       ──► bass: tone k and k-1      ┐
-//       ──► chord: three or four      ├──► bar of the lower keys
-//           tones on its root         ┘
+//       ──► bass: tone k and k-1      ───► bar of the bass
+//       ──► chord: three or four      ───► bar of the chords
+//           tones on its root
 //
 // - The three contacts do not close together: the key passes them one after the
 //   other, faster when it is struck. Each closes, springs open again a time or
@@ -57,7 +57,7 @@ class Keyboard {
  public:
   static constexpr int kMaxKeys = 128;             // held at once: every key of the board
   static constexpr int kSlots = kMaxKeys + 64;     // with those that still ring
-  static constexpr int kBars = 2;                  // hands, lower keys
+  static constexpr int kBars = 3;                  // hands, bass, chords
   static constexpr int kNotes = 5;                 // of a low key: root, and a chord of up to four
   static constexpr float kSplitHz = 127.1f;        // between B and C: under it the lower keys
   static constexpr float kFoldHz = 7500.0f;        // above it a stop repeats its last octave
@@ -139,6 +139,10 @@ class Keyboard {
     }
     if (!again->held) ++held_;
     again->held = true;
+    // What the finger did before belongs to the strike before.
+    again->pressed = false;
+    again->taken_over = 0.0f;
+    again->slide_to = 0.5f;
     again->strike = touch;
     again->stamp = ++stamp_;
     for (int c = 0; c < contacts(*again); ++c) close(again->contact[c], c, touch);
@@ -178,8 +182,7 @@ class Keyboard {
     for (int c = 0; c < top; ++c) {
       for (uint32_t bits = marks_[c]; bits != 0; bits &= bits - 1) {
         const int octave = lowest_bit(bits);
-        gain_[c][octave].to[0] = 0.0f;
-        gain_[c][octave].to[1] = 0.0f;
+        for (float& to : gain_[c][octave].to) to = 0.0f;
       }
     }
     while (key_top_ > 0 && !key_[key_top_ - 1].used) --key_top_;
@@ -207,7 +210,7 @@ class Keyboard {
       if (chains_[c].users == 0 || chains_[c].key != key) continue;
       for (uint32_t bits = marks_[c]; bits != 0; bits &= bits - 1) {
         const Gain& gain = gain_[c][lowest_bit(bits)];
-        sum += std::fabs(gain.now[0]) + std::fabs(gain.now[1]);
+        for (float now : gain.now) sum += std::fabs(now);
       }
     }
     return sum;
@@ -249,8 +252,8 @@ class Keyboard {
   };
 
   struct Gain {
-    float now[kBars] = {0.0f, 0.0f};
-    float to[kBars] = {0.0f, 0.0f};
+    float now[kBars] = {};
+    float to[kBars] = {};
   };
 
   static int lowest_bit(uint32_t bits) {
@@ -385,9 +388,8 @@ class Keyboard {
     follow(key);
     const float touch = key.hand;
     const float level = 0.45f + 0.55f * touch;
-    const int b = key.lower ? 1 : 0;
     bool sounds = key.held;
-    const float rise[3] = {1.0f, 1.3f * rise_, 1.6f * rise_ * rise_};
+    const float rise[3] = {1.0f, 1.1f * rise_, 1.2f * rise_ * rise_};
     if (key.taper != r.taper) {
       key.taper = r.taper;
       key.tapered = std::exp2(key.taper * kit::clamp(key.height > 0.0f ? key.height : 0.4f * key.height, -1.0f, 2.5f));
@@ -404,20 +406,24 @@ class Keyboard {
       }
       if (contact.fill > 0.0f || contact.snaps) sounds = true;
       const Note& root = key.note[0];
+      const int b = !key.lower ? 0 : c == 0 ? 1 : 2;
       if (key.lower) {
         const float amount = level * (c == 0 ? r.bass : r.chord);
         if (c == 0) {
           add(b, root, 0, amount * contact.fill);
-          add(b, root, -1, 0.6f * amount * contact.fill);
-          load_[b] += 1.6f * amount * contact.fill;
+          add(b, root, -1, 0.9f * amount * contact.fill);
+          load_[b] += 1.9f * amount * contact.fill;
         } else {
           for (int n = 1; n < kNotes; ++n) {
             if (key.note[n].chain < 0) continue;
-            add(b, key.note[n], 0, 0.5f * amount * contact.fill);
+            add(b, key.note[n], 0, 1.3f * amount * contact.fill);
             load_[b] += 0.5f * amount * contact.fill;
           }
         }
-        if (jumps && amount > 0.0f) click(root, 0, amount * r.click, contact.offset, jump, bar[b]);
+        if (jumps && amount > 0.0f) {
+          load_[b] += amount * r.click;
+          click(root, 0, amount * r.click, amount * r.click * contact.offset, jump, bar[b]);
+        }
         continue;
       }
       // A key only half way down hardly presses its later contacts.
@@ -436,8 +442,14 @@ class Keyboard {
       add(b, root, up, amount * contact.fill);
       add(b, root, up + 1, amount * contact.fill * above);
       if (back > 0.0f) add(b, root, up + 2, amount * contact.fill * 1.8f * back);
-      load_[b] += level * r.stop[c] * contact.fill;
-      if (jumps) click(root, up, amount * r.click, contact.offset, jump, bar[b]);
+      load_[b] += level * r.stop[c] * contact.fill * (1.0f + 0.25f * back);
+      if (jumps) {
+        // A click draws on the bar like a tone, so ten at once are no bang. The
+        // leak across the contact has no taper: it is the same for every key.
+        const float leak = level * r.stop[c] * r.click;
+        load_[b] += amount * r.click;
+        click(root, up, amount * r.click, leak * contact.offset, jump, bar[b]);
+      }
     }
     key.done = !sounds;
   }
@@ -464,7 +476,7 @@ class Keyboard {
     return true;
   }
 
-  void click(const Note& note, int up, float amount, float offset, const float* jump, float* out) {
+  void click(const Note& note, int up, float amount, float leak, const float* jump, float* out) {
     if (amount <= 0.0f) return;
     const Chains::Chain& chain = chains_[note.chain];
     const int octave = note.octave + up;
@@ -472,7 +484,7 @@ class Keyboard {
     if (waves_->sounds(octave + chain.lift)) {
       waves_->read(octave + chain.lift, chain.phase << octave, chain.increment << octave, wave);
     }
-    for (int i = 0; i < kChunk; ++i) out[i] += amount * jump[i] * (0.8f * wave[i] + 0.45f * offset);
+    for (int i = 0; i < kChunk; ++i) out[i] += jump[i] * (0.65f * amount * wave[i] + 0.4f * leak);
   }
 
   void add(int b, const Note& note, int up, float amount) {
@@ -518,9 +530,12 @@ class Keyboard {
             for (int i = 0; i < kChunk; ++i) out[i] += wave[i] * (from + step * static_cast<float>(i + 1));
           }
         }
-        gain.now[0] = gain.to[0];
-        gain.now[1] = gain.to[1];
-        if (gain.to[0] == 0.0f && gain.to[1] == 0.0f) marks_[c] &= ~(1u << octave);
+        bool wanted = false;
+        for (int b = 0; b < kBars; ++b) {
+          gain.now[b] = gain.to[b];
+          wanted = wanted || gain.to[b] != 0.0f;
+        }
+        if (!wanted) marks_[c] &= ~(1u << octave);
       }
       chain.phase += chain.increment * static_cast<uint32_t>(kChunk);
       chain.lift_before = chain.lift;
@@ -543,7 +558,7 @@ class Keyboard {
   Gain gain_[Chains::kMost][kOctaves];
   uint32_t marks_[Chains::kMost] = {};
   float weight_[12][kOctaves] = {};
-  float load_[kBars] = {0.0f, 0.0f};
+  float load_[kBars] = {};
   float age_ = -1.0f;
   float rise_ = 1.0f;  // of the taper, from one stop to the next
   kit::Rng rng_;

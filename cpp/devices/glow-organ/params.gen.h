@@ -2,27 +2,27 @@
 //
 // Parameter ids and ranges of Glow Organ, shared with
 // src/dsp/devices/glow-organ.gen.ts:
-//    0  eight: 0..1, default 0.8
-//    1  four: 0..1, default 0.35
-//    2  two: 0..1, default 0.08
-//    3  tab: 0 Soft, 1 Hollow, 2 Reed, 3 Bright, 4 Full, default 0
+//    0  eight: 0..1, default 0.85
+//    1  four: 0..1, default 0.65
+//    2  two: 0..1, default 0.5
+//    3  tab: 0 Soft, 1 Hollow, 2 Reed, 3 Bright, 4 Full, default 1
 //    4  lower: 0 Off, 1 Bass, 2 Bass and chord, default 0
 //    5  chord: 0 Major, 1 Minor, 2 Seventh, default 0
 //    6  lowerLevel: 0..1, default 0.6
-//    7  vibrato: 0..1, default 0.25
+//    7  vibrato: 0..1, default 0.35
 //    8  vibratoRate: 2..9 Hz, default 5.7
 //    9  attack: 0.002..4 s, default 0.012
-//   10  release: 0.01..6 s, default 0.07
-//   11  click: 0..1, default 0.3
+//   10  release: 0.01..6 s, default 0.12
+//   11  click: 0..1, default 0.4
 //   12  age: 0..1, default 0.18
 //   13  rub: 0..1, default 0.35
 //   14  drive: 0..1, default 0.12
-//   15  tone: 500..12000 Hz, default 4500
+//   15  tone: 500..12000 Hz, default 2000
 //   16  spring: 0..1, default 0.3
-//   17  cabinet: 0 Line, 1 Small box, 2 Large box, default 1
+//   17  cabinet: 0 Line, 1 Small box, 2 Large box, default 2
 //   18  hum: 0..1, default 0.1
 //   19  swell: 0..1, default 0.8
-//   20  volume: -48..6 dB, default -8
+//   20  volume: -48..6 dB, default -10
 
 #pragma once
 
@@ -56,7 +56,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.002f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 500.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {1.0f, 1.0f, 1.0f, 4.0f, 2.0f, 2.0f, 1.0f, 1.0f, 9.0f, 4.0f, 6.0f, 1.0f, 1.0f, 1.0f, 1.0f, 12000.0f, 1.0f, 2.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.8f, 0.35f, 0.08f, 0.0f, 0.0f, 0.0f, 0.6f, 0.25f, 5.7f, 0.012f, 0.07f, 0.3f, 0.18f, 0.35f, 0.12f, 4500.0f, 0.3f, 1.0f, 0.1f, 0.8f, -8.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.85f, 0.65f, 0.5f, 1.0f, 0.0f, 0.0f, 0.6f, 0.35f, 5.7f, 0.012f, 0.12f, 0.4f, 0.18f, 0.35f, 0.12f, 2000.0f, 0.3f, 2.0f, 0.1f, 0.8f, -10.0f};
 
 }  // namespace glow_organ
 }  // namespace livemix

@@ -60,8 +60,9 @@ class GlowWaves {
     }
   }
 
-  // False where not even the fundamental is below what can be heard.
-  bool sounds(int octave) const { return octave < kOctaves && harmonics_[octave] > 0; }
+  // False where not even the fundamental is below what can be heard. A finger can
+  // bend a low key under the lowest octave, which then reads that one.
+  bool sounds(int octave) const { return octave < kOctaves && harmonics_[octave < 0 ? 0 : octave] > 0; }
 
   // `kChunk` samples of the wave of this octave, the first at `phase`.
   void read(int octave, uint32_t phase, uint32_t increment, float* out) const {
@@ -140,7 +141,7 @@ class GlowWaves {
 struct Years {
   float creep[12];                 // -1..1, times kCreepCents at Age 1
   float supply[12];                // of the pitch, times the sag
-  float weight[12][kOctaves];      // -1..1, times kWeightDb at Age 1
+  float weight[12][kOctaves];      // -1..0.25, times kWeightDb at Age 1
   float tired[12][kOctaves];       // 0..1: a tube that strikes late lets the octave above through
 
   static constexpr float kCreepCents = 13.0f;
@@ -158,7 +159,7 @@ struct Years {
       creep[key] = kCreep[key];
       supply[key] = kSupply[key];
       for (int octave = 0; octave < kOctaves; ++octave) {
-        weight[key][octave] = rng.bipolar();
+        weight[key][octave] = 0.25f - 1.25f * rng.uniform();
         const float draw = rng.uniform();
         tired[key][octave] = draw * draw * draw;
       }

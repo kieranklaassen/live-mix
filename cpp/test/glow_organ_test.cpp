@@ -28,9 +28,24 @@ void levels_and_tuning() {
       organ.set_param(kTab, static_cast<float>(tab));
       organ.note_on(1, key(midi), 0.7f);
       const double level = db(loudest(render(organ, 0.8f, kRate)));
+      if (level <= -24.0 || level >= -10.0) std::printf("tab %d, key %d: %.1f dBFS\n", tab, midi, level);
       EXPECT(level > -24.0 && level < -10.0, "one key peaks between -24 and -10 dBFS");
     }
   }
+  // A scale is even: what the room gives back does not swallow single keys.
+  double before = 0.0, most = 0.0;
+  for (int midi = 48; midi <= 84; ++midi) {
+    organ.init(kRate);
+    organ.set_param(kVibrato, 0.0f);
+    organ.set_param(kSpring, 0.0f);
+    organ.note_on(1, key(midi), 0.7f);
+    const Stereo s = render(organ, 0.8f, kRate);
+    const double level = db(std::hypot(rms(s.left, at(0.3), at(0.8)), rms(s.right, at(0.3), at(0.8))));
+    if (midi > 48) most = std::max(most, std::fabs(level - before));
+    before = level;
+  }
+  std::printf("a scale at the defaults: %.1f dB from one key to the next at most\n", most);
+  EXPECT(most < 4.0, "neighbouring keys are nearly as loud");
   // At the defaults, with the vibrato still: no key is more than 3 cents out.
   for (int midi = 36; midi <= 84; midi += 7) {
     organ.init(kRate);
@@ -73,18 +88,22 @@ void every_key_at_once() {
   }
 }
 
+// The chord of ten keys at full touch, 32 keys side by side, and ten with every
+// stop out and the hardest contacts there are, all closing in one moment.
 void headroom() {
   double worst = 0.0;
   for (int cabinet = 0; cabinet < 3; ++cabinet) {
     for (int tab = 0; tab < 5; ++tab) {
-      for (int spread : {1, 3, 7}) {
+      for (int way = 0; way < 3; ++way) {
         organ.init(kRate);
         organ.set_param(kTab, static_cast<float>(tab));
         organ.set_param(kCabinet, static_cast<float>(cabinet));
-        const int keys = spread == 1 ? 32 : 10;
-        for (int n = 0; n < keys; ++n) organ.note_on(n, key(36 + (n * spread) % 49), 1.0f);
-        const double top = loudest(render(organ, 1.0f, kRate));
-        worst = std::max(worst, top);
+        if (way == 2) {
+          for (int id : {kEight, kFour, kTwo, kClick}) organ.set_param(id, 1.0f);
+          organ.set_param(kAttack, 0.002f);
+        }
+        for (int n = 0; n < (way == 1 ? 32 : 10); ++n) organ.note_on(n, key(way == 1 ? 36 + n : 48 + 12 * (n / 3) + 4 * (n % 3)), 1.0f);
+        worst = std::max(worst, loudest(render(organ, 1.0f, kRate)));
       }
     }
   }
@@ -139,21 +158,25 @@ void keys_rub() {
     const double over = db(tone_level(s.left, high + low, kRate, at(1.0), at(4.0))) - tone;
     std::printf("rub %.2f: difference tone %.1f dB, sum tone %.1f dB to the key\n", rub, under, over);
     if (rub == 0.0f) EXPECT(under < -95.0 && over < -95.0, "no key adds a note nobody pressed at Rub 0");
-    if (rub == 0.35f) EXPECT(under > -30.0 && under < -14.0, "at the default they are under the keys");
+    if (rub == 0.35f) EXPECT(under > -42.0 && under < -28.0, "at the default they are felt and hardly heard");
     if (rub == 1.0f) at_full = under;
   }
-  EXPECT(at_full > -14.0, "at Rub 1 they are plainly there");
-  // A cluster comes in under a held key: it dips, shakes and moves by cents.
-  for (float rub : {0.0f, 1.0f}) {
+  EXPECT(at_full > -18.0, "at Rub 1 they are plainly there");
+  // A cluster comes in under a held key: that dips, is bent by cents, and comes back.
+  for (float rub : {0.0f, 0.35f, 1.0f}) {
     bare();
     organ.set_param(kRub, rub);
-    organ.note_on(1, key(73), 0.7f);
-    const Stereo before = render(organ, 1.5f, kRate);
-    for (int n = 0; n < 8; ++n) organ.note_on(10 + n, key(60 + n), 0.9f);
-    const Stereo with = render(organ, 2.0f, kRate);
-    const double moved = cents(pitch_near(with.left, key(73), 0.8, 2.0), pitch_near(before.left, key(73), 0.5, 1.5));
-    std::printf("rub %.0f: eight keys pull a held one by %.2f cents\n", rub, moved);
-    EXPECT(rub == 0.0f ? std::fabs(moved) < 0.1 : moved < -2.0 && moved > -20.0, "a cluster pulls a held key, by cents, and at Rub 0 not at all");
+    organ.note_on(1, key(85), 0.7f);
+    render(organ, 2.0f, kRate);
+    for (int n = 0; n < 6; ++n) organ.note_on(10 + n, key(60 + n), 0.8f);
+    const Stereo with = render(organ, 3.0f, kRate);
+    double most = 0.0;
+    for (double t = 0.02; t < 0.3; t += 0.02) most = std::max(most, std::fabs(cents(pitch_near(with.left, key(85), t, t + 0.1), key(85))));
+    const double rest = std::fabs(cents(pitch_near(with.left, key(85), 2.0, 3.0), key(85)));
+    std::printf("rub %.2f: a cluster bends a held key by up to %.2f cents, later by %.2f\n", rub, most, rest);
+    if (rub == 0.0f) EXPECT(most < 0.3 && rest < 0.05, "at Rub 0 no key moves another");
+    if (rub == 0.35f) EXPECT(most > 1.5 && most < 8.0 && rest < 3.0, "at the default a held key gives way a little, and is in tune again");
+    if (rub == 1.0f) EXPECT(most > 10.0 && most < 40.0 && rest < 0.6 * most, "at Rub 1 one hears it bent");
   }
 }
 
@@ -173,7 +196,7 @@ void it_bends_smoothly() {
     organ.set_param(kTab, static_cast<float>(tab));
     listen();
     std::printf("a chord at the defaults, tab %d: %.1f dB between its partials, %.1f over 3 kHz\n", tab, all, top);
-    EXPECT(top < -58.0 && all < -18.0, "the rub of a chord is low and warm");
+    EXPECT(top < -58.0 && all < -30.0, "the rub of a chord is felt and is not dirt");
   }
   // Drive goes up a slope with no corner in it: every step adds, each less than the last.
   double before = 0.0, step_before = 99.0;
@@ -254,6 +277,7 @@ void one_finger_chords() {
       bare();
       organ.set_param(kLower, 2.0f);
       organ.set_param(kChord, static_cast<float>(kind));
+      organ.set_param(kLowerLevel, 1.0f);
       organ.note_on(1, key(root), 0.7f);
       const Stereo s = render(organ, 0.9f, kRate);
       for (int pc = 1; pc < 12; ++pc) {
@@ -265,7 +289,7 @@ void one_finger_chords() {
     }
   }
   std::printf("chords: each of their notes is over %.1f dBFS, any other under %.1f\n", weakest, strongest_other);
-  EXPECT(weakest > -45.0 && strongest_other < -45.0, "one lower key plays major, minor and seventh on every root");
+  EXPECT(weakest > -40.0 && weakest > strongest_other + 8.0, "one lower key plays major, minor and seventh on every root");
   // With the hands on a just third the chord takes theirs.
   bare();
   organ.set_param(kLower, 2.0f);
@@ -294,6 +318,21 @@ void choices_are_far_apart() {
   std::vector<Print> tabs, boxes;
   for (int t = 0; t < 5; ++t) tabs.push_back(chord(kTab, static_cast<float>(t)));
   for (int c = 0; c < 3; ++c) boxes.push_back(chord(kCabinet, static_cast<float>(c)));
+  // The lower keys by themselves, their level up: one finger, one key after the other.
+  std::vector<Print> lower;
+  for (int l = 0; l < 3; ++l) {
+    organ.init(kRate);
+    organ.set_param(kLower, static_cast<float>(l));
+    organ.set_param(kLowerLevel, 1.0f);
+    organ.note_on(1, key(40), 0.7f);
+    Stereo s = render(organ, 1.2f, kRate);
+    organ.note_off(1);
+    organ.note_on(2, key(45), 0.7f);
+    s = concat(s, render(organ, 1.2f, kRate));
+    lower.push_back(print_of(s));
+  }
+  std::printf("the two nearest ways of the lower keys %.1f\n", nearest(lower));
+  EXPECT(nearest(lower) > 3.0, "the three ways of the lower keys are over 3 dB apart");
   std::printf("the two nearest tabs are %.1f dB of print distance apart, the two nearest cabinets %.1f\n", nearest(tabs), nearest(boxes));
   EXPECT(nearest(tabs) > 3.0, "the five tabs are over 3 dB apart");
   EXPECT(nearest(boxes) > 3.0, "the three cabinets are over 3 dB apart");
@@ -327,16 +366,20 @@ void spring_hum_swell_touch() {
     organ.init(kRate);
     organ.set_param(kTab, tab);
     organ.set_param(kSwell, swell);
+    organ.set_param(kTone, 9000.0f);
+    organ.set_param(kCabinet, 0.0f);
     organ.note_on(1, key(60), touch);
     return render(organ, 1.0f, kRate);
   };
   const Stereo shut = one(4.0f, 0.0f, 0.7f), open = one(4.0f, 1.0f, 0.7f);
   EXPECT(db(rms(open.left) / rms(shut.left)) > 20.0, "the pedal opens the level");
-  EXPECT(brightness(open.left, key(60), 0.3, 1.0) > brightness(shut.left, key(60), 0.3, 1.0) + 3.0, "and the brightness with it");
+  const double highs = 10.0 * std::log10(energy_above(open.left, 1500.0, kRate, at(0.3)) / energy_above(shut.left, 1500.0, kRate, at(0.3)));
+  std::printf("pedal down to up: %.1f dB louder, the share over 1.5 kHz %.1f dB more\n", db(rms(open.left) / rms(shut.left)), highs);
+  EXPECT(highs > 3.0, "and the brightness with it");
   const Stereo soft = one(0.0f, 0.8f, 0.2f), hard = one(0.0f, 0.8f, 1.0f);
   const double louder = db(rms(hard.left, at(0.3)) / rms(soft.left, at(0.3)));
   const double brighter = brightness(hard.left, key(60), 0.3, 1.0) - brightness(soft.left, key(60), 0.3, 1.0);
-  std::printf("touch 0.2 to 1: %.1f dB louder, %.1f dB brighter\n", louder, brighter);
+  std::printf("touch 0.2 to 1: %.1f dB louder, %.1f semitones brighter\n", louder, brighter);
   EXPECT(louder > 3.0 && brighter > 2.0, "touch changes the tone as well as the level");
 }
 
@@ -352,9 +395,10 @@ void knobs_do_not_click() {
     const float lo = kParamMin[id], hi = kParamMax[id];
     const bool choice = id == kTab || id == kLower || id == kChord || id == kCabinet;
     double still = 0.0;
-    for (float share : {0.0f, 0.5f, 1.0f}) {
+    const int places = choice ? static_cast<int>(hi) : 2;
+    for (int place = 0; place <= places; ++place) {
       chord();
-      organ.set_param(id, choice ? std::floor(lo + share * (hi - lo) + 0.5f) : lo + share * (hi - lo));
+      organ.set_param(id, lo + static_cast<float>(place) / static_cast<float>(places) * (hi - lo));
       const Stereo s = render(organ, 0.7f, kRate);
       still = std::max(still, std::max(jerk(s.left, 0.2, 0.7), jerk(s.right, 0.2, 0.7)));
     }
@@ -367,6 +411,7 @@ void knobs_do_not_click() {
       s = concat(s, render(organ, choice ? 0.08f : 0.012f, kRate));
     }
     const double moved = std::max(jerk(s.left, 0.25, 9.0), jerk(s.right, 0.25, 9.0));
+    if (moved >= 1.8 * still) std::printf("knob %d: %.2f times the sharpest at rest\n", id, moved / still);
     EXPECT(moved < 1.8 * still, "a knob that moves under held keys does not click");
   }
 }
@@ -400,12 +445,12 @@ void blocks_are_alike() {
     if (n == 142) organ.note_off(5);
   };
   std::vector<Stereo> out;
-  for (int block : {1, 128, 2048}) {
+  for (int block : {1, 7, 128, 2048}) {
     organ.init(kRate);
     out.push_back(played(organ, script, 150, block));
   }
-  EXPECT(out[0].left == out[1].left && out[1].left == out[2].left && out[0].right == out[2].right,
-         "blocks of 1, 128 and 2048 give the same samples across a silence");
+  EXPECT(out[0].left == out[1].left && out[1].left == out[2].left && out[2].left == out[3].left && out[0].right == out[3].right,
+         "blocks of 1, 7, 128 and 2048 give the same samples across a silence");
   EXPECT(loudest(out[0], 6.0, 6.45) == 0.0 && loudest(out[0], 6.6, 7.4) > 0.01, "it slept between the phrases");
 }
 
@@ -419,9 +464,10 @@ void rates_are_alike() {
     for (int midi : {50, 57, 65, 72, 76}) organ.note_on(midi, key(midi), 0.7f);
     const Stereo s = render(organ, 3.0f, rate);
     level[k] = db(rms(s.left, at(0.5, rate)));
-    bright[k++] = 10.0 * std::log10(energy_above(s.left, 1500.0, rate, at(0.5, rate)));
+    // The meter's own filter reads a little less at a low rate; that is put back.
+    bright[k++] = 10.0 * std::log10(energy_above(s.left, 1500.0, rate, at(0.5, rate))) + 8.686 * 2.0 * kPi * 1500.0 / rate;
   }
-  std::printf("44.1, 48 and 96 kHz: %.2f, %.2f, %.2f dBFS\n", level[0], level[1], level[2]);
+  std::printf("44.1, 48 and 96 kHz: %.2f, %.2f, %.2f dBFS, over 1.5 kHz %.1f, %.1f, %.1f dB\n", level[0], level[1], level[2], bright[0], bright[1], bright[2]);
   EXPECT(std::fabs(level[0] - level[1]) < 0.7 && std::fabs(level[2] - level[1]) < 0.7, "as loud at every sample rate");
   EXPECT(std::fabs(bright[0] - bright[1]) < 1.0 && std::fabs(bright[2] - bright[1]) < 1.0, "and as bright");
 }
@@ -446,116 +492,7 @@ void nothing_folds_back() {
   EXPECT(under < -80.0, "what the bent stages fold back is not heard");
 }
 
-void fingers_bend() {
-  bare();
-  organ.note_on(1, 440.0f, 0.7f);
-  render(organ, 0.3f, kRate);
-  const auto pitch_at = [](float semitones, double hz) {
-    organ.note_finger(1, 0, semitones);
-    const Stereo s = render(organ, 1.0f, kRate);
-    return cents(pitch_near(s.left, hz, 0.2, 1.0), hz);
-  };
-  const double down = pitch_at(-12.0f, 220.0), up = pitch_at(0.0f, 440.0), third = pitch_at(3.86f, 440.0 * std::pow(2.0, 3.86 / 12.0));
-  std::printf("bend: an octave down %.2f cents off, back %.2f, a just third up %.2f\n", down, up, third);
-  EXPECT(std::fabs(down) < 0.5 && std::fabs(up) < 0.5 && std::fabs(third) < 0.5, "a bend stops in tune");
-  for (float far : {-48.0f, 48.0f, -48.0f, 0.0f}) {
-    organ.note_finger(1, 0, far);
-    const Stereo s = render(organ, 0.4f, kRate);
-    EXPECT(finite(s.left) && loudest(s) < 0.7, "a bend of four octaves stays whole");
-  }
-  // One note of a chord moves, and the octave it shared an oscillator with stays.
-  double level[2][3];
-  for (int moves : {0, 1}) {
-    bare();
-    for (float hz : {220.0f, 440.0f, 554.0f}) organ.note_on(static_cast<int>(hz), hz, 0.7f);
-    render(organ, 0.4f, kRate);
-    if (moves) organ.note_finger(440, 0, 1.0f);
-    const Stereo s = render(organ, 2.0f, kRate);
-    int k = 0;
-    for (double hz : {220.0, 554.0, 440.0 * std::pow(2.0, 1.0 / 12.0)}) level[moves][k++] = db(tone_level(s.left, hz, kRate, at(0.4), at(2.0)));
-  }
-  EXPECT_NEAR(level[1][0], level[0][0], 0.3, "the octave under a bent key does not move");
-  EXPECT_NEAR(level[1][1], level[0][1], 0.3, "nor does the key beside it");
-  EXPECT(level[1][2] > level[0][2] + 30.0, "the bent key is where the finger took it");
-  // A key that rings on after its finger has gone still follows it.
-  bare();
-  organ.set_param(kRelease, 4.0f);
-  organ.note_on(1, 440.0f, 0.7f);
-  render(organ, 0.3f, kRate);
-  organ.note_off(1);
-  organ.note_finger(1, 0, 2.0f);
-  const Stereo s = render(organ, 1.2f, kRate);
-  EXPECT_NEAR(cents(pitch_near(s.left, 493.88, 0.2, 1.2), 493.88), 0.0, 1.0, "a bend reaches a note that rings on");
-}
-
-void fingers_press_and_slide() {
-  const auto held = [](int axis, float value, double* loud, double* bright) {
-    organ.init(kRate);
-    organ.set_param(kVibrato, 0.0f);
-    organ.set_param(kClick, 0.0f);
-    organ.note_on(1, 262.0f, 0.5f);
-    Stereo s = render(organ, 0.5f, kRate);
-    if (axis >= 0) organ.note_finger(1, axis, value);
-    s = concat(s, render(organ, 1.0f, kRate));
-    *loud = db(rms(s.left, at(0.8), at(1.5)));
-    *bright = brightness(s.left, 262.0, 0.8, 1.5);
-    return s;
-  };
-  double loud[6], bright[6];
-  const Stereo struck = held(-1, 0.0f, &loud[0], &bright[0]);
-  EXPECT(held(1, 0.5f, &loud[1], &bright[1]).left == struck.left, "a press as hard as the strike changes nothing");
-  EXPECT(held(2, 0.5f, &loud[1], &bright[1]).left == struck.left, "nor does a finger in the middle of its key");
-  const Stereo hard = held(1, 1.0f, &loud[2], &bright[2]);
-  held(1, 0.0f, &loud[3], &bright[3]);
-  held(2, 0.0f, &loud[4], &bright[4]);
-  const Stereo back = held(2, 1.0f, &loud[5], &bright[5]);
-  std::printf("press 0 to 1: %.1f to %.1f dB, brightness %.1f to %.1f dB; slide: brightness %.1f to %.1f dB\n", loud[3], loud[2],
-              bright[3], bright[2], bright[4], bright[5]);
-  EXPECT(loud[2] > loud[0] + 1.5 && loud[0] > loud[3] + 1.0, "a press is louder");
-  EXPECT(bright[2] > bright[0] + 1.0 && bright[0] > bright[3] + 1.0, "and brighter");
-  EXPECT(bright[5] > bright[0] + 2.0 && bright[0] > bright[4] + 0.5, "a slide goes from hollow to bright");
-  EXPECT(jerk(hard.left, 0.45, 0.8) < 1.4 * std::max(jerk(hard.left, 0.2, 0.45), jerk(hard.left, 0.9, 1.4)), "a press does not click");
-  EXPECT(jerk(back.left, 0.45, 0.8) < 1.4 * std::max(jerk(back.left, 0.2, 0.45), jerk(back.left, 0.9, 1.4)), "nor does a slide");
-}
-
-void fingers_leave_others_alone() {
-  const auto phrase = [](bool strays) {
-    organ.init(kRate);
-    return played(organ, [strays](int n) {
-      if (strays && n == 0) organ.note_finger(1, 0, 3.0f);  // asleep
-      if (n == 1) organ.note_on(1, 220.0f, 0.7f);
-      if (n == 4) organ.note_on(2, 440.0f, 0.4f);
-      if (strays && n > 1) {
-        organ.note_finger(77, 0, 5.0f);
-        organ.note_finger(1, n % 3, std::nanf(""));
-        organ.note_finger(1, 7, 0.3f);
-        organ.note_finger(2, -1, 0.3f);
-      }
-      if (n == 20) organ.note_off(1);
-    }, 30, kBlock);
-  };
-  const Stereo plain = phrase(false), strays = phrase(true);
-  EXPECT(plain.left == strays.left && plain.right == strays.right, "a note that is sent nothing sounds bit for bit as before");
-  // A thousand values from a hand gone wild, 200 a second.
-  organ.init(kRate);
-  organ.set_param(kClick, 0.0f);
-  for (int n = 0; n < 6; ++n) organ.note_on(n, key(48 + 5 * n), 0.7f);
-  Stereo s = render(organ, 0.5f, kRate);
-  const double still = jerk(s.left, 0.2, 0.5);
-  kit::Rng rng;
-  rng.seed(99u);
-  for (int n = 0; n < 1000; ++n) {
-    const int axis = static_cast<int>(rng.uniform() * 2.99f);
-    organ.note_finger(static_cast<int>(rng.uniform() * 5.99f), axis, axis == 0 ? rng.bipolar() * 2.0f : rng.uniform());
-    s = concat(s, render(organ, 0.005f, kRate));
-  }
-  std::printf("a thousand moves: peak %.1f dBFS, the sharpest corner %.2f times that of the held chord\n", db(loudest(s)), jerk(s.left, 0.5, 5.5) / still);
-  EXPECT(finite(s.left) && loudest(s) < 0.5, "a thousand moves stay in bounds");
-  EXPECT(jerk(s.left, 0.5, 5.5) < 3.0 * still, "and make no click");
-  for (int n = 0; n < 6; ++n) organ.note_off(n);
-  render(organ, 9.0f, kRate);
-  EXPECT(loudest(render(organ, 0.1f, kRate)) == 0.0, "every bent key lets go");
-}
+#include "glow_organ_fingers.h"
 
 void more_keys_than_there_are() {
   organ.init(kRate);
@@ -592,7 +529,7 @@ int main() {
       levels_and_tuning, every_key_at_once, headroom, octaves_are_locked, fifths_beat_as_tuned, keys_rub, it_bends_smoothly,
       contacts_click, vibrato_is_common, one_finger_chords, choices_are_far_apart, spring_hum_swell_touch, knobs_do_not_click,
       one_id_at_two_pitches, blocks_are_alike, rates_are_alike, nothing_folds_back, fingers_bend, fingers_press_and_slide,
-      fingers_leave_others_alone, more_keys_than_there_are, cost,
+      fingers_stay_on_their_key, fingers_leave_others_alone, a_strike_starts_at_rest, more_keys_than_there_are, cost,
   };
   for (void (*check)() : checks) check();
   return finish("glow-organ");

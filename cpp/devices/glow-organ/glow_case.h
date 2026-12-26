@@ -4,10 +4,9 @@
 // with the supply it shares with the oscillators, and the box with a
 // loudspeaker in it.
 //
-//   bar of the hands ─► tab ──────┐
-//   bar of the lower keys ─► dull ┴─► bent stage ─► swell, tone ─► power stage ─► box
-//                                         ▲                            │
-//                 oscillators ◄── supply ─┴────────◄── current ────────┘
+//   hands, bass, chords ─► a tab each ─► bent stage ─► swell, tone ─► power stage ─► box
+//                                             ▲                            │
+//                     oscillators ◄── supply ─┴────────◄── current ────────┘
 //                    (every contact that is closed draws on it as well)
 //
 // - A tab is three passive filters side by side on the bar: one that keeps the
@@ -16,6 +15,8 @@
 // - The first stage has one tube, and one tube bends upward and downward
 //   unlike: y = x + k x². Two tones through a square are also their sum and
 //   their difference, so every pair of keys adds two notes nobody pressed (Rub).
+//   In the lower half of the knob they are felt and hardly heard, and the supply
+//   does most of what one hears; loud playing eases the bend.
 //   Its iron carries the lows and the middle, so it is those that bend: what
 //   the curve adds is made of what lies under 1.4 kHz and has no top.
 // - The power stage is two tubes back to back (Drive), which bends both ways
@@ -27,7 +28,8 @@
 //   current is drawn and the lower it sags, at its own pace of six swings a
 //   second. Both the level and the pitch of every oscillator hang on it, each
 //   oscillator's by another amount: so a new key makes the held ones dip and
-//   shake, and the beat between two neighbours shakes all the others.
+//   shake, and the beat between two neighbours shakes all the others. A tube
+//   that holds the supply steady brings the pitch back within a second or two.
 
 #include <cmath>
 #include <cstdint>
@@ -45,11 +47,11 @@ namespace glow_organ {
 class Tabs {
  public:
   static constexpr int kTabs = 5;      // the hands' own
-  static constexpr int kDull = kTabs;  // the one voice of the lower keys
+  static constexpr int kBass = kTabs, kChords = kTabs + 1;  // the one voice of each lower bar
 
   void init(float sample_rate) {
     rate_ = sample_rate;
-    for (kit::Smoother& s : at_) s.set_time(0.012f, sample_rate / kChunk);
+    for (kit::Smoother& s : at_) s.set_time(0.025f, sample_rate / kChunk);
     choose(0, false);
     clear();
   }
@@ -64,15 +66,16 @@ class Tabs {
   void choose(int tab, bool glide) {
     // low: corner, q, level, and the corner of a second coil behind it;
     // band: centre, q, level; high: corner, level; hollow; taper
-    static constexpr float kVoice[kTabs + 1][kPlaces] = {
-        {430.0f, 0.80f, 2.15f, 640.0f, 500.0f, 1.0f, 0.0f, 4000.0f, 0.0f, 0.0f, 2.10f},      // Soft
-        {2600.0f, 0.95f, 1.45f, 5200.0f, 720.0f, 1.6f, 2.00f, 7700.0f, 0.0f, 1.0f, 0.0f},     // Hollow
-        {300.0f, 0.70f, 0.04f, 2000.0f, 1250.0f, 3.2f, 3.70f, 3500.0f, 0.22f, 0.0f, 0.0f},   // Reed
-        {400.0f, 0.60f, 0.00f, 9000.0f, 5200.0f, 1.0f, 1.20f, 4200.0f, 2.40f, 0.0f, 0.0f},   // Bright
-        {4200.0f, 0.70f, 0.29f, 12000.0f, 120.0f, 0.7f, 2.80f, 4900.0f, 3.50f, 0.0f, 0.10f}, // Full
-        {560.0f, 0.70f, 1.35f, 1500.0f, 300.0f, 1.0f, 0.0f, 4000.0f, 0.0f, 0.0f, 0.0f},      // the lower keys
+    static constexpr float kVoice[kTabs + 2][kPlaces] = {
+        {444.0f, 1.00f, 2.08f, 450.0f, 500.0f, 1.00f, 0.00f, 4000.0f, 0.00f, 0.00f, 3.00f},  // Soft
+        {2100.0f, 0.79f, 0.71f, 3850.0f, 1000.0f, 1.29f, 2.56f, 7700.0f, 0.00f, 1.00f, 0.48f},  // Hollow
+        {234.0f, 0.70f, 0.23f, 2720.0f, 1235.0f, 5.00f, 3.88f, 5000.0f, 0.17f, 0.00f, 0.59f},  // Reed
+        {400.0f, 0.60f, 0.00f, 9000.0f, 2600.0f, 1.56f, 2.60f, 4400.0f, 0.40f, 0.00f, 0.43f},  // Bright
+        {3675.0f, 0.70f, 0.04f, 10100.0f, 121.0f, 1.60f, 5.67f, 8860.0f, 2.72f, 0.00f, 1.40f},  // Full
+        {230.0f, 1.00f, 2.60f, 500.0f, 300.0f, 1.00f, 0.00f, 4000.0f, 0.00f, 0.00f, 0.00f},  // the bass
+        {700.0f, 0.70f, 1.50f, 3500.0f, 1200.0f, 1.00f, 3.00f, 4000.0f, 0.00f, 0.00f, 0.00f},  // the chords
     };
-    const float* voice = kVoice[kit::clamp_int(tab, 0, kTabs)];
+    const float* voice = kVoice[kit::clamp_int(tab, 0, kChords)];
     for (int p = 0; p < kPlaces; ++p) {
       const bool corner = p == kLowHz || p == kRoundHz || p == kBandHz || p == kHighHz;
       at_[p].set(corner ? std::log2(voice[p]) : voice[p], glide);
@@ -128,21 +131,27 @@ class Supply {
     step_ = static_cast<float>(kChunk) / sample_rate;
     clear();
   }
-  void clear() { sag_ = speed_ = 0.0f; }
+  void clear() { sag_ = speed_ = held_ = 0.0f; }
   // `current`: the mean square of what the power stage gave in the last chunk.
   // `load`: what the contacts that are closed draw from the dividers.
   void draw(float current, float load) {
     constexpr float w = kit::kTwoPi * kSwingHz;
-    const float asked = 0.65f * current / (0.02f + current) + 0.65f * load / (7.0f + load);
+    const float asked = 0.65f * current / (0.05f + current) + 0.65f * load / (7.0f + load);
     speed_ += (w * w * (asked - sag_) - 2.0f * kDamping * w * speed_) * step_;
     speed_ = flush_denormal(speed_);
     sag_ = kit::clamp(flush_denormal(sag_ + speed_ * step_), -0.5f, 1.8f);
+    held_ = flush_denormal(held_ + (sag_ - held_) * kit::min(1.0f, step_ / kSteadySec));
   }
   float sag() const { return sag_; }
+  // What reaches the oscillators: the tube that holds their share of the supply
+  // steady makes up for most of the sag, but takes its time over it. So a
+  // new key bends the held ones and they come back, nearly to where they were.
+  float swing() const { return sag_ - 0.88f * held_; }
 
  private:
   float step_ = 0.0f;
-  float sag_ = 0.0f, speed_ = 0.0f;
+  static constexpr float kSteadySec = 0.7f;
+  float sag_ = 0.0f, speed_ = 0.0f, held_ = 0.0f;
 };
 
 struct AmplifierSettings {
@@ -175,7 +184,7 @@ class Amplifier {
     tone_.reset();
     settled_ = false;
     current_ = 0.0f;
-    asked_ = 0.0f;
+    asked_ = leaned_ = 0.0f;
   }
 
   // In place. `level` is what the supply leaves of it, gliding over the chunk.
@@ -183,10 +192,12 @@ class Amplifier {
     // The pedal takes the highs away with the level, as a worn one does.
     pedal_.set_cutoff(850.0f * std::exp2(4.2f * s.swell), rate_);
     tone_.set(s.tone_hz, 0.6f, rate_);
-    const float push = kLeastPush + s.drive * (3.0f + 40.0f * s.drive * s.drive);
+    const float push = kLeastPush + s.drive * (3.0f + 90.0f * s.drive * s.drive);
     float to[kGains];
-    to[kLevel] = level * kit::db_to_gain(-27.0f * (1.0f - s.swell));
-    to[kBend] = 1.8f * std::pow(s.rub, 1.6f);
+    to[kLevel] = level * kit::db_to_gain(-23.0f * (1.0f - s.swell));
+    // Loud playing moves the working point of this stage too, away from its bend:
+    // ten keys then rub hardly more than three do.
+    to[kBend] = kMostBend * std::pow(s.rub, 2.5f) / (1.0f + kEase * leaned_);
     to[kPush] = push;
     to[kGive] = give(push, asked_);
     // As loud at every setting as a chord of four is at none.
@@ -200,7 +211,7 @@ class Amplifier {
     constexpr float kEach = 1.0f / static_cast<float>(kChunk);
     float step[kGains];
     for (int g = 0; g < kGains; ++g) step[g] = (to[g] - at_[g]) * kEach;
-    float sum = 0.0f, asked = 0.0f;
+    float sum = 0.0f, asked = 0.0f, warmth = 0.0f;
     for (int i = 0; i < kChunk; ++i) {
       for (int g = 0; g < kGains; ++g) at_[g] += step[g];
       const float under = 1.0f / at_[kPush];
@@ -209,6 +220,7 @@ class Amplifier {
       for (float& v : twice) {
         const float warm = warm_.lowpass(v);
         const float square = warm * warm;
+        warmth += square;
         v += block_.process(dull_.lowpass(at_[kBend] * square / (1.0f + 0.6f * square)));
         v = tone_.lowpass(pedal_.lowpass(v)) * at_[kLevel];
         const float body = body_.lowpass(v);
@@ -220,6 +232,8 @@ class Amplifier {
       sum += x[i] * x[i];
     }
     current_ = sum * kEach;
+    warmth *= 0.5f * kEach;
+    leaned_ = flush_denormal(leaned_ + (warmth - leaned_) * (warmth > leaned_ ? moves_ : returns_));
     asked = 0.5f * asked * kEach;
     asked_ = flush_denormal(asked_ + (asked - asked_) * (asked > asked_ ? moves_ : returns_));
   }
@@ -241,6 +255,8 @@ class Amplifier {
  private:
   enum Gains { kLevel = 0, kBend, kPush, kGive, kBack, kGains };
   static constexpr float kLeastPush = 0.02f;
+  static constexpr float kMostBend = 1.8f;  // of the first stage, at Rub 1
+  static constexpr float kEase = 8.0f;      // how far loud playing eases it
 
   // What the working point leaves of the gain when a mean square is asked for.
   static float give(float push, float square) { return std::pow(1.0f + 6.0f * push * push * square, -0.29f); }
@@ -253,7 +269,7 @@ class Amplifier {
   kit::OnePole pedal_, body_, after_;
   bool settled_ = false;
   float at_[kGains] = {};
-  float current_ = 0.0f, asked_ = 0.0f;
+  float current_ = 0.0f, asked_ = 0.0f, leaned_ = 0.0f;
 };
 
 // The box: a loudspeaker in thin wood, heard by two ears a little apart, so its
@@ -284,7 +300,7 @@ class Box {
     const float near = kind == kSmall ? 0.0031f : 0.0053f, far = kind == kSmall ? 0.0047f : 0.0089f;
     away_[0] = static_cast<int>(near * rate);
     away_[1] = static_cast<int>(far * rate);
-    echo_ = kind == kSmall ? 0.16f : 0.55f;
+    echo_ = kind == kSmall ? 0.16f : 0.22f;
     wall_[0].set_cutoff(2600.0f, rate);
     wall_[1].set_cutoff(2100.0f, rate);
     for (int c = 0; c < 2; ++c) {
@@ -292,22 +308,22 @@ class Box {
       const float ear = c == 0 ? 1.0f : -1.0f;
       if (kind == kSmall) {
         // An oval cone of a hand's width in a box one can carry.
-        p[0].set_highpass(205.0f, 1.2f, rate);
-        p[1].set_peak(330.0f * (1.0f + 0.02f * ear), 3.0f, 4.0f, rate);
-        p[2].set_peak(760.0f * (1.0f - 0.05f * ear), 1.6f, -4.5f, rate);
+        p[0].set_highpass(290.0f, 1.5f, rate);
+        p[1].set_peak(330.0f * (1.0f + 0.02f * ear), 2.6f, 5.0f, rate);
+        p[2].set_peak(760.0f * (1.0f - 0.05f * ear), 1.4f, -7.0f, rate);
         p[3].set_peak(1650.0f * (1.0f + 0.07f * ear), 2.4f, 5.0f, rate);
         p[4].set_peak(3000.0f * (1.0f - 0.06f * ear), 2.2f, 5.0f, rate);
-        p[5].set_lowpass(5200.0f, 0.75f, rate);
-        p[6].set_lowpass(7000.0f, 0.7f, rate);
-        gain_ = 0.95f;
+        p[5].set_lowpass(4600.0f, 0.75f, rate);
+        p[6].set_lowpass(6200.0f, 0.7f, rate);
+        gain_ = 0.84f;
       } else {
         // Two wide cones in a piece of furniture that stands on the floor.
         p[0].set_highpass(42.0f, 0.9f, rate);
         p[1].set_peak(92.0f * (1.0f + 0.03f * ear), 1.1f, 7.0f, rate);
         p[2].set_peak(190.0f * (1.0f - 0.06f * ear), 2.2f, 3.0f, rate);
-        p[3].set_peak(520.0f * (1.0f + 0.16f * ear), 1.1f, -5.0f, rate);
-        p[4].set_peak(1350.0f * (1.0f - 0.14f * ear), 1.8f, 2.5f, rate);
-        p[5].set_lowpass(1900.0f * (1.0f + 0.10f * ear), 0.8f, rate);
+        p[3].set_peak(520.0f * (1.0f + 0.16f * ear), 1.1f, -7.0f, rate);
+        p[4].set_peak(1350.0f * (1.0f - 0.14f * ear), 1.8f, 4.5f, rate);
+        p[5].set_lowpass(1600.0f * (1.0f + 0.10f * ear), 0.8f, rate);
         p[6].set_lowpass(3300.0f, 0.7f, rate);
         gain_ = 1.0f;
       }

@@ -4,7 +4,7 @@
 // for every octave under each of them, and an amplifier that all keys share.
 //
 //   vibrato ─┐            glow_tones.h        glow_keys.h
-//   supply ──┴► 12 oscillators ─► dividers ─► contacts of the keys ─► two bars
+//   supply ──┴► 12 oscillators ─► dividers ─► contacts of the keys ─► three bars
 //      ▲                                                                 │
 //      │                         glow_case.h                             ▼
 //      └──── current ◄── power stage ◄─ tone, swell ◄─ bent stage ◄─── tabs
@@ -48,7 +48,7 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
   // Every key of a board: what may be held at once.
   static constexpr int kMaxKeys = glow_organ::Keyboard::kMaxKeys;
   static constexpr float kVibratoCents = 32.0f;  // each way at Vibrato 1
-  static constexpr float kRubCents = 32.0f;      // of the most willing oscillator at Rub 1
+  static constexpr float kRubCents = 90.0f;      // of the most willing oscillator at Rub 1, as the supply falls
   static constexpr float kHumHz = 100.0f;        // twice the mains
   static constexpr float kLowestKeyHz = 16.0f, kHighestKeyHz = 8400.0f;
 
@@ -61,7 +61,8 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     years_.init();
     keys_.init(sr, &waves_, &years_);
     for (Tabs& tabs : tabs_) tabs.init(sr);
-    tabs_[1].choose(glow_organ::Tabs::kDull, false);
+    tabs_[1].choose(glow_organ::Tabs::kBass, false);
+    tabs_[2].choose(glow_organ::Tabs::kChords, false);
     for (int i = 0; i <= kHumSize; ++i) {
       const float p = static_cast<float>(i) / kHumSize;
       hum_wave_[i] = kHumLevel * (kit::SineTable::lookup(p) + 0.45f * kit::SineTable::lookup(2.0f * p + 0.13f) +
@@ -151,9 +152,9 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     vibrato_phase_ = 0.0f;
     hum_phase_ = 0.0f;
     hum_on_ = 0.0f;
-    lower_rings_ = 0;
+    for (int& rings : rings_) rings = 0;
     tremble_ = 0.0f;
-    bar_level_[0] = bar_level_[1] = kBarGain;
+    for (float& level : bar_level_) level = kBarGain;
     wander_phase_ = 0.0f;
     volume_ = glide_[kGlideVolume].value;
     spring_ = glide_[kGlideSpring].value;
@@ -179,7 +180,7 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     keys_.render(r, bar);
 
     // The keys on a bar load it: v = sum of tones / (1 + what is connected).
-    float hands[kChunk], lower[kChunk], mono[kChunk];
+    float mono[kChunk];
     for (int b = 0; b < Keyboard::kBars; ++b) {
       const float to = kBarGain / (1.0f + kLoading * keys_.load(b));
       // It gives way at once and recovers over some milliseconds.
@@ -188,10 +189,10 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
       for (int i = 0; i < kChunk; ++i) bar[b][i] *= bar_level_[b] + step * static_cast<float>(i + 1);
       bar_level_[b] = next;
     }
-    tabs_[0].process(bar[0], hands);
-    dull(bar[1], lower);
+    tabs_[0].process(bar[0], mono);
+    lower(1, bar[1], mono);
+    lower(2, bar[2], mono);
     const float hum = hum_amount();
-    for (int i = 0; i < kChunk; ++i) mono[i] = hands[i] + lower[i];
 
     const float rub = glide_[kGlideRub].value;
     AmplifierSettings settings;
@@ -200,8 +201,8 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     settings.swell = glide_[kGlideSwell].value;
     settings.tone_hz = std::exp2(glide_[kGlideTone].value);
     const float ripple = hum > 0.0f ? hum * 0.05f * kit::SineTable::lookup(hum_phase_) : 0.0f;
-    amplifier_.process(mono, settings, 1.0f - rub * 0.34f * supply_.sag() + ripple + tremble_);
-    supply_.draw(amplifier_.current(), keys_.load(0) + keys_.load(1));
+    amplifier_.process(mono, settings, 1.0f - 0.34f * std::pow(rub, 0.75f) * supply_.sag() + ripple + tremble_);
+    supply_.draw(amplifier_.current(), keys_.load(0) + keys_.load(1) + keys_.load(2));
 
     if (hum > 0.0f) add_hum(hum, mono);
     float l[kChunk], r_[kChunk];
@@ -226,18 +227,17 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     }
   }
 
-  // The bar of the lower keys has one voice, a dull one. It rests while they do.
-  void dull(const float* in, float* out) {
+  // The bass and the chords have one voice each. It rests while they do.
+  void lower(int b, const float* in, float* mono) {
     bool heard = false;
     for (int i = 0; i < kChunk; ++i) heard = heard || in[i] != 0.0f;
-    if (heard) lower_rings_ = static_cast<int>(0.15f * sample_rate());
-    if (lower_rings_ <= 0) {
-      for (int i = 0; i < kChunk; ++i) out[i] = 0.0f;
-      return;
-    }
-    lower_rings_ -= kChunk;
-    tabs_[1].process(in, out);
-    if (lower_rings_ <= 0) tabs_[1].clear();
+    if (heard) rings_[b] = static_cast<int>(0.15f * sample_rate());
+    if (rings_[b] <= 0) return;
+    rings_[b] -= kChunk;
+    float out[kChunk];
+    tabs_[b].process(in, out);
+    for (int i = 0; i < kChunk; ++i) mono[i] += out[i];
+    if (rings_[b] <= 0) tabs_[b].clear();
   }
 
   // What every oscillator does in this chunk: its own frequency, crept by its
@@ -256,7 +256,7 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     tremble_ = glide_[kGlideVibrato].value * 0.10f * swing;
     const float age = glide_[kGlideAge].value;
     const float rub = glide_[kGlideRub].value;
-    const float shake = kRubCents * rub * rub * supply_.sag();
+    const float shake = kRubCents * rub * std::sqrt(rub) * supply_.swing();
     float cents[12];
     for (int key = 0; key < 12; ++key) {
       // Warm parts wander about where they have crept to, each in its own time.
@@ -281,7 +281,7 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     hum_on_ += (to - hum_on_) * (to > hum_on_ ? hum_rise_ : hum_fall_);
     if (to == 0.0f && hum_on_ < 1.0e-5f) hum_on_ = 0.0f;
     const float amount = glide_[kGlideHum].value;
-    return amount * hum_on_ * (0.25f + 0.95f * kit::clamp(supply_.sag(), 0.0f, 1.0f));
+    return amount * hum_on_ * (0.15f + 1.05f * kit::clamp(supply_.sag(), 0.0f, 1.0f));
   }
 
   void add_hum(float amount, float* x) {
@@ -309,15 +309,18 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     spring_ = to;
   }
 
+  // A stop is heard to grow evenly as it is drawn.
+  static float drawn(float value) { return value * std::sqrt(value); }
+
   void apply(int id) {
     using namespace glow_organ;
     const float value = param(id);
     const bool sounds = !asleep_ && primed();
     const float chunk = static_cast<float>(kChunk) / sample_rate();
     switch (id) {
-      case kEight: glide_[kGlideEight].set(value, sounds); break;
-      case kFour: glide_[kGlideFour].set(value, sounds); break;
-      case kTwo: glide_[kGlideTwo].set(value, sounds); break;
+      case kEight: glide_[kGlideEight].set(drawn(value), sounds); break;
+      case kFour: glide_[kGlideFour].set(1.25f * drawn(value), sounds); break;
+      case kTwo: glide_[kGlideTwo].set(1.4f * drawn(value), sounds); break;
       case kTab: tabs_[0].choose(static_cast<int>(value + 0.5f), sounds); break;
       case kLower:
       case kChord:
@@ -337,19 +340,19 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
       case kTone: glide_[kGlideTone].set(std::log2(value), sounds); break;
       case kSpring: glide_[kGlideSpring].set(value * value, sounds); break;
       case kCabinet: cabinet_.choose(static_cast<int>(value + 0.5f)); break;
-      case kHum: glide_[kGlideHum].set(value * value, sounds); break;
+      case kHum: glide_[kGlideHum].set(value * (0.3f + 0.7f * value), sounds); break;
       case kSwell: glide_[kGlideSwell].set(value, sounds); break;
       case kVolume: glide_[kGlideVolume].set(kit::db_to_gain(value), sounds); break;
       default: break;  // the rate of the vibrato is read as it runs
     }
-    bar_falls_ = 1.0f - std::exp(-chunk / 0.0009f);
+    bar_falls_ = 1.0f - std::exp(-chunk / 0.0004f);
     bar_rises_ = 1.0f - std::exp(-chunk / 0.008f);
     hum_rise_ = 1.0f - std::exp(-chunk / 0.12f);
     hum_fall_ = 1.0f - std::exp(-chunk / 0.35f);
   }
 
-  static constexpr float kBarGain = 0.43f;
-  static constexpr float kLoading = 0.42f;
+  static constexpr float kBarGain = 0.36f;
+  static constexpr float kLoading = 0.25f;
   static constexpr float kHumLevel = 0.07f;
   static constexpr int kHumSize = 512;
   static constexpr float kSpringLevel = 1.5f;
@@ -357,21 +360,21 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
   glow_organ::GlowWaves waves_;
   glow_organ::Years years_;
   glow_organ::Keyboard keys_;
-  glow_organ::Tabs tabs_[2];
+  glow_organ::Tabs tabs_[glow_organ::Keyboard::kBars];
   glow_organ::Amplifier amplifier_;
   glow_organ::Supply supply_;
   glow_organ::Cabinet cabinet_;
   kit::SpringTank tank_;
   kit::Smoother glide_[kGliding];
   float left_[kChunk] = {}, right_[kChunk] = {};
-  float bar_level_[2] = {1.0f, 1.0f};
+  float bar_level_[glow_organ::Keyboard::kBars] = {};
   float fill_ = 0.1f, empty_ = 0.9f, bar_falls_ = 0.3f, bar_rises_ = 0.04f;
   float hum_on_ = 0.0f, hum_rise_ = 0.01f, hum_fall_ = 0.01f, hum_phase_ = 0.0f;
   float vibrato_phase_ = 0.0f, wander_phase_ = 0.0f;
   float tremble_ = 0.0f;
   float volume_ = 0.3f, spring_ = 0.0f;
   float hum_wave_[kHumSize + 1] = {};
-  int lower_rings_ = 0;
+  int rings_[glow_organ::Keyboard::kBars] = {};
   int at_ = kChunk;
   int quiet_ = 0;
   bool asleep_ = true;
