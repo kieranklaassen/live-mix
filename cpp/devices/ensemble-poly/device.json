@@ -230,6 +230,149 @@
       "key": "step",
       "name": "Steps of the arpeggio",
       "display": true
+    },
+    {
+      "key": "newest",
+      "name": "Voice struck last",
+      "display": true
+    },
+    {
+      "key": "key1",
+      "name": "Voice 1 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off1",
+      "name": "Voice 1 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open1",
+      "name": "Voice 1 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level1",
+      "name": "Voice 1 level",
+      "display": true
+    },
+    {
+      "key": "key2",
+      "name": "Voice 2 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off2",
+      "name": "Voice 2 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open2",
+      "name": "Voice 2 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level2",
+      "name": "Voice 2 level",
+      "display": true
+    },
+    {
+      "key": "key3",
+      "name": "Voice 3 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off3",
+      "name": "Voice 3 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open3",
+      "name": "Voice 3 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level3",
+      "name": "Voice 3 level",
+      "display": true
+    },
+    {
+      "key": "key4",
+      "name": "Voice 4 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off4",
+      "name": "Voice 4 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open4",
+      "name": "Voice 4 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level4",
+      "name": "Voice 4 level",
+      "display": true
+    },
+    {
+      "key": "key5",
+      "name": "Voice 5 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off5",
+      "name": "Voice 5 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open5",
+      "name": "Voice 5 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level5",
+      "name": "Voice 5 level",
+      "display": true
+    },
+    {
+      "key": "key6",
+      "name": "Voice 6 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off6",
+      "name": "Voice 6 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open6",
+      "name": "Voice 6 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level6",
+      "name": "Voice 6 level",
+      "display": true
     }
   ],
   "presets": {

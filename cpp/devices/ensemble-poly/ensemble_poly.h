@@ -47,7 +47,9 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
   enum Shape : int { kContour = 0, kGate };
   enum Goal : int { kToPitch = 0, kToFilter, kToLevel };
   enum Play : int { kChords = 0, kUnison, kUp, kDown, kUpDown, kLeft };
-  enum Meter : int { kMeterVoices = 0, kMeterSlow, kMeterSweep, kMeterStep };
+  enum Meter : int { kMeterVoices = 0, kMeterSlow, kMeterSweep, kMeterStep, kMeterNewest, kMeterEach };
+  // What each of the six voices tells the display, in this order.
+  enum VoiceMeter : int { kVoiceKey = 0, kVoiceOff, kVoiceOpen, kVoiceLevel, kVoiceMeters };
 
   void init(float sample_rate) {
     using namespace ensemble_poly;
@@ -215,7 +217,8 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
       case kMeterSlow: return asleep() ? 0.0f : slow_;
       case kMeterSweep: return asleep() ? 0.0f : effects_.sweep();
       case kMeterStep: return steps_.running() ? static_cast<float>(steps_.steps()) : 0.0f;
-      default: return 0.0f;
+      case kMeterNewest: return static_cast<float>(newest_voice() + 1);
+      default: return voice_meter((index - kMeterEach) / kVoiceMeters, (index - kMeterEach) % kVoiceMeters);
     }
   }
 
@@ -263,6 +266,47 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
     if (axis == 0) finger.bend = kit::clamp(value, -48.0f, 48.0f);
     if (axis == 1) finger.press = kit::clamp(value, 0.0f, 1.0f);
     if (axis == 2) finger.slide = kit::clamp(value, 0.0f, 1.0f);
+  }
+
+  // --- for the display -------------------------------------------------------
+
+  // The voice that was struck last and still sounds; -1 for none.
+  int newest_voice() const {
+    int newest = -1;
+    for (int v = 0; v < kVoices; ++v) {
+      if (voices_[v].sounding && (newest < 0 || voices_[v].stamp > voices_[newest].stamp)) newest = v;
+    }
+    return newest;
+  }
+
+  // One voice: the key it plays, with its glide, its bend and what a lowered
+  // key is down by; how many cents its own parts put it off that; how far its
+  // filter is open, in hertz; and its level, 0 while it rests. The slow wave is
+  // left out of all of them: it is a reading of its own.
+  float voice_meter(int v, int which) const {
+    if (v < 0 || v >= kVoices || !voices_[v].sounding) return 0.0f;
+    const Voice& voice = voices_[v];
+    const ensemble_poly_detail::Parts& parts = ensemble_poly_detail::kParts[v];
+    const float drift = knob(kDriftKnob);
+    const float octave = voice.pitch + voice.bend - voice.low;
+    switch (which) {
+      case kVoiceKey: return 60.0f + 12.0f * (octave - kMiddleOctave);
+      case kVoiceOff: {
+        const float stacked = voice.weight < 1.0f ? (3.0f + 15.0f * drift) * parts.spread : 0.0f;
+        return stacked + drift * (6.0f + 10.0f * drift) * (parts.pitch + drift_pitch_[v]);
+      }
+      case kVoiceOpen: {
+        const float corner = knob(kCutoffKnob) + knob(kFollowKnob) * (octave - kMiddleOctave) +
+                             kContourOctaves * knob(kContourKnob) * voice.contour.level() +
+                             1.9f * (voice.feel - 0.6f) + 4.0f * voice.place +
+                             drift * (0.5f * parts.corner + 0.35f * drift_corner_[v]);
+        return std::exp2(kit::clamp(corner, 4.0f, 14.3f));
+      }
+      default: {
+        const float level = voice.contour.level();
+        return (level + gated_.value * (voice.gate - level)) * (0.26f + 0.74f * voice.feel);
+      }
+    }
   }
 
   // --- keys to voices --------------------------------------------------------
