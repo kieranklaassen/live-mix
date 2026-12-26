@@ -7,15 +7,17 @@
 // in front of it, and every stage that draws from it.
 //
 // The current goes with the size of what both sides put out. While a loud
-// passage lasts the reservoir sinks, in kSinkSeconds; when it is over the
-// supply fills it again, slowly. Two things follow a lower supply, and both
-// are here:
+// moment lasts the reservoir sinks, in kSinkSeconds; when it is over the
+// supply fills it again, slowly. A choke and a second capacitor stand before
+// the stages (kChokeSeconds), so they follow the loudness and not the wave.
+// Two things follow a lower supply, and both are here:
 //
-//   gain     a stage with little feedback amplifies less. How much of the
-//            loss is heard goes with how far the stage swings as well, so the
-//            loss goes with the square of the load. The desk is lined up at
-//            its home level, so a mix there comes out as it went in: what is
-//            louder sinks, what is softer stands a little higher;
+//   gain     a stage with little feedback amplifies less, in step with the
+//            load. The desk is lined up at its home level, so a mix there
+//            comes out about as it went in: a stroke in it leans back a
+//            little, and what stands between two strokes comes a little
+//            nearer. That is what holds a mix together, long before anything
+//            in it bends;
 //   rail     the stage stops earlier: rail() is by how much, for the drive of
 //            the stage that hangs on it.
 //
@@ -38,11 +40,12 @@ class Supply {
   void init(float sample_rate) {
     sink_ = 1.0f - std::exp(-kTick / (kSinkSeconds * sample_rate));
     rise_ = 1.0f - std::exp(-kTick / (kRiseSeconds * sample_rate));
+    choke_ = 1.0f - std::exp(-kTick / (kChokeSeconds * sample_rate));
     reset();
   }
   void reset() {
     drawn_ = 0.0f;
-    load_ = 0.0f;
+    load_ = passed_ = 0.0f;
     gain_ = target_ = 1.0f;
     slope_ = 0.0f;
     rail_ = 1.0f, sunk_ = 0.0f;
@@ -50,19 +53,23 @@ class Supply {
 
   void add(float left, float right) { drawn_ += std::fabs(left) + std::fabs(right); }
 
-  // `soft` 0 to 24: the loss at full scale is 1 / (1 + soft), so 1 is 6 dB.
+  // `soft` 0 to 12: the loss at full scale is 1 / (1 + soft), so 1 is 6 dB.
   void tick(float soft) {
     // 1 for a sine at full scale on both sides.
     const float now = drawn_ * (0.5f * kit::kHalfPi / kTick);
     drawn_ = 0.0f;
-    load_ += (now - load_) * (now > load_ ? sink_ : rise_);
+    passed_ += (now - passed_) * choke_;
+    if (passed_ < 1.0e-6f) passed_ = 0.0f;
+    load_ += (passed_ - load_) * (passed_ > load_ ? sink_ : rise_);
     if (load_ < 1.0e-6f) load_ = 0.0f;
     // Past half again of full scale the supply cannot give more.
     const float held = kit::min(load_, 1.5f);
-    const float want = soft * held * held;
+    const float want = soft * held;
     sunk_ = want;
+    // It is lined up again as Lean is turned, a little less each time.
+    const float home = soft * kHomeLoad / (1.0f + 0.8f * soft * kHomeLoad);
     gain_ = target_;
-    target_ = (1.0f + soft * kHomeLoad) / (1.0f + want);
+    target_ = (1.0f + home) / (1.0f + want);
     slope_ = (target_ - gain_) * (1.0f / kTick);
     rail_ = 1.0f + kRail * kit::min(want, 1.0f);
   }
@@ -76,19 +83,20 @@ class Supply {
   bool still() const { return target_ == 1.0f && gain_ == 1.0f; }
 
  private:
-  static constexpr float kSinkSeconds = 0.08f;
-  static constexpr float kRiseSeconds = 0.35f;
-  static constexpr float kRail = 0.4f;
-  static constexpr float kHomeLoad = 0.035f;  // the mean square load of a mix at -18 dBFS
+  static constexpr float kSinkSeconds = 0.008f;
+  static constexpr float kRiseSeconds = 0.3f;
+  static constexpr float kChokeSeconds = 0.006f;
+  static constexpr float kRail = 0.3f;
+  static constexpr float kHomeLoad = 0.15f;  // what a mix at -18 dBFS draws
 
-  float sink_ = 0.0f, rise_ = 0.0f;
-  float drawn_ = 0.0f, load_ = 0.0f, gain_ = 1.0f, target_ = 1.0f, slope_ = 0.0f;
+  float sink_ = 0.0f, rise_ = 0.0f, choke_ = 0.0f;
+  float drawn_ = 0.0f, load_ = 0.0f, passed_ = 0.0f, gain_ = 1.0f, target_ = 1.0f, slope_ = 0.0f;
   float rail_ = 1.0f, sunk_ = 0.0f;
 };
 
 // What one side of a run of old cable gives the other: a floor through the
 // shared earth, and over that a share that goes through the air between the
-// wires and rises by 6 dB an octave, from about 350 Hz to 4 kHz. What a side
+// wires and rises by 6 dB an octave, from about 200 Hz to 2.5 kHz. What a side
 // gives it loses, so what is alike on both passes untouched and nothing gets
 // louder. The shared earth grows with the square of `share`: a little leak is
 // all in the highs, and at 1 they are in the middle and the lows half way.
@@ -113,7 +121,7 @@ class Leak {
   }
 
  private:
-  static constexpr float kCornerHz = 4000.0f;
+  static constexpr float kCornerHz = 2500.0f;
   static constexpr float kEarth = 0.25f;
   float pole_ = 0.0f, state_ = 0.0f;
 };

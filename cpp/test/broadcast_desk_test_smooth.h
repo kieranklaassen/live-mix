@@ -44,6 +44,13 @@ void test_smooth() {
     const double high = harmonic(through({{p::kPlace, at}}, sine(2000.0f, 1.0f, kRate, 0.5f)), 2000.0, 2);
     EXPECT(low > 3.0 * high, "the octave belongs to the lows");
   }
+  // The limiter follows how loud a low note is and not its wave, however soon
+  // it is told to let go.
+  const Knobs held = {{p::kLimit, 24.0f}, {p::kRatio, 10.0f}, {p::kAttack, 0.5f}, {p::kRelease, 0.06f},
+                      {p::kIron, 0.0f}, {p::kLean, 0.0f}};
+  const double ripple = in_db(harmonic(through(held, sine(90.0f, 1.0f, kRate, amp(-10.0f))), 90.0, 3));
+  std::printf("  smooth: a quick limiter 14 dB into a note of 90 Hz makes a third harmonic of %.1f dB\n", ripple);
+  EXPECT(ripple < -38.0, "a quick limiter does not bend a low note");
   // Pushed further and further it gets to a roar step by step, with no stair.
   std::printf("  pushed: the third harmonic of 1 kHz at -6 dBFS, by Gain:");
   double last = 0.0;

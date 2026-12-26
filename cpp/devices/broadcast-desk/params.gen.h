@@ -13,8 +13,8 @@
 //    8  presenceAt: 150..7000 Hz, default 2800
 //    9  narrow: 0..1, default 0.25
 //   10  treble: -15..15 dB, default 0
-//   11  lean: 0..1, default 0.3
-//   12  bleed: 0..1, default 0.2
+//   11  lean: 0..1, default 0.25
+//   12  bleed: 0..1, default 0.12
 //   13  limit: 0..30 dB, default 2
 //   14  ratio: 1.5..20 :1, default 8
 //   15  attack: 0.5..30 ms, default 4
@@ -56,7 +56,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -12.0f, 0.0f, 0.0f, 0.0f, -15.0f, -11.0f, 150.0f, 0.0f, -15.0f, 0.0f, 0.0f, 0.0f, 1.5f, 0.5f, 0.05f, 0.0f, -100.0f, 0.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 24.0f, 2.0f, 1.0f, 1.0f, 15.0f, 11.0f, 7000.0f, 1.0f, 15.0f, 1.0f, 1.0f, 30.0f, 20.0f, 30.0f, 3.0f, 2.0f, -40.0f, 1.0f, 12.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.5f, 0.0f, 0.0f, 0.0f, 2800.0f, 0.25f, 0.0f, 0.3f, 0.2f, 2.0f, 8.0f, 4.0f, 0.4f, 1.0f, -100.0f, 1.0f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.5f, 0.0f, 0.0f, 0.0f, 2800.0f, 0.25f, 0.0f, 0.25f, 0.12f, 2.0f, 8.0f, 4.0f, 0.4f, 1.0f, -100.0f, 1.0f, 0.0f};
 
 }  // namespace broadcast_desk
 }  // namespace livemix

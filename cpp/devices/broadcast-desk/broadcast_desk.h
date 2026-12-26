@@ -2,7 +2,7 @@
 
 // Broadcast Desk: the sound of a line through a good old broadcast desk.
 //
-//   gain ► input iron ► low cut, bass, presence, treble ► bloom ► strip stage ─┐
+//   gain ► input iron ► low cut, bass, presence, treble ► lows ► strip stage ──┐
 //          (channel)                                         (channel, group)  │
 //    ┌─────────────────────────────────────────────────────────────────────────┘
 //    └► sum stage ► leak ► supply ► limiter ► output iron ► gain back ► width
@@ -20,6 +20,10 @@
 //   back by the supply and the limiter, lifted lows lean on the output iron. Its shelves are of
 //   a low q, half of the way over about two octaves, and its bell is broad
 //   for small moves whatever `narrow` says (kit::bell_q).
+// - It is there at home. What stands on the desk is a decibel or so heavier
+//   under 100 Hz, because the winding of the iron takes feedback away from the
+//   lows (bloom.h), and it hangs together, because the supply draws loud and
+//   soft a decibel nearer. Neither bends anything.
 // - It gives way before it bends. The supply that both sides share (supply.h)
 //   sinks under a loud mix and the limiter of the line (line_limiter.h) holds
 //   what still stands out. The stages behind them bend from the first volt on
@@ -71,11 +75,15 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     Follow* const quick[] = {&amount_, &gain_, &iron_, &bleed_, &width_, &mix_, &level_};
     for (Follow* s : quick) s->set_time(kSmoothingSeconds, sr);
     share_.set_time(0.02f, sr);
+    leaks_.set_time(0.02f, sr);
     cut_.set_time(0.01f, sr);
     for (kit::Smoother& s : slow_) s.set_time(0.008f, sr / kTick);
     slow_[kSlowRatio].set_time(0.03f, sr / kTick);
     own_glide_.set_time(0.02f, sr / kTick);
     core_.set_time(0.06f, sr / kTick);
+    swells_ = 1.0f - kit::time_to_coeff(0.04f, sr / kTick);
+    sinks_ = 1.0f - kit::time_to_coeff(0.4f, sr / kTick);
+    fall_ = std::exp2(-Core::kFall / sr);
     clock_.reset(kTick);
     hold_ = static_cast<int>(kHoldSeconds * sr);
     for (int id = 0; id < kNumParams; ++id) apply(id, false);
@@ -103,7 +111,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
           out_left_[i] = out_right_[i] = 0.0f;
           continue;
         }
-        resting_ = false;
+        wake();
       }
       tick_sample(&left, &right, sounding);
       out_left_[i] = left;
@@ -137,6 +145,10 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   static constexpr float kHoldSeconds = 0.35f;    // a silence longer than the way through
   static constexpr float kSideHz = 180.0f;        // over this the sides are widened
   static constexpr float kOutputDrive = 1.7f;     // the output iron carries the most at the sum
+  // The lift of the lows at rest, by place; a group has both stages and a
+  // little less than the two. And how much more of it there is at full flux.
+  static constexpr float kLiftChannel = 0.13f, kLiftSum = 0.2f, kLiftBoth = 0.17f;
+  static constexpr float kSwells = 0.8f;
   static constexpr float kNoHiss = -99.5f;
   static constexpr float kTrace = 1.0e-4f;        // an amount that is none to the ear
   static constexpr float kLeaveSeconds = 0.4f;
@@ -147,8 +159,10 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     kSlowBass, kSlowPresence, kSlowPresenceAt, kSlowNarrow, kSlowTreble,
     kSlowLean, kSlowReach, kSlowRatio, kSlowAttack, kSlowRelease, kSlowGain, kNumSlow
   };
-  // How much of the leak and of the supply a place has.
+  // How much of the supply a place has, and of the leak: a channel has its
+  // own rail behind a resistor, and next to it runs one other wire.
   static constexpr float kShareAt[3] = {0.4f, 0.7f, 1.0f};
+  static constexpr float kLeakAt[3] = {0.7f, 0.85f, 1.0f};
 
   // A knob followed sample by sample through two poles, so it neither starts
   // nor stops with a corner: a gain that is sent into a bend shows one.
@@ -169,9 +183,24 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     }
     bool settled() const { return first.settled() && last.value == first.target; }
   };
-  // What each part of the chain is told.
+  // The drive of an iron. It rises as it is told and falls by kFall octaves a
+  // second at most: what stands in a core takes a few turns of the wave to go,
+  // and a drive that fell faster would leave a full core behind a small one,
+  // which throws out all it holds.
+  struct Core {
+    static constexpr float kFall = 40.0f;
+    kit::Heat heat;
+    float want = 0.0f;
+    void snap() { heat = kit::Heat::at(want); }
+    void step(float fall) {
+      if (heat.in == want) return;
+      const float in = kit::max(want, heat.in * fall);
+      heat = kit::Heat::at(want == 0.0f && in < 1.0e-3f ? 0.0f : in);
+    }
+  };
+  // What each stage is told.
   struct Heats {
-    kit::Heat input, strip, sum, output;
+    kit::Heat strip, sum;
   };
 
   // A number a desk can be sent, or silence for a fault upstream.
@@ -197,7 +226,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     kit::IronSpec spec = kit::steel_iron(0.8f);
     const float small = kit::max(0.0f, 2.0f * iron - 1.0f);
     spec.full_hz = output ? 29.0f : 27.0f;
-    spec.soft = 0.8f, spec.lag = output ? 0.006f : 0.004f;
+    spec.soft = 0.8f, spec.lag = output ? 0.0042f : 0.003f;
     spec.low_hz = (output ? 12.5f : 11.0f) * std::exp2(1.4f * small), spec.low_q = 0.84f + 0.36f * small;
     spec.ring_hz = 36000.0f - 9000.0f * small, spec.ring_q = 0.75f + 0.15f * small;
     return spec;
@@ -216,6 +245,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
         const int place = static_cast<int>(value + 0.5f);
         places_.set(place, moving);
         share_.set(kShareAt[place], moving);
+        leaks_.set(kLeakAt[place], moving);
         break;
       }
       case kStrip: {
@@ -243,8 +273,8 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
       case kPresenceAt: slow_[kSlowPresenceAt].set(std::log2(value), moving); break;
       case kNarrow: slow_[kSlowNarrow].set(value, moving); break;
       case kTreble: slow_[kSlowTreble].set(value, moving); break;
-      case kLean: slow_[kSlowLean].set(24.0f * value * value * value, moving); break;
-      case kBleed: bleed_.set(value * value, moving); break;
+      case kLean: slow_[kSlowLean].set(9.0f * std::pow(value, 1.6f), moving); break;
+      case kBleed: bleed_.set(value * std::sqrt(value), moving); break;
       case kLimit: slow_[kSlowReach].set(value, moving); break;
       case kRatio: slow_[kSlowRatio].set(value, moving); break;
       case kAttack: slow_[kSlowAttack].set(value, moving); break;
@@ -275,7 +305,6 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     twice_.reset();
     empty();
     for (kit::Section& section : sections_) section.reset();
-    for (int c = 0; c < 2; ++c) hiss_[c].init(sample_rate(), own_seed_ + static_cast<uint32_t>(c) * 0x9E3779B9u);
     for (int id = 0; id < broadcast_desk::kNumParams; ++id) {
       if (id != broadcast_desk::kStrip) apply(id, false);
     }
@@ -283,11 +312,25 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     own_glide_.snap(1.0f);
     turn_strip();
     for (kit::Curve& curve : curves_) curve.snap();
-    glide();
     side_low_ = 0.0f;
-    flux_ = 0.0f;
+    flux_ = stood_ = 0.0f;
     clock_.reset(kTick);
     fresh_ = true;
+  }
+
+  // The first sound after a rest. Whatever was turned meanwhile, and in what
+  // order, everything stands where the knobs are.
+  void wake() {
+    resting_ = false;
+    for (int c = 0; c < 2; ++c) hiss_[c].init(sample_rate(), own_seed_ + static_cast<uint32_t>(c) * 0x9E3779B9u);
+    set_hiss(false);
+    sent_ = gain_.value;
+    glide();
+    core_in_.snap();
+    core_out_.snap();
+    turn_curves();
+    limiter_.reset();
+    bloom_.snap_lift(lift());
   }
 
   // The circuit with nothing held in it, as it is met again after none.
@@ -341,13 +384,25 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     }
     if (heat_.share != share_seen_) moved = true;
     share_seen_ = heat_.share;
-    supply_.tick(slow_[kSlowLean].value * share_.value * heat_.share);
+    supply_.tick(slow_[kSlowLean].value * share_.value * kit::min(heat_.in, 2.0f));
     if (supply_.rail() != rail_seen_) warm_stages();
     if (moved) turn_curves();
     fresh_ = false;
     const float flux = kit::max(std::fabs(output_.flux(0)), std::fabs(output_.flux(1)));
     flux_ = kit::max(flux, flux_ * 0.985f);
     if (flux_ < 1.0e-6f) flux_ = 0.0f;
+    bloom_.set_lift(lift(), 2 * kTick);
+  }
+
+  // What the output iron's winding leaves to the lows (bloom.h): with the
+  // iron, with the amount, and more while flux stands in the core.
+  float lift() {
+    const kit::PlaceParts& at = places_.now();
+    const float full = kit::min(flux_, 1.0f);
+    stood_ += (full - stood_) * (full > stood_ ? swells_ : sinks_);
+    if (stood_ < 1.0e-6f) stood_ = 0.0f;
+    const float here = at.strip * (kLiftChannel - kLiftBoth * at.sum) + kLiftSum * at.sum;
+    return here * 2.0f * core_.value * kit::min(heat_.in, 1.5f) * (1.0f + kSwells * stood_);
   }
 
   void turn_curves() {
@@ -376,7 +431,11 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     leave();
     if (!amount_.settled() || heat_.in != amount_.value) heat_ = kit::Heat::at(amount_.next());
     share_.next();
-    const float iron = iron_.next(), g = gain_.next();
+    leaks_.next();
+    const float iron = iron_.next(), wanted = gain_.next();
+    // Down no faster than a core lets go; the fader gives the level back, so
+    // the time it takes is not heard.
+    const float g = sent_ = kit::max(wanted, sent_ * fall_);
     cut_.next();
     bleed_.next();
     width_.next();
@@ -384,12 +443,12 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     level_.next();
     back_ = 1.0f / g;
     in_ = g * (1.0f + heat_.share * (own_.gain - 1.0f));
-    heats_.input = heat_.times(at.input * iron);
-    heats_.output = heat_.times(kOutputDrive * at.output * at.output * iron);
+    core_in_.want = kit::Heat::at(heat_.in * at.input * iron).in;
+    core_out_.want = kit::Heat::at(heat_.in * kOutputDrive * at.output * at.output * iron).in;
     warm_stages();
     if (cut_.value == 0.0f) sections_[kCut].reset();
     // The place has the longest way to go: 20 ms, as the leak's share has.
-    gliding_ = share_.remaining > 0 || !(iron_.settled() && gain_.settled() && cut_.settled() && bleed_.settled() &&
+    gliding_ = share_.remaining > 0 || sent_ != gain_.value || !(iron_.settled() && gain_.settled() && cut_.settled() && bleed_.settled() &&
                                         width_.settled() && mix_.settled() && level_.settled() && amount_.settled()) ||
                leaving_ > 0;
   }
@@ -415,15 +474,17 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
 
   void tick_sample(float* left, float* right, bool sounding) {
     if (gliding_) glide();
+    core_in_.step(fall_);
+    core_out_.step(fall_);
     if (clock_.tick()) control();
     const bool bent = !heat_.none(), cutting = cut_.value > 0.0f;
-    const float g = gain_.value, cut = cut_.value, in = in_, leak = share_.value * bleed_.value * heat_.share;
+    const float g = sent_, cut = cut_.value, in = in_, leak = leaks_.value * bleed_.value * heat_.share;
 
     twice_.process(left, right, [&](float* l, float* r) {
       if (bent) {
         *l *= in;
         *r *= in;
-        input_.process(l, r, heats_.input);
+        input_.process(l, r, core_in_.heat);
       }
       if (cutting) {
         float a = *l, b = *r;
@@ -448,7 +509,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
         *r *= lean;
       }
       limiter_.process(l, r);
-      output_.process(l, r, heats_.output);
+      output_.process(l, r, core_out_.heat);
       *l *= back_;
       *r *= back_;
     });
@@ -497,15 +558,18 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
 
   Follow amount_, gain_, width_, mix_, level_, cut_, iron_, bleed_;
   kit::Smoother slow_[kNumSlow];
-  kit::LinearRamp share_;
+  kit::LinearRamp share_, leaks_;
   kit::LinearRamp own_glide_, core_;  // the strip, and which iron: on the control clock
   kit::ControlClock clock_;
   kit::SideTolerance own_, own_from_, own_to_;
   uint32_t own_seed_ = 1;
   kit::Heat heat_;
   Heats heats_;
+  Core core_in_, core_out_;
+  float fall_ = 1.0f, sent_ = 1.0f;
   float share_seen_ = -1.0f, back_ = 1.0f, in_ = 1.0f, rail_seen_ = 1.0f, swell_ = 1.0f;
   float core_seen_ = -1.0f, side_pole_ = 0.0f, side_low_ = 0.0f, flux_ = 0.0f;
+  float stood_ = 0.0f, swells_ = 0.0f, sinks_ = 0.0f;
   bool resting_ = true, fresh_ = true, gliding_ = true;
   int quiet_ = 0, hold_ = 1, leaving_ = 0;
 };

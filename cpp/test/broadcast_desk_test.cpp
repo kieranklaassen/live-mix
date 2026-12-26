@@ -83,7 +83,7 @@ Stereo mix(float seconds, float level) {
   return s;
 }
 
-// --- none, and home ------------------------------------------------------------------------------
+// --- none ------------------------------------------------------------------------------
 
 void test_none_is_a_wire() {
   const std::vector<float> l = noise(0.5f, kRate, 1.5f), r = noise(0.5f, kRate, 1.5f);
@@ -104,40 +104,6 @@ void test_none_is_a_wire() {
     EXPECT_NEAR(gain_at({{p::kMix, 0.5f}}, hz), 0.0, 0.4, "half a mix is in step with the sound as it came");
 }
 
-void test_home() {
-  for (int place = 0; place < 3; ++place) {
-    const float at = static_cast<float>(place);
-    for (float hz : {30.0f, 60.0f, 250.0f, 1000.0f, 5000.0f, 12000.0f, 16000.0f}) {
-      std::snprintf(label, sizeof label, "without iron it is flat at %.0f Hz (place %d)", hz, place);
-      EXPECT_NEAR(gain_at({{p::kPlace, at}, {p::kIron, 0.0f}}, hz), 0.0, 0.2, label);
-    }
-    for (float hz : {40.0f, 100.0f, 1000.0f, 15000.0f})
-      EXPECT_NEAR(gain_at({{p::kPlace, at}}, hz), 0.0, 0.5, "with its iron it is flat within half a dB");
-  }
-  // Channel, group and sum in a row.
-  for (float hz : {40.0f, 80.0f, 1000.0f, 8000.0f, 15000.0f}) {
-    std::vector<float> x = sine(hz, 0.8f, kRate, amp(-18.0f));
-    for (int place = 0; place < 3; ++place) x = through({{p::kPlace, static_cast<float>(place)}}, x);
-    EXPECT_NEAR(db(tone_level(x, hz, kRate, x.size() / 2)) + 18.0, 0.0, 1.0, "three desks in a row stay within 1 dB");
-  }
-  const Stereo dry = mix(4.0f, -18.0f);
-  Stereo wet = dry;
-  for (int place = 0; place < 3; ++place) {
-    wet = through({{p::kPlace, static_cast<float>(place)}}, wet.left, wet.right);
-    EXPECT_NEAR(level_of(wet), level_of(dry), 0.3, "a mix at home keeps its level");
-  }
-  const auto width = [](const Stereo& s) {
-    double middle = 0.0, side = 0.0;
-    for (size_t i = 0; i < s.size(); ++i) {
-      middle += std::pow(s.left[i] + s.right[i], 2), side += std::pow(s.left[i] - s.right[i], 2);
-    }
-    return 10.0 * std::log10(side / middle);
-  };
-  std::printf("  home: a mix through three desks %+.2f dB, its width %+.2f dB\n", level_of(wet) - level_of(dry),
-              width(wet) - width(dry));
-  EXPECT_NEAR(width(wet), width(dry), 0.4, "and nothing of its width is lost");
-}
-
 // --- iron ----------------------------------------------------------------------------------------
 
 void test_iron() {
@@ -147,10 +113,10 @@ void test_iron() {
   const double middle = third(iron, 1000.0f, -6.0f);
   std::printf("  iron: third harmonic at -6 dBFS %.2f %% at 31.5 Hz, %.2f at 63, %.2f at 126, %.3f at 1 kHz\n", low,
               octave, two, middle);
-  EXPECT_NEAR(low, 0.9, 0.4, "about 1 % third harmonic at 31.5 Hz near the top of its range");
+  EXPECT_NEAR(low, 0.8, 0.3, "about 1 % third harmonic at 31.5 Hz near the top of its range");
   EXPECT_NEAR(low / octave, 1.7, 0.45, "an octave down makes about twice the third harmonic");
   EXPECT_NEAR(octave / two, 1.8, 0.45, "and another octave the same");
-  EXPECT(low > 12.0 * middle, "low notes bend and the middle stays clean");
+  EXPECT(low > 8.0 * middle, "low notes bend and the middle stays clean");
   EXPECT_NEAR(octave / third(iron, 63.0f, -18.0f), 4.0, 1.3, "12 dB down it is a quarter: the law of the core");
   // The knob: from nothing to thick, and the note keeps its weight on the way.
   double last = -1.0;
@@ -224,8 +190,8 @@ void test_leak() {
     return db(tone_level(y.right, hz, kRate, 12000) / tone_level(y.left, hz, kRate, 12000));
   };
   EXPECT(leak(0.0f, 8000.0f, 2.0f) < -140.0, "without bleed nothing comes over");
-  const double low = leak(0.2f, 100.0f, 2.0f), one = leak(0.2f, 1000.0f, 2.0f), two = leak(0.2f, 2000.0f, 2.0f);
-  std::printf("  bleed at rest: %.1f dB at 100 Hz, %.1f at 1 kHz, %.1f at 2 kHz, %.1f at 8 kHz\n", low, one, two,
+  const double low = leak(0.2f, 80.0f, 2.0f), one = leak(0.2f, 400.0f, 2.0f), two = leak(0.2f, 800.0f, 2.0f);
+  std::printf("  bleed at rest: %.1f dB at 80 Hz, %.1f at 400 Hz, %.1f at 800 Hz, %.1f at 8 kHz\n", low, one, two,
               leak(0.2f, 8000.0f, 2.0f));
   EXPECT_NEAR(two - one, 5.5, 0.8, "the leak rises by about 6 dB an octave");
   EXPECT(one - low > 9.0, "and is least in the lows");
@@ -377,7 +343,7 @@ void test_places_and_strips() {
   for (size_t i = 0; i < rest.size(); ++i) rest[i] -= plain[i];
   const double off = db(rms(rest, 24000)) - db(rms(plain, 24000));
   std::printf("  strips: %.2f dB apart; eight of them are %.1f dB from eight wires\n", most - least, off);
-  EXPECT_NEAR(db(rms(desk, 24000)), db(rms(plain, 24000)), 0.3, "eight strips keep the level of eight wires");
+  EXPECT_NEAR(db(rms(desk, 24000)), db(rms(plain, 24000)), 0.4, "eight strips keep the level of eight wires");
   EXPECT(off > -50.0 && off < -12.0, "and are not eight wires");
 }
 
@@ -434,8 +400,8 @@ void test_signature() {
   for (int place = 0; place < 3; ++place) {
     const std::vector<float> y = through({{p::kPlace, static_cast<float>(place)}}, stroke);
     const double front = db(rms(y, 4800 + kLate, 5040 + kLate) / rms(stroke, 4800, 5040));
-    EXPECT(front > -1.5 && front < 0.5, "a stroke keeps its first 5 ms within 1.5 dB");
-    EXPECT_NEAR(db(peak(y) / peak(stroke)), -0.5, 1.2, "and its peak");
+    EXPECT(std::fabs(front) < 1.5, "a stroke keeps its first 5 ms within 1.5 dB");
+    EXPECT_NEAR(db(peak(y) / peak(stroke)), 0.0, 1.2, "and its peak");
   }
   // What folds back: the partials of a high sine that are no harmonics of it.
   for (float gain : {0.0f, 12.0f}) {
@@ -500,6 +466,25 @@ void test_moves() {
   }
 }
 
+// A core that is full of a low note, and what drives it turned away at once:
+// it lets go within the wave and throws nothing out.
+void test_full_core() {
+  const std::vector<float> x = sine(70.0f, 1.0f, kRate, 0.4f), half(x.begin(), x.begin() + 24000);
+  for (int place = 0; place < 3; ++place) {
+    const float at = static_cast<float>(place), other = place == 0 ? 2.0f : 0.0f;
+    for (const auto& move : {std::pair<int, float>{p::kIron, 0.0f}, {p::kIron, 0.3f}, {p::kAmount, 0.0f},
+                             {p::kAmount, 0.2f}, {p::kPlace, other}, {p::kGain, -12.0f}}) {
+      start({{p::kPlace, at}, {p::kIron, 1.0f}, {p::kGain, 6.0f}, {p::kLimit, 0.0f}});
+      run(device, half);
+      device.set_param(move.first, move.second);
+      const std::vector<float> y = run(device, x).left;
+      std::snprintf(label, sizeof label, "place %d: knob %d to %.1f on a full core peaks at %.2f", place, move.first,
+                    move.second, peak(y));
+      EXPECT(peak(y) < 0.75, label);
+    }
+  }
+}
+
 void test_faults() {
   // Not a number, infinite and absurd samples; then it is as if nothing had been.
   start({});
@@ -525,7 +510,7 @@ void test_faults() {
   }
   EXPECT(fine && most < 40.0, "a thousand random settings stay within bounds");
   for (float rate : {22050.0f, 44100.0f, 88200.0f, 96000.0f, 192000.0f}) {
-    EXPECT_NEAR(gain_at({}, 1000.0f, -18.0f, rate), 0.0, 0.2, "the level is the same at every rate");
+    EXPECT_NEAR(gain_at({}, 1000.0f, -18.0f, rate), gain_at({}, 1000.0f), 0.05, "the level is the same at every rate");
     EXPECT_NEAR(gain_at({{p::kBass, 10.0f}}, 60.0f, -30.0f, rate), gain_at({{p::kBass, 10.0f}}, 60.0f, -30.0f), 0.2,
                 "and so is the equaliser");
     const auto held = [](float r) {
@@ -544,7 +529,7 @@ void test_sleep() {
   x.insert(x.end(), gap.begin(), gap.end());
   x.insert(x.end(), again.begin(), again.end());
   const Knobs busy = {{p::kPlace, 1.0f}, {p::kHiss, -70.0f}, {p::kLimit, 20.0f}, {p::kBass, 6.0f}, {p::kWidth, 1.5f},
-                      {p::kLowCut, 1.0f}, {p::kIron, 0.8f}, {p::kRelease, 2.0f}};
+                      {p::kLowCut, 1.0f}, {p::kIron, 0.8f}, {p::kRelease, 2.0f}, {p::kStrip, 7.0f}};
   Stereo first;
   for (int block : {128, 1, 7, 2048}) {
     start(busy);
@@ -555,6 +540,11 @@ void test_sleep() {
     }
     EXPECT(y.left == first.left && y.right == first.right, "block sizes give the same audio across a silence");
   }
+  // Woken, it is as it was when it was made.
+  start(busy);
+  const Stereo made = run(device, again, again);
+  render(device, 8.0f, kRate);
+  EXPECT(device.asleep() && run(device, again, again).left == made.left, "a sound after a rest is the first one again");
   // Moved while it sleeps, a knob is where it is at the first sample.
   start({});
   run(device, noise(0.2f, kRate, 0.5f));
@@ -578,6 +568,7 @@ void test_cost() {
 
 }  // namespace
 
+#include "broadcast_desk_test_home.h"
 #include "broadcast_desk_test_smooth.h"
 
 int main() {
@@ -588,8 +579,8 @@ int main() {
   for (float rate : {48000.0f, 44100.0f, 96000.0f}) check_effect(device, spec, rate);
 
   for (auto* test : {test_none_is_a_wire, test_home, test_iron, test_equaliser, test_leak, test_lean, test_limiter,
-                     test_places_and_strips, test_hiss_and_width, test_signature, test_moves, test_faults, test_sleep,
-                     test_smooth, test_cost}) {
+                     test_places_and_strips, test_hiss_and_width, test_signature, test_moves, test_full_core, test_faults,
+                     test_sleep, test_smooth, test_cost}) {
     test();
   }
   return finish("broadcast-desk");

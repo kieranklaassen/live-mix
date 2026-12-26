@@ -16,7 +16,7 @@ export const BROADCAST_DESK_PARAMS = {
     unit: '',
     choices: ['Channel', 'Group', 'Sum'],
     description:
-      'Where on the desk this is. A channel has the input iron and its own stage, a group adds up as well, and the sum works its output iron the hardest.',
+      'Where on the desk this is. A channel has the input iron and the most octave, a group adds up as well, and the sum gives the most weight and leans the most.',
   },
   strip: {
     id: 1,
@@ -61,7 +61,7 @@ export const BROADCAST_DESK_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How hard the transformers are driven. They bend low notes first, so more of it makes a bass thicker and easier to hear while the middle stays clean.',
+      'How much iron there is in the line. It lifts the lows and bends them first: weight up to the middle, then a thick bass that is easy to hear, while the middle stays clean.',
   },
   lowCut: {
     id: 5,
@@ -135,18 +135,18 @@ export const BROADCAST_DESK_PARAMS = {
     name: 'Lean',
     min: 0,
     max: 1,
-    default: 0.3,
+    default: 0.25,
     taper: 'linear',
     unit: '',
     description:
-      'How far the supply that both sides share gives way under a loud passage. More of it makes the whole sink and come back as one.',
+      'How far the supply that both sides share gives way. A little draws loud and soft together and makes one thing of a mix; a lot makes the whole sink and come back.',
   },
   bleed: {
     id: 12,
     name: 'Bleed',
     min: 0,
     max: 1,
-    default: 0.2,
+    default: 0.12,
     taper: 'linear',
     unit: '',
     description:
@@ -263,7 +263,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
   name: 'Broadcast Desk',
   category: 'drive',
   description:
-    'A line through a good old broadcast desk: iron that thickens low notes first, a plain and broad equaliser, a sum that leans together when it is loud, and a limiter that guards it gently.',
+    'A line through a good old broadcast desk: iron that puts weight under a mix, a plain and broad equaliser, a sum that leans together when it is loud, and a limiter that guards it gently.',
   presets: {
     'Voice for the evening': {
       gain: 6,
@@ -286,7 +286,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       presenceAt: 2600,
       narrow: 0,
       treble: -7,
-      lean: 0.6,
+      lean: 0.49,
     },
     'Drums with weight': {
       place: 1,
@@ -304,15 +304,19 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
     'Soft master': {
       place: 2,
       gain: 4,
-      iron: 0.6,
+      iron: 0.7,
       bass: 2.5,
-      treble: 3,
-      lean: 0.65,
-      limit: 8,
+      treble: 4.5,
+      lean: 0.7,
+      limit: 10,
       ratio: 2.5,
       attack: 20,
       release: 0.9,
-      width: 1.15,
+      width: 1.3,
+      presence: -3,
+      presenceAt: 450,
+      narrow: 0,
+      output: 1,
     },
     'Radio hour': {
       place: 2,
@@ -320,17 +324,17 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       bass: 4,
       presence: 6,
       presenceAt: 2600,
-      limit: 24,
+      limit: 18,
       ratio: 14,
-      attack: 2,
+      attack: 1,
       release: 0.5,
       bleed: 0.4,
       width: 0.8,
-      output: 2,
+      output: 4,
     },
     'Old line': {
-      gain: 16,
-      iron: 0.95,
+      gain: 8,
+      iron: 0.75,
       lowCut: 1,
       bass: -10,
       presence: 9,
@@ -365,7 +369,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       bleed: 0.7,
       width: 0.6,
     },
-    'Pushed iron': { gain: 10, iron: 1, bass: 7, limit: 4, ratio: 4, attack: 15, output: -2 },
+    'Pushed iron': { gain: 8, iron: 0.82, bass: 6, limit: 4, ratio: 4, attack: 15, output: -2 },
     'Clean and wide': {
       amount: 0.3,
       iron: 0.2,
@@ -384,8 +388,9 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       narrow: 0.3,
       limit: 18,
       ratio: 10,
-      attack: 8,
+      attack: 3,
       release: 0.25,
+      output: 1,
     },
     'Strings put back': {
       place: 1,
@@ -413,25 +418,25 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
     },
     'The bus breathes': {
       place: 1,
-      gain: 8,
-      lean: 1,
-      limit: 20,
+      gain: 10,
+      lean: 0.93,
+      limit: 18,
       ratio: 5,
-      attack: 12,
+      attack: 5,
       release: 0.09,
-      bass: 3,
+      bass: 4,
       output: 3,
     },
     'Held flat': {
       place: 2,
       gain: 8,
       amount: 1.3,
-      limit: 30,
+      limit: 24,
       ratio: 20,
-      attack: 1.5,
+      attack: 0.5,
       release: 1.2,
       treble: 3,
-      output: 5,
+      output: 7,
     },
     'Air over the top': {
       gain: -3,
@@ -450,7 +455,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
 
 export type BroadcastDesk = WasmDevice<typeof BROADCAST_DESK_PARAMS>
 
-/** A line through a good old broadcast desk: iron that thickens low notes first, a plain and broad equaliser, a sum that leans together when it is loud, and a limiter that guards it gently. */
+/** A line through a good old broadcast desk: iron that puts weight under a mix, a plain and broad equaliser, a sum that leans together when it is loud, and a limiter that guards it gently. */
 export function createBroadcastDesk(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof BROADCAST_DESK_PARAMS> = {},

@@ -23,6 +23,10 @@
 // that, and the rest comes back four times more slowly. So a stroke is over
 // soon, and a mix that leaned on the limiter rises again like a breath.
 //
+// The rectifier in front of the store charges it on both halves of the wave
+// and stands for kStandSeconds after each, so between two peaks of a low note
+// nothing runs out and the gain follows how loud it is and not its wave.
+//
 // The gain cell is a pair of diodes, which bend a trace of third harmonic
 // into what they turn down: none at rest, about 0.5 % when it works hard.
 //
@@ -63,6 +67,7 @@ class LineLimiter {
     make_ = make_to_;
     make_slope_ = 0.0f;
     count_ = 0;
+    standing_ = 0;
   }
 
   // `reach` 0 to 36: the threshold, in dB under full scale; at 0 it is off, and
@@ -86,6 +91,7 @@ class LineLimiter {
     // The two stores run out together: the slow one by what stands between them.
     slow_release_ = 1.0f - std::exp(-step / (4.0f * (1.0f - kSlowShare) * release));
     slow_attack_ = 1.0f - std::exp(-step / kFillSeconds);
+    stands_ = static_cast<int>(kStandSeconds / step);
   }
 
   // Both sides, in place.
@@ -112,6 +118,7 @@ class LineLimiter {
 
  private:
   static constexpr float kFillSeconds = 1.2f;    // how long a passage takes to fill the slow store
+  static constexpr float kStandSeconds = 0.008f; // half a turn of 60 Hz
   static constexpr float kSlowShare = 0.45f;     // what the slow store holds the fast one at
   static constexpr float kMakeUpDb = -8.0f;
   static constexpr float kCell = 0.03f;
@@ -142,6 +149,9 @@ class LineLimiter {
     const float wanted = loop_ * past;
     if (wanted > fast_) {
       fast_ += attack_ * (wanted - fast_) / (1.0f + attack_ * (1.0f + loop_ * steep));
+      standing_ = stands_;
+    } else if (standing_ > 0) {
+      --standing_;
     } else {
       const float floor = kit::min(kSlowShare * slow_, fast_);
       fast_ += (kit::max(floor, wanted) - fast_) * release_;
@@ -163,7 +173,7 @@ class LineLimiter {
   float fast_ = 0.0f, slow_ = 0.0f;  // the two stores, dB of reduction
   float peak_ = 0.0f, gain_ = 1.0f, slope_ = 0.0f;
   float make_ = 1.0f, make_to_ = 1.0f, make_slope_ = 0.0f;
-  int count_ = 0;
+  int count_ = 0, standing_ = 0, stands_ = 0;
 };
 
 }  // namespace broadcast
