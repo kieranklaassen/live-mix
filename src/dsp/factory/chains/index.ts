@@ -11,6 +11,7 @@ import { PITCH_CHAINS } from './pitch'
 import { MASTER_CHAINS } from './master'
 import { TWO_ECHOES_CHAINS } from './two-echoes'
 import { PUNCH_DESK_CHAINS } from './punch-desk'
+import { BROADCAST_DESK_CHAINS } from './broadcast-desk'
 
 export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   SPACE_CHAINS,
@@ -22,4 +23,5 @@ export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   MASTER_CHAINS,
   TWO_ECHOES_CHAINS,
   PUNCH_DESK_CHAINS,
+  BROADCAST_DESK_CHAINS,
 ].flat()

@@ -46,6 +46,8 @@ build_generated_devices() {
     cpp/devices/breath/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device breath-pacer \
     cpp/devices/breath-pacer/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device broadcast-desk \
+    cpp/devices/broadcast-desk/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device bronze-vowels \
     cpp/devices/bronze-vowels/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device buzzing-bridge \
@@ -419,6 +421,8 @@ test_generated_devices() {
     cpp/test/breath_test.cpp
   native_test breath_pacer_test \
     cpp/test/breath_pacer_test.cpp
+  native_test broadcast_desk_test \
+    cpp/test/broadcast_desk_test.cpp
   native_test bronze_vowels_test \
     cpp/test/bronze_vowels_test.cpp
   native_test buzzing_bridge_test \

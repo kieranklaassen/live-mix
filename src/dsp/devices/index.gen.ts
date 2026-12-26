@@ -22,6 +22,7 @@ import { BOWED_STRING_DESCRIPTOR, BOWED_STRING_DEVICE } from './bowed-string.gen
 import { BOWLS_DESCRIPTOR, BOWLS_DEVICE } from './bowls.gen'
 import { BREATH_DESCRIPTOR, BREATH_DEVICE } from './breath.gen'
 import { BREATH_PACER_DESCRIPTOR, BREATH_PACER_DEVICE } from './breath-pacer.gen'
+import { BROADCAST_DESK_DESCRIPTOR, BROADCAST_DESK_DEVICE } from './broadcast-desk.gen'
 import { BRONZE_VOWELS_DESCRIPTOR, BRONZE_VOWELS_DEVICE } from './bronze-vowels.gen'
 import { BUZZING_BRIDGE_DESCRIPTOR, BUZZING_BRIDGE_DEVICE } from './buzzing-bridge.gen'
 import { CANON_DESCRIPTOR, CANON_DEVICE } from './canon.gen'
@@ -206,6 +207,7 @@ export * from './bowed-string.gen'
 export * from './bowls.gen'
 export * from './breath.gen'
 export * from './breath-pacer.gen'
+export * from './broadcast-desk.gen'
 export * from './bronze-vowels.gen'
 export * from './buzzing-bridge.gen'
 export * from './canon.gen'
@@ -392,6 +394,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   BOWLS_DESCRIPTOR,
   BREATH_DESCRIPTOR,
   BREATH_PACER_DESCRIPTOR,
+  BROADCAST_DESK_DESCRIPTOR,
   BRONZE_VOWELS_DESCRIPTOR,
   BUZZING_BRIDGE_DESCRIPTOR,
   CANON_DESCRIPTOR,
@@ -579,6 +582,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   BOWLS_DEVICE,
   BREATH_DEVICE,
   BREATH_PACER_DEVICE,
+  BROADCAST_DESK_DEVICE,
   BRONZE_VOWELS_DEVICE,
   BUZZING_BRIDGE_DEVICE,
   CANON_DEVICE,
@@ -773,6 +777,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'bowls', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'breath', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'breath-pacer', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 4 },
   { id: 'bronze-vowels', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
