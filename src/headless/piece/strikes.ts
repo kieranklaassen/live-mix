@@ -20,6 +20,7 @@ import {
   type InstrumentSound,
   type Line,
   loopIn,
+  type PartSound,
   type Piece,
   type PiecePart,
   type Section,
