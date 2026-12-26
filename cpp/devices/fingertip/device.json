@@ -176,7 +176,7 @@
       "name": "Attack",
       "min": 0.003,
       "max": 6,
-      "default": 0.06,
+      "default": 0.045,
       "taper": "log",
       "unit": "s",
       "description": "How long a finger takes to reach its pressure. Quick speaks at once; slow begins as breath and lets the tone grow out of it."

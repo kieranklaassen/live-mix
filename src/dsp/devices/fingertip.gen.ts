@@ -67,7 +67,7 @@ export const FINGERTIP_PARAMS = {
     name: 'Attack',
     min: 0.003,
     max: 6,
-    default: 0.06,
+    default: 0.045,
     taper: 'log',
     unit: 's',
     description:

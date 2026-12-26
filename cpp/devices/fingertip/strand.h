@@ -74,8 +74,9 @@ class Strand {
     speed_.aim(speed, t.first);
     // It bites as a note begins, and lets up once the string has caught.
     if (t.first) caught_ = 0.0f;
-    caught_ += (t.reach - caught_) * kit::min(static_cast<float>(kChunk) / (kit::max(kBite, 8.0f / t.hz) * rate), 1.0f);
-    push_.aim((2.2f - 1.2f * caught_) * speed * share / (place * (Friction::kStatic - Friction::kSliding)), t.first);
+    caught_ += (t.reach - caught_) * kit::min(static_cast<float>(kChunk) / (kit::max(kBite, 6.0f / t.hz) * rate), 1.0f);
+    const float bite = 1.2f + kit::clamp(std::log2(t.hz * (1.0f / 140.0f)), -1.0f, 1.0f);  // a long string has a big enough corner
+    push_.aim((1.0f + bite * (1.0f - caught_)) * speed * share / (place * (Friction::kStatic - Friction::kSliding)), t.first);
     edge_ = 1.0e-5f + 0.45f * speed;
     out_.aim(0.575f / (1.0f + 1.7f * kit::max(front - 0.42f, 0.0f)) * std::pow(place, 0.86f) / (kSpeed * static_cast<float>(steps_)), t.first);
     mute_ = 1.0f - pole_of((380.0f + 0.8f * t.hz) * std::exp2(1.8f * (front - 0.42f)), rate);
@@ -85,7 +86,7 @@ class Strand {
     for (int k = 0; k < kPlates; ++k) plate_[k] = -pole_of(kStand[k] * 1.6f, rate);
     grain_ = 1.5f * t.air * t.air * std::sqrt(sr / 48000.0f);
     // The hair itself is heard, as a breath over the string.
-    hiss_ = 0.16f * t.air * t.air * std::sqrt(rate / 48000.0f);
+    hiss_ = 0.22f * t.air * t.air * std::sqrt(rate / 48000.0f);
     grain_pole_ = pole_of(900.0f + 2200.0f * t.tip, sr);
   }
 
@@ -135,7 +136,7 @@ class Strand {
 
  private:
   static constexpr float kSpeed = 0.35f;
-  static constexpr float kBite = 0.02f;     // seconds, and eight turns at the least
+  static constexpr float kBite = 0.036f;    // seconds, and six turns at the least
   static constexpr float kShort = 200.0f;   // hertz
   static constexpr float kNearest = 6.5f;  // samples from the bow to the bridge at the least
   Wave bridge_, nut_;

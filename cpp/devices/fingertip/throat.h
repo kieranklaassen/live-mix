@@ -39,9 +39,9 @@ class Throat {
     fold_pole_ = pole_of((120.0f + 0.7f * t.hz) * (1.0f + 1.6f * hard) + 9000.0f * hard * hard, sr);
     const float wide = std::sqrt(sr * (1.0f / 48000.0f));
     // Lips drawn back let out what rounded ones keep in.
-    above_much_.aim(0.8f * std::exp2(4.0f * t.front + 2.0f * (t.press - 0.55f)), t.first);
+    above_much_.aim(0.8f * std::exp2(4.0f * t.front + 2.0f * (t.press - 0.55f) + 3.0f * (t.tip - 0.3f)), t.first);
     lips_.aim(6.0f * t.front * std::sqrt(t.front), t.first);
-    teeth_ = 0.02f * std::exp2(8.0f * t.front);
+    teeth_ = 0.02f * std::exp2(8.0f * t.front) + 1.2f * t.air * t.air;
     leak_ = t.air * (0.25f + 0.75f * t.air) * (1.25f - 0.75f * t.press) * wide * 1.1f;
     noise_pole_ = pole_of(3500.0f, sr);
     // The mouth, from the back to the front.

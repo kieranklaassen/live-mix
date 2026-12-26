@@ -469,7 +469,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   // one, one in a hurry sooner still, and never two alike.
   float haste(Voice& voice) const {
     const float life = param(fingertip::kLife);
-    return (0.7f + 0.6f * voice.now.gain) * (1.0f + 0.9f * voice.next_hurry) * (1.0f + 0.5f * life * voice.finger.own() + 0.4f * life * (voice.finger.chance() - 0.5f));
+    return (0.7f + 0.6f * voice.now.gain) * (1.0f + 0.9f * voice.next_hurry) * std::exp2(life * (1.3f * voice.finger.own() + 1.4f * (voice.finger.chance() - 0.5f)));
   }
 
   // The same key again while it still rings: the finger comes back to it.
@@ -584,7 +584,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
         // speaks at once.
         const float prompt = std::exp2(2.4f * (knob(kFrontKnob) - 0.42f));
         voice.at = kit::min(voice.at + dt * voice.haste * prompt * kPrompt[voice.material] / attack, 1.0f);
-        voice.reached = voice.from + (1.0f - voice.from) * ease(voice.at);
+        voice.reached = voice.from + (1.0f - voice.from) * ease(voice.at * (1.6f - 0.6f * voice.at));
       } else {
         voice.reached *= std::exp(-5.0f * dt * std::exp2(1.6f * (knob(kFrontKnob) - 0.42f)) / (voice.passed ? kit::min(param(kRelease), kPassed) : param(kRelease)));
         if (voice.reached < 3.0e-4f) voice.reached = 0.0f;
@@ -690,7 +690,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   static constexpr float kPassed = 0.14f;  // seconds a finger needs to leave when the hand goes on
   static constexpr float kLate = 0.028f;  // seconds the last finger of a chord may be behind
   // How soon each of them speaks.
-  static constexpr float kPrompt[kMaterials] = {0.7f, 1.0f, 2.0f, 0.9f, 1.0f};
+  static constexpr float kPrompt[kMaterials] = {0.75f, 1.6f, 1.7f, 0.9f, 1.0f};
   static constexpr float kLoud[kMaterials] = {0.225f, 4.75f, 2.05f, 2.65f, 5.6f};
 
   Voice voices_[kVoices];

@@ -10,8 +10,8 @@ Listen first to:
 
 Known limits:
 
-- On Skin, press does not strike again. The finger stays where it landed and rubs, so what it lies on sings louder and brighter.
-- A few string settings (one in a hundred, mostly at the very front on low keys) start in another motion of the bow and sound thinner or rougher than their neighbours.
+- On Skin, press does not strike again. The finger stays where it landed and rubs, so it sings louder and brighter.
+- A few string settings (one in seventy: low keys pressed hard or high ones hardly touched) start in another motion of the bow and sound thinner or rougher than their neighbours.
 - With `Life` up, one join can take several times as long as the one before, as players' do.
 - By print distance the default lies 4 to 5 dB from its nearest neighbours in the library, not 6.
 - The black ink on this plate has a contrast of 4.8 to 1. No ink reaches 6 on that colour.

@@ -78,6 +78,8 @@ class Surface {
     even_.aim(struck ? 2.2f / (1.0f + 9.0f * t.front * t.front) : 1.1f / (1.0f + 8.0f * t.front * t.front * t.front * t.front), t.first);
     thin_ = 1.0f - pole_of(1100.0f + t.hz, sr);
     grain_pole_ = pole_of(700.0f + 2600.0f * t.tip, sr);
+    // The skin of the finger is heard as it moves, over whatever it moves on.
+    brush_.aim(kBrush * t.air * t.air * t.air * t.level * wide, t.first);
     rub_ = (struck ? 0.10f : 0.16f) * (0.35f + 1.1f * t.press) * (0.2f + 4.5f * t.front * t.front);
     float moved = 0.0f;
     for (int k = 0; k < kModes; ++k) moved += hold_[k] * push_[k];
@@ -126,7 +128,7 @@ class Surface {
       low_ = flush_denormal(low_ + (rung - low_) * thin_);
       const float x = rung + flash_.next() * (rung - low_);
       const float even = even_.next();
-      out[i] = even * (x + 0.6f * contact);
+      out[i] = even * (x + 0.6f * contact) + brush_.next() * (white - grain_low_);
       feed[i] = even * (0.5f * x + 3.0f * contact);
     }
   }
@@ -178,7 +180,8 @@ class Surface {
   alignas(16) float out_[kModes] = {};
   alignas(16) float out_step_[kModes] = {};
   kit::Rng noise_;
-  Line speed_, press_, flash_, even_;
+  static constexpr float kBrush = 0.12f;
+  Line speed_, press_, flash_, even_, brush_;
   float edge_ = 0.1f, grain_ = 0.0f, grain_pole_ = 0.0f, grain_low_ = 0.0f, grain_high_ = 0.0f, rub_ = 0.0f, thud_ = 0.0f, yield_ = 1.0f;
   float low_ = 0.0f, thin_ = 0.1f;
   int blow_at_ = 0, blow_long_ = 0;

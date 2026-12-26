@@ -7,7 +7,7 @@
 //    2  press: 0..1, default 0.58
 //    3  touch: 0..1, default 0.7
 //    4  tip: 0..1, default 0.3
-//    5  attack: 0.003..6 s, default 0.06
+//    5  attack: 0.003..6 s, default 0.045
 //    6  release: 0.01..8 s, default 0.8
 //    7  fingers: 0 Each its own, 1 Nearest slides, 2 One finger, default 1
 //    8  slide: 0.01..4 s, default 0.16
@@ -58,7 +58,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.003f, 0.01f, 0.0f, 0.01f, 0.0f, 0.0f, 1.5f, 0.0f, 0.0f, 0.0f, -24.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f, 8.0f, 2.0f, 4.0f, 1.0f, 1.0f, 9.0f, 4.0f, 1.0f, 2.0f, 6.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {1.0f, 0.27f, 0.58f, 0.7f, 0.3f, 0.06f, 0.8f, 1.0f, 0.16f, 0.85f, 0.4f, 5.1f, 0.45f, 0.65f, 0.0f, -4.0f, 0.45f, 0.82f, 0.38f, 0.3f, 0.24f, -6.0f};
+inline constexpr float kParamDefault[kNumParams] = {1.0f, 0.27f, 0.58f, 0.7f, 0.3f, 0.045f, 0.8f, 1.0f, 0.16f, 0.85f, 0.4f, 5.1f, 0.45f, 0.65f, 0.0f, -4.0f, 0.45f, 0.82f, 0.38f, 0.3f, 0.24f, -6.0f};
 
 }  // namespace fingertip
 }  // namespace livemix
