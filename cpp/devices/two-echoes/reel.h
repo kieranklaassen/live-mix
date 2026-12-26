@@ -45,6 +45,9 @@ class Tape {
     int at = 0;
     float weight[4] = {};
     bool blank = true;
+    float part = 0.0f;   // of the way from sample `at` to the next
+    float reach = 1.0f;  // samples of the recording that pass in one sample now
+    int before = 0;      // samples there are on the tape before `at`
   };
 
   // A new tape. What lies in memory is older than its beginning, and no head
@@ -96,11 +99,15 @@ class Tape {
     spot.weight[3] = 0.5f * (t3 - t2);
     // The first samples of a new tape have old memory just before them.
     spot.blank = head.chunk == 0 && whole == 0;
+    spot.part = t;
+    spot.reach = static_cast<float>(speed_ * head.pace);
+    spot.before = head.chunk < kMostReach ? static_cast<int>(head.chunk) * kStep + whole : kMostReach * kStep;
     return spot;
   }
   float read(const Spot& spot, int track) const {
     if (spot.blank) return 0.0f;
     const float* sound = sound_[track];
+    if (spot.reach > kWide) return read_wide(spot, sound);
     return spot.weight[0] * sound[(spot.at - 1) & kMask] + spot.weight[1] * sound[spot.at & kMask] +
            spot.weight[2] * sound[(spot.at + 1) & kMask] + spot.weight[3] * sound[(spot.at + 2) & kMask];
   }
@@ -114,6 +121,30 @@ class Tape {
   }
 
  private:
+  static constexpr int kMostReach = 16;
+  static constexpr float kWide = 1.15f;
+
+  // A tape that is pulled much faster than it was recorded brings the head
+  // pitches no ear has and no sample rate holds. A head hears the mean of what
+  // lies across its gap, so they are gone, and here as well: a mean over the
+  // tape that passes in two samples, which would else fold them back.
+  float read_wide(const Spot& spot, const float* sound) const {
+    const float reach = spot.reach < kMostReach ? spot.reach : static_cast<float>(kMostReach);
+    const int size = static_cast<int>(reach) + 1;
+    float sum = 0.0f, whole = 0.0f;
+    for (int j = 1 - size > -spot.before ? 1 - size : -spot.before; j <= size; ++j) {
+      const float far = std::fabs(static_cast<float>(j) - spot.part);
+      const float share = far < reach ? reach - far : 0.0f;
+      sum += share * sound[(spot.at + j) & kMask];
+      whole += share;
+    }
+    // Faded in from where a plain reading ends.
+    const float in = reach < 1.6f ? (reach - kWide) / (1.6f - kWide) : 1.0f;
+    const float plain = spot.weight[0] * sound[(spot.at - 1) & kMask] + spot.weight[1] * sound[spot.at & kMask] +
+                        spot.weight[2] * sound[(spot.at + 1) & kMask] + spot.weight[3] * sound[(spot.at + 2) & kMask];
+    return plain + in * (sum / whole - plain);
+  }
+
   int64_t chunk_ = -1;
   int inside_ = kStep;
   double passed_ = 0.0, here_ = 0.0, speed_ = 0.0;

@@ -20,9 +20,10 @@
 //   and heads and repeats change sides.
 // - The time of a machine is that to its far head: what comes round by
 //   Repeats comes round in that time.
-// - Repeats run past one. What holds them then is the tape itself, which
-//   fills up; the way back has fewer lows and highs than the way out, so what
-//   sings is in the middle.
+// - Repeats run past one. What holds them then is the way back, which a lamp
+//   turns down as they grow, and behind it the tape, which fills up. The way
+//   back has fewer lows and highs than the way out, so what sings is in the
+//   middle.
 // - Cross sends what one plays to the other's record head, and takes a little
 //   from its own repeats.
 // - The old machine's chorus is a bucket line, and its spring a tank that
@@ -83,6 +84,7 @@ inline OldMachine::Build old_build() {
   build.at[0] = 1.0 / 3.4, build.at[1] = 2.1 / 3.4, build.at[2] = 1.0;
   build.wheels = {0.53, 4.37, 0.17f, 0.26f, 4.2};
   build.low_hz = 80.0f, build.loop_low_hz = 105.0f, build.loop_high_hz = 2800.0f;
+  build.dark_octaves = 2.6f;
   build.seed = 0x51ED270Bu;
   return build;
 }
@@ -93,6 +95,7 @@ inline NewMachine::Build new_build() {
   // A smaller, quicker transport with a motor that is told its speed.
   build.wheels = {0.71, 5.39, 0.07f, 0.09f, 5.3};
   build.low_hz = 48.0f, build.loop_low_hz = 60.0f, build.loop_high_hz = 4800.0f;
+  build.dark_octaves = 4.0f;
   build.seed = 0x7F4A7C15u;
   return build;
 }
@@ -262,9 +265,16 @@ class TwoEchoes : public kit::DeviceBase<two_echoes::kNumParams> {
       here_[k] = place_[k].next();
       moving_ = moving_ || !place_[k].settled();
     }
-    const float second = 1.0f - now_[kThrow], swirl = now_[kChorusGain];
+    const float second = 1.0f - now_[kThrow], swirl = now_[kChorusGain], coil = now_[kSpringGain];
     first_ = std::sqrt(2.0f - second * second);
+    both_ = 1.0f / (first_ + second);
+    // The two tracks carry the same sound. Where their places overlap it adds
+    // up as one and not as two, and would grow as the throw narrows.
+    const float* p = here_;
+    const float shared = 0.5f * (p[kLeftLeft] * p[kRightLeft] + p[kLeftRight] * p[kRightRight]);
+    apart_level_ = 1.0f / std::sqrt(1.0f + first_ * second * shared);
     swirl_level_ = 1.0f / std::sqrt(1.0f + 0.6f * swirl * swirl);
+    coil_level_ = 1.0f / std::sqrt(1.0f + 0.67f * coil * coil);
   }
 
   void control() {
@@ -295,9 +305,9 @@ class TwoEchoes : public kit::DeviceBase<two_echoes::kNumParams> {
     new_.listen(new_heard, new_again);
 
     // The way back. What crosses is taken partly from the machine's own.
-    const float keep = 1.0f - 0.4f * g[kAcross];
-    const float across = 0.72f * g[kAcross];
-    const float middle = 0.5f * (new_again[0] + new_again[1]);
+    const float keep = 1.0f - 0.55f * g[kAcross];
+    const float across = 0.82f * g[kAcross];
+    const float middle = both_ * (new_again[0] + new_again[1]);
     const float driven = front_.process(in);
     const float to_old = driven + old_.leash() * (keep * g[kOldAgain] * old_again + across * middle);
     old_.record(&to_old);
@@ -323,10 +333,10 @@ class TwoEchoes : public kit::DeviceBase<two_echoes::kNumParams> {
     float near = 0.0f, far = 0.0f;
     tank_.process(g[kSpringGain] * (driven + 0.8f * old_heard), &near, &far);
 
-    const float old_gain = g[kOldGain];
+    const float old_gain = coil_level_ * g[kOldGain];
     float wet_left = old_gain * (p[kOldLeft] * (centre + 0.7f * (near + far)) + side + 0.35f * (near - far));
     float wet_right = old_gain * (p[kOldRight] * (centre + 0.7f * (near + far)) - side - 0.35f * (near - far));
-    const float new_gain = 0.6f * g[kNewGain];  // two places add up
+    const float new_gain = 0.62f * apart_level_ * g[kNewGain];  // two places add up
     wet_left += new_gain * (p[kLeftLeft] * new_heard[0] + p[kRightLeft] * new_heard[1]);
     wet_right += new_gain * (p[kLeftRight] * new_heard[0] + p[kRightRight] * new_heard[1]);
     wet_left = hold(wet_left);
@@ -405,13 +415,13 @@ class TwoEchoes : public kit::DeviceBase<two_echoes::kNumParams> {
         gain_[kThrow].set(value, gliding);
         break;
       case kCross:
-        gain_[kAcross].set(value, gliding);
+        gain_[kAcross].set(value * (1.4f - 0.4f * value), gliding);
         break;
       case kChorus:
         gain_[kChorusGain].set(value, gliding);
         break;
       case kSpring:
-        gain_[kSpringGain].set(1.3f * value * (0.4f + 0.6f * value), gliding);
+        gain_[kSpringGain].set(1.7f * value * (0.4f + 0.6f * value), gliding);
         break;
       case kBalance: {
         float a, b;
@@ -464,7 +474,7 @@ class TwoEchoes : public kit::DeviceBase<two_echoes::kNumParams> {
   int quiet_ = 0, rest_ = 4800;
   bool asleep_ = true, moving_ = true;
   float now_[kGains] = {}, here_[kPlaces] = {};
-  float first_ = 1.0f, swirl_level_ = 1.0f;
+  float first_ = 1.0f, both_ = 0.5f, apart_level_ = 1.0f, swirl_level_ = 1.0f, coil_level_ = 1.0f;
 };
 
 }  // namespace livemix

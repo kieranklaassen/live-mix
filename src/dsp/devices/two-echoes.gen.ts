@@ -38,7 +38,7 @@ export const TWO_ECHOES_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much the old machine records again of what it plays. Near the top it no longer dies away and sings on, held by the tape.',
+      'How much the old machine records again of what it plays. Near the top it no longer dies away but sings on at one level.',
   },
   oldInput: {
     id: 3,
@@ -105,7 +105,7 @@ export const TWO_ECHOES_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much the new machine records again of what its last head plays. Near the top it no longer dies away and sings on, held by the tape.',
+      'How much the new machine records again of what its last head plays. Near the top it no longer dies away but sings on at one level.',
   },
   newThrow: {
     id: 9,
@@ -191,7 +191,7 @@ export const TWO_ECHOES_PARAMS = {
     name: 'Chorus',
     min: 0,
     max: 1,
-    default: 0.25,
+    default: 0.35,
     taper: 'linear',
     unit: '',
     description:
@@ -202,7 +202,7 @@ export const TWO_ECHOES_PARAMS = {
     name: 'Spring',
     min: 0,
     max: 1,
-    default: 0.15,
+    default: 0.2,
     taper: 'linear',
     unit: '',
     description:
@@ -302,7 +302,7 @@ export const TWO_ECHOES_DESCRIPTOR = wasmDeviceDescriptor(TWO_ECHOES_DEVICE, {
       oldHeads: 2,
       oldRepeats: 0.55,
       oldInput: 0.5,
-      oldAge: 0.9,
+      oldAge: 0.8,
       oldTone: 0.45,
       newHeads: 0,
       newAge: 0.95,
@@ -388,7 +388,7 @@ export const TWO_ECHOES_DESCRIPTOR = wasmDeviceDescriptor(TWO_ECHOES_DEVICE, {
       oldTime: 390,
       oldHeads: 2,
       oldRepeats: 0.5,
-      oldInput: 0.95,
+      oldInput: 0.88,
       oldAge: 0.4,
       oldTone: 0.55,
       balance: 0,

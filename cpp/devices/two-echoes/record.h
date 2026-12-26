@@ -54,7 +54,7 @@ inline float in_steps(float a, float b, float t) { return a * std::pow(b / a, t)
 // From `fresh` to `worn` by the age, 0 to 1. What a careful owner would not
 // notice yet comes slowly at first.
 inline Make aged(const Make& fresh, const Make& worn, float age) {
-  const float early = age, late = age * age;
+  const float early = age, late = age * age, sway = age * std::sqrt(age);
   Make now;
   now.gives = in_steps(fresh.gives, worn.gives, early);
   now.reach = in_steps(fresh.reach, worn.reach, early);
@@ -69,10 +69,10 @@ inline Make aged(const Make& fresh, const Make& worn, float age) {
   now.spots = kit::lerp(fresh.spots, worn.spots, late);
   now.join = kit::lerp(fresh.join, worn.join, late);
   now.knock = kit::lerp(fresh.knock, worn.knock, late);
-  now.wow = kit::lerp(fresh.wow, worn.wow, early);
-  now.flutter = kit::lerp(fresh.flutter, worn.flutter, early);
+  now.wow = kit::lerp(fresh.wow, worn.wow, sway);
+  now.flutter = kit::lerp(fresh.flutter, worn.flutter, sway);
   now.scrape = kit::lerp(fresh.scrape, worn.scrape, late);
-  now.wander = kit::lerp(fresh.wander, worn.wander, early);
+  now.wander = kit::lerp(fresh.wander, worn.wander, sway);
   now.jerk = kit::lerp(fresh.jerk, worn.jerk, late);
   return now;
 }
@@ -161,9 +161,11 @@ class Magnet {
 // peaks, so that it leans away and comes back.
 class FrontAmp {
  public:
-  static kit::StageSpec spec() {
+  // `lean`: how lopsided the transistor works, as a second harmonic at full
+  // scale. A supply that has sunk leaves it less room on one side.
+  static kit::StageSpec spec(float lean = kLean) {
     kit::StageSpec spec;
-    spec.up = 1.5f, spec.down = 3.0f, spec.knee = 1.0f, spec.second = -0.012f;
+    spec.up = 1.5f, spec.down = 3.0f, spec.knee = 1.0f, spec.second = -lean;
     spec.shift = 0.4f, spec.conduct = 0.4f, spec.recover = 0.09f, spec.couple_hz = 6.0f;
     return spec;
   }
@@ -187,17 +189,21 @@ class FrontAmp {
   }
 
   // 0 to 1: from hardly touched to a supply on its knees. The supply sinks
-  // long before the wave is bent. The more current, the more body the sound
-  // has and the less edge. What one at home level loses is given back.
+  // long before the wave is bent. Past the middle the transistor leans more
+  // and more, so the octave grows and leads. The more current, the more body
+  // the sound has and the less edge. What played music at home level loses is
+  // given back: a push is heard as thicker and not as quieter.
   void push(float amount) {
     if (amount == amount_) return;
     amount_ = amount;
     heat_ = kit::Heat::at(kLeast * std::pow(kMost / kLeast, amount));
     const float current = kLeastCurrent * std::pow(kMostCurrent / kLeastCurrent, amount);
     sink_ = current * current;
-    const float lean = amount - kEven;
-    low_gain_ = kit::db_to_gain(5.0f * lean);
-    high_gain_ = kit::db_to_gain(-8.0f * lean);
+    const float past = kit::max(amount - kEven, 0.0f) / (1.0f - kEven);
+    stage_.set(spec(kLean + (kMostLean - kLean) * past * past));
+    const float tilt = amount - kEven;
+    low_gain_ = kit::db_to_gain(5.0f * tilt);
+    high_gain_ = kit::db_to_gain(-8.0f * tilt);
     back_ = std::sqrt(1.0f + sink_ * kHome * kHome) / (1.0f + 0.6f * (low_gain_ - 1.0f));
   }
 
@@ -214,9 +220,12 @@ class FrontAmp {
 
  private:
   static constexpr float kLeast = 0.12f, kMost = 7.0f;
-  static constexpr float kHome = 0.126f;    // -18 dBFS, RMS
-  // The level that costs 3 dB is one over the current: RMS 1.6 at least, 0.13 at most.
-  static constexpr float kLeastCurrent = 0.6f, kMostCurrent = 7.7f;
+  static constexpr float kLean = 0.012f, kMostLean = 0.045f;
+  // -18 dBFS, RMS, and the peaks of played music, which the supply follows
+  // up faster than it comes back: it sees some 4 dB more than the RMS.
+  static constexpr float kHome = 0.2f;
+  // The level that costs 3 dB is one over the current: RMS 1.6 at least, 0.16 at most.
+  static constexpr float kLeastCurrent = 0.6f, kMostCurrent = 6.2f;
   static constexpr float kEven = 0.4f;       // where the tone is as it came
   static constexpr float kBodyHz = 700.0f;
   static constexpr float kBendHz = 1500.0f;
@@ -241,28 +250,33 @@ class Playback {
 
   // `tone` 0 to 1: dark, as built at a half, thin. `quick` is the speed, 1 at
   // 0.4 s to the far head. `dip` takes highs off where the tape is worn.
-  void set(const Make& make, float tone, float quick, float low_hz, float dip, float rate) {
+  // `dark_octaves` is how far down the highs go at tone 0.
+  void set(const Make& make, float tone, float quick, float low_hz, float dark_octaves, float dip, float rate) {
     const float dark = tone < 0.5f ? 1.0f - 2.0f * tone : 0.0f;
     const float thin = tone > 0.5f ? 2.0f * tone - 1.0f : 0.0f;
     const float close = make.close_hz * quick * (1.0f - 0.6f * dip);
     float corner = close * make.wide_hz / std::sqrt(close * close + make.wide_hz * make.wide_hz);
-    corner *= std::exp2(0.7f * thin - 3.2f * dark);
+    corner *= std::exp2(0.7f * thin - dark_octaves * dark);
     corner = kit::clamp(corner, 260.0f, 0.44f * rate);
     highs_.set(corner, 0.62f, rate);
     air_pole_.set_cutoff(1.7f * corner, rate);
     if (thin != thin_) {
       thin_ = thin;
-      lows_pole_.set_cutoff(low_hz * std::exp2(3.6f * thin), rate);
+      lows_pole_.set_cutoff(low_hz * std::exp2(kThinOctaves * thin), rate);
     }
     if (make.bump_db != bump_db_ || std::fabs(make.bump_hz * quick - bump_hz_) > 0.01f * bump_hz_) {
       bump_db_ = make.bump_db;
       bump_hz_ = make.bump_hz * quick;
       bump_.set_peak(kit::clamp(bump_hz_, 25.0f, 400.0f), 0.8f, bump_db_, rate);
     }
+    // A thin sound is brought nearer: some of what the lows took is given back.
+    near_ = 1.0f + 0.5f * thin;
     // What the two filters hold the sound back by, in samples.
     late_ = rate * (1.0f / 0.62f + 1.0f / 1.7f) / (kit::kTwoPi * corner);
   }
   float late() const { return late_; }
+  // What the ears get more of a thin sound. The way back does not have it.
+  float near() const { return near_; }
 
   Four process(Four x) {
     // The tiny constant keeps what dies away off the denormals. It ends at
@@ -284,11 +298,12 @@ class Playback {
 
  private:
   static constexpr float kTiny = 1.0e-18f;
+  static constexpr float kThinOctaves = 3.0f;
 
   kit::OnePole lows_pole_, air_pole_;  // for their coefficients
   kit::Biquad bump_;
   kit::Svf highs_;
-  float bump_db_ = -100.0f, bump_hz_ = -1.0f, thin_ = -1.0f, late_ = 0.0f;
+  float bump_db_ = -100.0f, bump_hz_ = -1.0f, thin_ = -1.0f, late_ = 0.0f, near_ = 1.0f;
   Four low_ = {}, bump_1_ = {}, bump_2_ = {}, first_ = {}, second_ = {}, air_ = {};
 };
 

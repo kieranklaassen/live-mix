@@ -1,98 +1,7 @@
 // Native harness for Two Echoes (cpp/devices/two-echoes): the conformance pass,
 // then every promise of the device as a measurement.
 
-#include "../devices/two-echoes/two_echoes.h"
-#include "support/test_kit.h"
-
-using namespace testkit;
-using livemix::TwoEchoes;
-namespace p = livemix::two_echoes;
-
-static TwoEchoes device;
-static const float kRate = 48000.0f;
-enum Side { kOld = 0, kNew = 1 };
-
-static size_t at_ms(double ms, double rate = kRate) { return static_cast<size_t>(ms * 0.001 * rate + 0.5); }
-
-static size_t peak_index(const std::vector<float>& x, size_t from, size_t to) {
-  size_t best = from;
-  for (size_t i = from; i < to && i < x.size(); ++i) {
-    if (std::fabs(x[i]) > std::fabs(x[best])) best = i;
-  }
-  return best;
-}
-
-// One machine alone in the middle, wet only, nothing worn or moving.
-static void still(Side side, float ms, float rate = kRate) {
-  device.init(rate);
-  device.set_param(p::kMix, 1.0f);
-  device.set_param(p::kBalance, side == kOld ? 0.0f : 1.0f);
-  device.set_param(p::kSides, 2.0f);
-  device.set_param(p::kChorus, 0.0f);
-  device.set_param(p::kSpring, 0.0f);
-  device.set_param(p::kOldAge, 0.0f);
-  device.set_param(p::kNewAge, 0.0f);
-  device.set_param(p::kNewThrow, 0.0f);
-  device.set_param(p::kNewHeads, 0.0f);
-  device.set_param(p::kOldTime, ms);
-  device.set_param(p::kNewTime, ms);
-  device.set_param(p::kOldRepeats, 0.0f);
-  device.set_param(p::kNewRepeats, 0.0f);
-}
-
-// A short soft knock, and one at each sample rate that sounds the same.
-static std::vector<float> knock(float seconds, float gain = 0.5f, float rate = kRate) {
-  std::vector<float> x = silence(seconds, rate);
-  const int n = static_cast<int>(0.002f * rate);
-  for (int i = 0; i < n; ++i) x[i] = gain * static_cast<float>(std::sin(kPi * (i + 0.5) / n));
-  return x;
-}
-
-// Level of a harmonic under its tone, in dB.
-static double harmonic(const std::vector<float>& x, double hz, int order, size_t from) {
-  return db(tone_level(x, hz * order, kRate, from)) - db(tone_level(x, hz, kRate, from));
-}
-
-// The pitch of a sine near `hz` over each 20 ms, in cents from it, by the
-// times it passes nought. `swing` spans the middle 95 of a hundred: in a hole
-// of a worn tape there is next to no tone, and what is left has no pitch.
-struct Pitch {
-  std::vector<double> cents;
-  double low = 1e9, high = -1e9;
-  double swing() const {
-    std::vector<double> sorted = cents;
-    std::sort(sorted.begin(), sorted.end());
-    return sorted[sorted.size() * 975 / 1000] - sorted[sorted.size() * 25 / 1000];
-  }
-};
-static Pitch pitch(const std::vector<float>& x, double hz, size_t from, size_t to) {
-  Pitch out;
-  double last = -1.0, start = -1.0;
-  int count = 0;
-  const int turns = static_cast<int>(hz * 0.02);
-  for (size_t i = from + 1; i < to && i < x.size(); ++i) {
-    if (!(x[i - 1] < 0.0f && x[i] >= 0.0f)) continue;
-    last = static_cast<double>(i) - x[i] / (x[i] - x[i - 1]);
-    if (start < 0.0) start = last;
-    else if (++count == turns) {
-      const double cents = 1200.0 * std::log2(turns * kRate / (last - start) / hz);
-      out.cents.push_back(cents);
-      out.low = std::min(out.low, cents);
-      out.high = std::max(out.high, cents);
-      start = last;
-      count = 0;
-    }
-  }
-  return out;
-}
-
-static double response(Side side, float age, float hz, float ms = 480.0f) {
-  still(side, ms);
-  device.set_param(side == kOld ? p::kOldAge : p::kNewAge, age);
-  const size_t from = at_ms(ms + 100);
-  Stereo out = run(device, sine(hz, 0.001f * ms + 0.5f, kRate, 0.05f));
-  return db(rms(out.left, from) / (0.05 * std::sqrt(0.5)));
-}
+#include "two_echoes_test_parts.h"
 
 static void times_and_places() {
   // Both hear the same knock, and each answers at its own time and place.
@@ -127,6 +36,20 @@ static void times_and_places() {
     EXPECT_NEAR(found / 48.0, ms + 1.0, 0.5, "old heads stand 1 to 2.1 to 3.4");
   }
   EXPECT(peak(out.left, at_ms(230), at_ms(400)) < 1e-3, "and nothing sounds between them");
+  // A dark tone holds a sound back; the machine makes up for it and stays on time.
+  still(kOld, 480.0f);
+  device.set_param(p::kOldTone, 0.0f);
+  std::vector<float> hum = silence(0.6f, kRate);
+  for (size_t i = 0; i < 1920; ++i) hum[i] = 0.2f * static_cast<float>(std::sin(kPi * i / 60.0) * std::pow(std::sin(kPi * i / 1920.0), 2.0));
+  out = run(device, hum);
+  double best = 0.0;
+  size_t late = 0;
+  for (size_t shift = at_ms(479); shift < at_ms(481); ++shift) {
+    double alike = 0.0;
+    for (size_t i = 0; i < 1920; ++i) alike += static_cast<double>(hum[i]) * out.left[i + shift];
+    if (alike > best) best = alike, late = shift;
+  }
+  EXPECT_NEAR(late / 48.0, 480.0, 0.25, "a dark repeat is on time");
   for (int set : {0, 1, 3}) {
     still(kNew, 800.0f);
     device.set_param(p::kSides, 3.0f);
@@ -171,6 +94,33 @@ static void times_and_places() {
   EXPECT(peak(out.left, at_ms(795), at_ms(805)) > 0.03, "Cross lays the new one's repeat on the old tape");
 }
 
+// As it is when it is first heard: both at once, one on each side, as loud.
+static void at_the_defaults() {
+  device.init(kRate);
+  device.set_param(p::kMix, 1.0f);
+  Stereo out = run(device, knock(0.6f));
+  const auto level = [&](const std::vector<float>& x, double ms) { return db(rms(x, at_ms(ms - 2), at_ms(ms + 8))); };
+  EXPECT(level(out.left, 480) > level(out.right, 480) + 10.0, "at rest the old one answers on the left");
+  EXPECT(level(out.right, 360) > level(out.left, 360) + 10.0, "and the new one throws its last head right");
+  EXPECT_NEAR(level(out.left, 480), level(out.right, 360), 4.0, "the two are as loud as each other");
+  // The throw moves the new one and does not turn it down.
+  for (int sides = 0; sides < 4; ++sides) {
+    double least = 1e9, most = -1e9;
+    for (float thrown : {0.0f, 0.5f, 1.0f}) {
+      device.init(kRate);
+      device.set_param(p::kMix, 1.0f);
+      device.set_param(p::kBalance, 1.0f);
+      device.set_param(p::kSides, static_cast<float>(sides));
+      device.set_param(p::kNewThrow, thrown);
+      rng_state() = 3u;
+      out = run(device, noise(2.0f, kRate, 0.2f));
+      const double both = db(std::hypot(rms(out.left, 48000), rms(out.right, 48000)));
+      least = std::min(least, both), most = std::max(most, both);
+    }
+    EXPECT(most - least < 1.2, "New Throw keeps the level at every choice of Sides");
+  }
+}
+
 static void colour_and_age() {
   // The old one dark, the new one clear, each darker with age, and a slow
   // tape darker than a quick one.
@@ -200,6 +150,10 @@ static void colour_and_age() {
   EXPECT(swing[0][1] > 8.0 && swing[0][2] > 1.5 * swing[0][1], "the old one wavers more as it ages");
   EXPECT(swing[1][2] > 15.0, "the new one learns to waver");
   EXPECT(swing[0][2] < 90.0, "and neither gets seasick");
+  still(kOld, 480.0f);
+  device.set_param(p::kOldAge, p::kParamDefault[p::kOldAge]);
+  const double rest_swing = pitch(run(device, sine(1000.0f, 9.0f, kRate, 0.1f)).left, 1000.0, at_ms(700), at_ms(9000)).swing();
+  EXPECT(rest_swing > 6.0 && rest_swing < 18.0, "at rest the old one sways by some hundredths of a semitone");
   std::printf("  waver, cents from low to high at age 0, half, full: old %.1f %.1f %.1f, new %.1f %.1f %.1f\n",
               swing[0][0], swing[0][1], swing[0][2], swing[1][0], swing[1][1], swing[1][2]);
 
@@ -281,7 +235,15 @@ static void bends() {
   // with Old Input, and a loud start sinks and comes back.
   const double soft = dirt_at(kOld, 0.1f, 0.3f, 2), pushed = dirt_at(kOld, 0.95f, 0.3f, 2);
   EXPECT(pushed > soft + 12.0, "Old Input thickens");
-  EXPECT(pushed > dirt_at(kOld, 0.95f, 0.3f, 3) + 3.0, "the second harmonic leads the third");
+  EXPECT(pushed > dirt_at(kOld, 0.95f, 0.3f, 3) + 7.0, "the second harmonic leads the third");
+  double before = dirt_at(kOld, 0.4f, 0.126f, 2);
+  for (float input : {0.6f, 0.8f, 1.0f}) {
+    const double now = dirt_at(kOld, input, 0.126f, 2);
+    EXPECT(now > before + 5.0 && now < before + 15.0, "it thickens step by step");
+    before = now;
+  }
+  EXPECT(before > -38.0 && before < -28.0, "at its top it is thick and not torn");
+  EXPECT(dirt_at(kOld, 1.0f, 1.0f, 5) < -65.0, "and its fifth harmonic is not to be heard");
   double low, high;
   dirt_at(kOld, 0.0f, 0.18f, 2, &low);
   dirt_at(kOld, 1.0f, 0.18f, 2, &high);
@@ -316,6 +278,13 @@ static void motor() {
   EXPECT(bent.low > -30.0, "and never the wrong way");
   EXPECT(std::fabs(after.low) < 1.5 && std::fabs(after.high) < 1.5, "in tune when the motor has found its speed");
   EXPECT(max_step(out.left) < 0.05, "no click on the way");
+  // Pulled fifteen times faster, what is on the tape goes over all hearing: a
+  // head does not read that, and it does not fold back.
+  still(kNew, 1500.0f);
+  run(device, sine(7000.0f, 2.0f, kRate, 0.2f));
+  device.set_param(p::kNewTime, 100.0f);
+  out = run(device, silence(0.2f, kRate));
+  EXPECT(rms(out.left, at_ms(50), at_ms(120)) < 0.004, "a tape that races does not whistle");
   // The new one's motor is quicker.
   double reached[2];
   for (int side = 0; side < 2; ++side) {
@@ -352,6 +321,17 @@ static void singing() {
     device.set_param(id, 0.5f);
     render(device, 6.0f, kRate);
     EXPECT(peak(render(device, 0.5f, kRate).left) < 1e-3, "turned down it dies away");
+  }
+  // Crossed, they keep each other alive; with no repeats of their own they do not.
+  for (float again : {0.0f, 0.9f}) {
+    device.init(kRate);
+    device.set_param(p::kCross, 1.0f);
+    device.set_param(p::kOldRepeats, again);
+    device.set_param(p::kNewRepeats, again);
+    run(device, noise(0.3f, kRate, 0.3f));
+    render(device, 14.0f, kRate);
+    const double late = db(rms(render(device, 2.0f, kRate).left));
+    EXPECT(again > 0.0f ? late > -40.0 && late < -12.0 : late < -65.0, "Cross can keep them alive, with repeats");
   }
   // A repeat gets darker each time round.
   for (int side = 0; side < 2; ++side) {
@@ -412,6 +392,16 @@ static void chorus_and_spring() {
   EXPECT(rms(out.left, at_ms(200), at_ms(400)) > 1e-4, "the spring rings");
   const double decay = rt60(out.left, kRate, 0.2, 0.1, -100.0);
   EXPECT(decay > 0.7 && decay < 2.5, "and dies in a second or two");
+  double loud[2];
+  for (int k = 0; k < 2; ++k) {
+    device.init(kRate);
+    device.set_param(p::kBalance, 0.0f);
+    device.set_param(p::kMix, 1.0f);
+    device.set_param(p::kSpring, static_cast<float>(k));
+    rng_state() = 9u;
+    loud[k] = db(rms(run(device, noise(2.0f, kRate, 0.2f)).left, 48000));
+  }
+  EXPECT(std::fabs(loud[1] - loud[0]) < 2.5, "Spring changes what is heard and hardly how loud it is");
 }
 
 // How sharp the sharpest corner of a sound is: its fourth difference, which a
@@ -553,6 +543,7 @@ int main() {
   spec.max_peak = 10.0f;  // Output adds 12 dB to a full dry sound and two machines
   check_effect(device, spec, kRate);
   times_and_places();
+  at_the_defaults();
   colour_and_age();
   bends();
   motor();

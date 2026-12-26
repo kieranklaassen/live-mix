@@ -70,7 +70,7 @@
       "min": 0,
       "max": 1.1,
       "default": 0.45,
-      "description": "How much the old machine records again of what it plays. Near the top it no longer dies away and sings on, held by the tape."
+      "description": "How much the old machine records again of what it plays. Near the top it no longer dies away but sings on at one level."
     },
     {
       "key": "oldInput",
@@ -119,7 +119,7 @@
       "min": 0,
       "max": 1.1,
       "default": 0.4,
-      "description": "How much the new machine records again of what its last head plays. Near the top it no longer dies away and sings on, held by the tape."
+      "description": "How much the new machine records again of what its last head plays. Near the top it no longer dies away but sings on at one level."
     },
     {
       "key": "newThrow",
@@ -180,7 +180,7 @@
       "name": "Chorus",
       "min": 0,
       "max": 1,
-      "default": 0.25,
+      "default": 0.35,
       "description": "A short moving line behind the heads of the old machine. It doubles the repeats and makes them swim."
     },
     {
@@ -188,7 +188,7 @@
       "name": "Spring",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.2,
       "description": "A pair of springs in the old machine that hear its amplifier and its heads. They leave a short metal tail that chirps."
     },
     {
@@ -256,7 +256,7 @@
       "oldHeads": 2,
       "oldRepeats": 0.55,
       "oldInput": 0.5,
-      "oldAge": 0.9,
+      "oldAge": 0.8,
       "oldTone": 0.45,
       "newHeads": 0,
       "newAge": 0.95,
@@ -342,7 +342,7 @@
       "oldTime": 390,
       "oldHeads": 2,
       "oldRepeats": 0.5,
-      "oldInput": 0.95,
+      "oldInput": 0.88,
       "oldAge": 0.4,
       "oldTone": 0.55,
       "balance": 0,

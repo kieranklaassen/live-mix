@@ -31,6 +31,7 @@ class Machine {
     float low_hz = 60.0f;         // the low corner of the playback amplifier
     float loop_low_hz = 110.0f;   // and those of the way back to the record head
     float loop_high_hz = 7000.0f;
+    float dark_octaves = 3.0f;    // what Tone at its lowest takes off the highs
     uint32_t seed = 1;
   };
 
@@ -50,6 +51,7 @@ class Machine {
     grain_low_.set_cutoff(300.0f, rate);
     age_.set_time(0.04f, rate / kStep);
     tone_.set_time(0.01f, rate / kStep);
+    near_step_ = 1.0f - kit::time_to_coeff(0.01f, rate);
     env_fall_ = kit::time_to_coeff(0.12f, rate);
     lamp_slow_ = kit::time_to_coeff(0.15f, rate);
     noise_scale_ = 1.7320508f * std::sqrt(rate / 48000.0f);
@@ -80,6 +82,7 @@ class Machine {
     tone_.snap(tone_.target);
     grain_low_.reset();
     fresh_ = true;
+    near_ = 1.0f + kit::max(tone_.target - 0.5f, 0.0f);
     env_ = 0.0f;
     lamp_ = 0.0f;
     leash_ = 1.0f;
@@ -149,9 +152,10 @@ class Machine {
     }
     both = play_.process(both);
     for (int t = 0; t < Tracks; ++t) {
-      heard[t] = both[t];
+      heard[t] = near_ * both[t];
       again[t] = loop_high_[t].lowpass(loop_low_[t].highpass(both[Tracks + t]));
     }
+    near_ += (play_.near() - near_) * near_step_;
     env_ = top > env_ ? top : flush_denormal(env_ * env_fall_);
     float light = 0.0f;
     for (int t = 0; t < Tracks; ++t) light += again[t] * again[t];
@@ -235,7 +239,7 @@ class Machine {
     const float tone = tone_.next();
     if (moved || deepest != dipped_ || tone != toned_ || quick != quick_) {
       dipped_ = deepest, toned_ = tone, quick_ = quick;
-      play_.set(make_, tone, quick, build_.low_hz, kit::min(deepest, 1.0f), rate_);
+      play_.set(make_, tone, quick, build_.low_hz, build_.dark_octaves, kit::min(deepest, 1.0f), rate_);
     }
     // The playback amplifier holds the sound back; the heads stand nearer by what the tape does in that time.
     lead_ = play_.late() * tape_.speed();
@@ -269,6 +273,7 @@ class Machine {
   float dipped_ = -1.0f, toned_ = -1.0f, quick_ = -1.0f;
   float knock_ = 0.0f, knock_step_ = 0.0f;
   float lamp_ = 0.0f, lamp_slow_ = 0.0f, leash_ = 1.0f;
+  float near_ = 1.0f, near_step_ = 0.0f;
   float env_ = 0.0f, env_fall_ = 0.0f, gate_ = 0.0f, since_ = 1000.0f;
   bool fresh_ = true, moving_ = true;
 };
