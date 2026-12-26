@@ -801,7 +801,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'expanse', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 6 },
   { id: 'falling', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 10 },
   { id: 'feedback', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'fingertip', instrument: true, samples: false, zones: false, meters: 22, memoryMb: 4 },
+  { id: 'fingertip', instrument: true, samples: false, zones: false, meters: 32, memoryMb: 4 },
   { id: 'flame-organ', instrument: true, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'flanger', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'flock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },

@@ -99,6 +99,7 @@ import { NIGHT_DRUM_PRESETS } from './night-drum'
 import { RETURNING_WAVE_PRESETS } from './returning-wave'
 import { CLIMBING_GONG_PRESETS } from './climbing-gong'
 import { ROSE_WINDOW_PRESETS } from './rose-window'
+import { FINGERTIP_PRESETS } from './fingertip'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -198,4 +199,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   RETURNING_WAVE_PRESETS,
   CLIMBING_GONG_PRESETS,
   ROSE_WINDOW_PRESETS,
+  FINGERTIP_PRESETS,
 ].flat()
