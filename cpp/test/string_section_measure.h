@@ -221,6 +221,41 @@ inline Note look(const std::vector<float>& x, double hz, double from, size_t siz
   for (int k = 7; k >= 0; --k) n.partial[k] -= n.partial[0];
   return n;
 }
+// How loud a stretch is to the ear, dB: the low and the very high count for less, so a
+// brighter sound is not taken for a softer one.
+inline double heard(const Stereo& s, double from, double to) {
+  constexpr size_t kSize = 4096;
+  double sum = 1.0e-12;
+  for (const std::vector<float>* x : {&s.left, &s.right}) {
+    for (size_t start = at(from); start + kSize <= at(to); start += kSize / 2) {
+      std::vector<std::complex<double>> bins(kSize);
+      for (size_t i = 0; i < kSize; ++i) bins[i] = (*x)[start + i] * (0.5 - 0.5 * std::cos(2.0 * M_PI * i / kSize));
+      fft(bins);
+      for (size_t bin = 3; bin < kSize / 2; ++bin) {
+        const double q = std::pow(bin * kRate / kSize, 2);
+        const double ear = 1.4884e8 * q * q / ((q + 424.36) * std::sqrt((q + 11599.29) * (q + 544496.41)) * (q + 1.4884e8));
+        sum += 1.585 * ear * ear * std::norm(bins[bin]);
+      }
+    }
+  }
+  return 10.0 * std::log10(sum);
+}
+// The same seven notes, C2 to C6, each way they can be played: at the usual place very
+// soft and with the whole bow, then over the board and at the bridge.
+constexpr int kLadders = 4, kRungs = 7;
+constexpr float kLadder[kLadders][2] = {{0.4f, 0.1f}, {0.4f, 1.0f}, {0.0f, 0.6f}, {0.97f, 0.6f}};
+inline std::vector<double> ladder(int way, int which) {
+  std::vector<Event> events;
+  const bool glass = way == 6;
+  const int times = way == 2 ? 4 : 1;  // no two short strokes are alike, so each is made four times
+  const double step = way == 2 || way == 3 ? 0.7 : 1.1;
+  for (int i = 0; i < kRungs * times; ++i) events = events + chord(i * step, {36.0f + 8.0f * (i / times)}, step - 0.25, 0.7f, 1 + i);
+  const Knobs knobs = {{kRoom, 0.0f}, {kPlace, kLadder[which][0]}, {kSwell, kLadder[which][1]}, {kWay, glass ? 0.0f : static_cast<float>(way)}, {kFingers, glass ? 1.0f : 0.0f}};
+  const Stereo s = play(knobs, events, kRungs * times * step);
+  std::vector<double> out(kRungs, 0.0);
+  for (int i = 0; i < kRungs * times; ++i) out[i / times] += heard(s, i * step, i * step + step - 0.05) / times;
+  return out;
+}
 inline double difference(const std::vector<float>& a, const std::vector<float>& b) {
   double most = 0.0;
   for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) most = std::max(most, std::fabs(static_cast<double>(a[i]) - b[i]));

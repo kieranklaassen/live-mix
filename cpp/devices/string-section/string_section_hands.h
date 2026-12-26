@@ -183,8 +183,8 @@ inline void Player::join(const Asked& ask, bool turns) {
   }
   changing_ = 1.0f;
   // With a new stroke, or a new note under trembling bows, everybody leans in once.
-  if (way_kind_ == kEachBow) accent(3.0f * (0.5f + rng_.uniform()), 0.09f);
-  if (trembles_) accent(5.0f * (0.5f + rng_.uniform()), 0.16f);
+  if (way_kind_ == kEachBow) accent(4.5f * (0.5f + rng_.uniform()), 0.11f);
+  if (trembles_) accent(8.0f * (0.5f + rng_.uniform()), 0.2f);
   // In a run each note has its own small push of the finger or the arm, never two alike.
   const float runs = clamp((0.24f - plan_.pace) * 14.0f, 0.0f, 1.0f);
   if (runs > 0.0f) {

@@ -149,13 +149,20 @@ class Player {
   // Told once a note how much the wood gives of it against its other notes, a player
   // leans in or holds back by most of that.
   bool asks_wood() const { return asks_wood_; }
-  void hears_wood(float db) {
+  static constexpr int kHeard = 10;  // partials an ear weighs
+  void hears_wood(float db, const float* plain, const float* drawn) {
     asks_wood_ = false;
-    even_db_ = clamp(-0.85f * db, -9.0f, 9.0f);
+    even_db_ = clamp(-0.7f * db, -7.0f, 7.0f);
+    for (int n = 0; n < kHeard; ++n) {
+      plain_heard_[n] = plain[n];
+      drawn_heard_[n] = drawn[n];
+    }
   }
   float means() const { return midi_to_hz(static_cast<float>(kKinds[group_].open[string_]) + to_); }
   bool bows() const { return on_ && std::fabs(speed_) > 0.0f; }
   int string() const { return string_; }
+  // Under this many hertz the tone is left as it is, over it lifted or taken away.
+  float round_hz(bool harmonics) const { return kRound[group_] * (harmonics ? 0.4f : 1.0f - 0.5f * height()); }
   bool rests() const { return way_kind_ == kThrown || way_kind_ == kPlucked; }  // left to ring by itself
   bool slides() const { return travel_ < 1.0f && travel_step_ < 14.0f; }
   Rng& rng() { return rng_; }
@@ -207,6 +214,16 @@ class Player {
   float dip_ = 0.0f, dip_at_ = 0.01f, dip_back_ = 0.03f, dip_left_ = 0.0f, changing_ = 0.0f;
   float beat_left_ = 0.0f, beat_long_ = 0.1f, odd_ = 1.0f, waver_ = 0.0f, waver_to_ = 0.0f, waver_left_ = 0.0f;
   float was_ = 0.0f, struck_ = 0.7f, touch_ = 0.03f, lands_ = 1.0f, moved_ = 0.0f, slaps_ = 0.0f, thumps_ = 0.0f, colour_ = 0.0f, leads_ = 0.0f, glass_ = 0.0f, flicker_ = 0.0f, flicker_to_ = 0.0f, flicker_left_ = 0.0f, knob_ = 0.4f;
+  // How loud a note of these partials is once a shelf has lifted what lies over `round`.
+  static float heard(const float* partials, float ratio, float lift) {
+    float power = 1.0e-12f;
+    for (int n = 0; n < kHeard; ++n) {
+      const float r = ratio * static_cast<float>(n + 1), rr = r * r;
+      power += partials[n] * (1.0f + rr * lift * lift) / (1.0f + rr);
+    }
+    return power;
+  }
+  float plain_heard_[kHeard] = {1.0f}, drawn_heard_[kHeard] = {1.0f};
   float rub_ = 0.0f;    // metres a second of hair over a string that does not sing yet
   float stops_ = 0.0f;  // seconds the hair lies still on a string that rang
   float accent_ = 0.0f, accent_long_ = 0.05f;

@@ -203,7 +203,7 @@ void swells() {
     const Stereo s = play({}, events, 9.6);
     louder += (hard ? 1.0 : -1.0) * level(s.left, 0.0, 9.6), brighter += (hard ? 1.0 : -1.0) * above(s.left, 1500.0, 0.0, 9.6);
   }
-  EXPECT(louder > 5.0 && brighter > 0.0 && brighter < 6.0, SAY("hard keys are %.1f dB louder and %.1f dB brighter than soft ones", louder, brighter));
+  EXPECT(louder > 5.0 && std::fabs(brighter) < 2.0, SAY("hard keys are %.1f dB louder than soft ones and of one colour, %.1f dB", louder, brighter));
 }
 
 // How far a chord that is held for two seconds rises over its own start and its own end,
@@ -504,6 +504,32 @@ void the_same_in_every_block() {
   EXPECT(level(s.left, 0.7, 1.0) > -45.0 && peak(s.left, at(3.6), at(4.0)) == 0.0, "one id used three times ends with one release");
 }
 
+// Its level is a promise to whoever has written for it: a change of colour moves nobody
+// up or down. How loud seven notes were, each way they can be played, when a whole piece
+// was balanced with them.
+constexpr int kAgreed[7][kLadders][kRungs] = {
+    {{25, 20, 30, 30, 32, 30, 31}, {49, 48, 56, 60, 58, 56, 56}, {38, 39, 44, 50, 51, 52, 52}, {48, 47, 55, 58, 55, 48, 40}},
+    {{28, 28, 35, 36, 34, 34, 31}, {56, 55, 64, 66, 61, 59, 54}, {41, 43, 48, 51, 53, 55, 51}, {49, 49, 56, 59, 60, 55, 46}},
+    {{15, 16, 24, 27, 28, 29, 27}, {40, 40, 48, 51, 49, 48, 51}, {32, 34, 42, 47, 48, 49, 48}, {43, 40, 48, 51, 46, 38, 28}},
+    {{8, 14, 18, 22, 19, 20, 15}, {43, 43, 49, 50, 52, 43, 40}, {30, 34, 38, 42, 51, 50, 45}, {41, 39, 47, 45, 40, 32, 19}},
+    {{24, 27, 31, 37, 32, 35, 28}, {55, 55, 61, 67, 62, 60, 57}, {37, 38, 44, 52, 51, 55, 51}, {44, 44, 52, 55, 57, 56, 47}},
+    {{-5, -6, 1, -6, -1, 9, -5}, {50, 43, 54, 60, 55, 49, 51}, {36, 30, 37, 42, 43, 42, 34}, {45, 41, 45, 46, 42, 34, 25}},
+    {{17, 15, 22, 28, 29, 27, 18}, {41, 39, 45, 52, 53, 54, 50}, {36, 33, 40, 43, 48, 45, 44}, {32, 30, 40, 43, 32, 25, 24}}};
+void levels_are_as_agreed() {
+  const char* names[7] = {"long", "a bow for each", "short", "thrown", "tremolo", "plucked", "harmonics"};
+  for (int way = 0; way < 7; ++way) {
+    double worst = 0.0, note = 0.0, rung[kRungs] = {};
+    for (int which = 0; which < kLadders; ++which) {
+      const std::vector<double> now = ladder(way, which);
+      double off = 0.0;
+      for (int i = 0; i < kRungs; ++i) off += (now[i] - kAgreed[way][which][i]) / kRungs, rung[i] += (now[i] - kAgreed[way][which][i]) / kLadders;
+      worst = std::fabs(off) > std::fabs(worst) ? off : worst;
+    }
+    for (double r : rung) note = std::fabs(r) > std::fabs(note) ? r : note;
+    EXPECT(std::fabs(worst) < 2.0 && std::fabs(note) < 3.5, SAY("%s: %.1f dB from the agreed level at most, one note %.1f", names[way], worst, note));
+  }
+}
+
 void levels_and_cost() {
   std::vector<float> ten;
   for (int i = 0; i < 10; ++i) ten.push_back(36.0f + 5.0f * i);
@@ -562,6 +588,7 @@ int main() {
   fingers_on_glass();
   nothing_clicks();
   the_same_in_every_block();
+  levels_are_as_agreed();
   levels_and_cost();
   return finish("string-section");
 }

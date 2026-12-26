@@ -42,7 +42,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   // A thrown bow leaves the finger where it is: the string rings on until the key is up.
   if (!on_ && !(way_kind_ == kThrown && !hushed_)) ring = min(ring, 0.15f + ask.release + (way_kind_ == kShort ? 0.6f : 0.0f));
   // After a short stroke the bow stays where it stopped, on the string.
-  if (!on_ && way_kind_ == kShort) ring = min(ring, (0.17f + 115.0f / hz) * (0.7f + 0.6f * late_));
+  if (!on_ && way_kind_ == kShort) ring = min(ring, (0.14f + 75.0f / hz) * (0.7f + 0.6f * late_));
   if (on_ && since_ < stops_) ring = min(ring, 0.05f);
   float edge = kind.edge[string_] * (bows ? std::exp2(1.3f * (knob - 0.4f)) : 1.0f);
   // And the soft pad of the finger, as wide as ever, takes the top of it.
@@ -133,28 +133,51 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
 
   // What of it reaches the wood. A bow near the bridge moves the string's end far
   // more than one over the board, and a player draws it less far there.
-  float level = plucked ? 1.0f : std::pow(place_ * 10.0f, 1.2f) * fade_;
-  if (way_kind_ == kShort) level *= group_ >= 3 ? 1.25f : 1.9f;
+  float level = plucked ? 1.8f * (1.0f + 0.4f * slaps_) : std::pow(place_ * 10.0f, 1.2f) * fade_;
+  if (way_kind_ == kShort) level *= 2.1f;
   if (way_kind_ == kThrown) level *= 3.4f;
-  if (plucked) level *= 1.8f;
-  if (slaps_ > 0.0f) level *= 1.0f + 0.4f * slaps_;
   if (ask.harmonics) level *= 1.3f;
-  level *= db_to_gain(kind.loud + even_db_ + (rests() ? 0.6f : 0.25f) * clamp(hz_to_midi(hz) - kRounder[group_] - 2.0f, 0.0f, 16.0f)) * std::pow(z, 0.45f);
-  gain_ = level;
-  const float high_up = max(0.0f, at_ + bend_ - 9.0f);
-  float shelf = 4.0f * (1.0f - height()) + 14.0f * (knob - 0.4f) + 8.0f * (ask.press - 0.5f) + clamp((way_kind_ == kShort ? (colour_ < 0.65f ? 1.0f : -16.0f) : way_kind_ == kThrown ? (colour_ < 0.65f ? 1.0f : -6.0f) : 6.0f * smooth_step(2.0f - 4.0f * height()) - 4.0f) * (colour_ - 0.65f), -24.0f, 6.0f) + tint_ + 3.0f * (2.0f * ask.hand) * leaning_.value + 3.0f * leads_ + 4.0f * (min(arch_, 1.2f) - 0.8f) - 4.0f * changing_ - 0.3f * high_up;
-  if (rests()) shelf -= 7.0f * smooth_step(3.0f * height()) + min(1.15f * max(0.0f, hz_to_midi(hz) - kRounder[group_]), 22.0f);
-  if (ask.harmonics) shelf -= 23.0f;
-  if (way_kind_ == kEachBow) shelf += 6.0f;
-  if (trembles_) shelf += 10.0f + 3.0f * glass_;  // the light end of the bow
+  gain_ = level * std::pow(z, 0.45f);
   // Over the board next to nothing is left but the first few partials; at the bridge
   // everything but the first few.
-  const float board = smooth_step((0.3f - knob) * 3.4f);
-  shelf += (trembles_ ? 1.0f : 5.0f) * board;
-  shelf += (18.0f + 7.0f * flicker_) * glass_;
-  gain_ *= db_to_gain((trembles_ ? -16.0f : -13.5f) * glass_ + 2.0f * board);
-  sharp_ = db_to_gain(clamp(shelf, -34.0f, 30.0f)) - 1.0f;
-  rasp_ = plucked ? 0.5f * slaps_ + thumps_ : (trembles_ ? 0.045f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * min(place_ * 10.0f, 1.1f) * scratch_ * (1.0f + 1.5f * max(0.0f, knob - 0.5f) + (1.0f + 3.0f * flicker_) * glass_ + (trembles_ ? 0.0f : 0.8f) * board + 4.0f * clamp(1.0f - 1.8f * colour_, 0.0f, 1.0f) + 0.8f * clamp(2.5f * (colour_ - 0.65f), 0.0f, 1.0f)) * (ask.harmonics ? 2.2f : 1.0f) * (rests() ? 1.0f : 3.4f * (1.0f + height()));
+  const float board = smooth_step((0.3f - knob) * 3.4f), above = hz_to_midi(hz) - kRounder[group_], past = colour_ - 0.65f;
+  float shelf = 4.0f * (1.0f - height()) + 14.0f * (knob - 0.4f) + 8.0f * (ask.press - 0.5f) + tint_ + 6.0f * ask.hand * leaning_.value + 3.0f * leads_ +
+                4.0f * (min(arch_, 1.2f) - 0.8f) - 4.0f * changing_ - 0.3f * max(0.0f, at_ + bend_ - 9.0f);
+  float hair = 1.0f + 1.5f * max(0.0f, knob - 0.5f) + (1.0f + 3.0f * flicker_) * glass_ + (trembles_ ? 0.0f : 0.8f) * board + 0.8f * clamp(2.5f * past, 0.0f, 1.0f);
+  const float faint = clamp(1.0f - 1.8f * colour_, 0.0f, 1.0f);
+  if (ask.harmonics) shelf -= 23.0f, hair *= 2.2f;
+  // Left to ring, a string sounds rounder the higher it is and brighter the harder it was
+  // struck.
+  const float light = way_kind_ == kEachBow ? 7.5f : (trembles_ ? 7.8f + 3.0f * glass_ : 0.0f);  // the light end of the bow
+  const float harder = past < 0.0f ? 1.0f : (way_kind_ == kShort || way_kind_ == kThrown ? -6.0f : 9.0f * (1.0f - 0.8f * height()));
+  const float plain = db_to_gain(clamp(shelf + clamp(harder * past, -24.0f, 6.0f) + light - 2.0f * board + (13.0f + 7.0f * flicker_) * glass_ -
+                                       7.0f * smooth_step(3.0f * height()) - clamp(above, 0.0f, 20.0f), -34.0f, 26.0f));
+  gain_ *= db_to_gain(kind.loud + even_db_ + 2.0f * board + 0.6f * clamp(above - 2.0f, 0.0f, 16.0f) - (trembles_ ? 13.0f : 10.0f) * glass_);
+  if (rests()) {
+    sharp_ = plain - 1.0f;
+    hair += 4.0f * faint;
+  } else {
+    // Drawn, it keeps its colour from soft to loud and from low to high, and is as loud to
+    // the ear as if it had not.
+    shelf += clamp((way_kind_ == kShort ? (past < 0.0f ? 1.0f : -8.0f) : 6.0f * smooth_step(2.0f - 4.0f * height()) - 4.0f) * past, -24.0f, 6.0f) +
+             (trembles_ ? -1.0f : 5.0f) * board + (18.0f + 7.0f * flicker_) * glass_ + (way_kind_ == kEachBow ? 7.5f : 0.0f) + (trembles_ ? 16.0f : 0.0f) + (way_kind_ == kShort ? 6.0f : 0.0f);
+    const float bright = db_to_gain(clamp(shelf, -34.0f, 30.0f)), ratio = hz / round_hz(ask.harmonics);
+    // The very highest notes speak more readily than they are wanted, near the bridge above
+    // all, and so do harmonics. Round C4 four groups have their best notes at once. The
+    // fullest bow keeps some room over it.
+    const float note = hz_to_midi(hz), full = smooth_step((dynamic_ - 0.65f) / 0.35f), top = smooth_step((note - 82.0f) / 8.0f);
+    const auto round = [note](float key, float wide) { return std::exp(-wide * (note - key) * (note - key)); };
+    float less = 4.0f * top + 13.0f * glass_ * smooth_step((note - 86.0f) / 7.0f) + (1.8f + 0.8f * full) * round(60.0f, 0.03f) - 1.0f * round(79.0f, 0.02f);
+    if (way_kind_ == kShort) less += 3.0f * smooth_step((52.0f - note) / 10.0f) - 0.2f + 0.4f * full;
+    if (trembles_) less += 2.0f + 2.0f * top;
+    if (trembles_ || way_kind_ == kEachBow) less += (trembles_ ? 0.6f : 1.5f) * full;
+    if (ask.harmonics) less += smooth_step((note - 68.0f) / 8.0f) * (3.5f + 10.0f * glass_) + 5.0f * round(79.0f, 0.03f) - 4.0f * smooth_step((note - 88.0f) / 5.0f);
+    gain_ *= db_to_gain(-less);
+    gain_ *= std::sqrt(heard(plain_heard_, ratio, plain) / heard(drawn_heard_, ratio, bright));
+    sharp_ = bright - 1.0f;
+    hair = (hair + 2.0f * faint) * (2.4f + 0.8f * smooth_step(2.5f * (colour_ - 0.35f))) * (1.0f + height()) * (trembles_ ? 2.4f - 1.2f * board : 1.0f);
+  }
+  rasp_ = plucked ? 0.5f * slaps_ + thumps_ : (trembles_ ? 0.045f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * min(place_ * 10.0f, 1.1f) * scratch_ * hair;
   const float quick = still ? 1.0f : 0.35f;
   (*gains)[lane] += (gain_ - (*gains)[lane]) * quick;
   (*sharps)[lane] += (sharp_ - (*sharps)[lane]) * quick;

@@ -173,6 +173,10 @@ class Woods {
   // How strongly each resonance is heard: at once, or for four of them at a time led
   // there over the samples until the next four are.
   void shade(int row, Four gain) { b_[row] = gain * feeds_[row]; }
+  void shade_one(int row, int player, float gain) {
+    b_[row][player] = gain * feeds_[row][player];
+    steps_[row][player] = 0.0f;
+  }
   void leads(int four_rows) { moving_ = four_rows; }
   void lead(int row, Four gain, float per) { steps_[row] = (gain * feeds_[row] - b_[row]) * per; }
   // Adds what the wood gives to `out`.

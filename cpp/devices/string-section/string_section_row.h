@@ -38,7 +38,7 @@ class Row {
     wood_.leads(-1);
     for (int k = 0; k < kWoodRows; ++k) {
       pushed_[k] = swayed_[k] = four(0.0f);
-      wood_.shade(k, plain_[k]);
+      wood_.shade(k, dressed_[k]);
     }
   }
 
@@ -87,7 +87,9 @@ class Row {
       const Key* key = held >= 0 ? &keys[held] : nullptr;
       player.step(ask, key ? &key->felt : nullptr, key ? key->gain : 0.7f, dt);
       busy = busy || player.sounds() || player.rings();
-      if (player.asks_wood()) player.hears_wood(answers(static_cast<int>(&player - players), player.means()));
+      const int p = static_cast<int>(&player - players), drawn = player.rests() ? 0 : 1;
+      if (player.sounds() && drawn != drawn_[p]) takes_wood(p, drawn);
+      if (player.asks_wood()) tell(p);
     }
     seen_ = peak_;
     if (!awake_) {
@@ -108,7 +110,7 @@ class Row {
       const float w = static_cast<float>(kEar) * kTwoPi * min(players[p].hz, 0.11f * rate_) / rate_;
       turn_re_[p] = std::cos(w);
       turn_im_[p] = -std::sin(w);
-      round_a_[p] = std::exp(-kTwoPi * kRound[group_] * (ask.harmonics ? 0.4f : 1.0f - 0.5f * players[p].height()) / rate_);
+      round_a_[p] = std::exp(-kTwoPi * players[p].round_hz(ask.harmonics) / rate_);
       // Drawn hair is hoarse rather than sharp; a pluck or a landing bow is left as it is.
       const float hoarse = players[p].rests() ? 1.0f : 1.0f - std::exp(-kTwoPi * 1100.0f / rate_);
       hoarse_[p] += (hoarse - hoarse_[p]) * (still ? 1.0f : 0.35f);
@@ -167,75 +169,115 @@ class Row {
   void set_mute(float amount) {
     if (amount == muted_) return;
     muted_ = amount;
-    for (int k = 0; k < kWoodRows; ++k) dressed_[k] = plain_[k] * (four(1.0f) + (veiled_[k] - four(1.0f)) * four(amount));
+    for (int k = 0; k < kWoodRows; ++k) {
+      for (int p = 0; p < 4; ++p) dressed_[k][p] = woods_[drawn_[p]].plain[k][p] * (1.0f + (woods_[drawn_[p]].veiled[k][p] - 1.0f) * amount);
+    }
   }
 
  private:
-  static constexpr int kEar = 4;  // the ear takes one sample of so many: it only wants the pitch
-  static constexpr float kRound[kGroups] = {330.0f, 600.0f, 850.0f, 1100.0f, 1200.0f};
+  struct Wood {
+    float plain[kWoodRows][4], veiled[kWoodRows][4];   // how strongly each resonance is heard, and with a weight on the bridge
+    float stands[kWoodRows][4], narrow[kWoodRows][4];  // its hertz and sharpness
+    void stand(int k, int p, float hz, float q, float db, float sign, float rate) {
+      const bool there = hz < 0.42f * rate;
+      plain[k][p] = there ? sign * db_to_gain(db) : 0.0f;
+      const float up = std::log2(max(hz, 200.0f) / 700.0f);
+      veiled[k][p] = db_to_gain(up < 0.0f ? 2.0f : max(2.0f - 16.0f * up, -30.0f));
+      stands[k][p] = there ? hz : 1000.0f;
+      narrow[k][p] = q;
+    }
+  };
 
-  // What the wood of player `p` makes of a note, in dB against its whole compass.
+  static constexpr int kEar = 4;  // the ear takes one sample of so many: it only wants the pitch
+
+  // The power player `p` gets out of one of the two woods for a tone of so many hertz.
+  float rings_out(const Wood& w, int p, float hz) const {
+    float re = 0.0f, im = 0.0f;
+    for (int k = 0; k < kWoodRows; ++k) {
+      const float x = hz / w.stands[k][p], a = 1.0f - x * x, b = x / w.narrow[k][p];
+      const float g = w.plain[k][p] * b / (a * a + b * b);
+      re += g * b;
+      im += g * a;
+    }
+    return re * re + im * im;
+  }
+  // What the plain wood makes of a note, in dB.
   float answers(int p, float hz) const {
     float power = 0.0f;
-    for (int n = 1; n <= 6; ++n) {
-      float re = 0.0f, im = 0.0f;
-      for (int k = 0; k < kWoodRows; ++k) {
-        const float x = hz * static_cast<float>(n) / stands_[k][p], a = 1.0f - x * x, b = x / narrow_[k][p];
-        const float g = plain_[k][p] * b / (a * a + b * b);
-        re += g * b;
-        im += g * a;
-      }
-      power += (re * re + im * im) / static_cast<float>(n * n);
+    for (int n = 1; n <= 6; ++n) power += rings_out(woods_[0], p, hz * static_cast<float>(n)) / static_cast<float>(n * n);
+    return 10.0f * std::log10(power + 1.0e-9f);
+  }
+  // Tells a player at a new note how it will sound, partial by partial.
+  void tell(int p) {
+    const float hz = players[p].means();
+    float plain[Player::kHeard], drawn[Player::kHeard];
+    for (int n = 0; n < Player::kHeard; ++n) {
+      const float at = hz * static_cast<float>(n + 1), by = hears(at) / static_cast<float>((n + 1) * (n + 1));
+      plain[n] = by * rings_out(woods_[0], p, at);
+      drawn[n] = by * rings_out(woods_[1], p, at);
     }
-    return 10.0f * std::log10(power + 1.0e-9f) - usual_[p];
+    players[p].hears_wood(answers(p, hz) - usual_[p], plain, drawn);
+  }
+  // The power an ear gives a tone of so many hertz, against one of 1 kHz: half way
+  // between what a soft tone and a loud one is given.
+  static float hears(float hz) {
+    const float f = hz * hz, g = 1.4884e8f * f * f / ((f + 424.36f) * std::sqrt((f + 11599.29f) * (f + 544496.41f)) * (f + 1.4884e8f));
+    return 1.259f * g;
   }
 
-  // The wood of one instrument: no two of a group are cut from one tree.
+  // The wood of one instrument: no two of a group are cut from one tree. It is carved
+  // once for a string left to ring and once for a drawn one, from the same draws.
   void carve(const Kind& kind, int p, Rng& rng) {
-    float hz = 0.0f;
+    const Drawn& bow = kDrawn[group_];
     Rng plan;
     plan.seed(0x913u + 101u * static_cast<uint32_t>(group_));
     const int crowd = kWoodRows - 4;
-    const float apart = std::pow(kind.at[4] / kind.at[0], 1.0f / static_cast<float>(crowd - 1));
     for (int k = 0; k < kWoodRows; ++k) {
-      float q, db, sign;
       if (k < 4) {
-        hz = kind.wood[k] * (1.0f + 0.05f * rng.bipolar());
-        q = 7.0f + 3.0f * rng.uniform();
-        db = kind.wood_db[k] + 2.0f * rng.bipolar();
-        sign = k & 1 ? -1.0f : 1.0f;
-      } else {
-        // Violins and violas are built to one plan and heard from one place in the room: a
-        // group lifts and drops about the same tones, each a little beside the others.
-        const bool alike = group_ >= 2;
-        const float own = rng.bipolar(), beside = alike ? 0.7f * plan.bipolar() + 0.2f * own : 0.7f * own;
-        hz = kind.at[0] * std::pow(apart, static_cast<float>(k - 4) + beside * (k == kWoodRows - 1 ? 0.3f : 1.0f));
-        q = kind.narrow * (alike ? 0.7f + 0.6f * rng.uniform() : 0.75f + 0.5f * rng.uniform());
-        const float stands = rng.bipolar();
-        db = outline(kind, hz) + kind.uneven * (alike ? 0.55f * plan.bipolar() + 0.5f * stands : stands);
-        const float way = rng.uniform();
-        sign = (alike ? plan.uniform() : way) < 0.5f ? 1.0f : -1.0f;
+        const float hz = kind.wood[k] * (1.0f + 0.05f * rng.bipolar()), q = 7.0f + 3.0f * rng.uniform(), own = 2.0f * rng.bipolar();
+        const float sign = k & 1 ? -1.0f : 1.0f;
+        woods_[0].stand(k, p, hz, q, kind.wood_db[k] + own, sign, rate_);
+        woods_[1].stand(k, p, hz, q, bow.wood_db[k] + own, sign, rate_);
+        continue;
       }
-      const bool there = hz < 0.42f * rate_;
-      plain_[k][p] = there ? sign * db_to_gain(db) : 0.0f;
-      const float up = std::log2(max(hz, 200.0f) / 700.0f);
-      veiled_[k][p] = db_to_gain(up < 0.0f ? 2.0f : max(2.0f - 16.0f * up, -30.0f));
-      wood_.set(k, p, there ? hz : 1000.0f, q, rate_);
-      stands_[k][p] = hz;
-      narrow_[k][p] = q;
+      const float aside = rng.bipolar(), sharp = rng.uniform(), stands = rng.bipolar(), sign = rng.uniform() < 0.5f ? 1.0f : -1.0f;
+      const float last = k == kWoodRows - 1 ? 0.3f : 1.0f, place = static_cast<float>(k - 4);
+      const auto among = [&](const float* at, float beside) { return at[0] * std::pow(at[4] / at[0], (place + beside * last) / static_cast<float>(crowd - 1)); };
+      const float hz = among(kind.at, 0.7f * aside);
+      woods_[0].stand(k, p, hz, 6.0f + 4.0f * sharp, outline(kind.at, kind.db, hz) + 3.0f * stands, sign, rate_);
+      if (bow.alike) {
+        // Built to one plan and heard from one place in the room, a group lifts and drops
+        // about the same tones, each a little beside the others.
+        const float drawn = among(bow.at, 0.7f * plan.bipolar() + 0.2f * aside);
+        const float db = outline(bow.at, bow.db, drawn) + bow.uneven * (0.55f * plan.bipolar() + 0.5f * stands);
+        woods_[1].stand(k, p, drawn, bow.narrow * (0.7f + 0.6f * sharp), db, plan.uniform() < 0.5f ? 1.0f : -1.0f, rate_);
+      } else {
+        const float drawn = among(bow.at, 0.7f * aside);
+        woods_[1].stand(k, p, drawn, 6.0f + 4.0f * sharp, outline(bow.at, bow.db, drawn) + 3.0f * stands, sign, rate_);
+      }
     }
-    usual_[p] = 0.0f;
     float sum = 0.0f;
     constexpr int kNotes = 12;
     for (int i = 0; i < kNotes; ++i) sum += answers(p, midi_to_hz(lerp(kind.easy_low - 4.0f, kind.easy_high, static_cast<float>(i) / (kNotes - 1))));
     usual_[p] = sum / kNotes;
+    takes_wood(p, 0);
   }
-  static float outline(const Kind& kind, float hz) {
-    if (hz <= kind.at[0]) return kind.db[0];
+  static float outline(const float* at, const float* db, float hz) {
+    if (hz <= at[0]) return db[0];
     for (int i = 1; i < 5; ++i) {
-      if (hz < kind.at[i]) return kind.db[i - 1] + (kind.db[i] - kind.db[i - 1]) * std::log(hz / kind.at[i - 1]) / std::log(kind.at[i] / kind.at[i - 1]);
+      if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log(hz / at[i - 1]) / std::log(at[i] / at[i - 1]);
     }
-    return kind.db[4];
+    return db[4];
+  }
+  // Player `p` begins a stroke of the other kind.
+  void takes_wood(int p, int drawn) {
+    drawn_[p] = drawn;
+    const Wood& w = woods_[drawn];
+    for (int k = 0; k < kWoodRows; ++k) {
+      wood_.set(k, p, w.stands[k][p], w.narrow[k][p], rate_);
+      dressed_[k][p] = w.plain[k][p] * (1.0f + (w.veiled[k][p] - 1.0f) * max(muted_, 0.0f));
+      wood_.shade_one(k, p, dressed_[k][p]);
+    }
   }
 
   // Each hears their own string against the pitch they mean, after whole periods.
@@ -265,13 +307,15 @@ class Row {
 
   Strings strings_;
   Woods<kWoodRows> wood_;
-  Four plain_[kWoodRows] = {}, veiled_[kWoodRows] = {}, dressed_[kWoodRows] = {}, pushed_[kWoodRows] = {}, swayed_[kWoodRows] = {};
+  Wood woods_[2] = {};
+  float usual_[4] = {};
+  int drawn_[4] = {};
+  Four dressed_[kWoodRows] = {}, pushed_[kWoodRows] = {}, swayed_[kWoodRows] = {};
   Chance chance_;
   int turn_at_ = 0;
   Four wave_[kStretch] = {}, hiss_[kStretch] = {}, sound_[kStretch] = {};
   Four round_ = {}, was_ = {}, hair_ = {}, hoarse_ = {}, round_a_ = {}, gain_ = {}, gain_to_ = {}, gain_step_ = {}, sharp_ = {}, sharp_to_ = {}, sharp_step_ = {}, rasp_ = {}, rasp_to_ = {}, rasp_step_ = {};
   Four re_ = {}, im_ = {}, last_re_ = {}, last_im_ = {}, phase_re_ = {1, 1, 1, 1}, phase_im_ = {}, turn_re_ = {}, turn_im_ = {}, fade_ = {};
-  float stands_[kWoodRows][4] = {}, narrow_[kWoodRows][4] = {}, usual_[4] = {};  // hertz and sharpness of each resonance
   float listened_[4] = {};
   int heard_[4] = {};
   int group_ = 0;
