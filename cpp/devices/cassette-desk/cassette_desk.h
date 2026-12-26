@@ -153,7 +153,11 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
 
   // 0: by how much a loud passage is held down now, by the tape and by the
   // supply, in dB. For the display: 1, how much too fast the tape runs, in
-  // percent; 2, how far a flaw holds it off the head. All are 0 at rest.
+  // percent; 2, how far a flaw holds it off the head; 3, how far the whole desk
+  // turns the level up or down, in dB, with what it gives back; 4, how much
+  // further off the head the tape seems, by the highs that are gone from it;
+  // 5, how much of its hiss comes through, 1 for one tape at home level. All
+  // are 0 at rest.
   float meter(int index) const {
     if (idle_.asleep()) return 0.0f;
     if (index == 0) {
@@ -162,6 +166,12 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     }
     if (index == 1) return 100.0f * next_.pace;
     if (index == 2) return kit::min(static_cast<float>(next_.away[0] > next_.away[1] ? next_.away[0] : next_.away[1]), 1.0f);
+    if (index == 3) {
+      const kit::Two turn = input_.kept(at_input_.share) * adding_.kept(at_sum_.share) * tape_.turned(tape_share_);
+      return kit::gain_to_db(lift_ * kit::lerp(1.0f, sag_, leaning_) * mean(turn));
+    }
+    if (index == 4) return kit::min(tape_share_ * (2.0f - fast_now_) * mean(tape_.dull()), 14.0f);
+    if (index == 5) return let_through() * mean(1.0 + static_cast<double>(tape_share_) * (tape_.opened() - 1.0));
     return 0.0f;
   }
 
@@ -178,6 +188,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     if (x >= -kCeiling && x <= kCeiling) return x;
     return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
   }
+  static float mean(kit::Two sides) { return static_cast<float>(0.5 * (sides[0] + sides[1])); }
   int choice(int id) const { return static_cast<int>(param(id) + 0.5f); }
 
   void apply(int id) {
@@ -413,10 +424,12 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     return heat;
   }
 
+  float let_through() const { return all_.share * std::sqrt(times_) / lift_; }
+
   // The tape's own noise comes back through the opening, so it rises with
   // the sound; the amplifiers' stands still.
   void hiss(float* left, float* right, bool sounding) {
-    const float more = all_.share * std::sqrt(times_) / lift_;
+    const float more = let_through();
     const kit::Two open = 1.0 + static_cast<double>(tape_share_) * (tape_.opened() - 1.0);
     *left += more * static_cast<float>(open[0]) * hiss_[0].process(sounding);
     *right += more * static_cast<float>(open[1]) * hiss_[1].process(sounding);

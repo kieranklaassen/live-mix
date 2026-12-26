@@ -184,6 +184,9 @@ export const CASSETTE_DESK_METERS = {
   held: { id: 0, name: 'Held down', unit: 'dB' },
   pace: { id: 1, name: 'Tape speed', unit: '%', display: true },
   flaw: { id: 2, name: 'Tape flaw', unit: '', display: true },
+  turn: { id: 3, name: 'Level turned', unit: 'dB', display: true },
+  dull: { id: 4, name: 'Highs worn off', unit: '', display: true },
+  through: { id: 5, name: 'Hiss let through', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const CASSETTE_DESK_DEVICE = defineWasmDevice({

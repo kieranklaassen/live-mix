@@ -25,6 +25,24 @@
       "name": "Tape flaw",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "turn",
+      "name": "Level turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "dull",
+      "name": "Highs worn off",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "through",
+      "name": "Hiss let through",
+      "unit": "",
+      "display": true
     }
   ],
   "params": [

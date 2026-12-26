@@ -497,7 +497,7 @@ void test_blocks_and_sleep() {
   render(desk, 2.5f, kRate);
   const Stereo asleep = render(desk, 0.5f, kRate);
   EXPECT(peak(asleep.left) == 0.0 && peak(asleep.right) == 0.0, "2.5 s after the sound the output is exactly zero");
-  EXPECT(desk.meter(0) == 0.0f && desk.meter(1) == 0.0f && desk.meter(2) == 0.0f, "asleep the meters rest");
+  for (int index = 0; index < 6; ++index) EXPECT(desk.meter(index) == 0.0f, "asleep the meters rest");
 }
 
 void test_rates() {

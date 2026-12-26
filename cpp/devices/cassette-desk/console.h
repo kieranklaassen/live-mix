@@ -69,6 +69,8 @@ class SmallAmp {
     listen(kit::Two{}, 1.0);
     return false;
   }
+  // What the rail leaves of the level, on average over a wave.
+  kit::Two kept(float share) const { return 1.0 + static_cast<double>(share) * left_; }
 
   // Twice a sample, in place.
   void process(float* left, float* right, const kit::Heat& heat) {

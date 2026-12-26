@@ -201,6 +201,8 @@ class Tape {
   kit::Two dull() const { return dull_; }
   // How far it stands open, 1 at home: what it does to the tape's hiss.
   kit::Two opened() const { return opened_ * (1.0 - 0.45 * breathing_ * (1.0 - kit::under(opened_, kit::two(1.0)))); }
+  // What the tape and its noise reduction make of the level now, together.
+  kit::Two turned(double share) const { return 1.0 + share * (total_ - 1.0); }
   // The gain a loud passage is held at.
   float held(int side) const { return static_cast<float>(given_[side]); }
 
