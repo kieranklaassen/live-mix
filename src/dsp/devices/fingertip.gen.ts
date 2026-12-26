@@ -275,6 +275,16 @@ export const FINGERTIP_METERS = {
   press10: { id: 19, name: 'Finger 10 pressure', unit: '', display: true },
   caught: { id: 20, name: 'Fingers caught', unit: '', display: true },
   roll: { id: 21, name: 'Roll now', unit: '', display: true },
+  front1: { id: 22, name: 'Finger 1 place to the front', unit: '', display: true },
+  front2: { id: 23, name: 'Finger 2 place to the front', unit: '', display: true },
+  front3: { id: 24, name: 'Finger 3 place to the front', unit: '', display: true },
+  front4: { id: 25, name: 'Finger 4 place to the front', unit: '', display: true },
+  front5: { id: 26, name: 'Finger 5 place to the front', unit: '', display: true },
+  front6: { id: 27, name: 'Finger 6 place to the front', unit: '', display: true },
+  front7: { id: 28, name: 'Finger 7 place to the front', unit: '', display: true },
+  front8: { id: 29, name: 'Finger 8 place to the front', unit: '', display: true },
+  front9: { id: 30, name: 'Finger 9 place to the front', unit: '', display: true },
+  front10: { id: 31, name: 'Finger 10 place to the front', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const FINGERTIP_DEVICE = defineWasmDevice({

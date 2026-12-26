@@ -129,6 +129,56 @@
       "key": "roll",
       "name": "Roll now",
       "display": true
+    },
+    {
+      "key": "front1",
+      "name": "Finger 1 place to the front",
+      "display": true
+    },
+    {
+      "key": "front2",
+      "name": "Finger 2 place to the front",
+      "display": true
+    },
+    {
+      "key": "front3",
+      "name": "Finger 3 place to the front",
+      "display": true
+    },
+    {
+      "key": "front4",
+      "name": "Finger 4 place to the front",
+      "display": true
+    },
+    {
+      "key": "front5",
+      "name": "Finger 5 place to the front",
+      "display": true
+    },
+    {
+      "key": "front6",
+      "name": "Finger 6 place to the front",
+      "display": true
+    },
+    {
+      "key": "front7",
+      "name": "Finger 7 place to the front",
+      "display": true
+    },
+    {
+      "key": "front8",
+      "name": "Finger 8 place to the front",
+      "display": true
+    },
+    {
+      "key": "front9",
+      "name": "Finger 9 place to the front",
+      "display": true
+    },
+    {
+      "key": "front10",
+      "name": "Finger 10 place to the front",
+      "display": true
     }
   ],
   "params": [

@@ -222,13 +222,18 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
 
   // Each finger's pitch in hertz and its pressure, nothing where there is no
   // finger, and one more than its pressure where it is caught; then how many
-  // are caught, and how far the newest is rolled.
+  // are caught, and how far the newest is rolled; then how far to the front
+  // each finger lies.
   float meter(int index) const {
     if (index < 0) return 0.0f;
     if (index < 2 * kVoices) {
       const Voice& voice = voices_[index / 2];
       if (!voice.sounding || voice.pending) return 0.0f;
       return (index & 1) ? voice.shown + (voice.caught ? 1.0f : 0.0f) : std::exp2(voice.finger.pitch());
+    }
+    if (index > 2 * kVoices + 1) {
+      const int v = index - 2 * kVoices - 2;
+      return v < kVoices && voices_[v].sounding && !voices_[v].pending ? voices_[v].lies : 0.0f;
     }
     float caught = 0.0f, roll = 0.0f;
     uint32_t newest = 0;
@@ -299,7 +304,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     int material = 0;
     float late = 0.0f;               // seconds until the finger lands
     float from = 0.0f, at = 0.0f, reached = 0.0f, haste = 1.0f, even = 1.0f;  // how far into its pressure it is
-    float strike = 0.0f, shown = 0.0f, firm = 0.0f, kept = 0.0f, side = 0.0f, caught_gain = 1.0f, hz = 220.0f;
+    float strike = 0.0f, shown = 0.0f, lies = 0.0f, firm = 0.0f, kept = 0.0f, side = 0.0f, caught_gain = 1.0f, hz = 220.0f;
     fingertip::Line left, right, feed;
     float fade = 1.0f, fade_step = 0.0f, follow = 0.0f, loudest = 0.0f;
     int64_t key_at = 0;
@@ -641,6 +646,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     const float back = 2.0f * finger.slide().value - 1.0f, front = knob(kFrontKnob);
     touch.front = back > 0.0f ? front * (1.0f - back) : front - (1.0f - front) * back;
     touch.front = kit::clamp(touch.front + made_front * (0.09f * finger.tone() + 0.12f * (finger.weight() - 1.0f) + life * (0.05f * finger.own() + 0.008f * finger.drift())), 0.0f, 1.0f);
+    voice.lies = touch.front;
     touch.tip = knob(kTipKnob);
     // As the finger lifts, the air under it is heard.
     // Its first quarter is under the tone and has to come up quickly.
