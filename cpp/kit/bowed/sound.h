@@ -50,7 +50,7 @@ inline void Bowed<Of>::init(float sample_rate) {
   live_ = false;
   slept_ = true;
   idle_.reset(rate, 0.25f);
-  for (int id = 0; id < kKnobs; ++id) apply(id);
+  for (int id = 0; id < kCount; ++id) apply(id);
   wake();
 }
 
@@ -63,6 +63,10 @@ template <class Of>
 inline void Bowed<Of>::apply(int id) {
   const float x = param(id);
   const bool ramp = primed() && live_;
+  if constexpr (Of::kIs.woods > 1) {
+    if (id == kCount - 2) return choose_wood();
+    if (id == kCount - 1) id = kVolume;
+  }
   switch (id) {
     case kStrokeRate: ask_.stroke_rate = x; break;
     case kPress: ask_.press = x; break;
@@ -103,12 +107,26 @@ inline void Bowed<Of>::apply(int id) {
   }
 }
 
+// Another box under the strings: at once while they are still, and while they
+// sound the one is let go of before the other comes.
+template <class Of>
+inline void Bowed<Of>::choose_wood() {
+  const int wood = static_cast<int>(param(kCount - 2) + 0.5f);
+  if (primed() && live_) {
+    body_.turn_to(wood);
+  } else {
+    body_.choose(wood);
+    bridge_.set_box(body_.smaller());
+  }
+}
+
 // Everything that runs by itself starts from the same place, whenever it is that
 // the first key after a silence comes.
 template <class Of>
 inline void Bowed<Of>::wake() {
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
   for (kit::Smoother* s : smoothers) s->snap(s->target);
+  if (body_.arrive()) bridge_.set_box(body_.smaller());
   clock_.counter = 0;
   ask_.among = ask_.pace = 1.0f;
   last_on_ = last_up_ = now_;
@@ -175,6 +193,10 @@ inline void Bowed<Of>::control() {
     step_voice(v);
     const Voice& voice = voices_[v];
     alive = alive || voice.key >= 0 || voice.arm.on() || voice.level > kStill || voice.pull.left > 0;
+  }
+  if (body_.turns(sample_rate())) {
+    bridge_.set_box(body_.smaller());
+    for (Voice& voice : voices_) voice.evened_for = 0.0f;
   }
   body_.sway(ask_.hand * kSway, dt_, hands_);
   bridge_.settle();
@@ -256,7 +278,7 @@ inline void Bowed<Of>::step_voice(int v) {
     if (voice.arm.chokes()) ring = kit::min(ring, 0.35f);
   }
   // The hair lies in the way of the finest waves, the more the farther out it stands.
-  const float edge = (open ? make.edge_open : make.edge_stopped) * (bow_on ? std::exp2(1.6f * (knob - 0.4f)) : 1.0f);
+  const float edge = (open ? make.edge_open : make.edge_stopped) * (bow_on ? std::exp2(1.6f * (knob - 0.4f)) : (plucked ? Of::kIs.pluck_edge : 1.0f));
   if (std::fabs(hz - voice.designed_hz) > 0.004f * hz || std::fabs(ring - voice.designed_ring) > 0.02f * ring ||
       std::fabs(edge - voice.designed_edge) > 0.02f * edge) {
     voice.designed_hz = hz;
@@ -286,7 +308,7 @@ inline void Bowed<Of>::step_voice(int v) {
   if (voice.arm.take_pluck()) {
     const float touch = kit::lerp(0.7f, strength, ask_.touch);
     const float soft = kit::clamp(std::log(ask_.attack / 0.02f) * 0.15f, 0.0f, 1.0f);
-    const float slip = (0.00035f + 0.0045f * soft * soft) * (1.45f - 0.7f * touch) + 0.02f / hz;
+    const float slip = (Of::kIs.pluck_quick + Of::kIs.pluck_soft * soft * soft) * (1.45f - 0.7f * touch) + Of::kIs.pluck_lags / hz;
     voice.pull.aside = static_cast<int>(0.011f * inner_rate_);
     voice.pull.slip = static_cast<int>(slip * inner_rate_) + 1;
     voice.pull.left = voice.pull.aside + voice.pull.slip;
@@ -337,12 +359,12 @@ inline void Bowed<Of>::step_voice(int v) {
   // corner that runs along the string is round and little of it is left.
   const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
   const float edges = voice.free ? 0.0f
-                                 : 15.0f * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + 24.0f * voice.arm.leant(ask_.touch) + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() + make.tone -
+                                 : 15.0f * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + Of::kIs.leans_edge * voice.arm.leant(ask_.touch) + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() + make.tone -
                                        make.dull * kit::max(0.0f, high_up - 7.0f);
   const float sharp = kit::db_to_gain(kit::clamp(edges, -24.0f, 12.0f)) - 1.0f;
   const float moving = std::fabs(voice.arm.speed()) * (voice.arm.weight() > 0.0f ? 1.0f : 0.0f);
   const float rasp = Of::kIs.rasp * grit_ * std::sqrt(moving) * (0.4f + 6.0f * moving) * voice.arm.scratch() * evened * grain_scale_ *
-                     (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f));
+                     (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f)) * std::exp2(Of::kIs.rasp_climbs * std::log2(hz / Of::kIs.strings[0].open_hz));
   voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
   voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
   const float hang = voice.free ? 2.2f * sympathy * (0.15f + 0.85f * sympathy) : 1.0f;

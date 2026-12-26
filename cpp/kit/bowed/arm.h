@@ -23,6 +23,7 @@ class RightArm {
   void begin(const Asked& ask, int stroke, float way, float strength, float wait, bool joined, Rng& rng) {
     const float hand = ask.hand;
     hair_long_ = ask.is->hair;
+    turns_least_ = ask.is->turns_in;
     stroke_ = stroke;
     way_ = way;
     strength_ = strength;
@@ -284,7 +285,7 @@ class RightArm {
     since_turn_ = 0.0f;
     turning_ = true;
     // One change of bow is hardly heard, and at the next the hand lets it be heard.
-    turns_in_ = 0.027f * std::exp(min(3.3333f * hand, 2.0f) * 0.4f * clamp(rng.gaussian(), -1.1f, 1.7f));
+    turns_in_ = turns_least_ * std::exp(min(3.3333f * hand, 2.0f) * 0.4f * clamp(rng.gaussian(), -1.1f, 1.7f));
     odd_ = 1.0f + 0.5f * hand * rng.bipolar();
   }
 
@@ -386,7 +387,7 @@ class RightArm {
       going = turned_from_ + (way_ * arch - turned_from_) * s;
       // Where it stands still it all but floats, or it would choke the string.
       turns = 1.0f - std::fabs(2.0f * s - 1.0f);
-      *lay *= 1.0f - 0.6f * turns;
+      *lay *= 1.0f - ask.is->turn_floats * turns;
       if (t >= 1.0f) turning_ = false;
     } else {
       // The hand leans in behind the turn until the hair has hold again.
@@ -466,6 +467,7 @@ class RightArm {
   }
 
   float hair_long_ = 0.66f;  // metres, some two feet
+  float turns_least_ = 0.027f;
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;
   float waver_place_ = 0.0f, waver_to_place_ = 0.0f;

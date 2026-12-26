@@ -16,10 +16,25 @@ struct Instrument {
   static constexpr int kMostLows = 12;
   static constexpr int kOutline = 14;
   static constexpr int kMostLearnt = 64;
+  static constexpr int kMostWoods = 3;
+
+  // One maker's box beside another's: how much smaller than the first (its notes go
+  // up by that), another tree, and dB that the low, the middle and the high part of
+  // the outline are over the first one's. What a player has learnt of it: dB for each
+  // semitone from `learnt_hz` up.
+  struct Wood {
+    float smaller = 1.0f;
+    uint32_t grown = 0;
+    float low = 0.0f, middle = 0.0f, high = 0.0f;
+    float learnt[kMostLearnt] = {};
+  };
 
   // The strings, from the low one up, and how far a finger may drag a note.
   BowedString::Make strings[kStrings] = {};
   float lowest_hz = 0.0f, highest_hz = 0.0f;
+  // Semitones the lowest string goes on under its nut, on a board of its own with a
+  // gate over the nut: open it is as deep as that, and stopped where it is not.
+  float extends = 0.0f;
 
   // The bow: metres a second at the slowest and how many times that at the fastest,
   // the usual speed turned over, and the metres of hair there are.
@@ -30,6 +45,11 @@ struct Instrument {
   float heavy_from = 0.0f;   // kg/s: from here on a string needs a firmer bow
   float full_bow = 0.0f;     // the middle of the playable weights, as a share of the upper edge
   float pluck = 0.0f;        // newtons, on a string of 1 kg/s
+  // Seconds in which a hard finger lets go and what a soft one takes over that, the
+  // share of a period it takes besides, and how much more of its edge a string keeps when no hair lies on it.
+  float pluck_quick = 0.0f, pluck_soft = 0.0f, pluck_lags = 0.0f, pluck_edge = 1.0f;
+  float turns_in = 0.0f, turn_floats = 0.0f;   // seconds a turn takes, and how much of the weight goes meanwhile
+  float leans_edge = 0.0f;   // dB more edge for a key as hard as can be
 
   // The hand: semitones that lie under it, how far up a string is still easy and
   // where it ends, for the lower strings and for the highest.
@@ -58,21 +78,22 @@ struct Instrument {
   float low_q = 0.0f, low_q_more = 0.0f, space = 0.0f, space_more = 0.0f;
   float crowd_q = 0.0f, crowd_q_loose = 0.0f, crowd_q_more = 0.0f;
   float outline_hz[kOutline] = {}, outline_db[kOutline] = {};
-  uint32_t grown = 0;        // no two trees are alike
+  int woods = 1;
+  Wood wood[kMostWoods] = {};  // no two trees are alike
+  float tilts_low = 1.0f, tilts_high = 1.0f;  // Hz: where a wood's low and high part lie
   float beams_from = 0.0f, beams_over = 1.0f;  // from where on each part throws its own way
   float sways_from = 0.0f, sways_over = 1.0f;  // and comes and goes as the player moves
   float box_hz = 0.0f, box_q = 0.0f;           // under this it moves no air
   float bare_low = 0.0f, bare_high = 0.0f;     // the strings by themselves
   float near_hz = 0.0f, near = 0.0f, air_hz = 0.0f, air = 0.0f;  // over the last resonance
   float saddle_hz = 0.0f;    // the edge a wave loses over the bridge
-  float rasp = 0.0f, rumble = 0.0f;            // the hair's own noise
+  float rasp = 0.0f, rumble = 0.0f;            // the hair's own noise, and by which
+  float rasp_climbs = 0.0f;                    // power of the pitch it is more higher up
   float mute_hz = 0.0f, mute_range = 0.0f;
   float evens = 0.0f;        // by which power of its impedance a string is louder
   float output = 0.0f, enough = 0.0f;
-  // What a player has learnt of it: dB for each semitone from `learnt_hz` up.
   float heard_from = 0.0f, heard_to = 0.0f, learnt_hz = 1.0f;
   int learnt_count = 1;
-  float learnt[kMostLearnt] = {};
 
   // The room round it.
   float room = 1.0f, room_low = 0.0f, room_edge = 0.0f;

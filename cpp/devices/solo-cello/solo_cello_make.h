@@ -19,6 +19,8 @@ constexpr bowed::Instrument a_cello() {
   it.draw_slowest = 0.05f, it.draw_range = 8.0f, it.draw_usual = 7.0f, it.hair = 0.66f;
   it.bow_far = 0.21f, it.bow_near = 0.135f, it.pluck_far = 0.42f, it.pluck_near = 0.14f, it.follows = 0.45f;
   it.heavy_from = 0.7f, it.full_bow = 0.135f, it.pluck = 2.2f;
+  it.pluck_quick = 0.00035f, it.pluck_soft = 0.0045f, it.pluck_lags = 0.02f;
+  it.turns_in = 0.027f, it.turn_floats = 0.6f, it.leans_edge = 24.0f;
 
   it.spans = 5.0f, it.easy_up = 8.0f, it.board_up = 31.0f, it.high_costs = 1.1f, it.high_costs_top = 0.1f, it.open_costs = 32.0f;
   it.way_near = 0.08f, it.way_step = 0.024f, it.way_leap = 0.012f;
@@ -47,7 +49,7 @@ constexpr bowed::Instrument a_cello() {
   const float at[] = {60.0f, 97.0f, 138.0f, 204.0f, 300.0f, 450.0f, 600.0f, 800.0f, 1100.0f, 1500.0f, 2100.0f, 2700.0f, 3600.0f, 5200.0f};
   const float db[] = {-44.0f, -9.0f, -6.0f, 0.0f, 1.0f, 0.0f, -2.0f, -3.0f, -3.0f, -0.5f, 5.5f, 1.0f, -8.5f, -20.5f};
   for (int k = 0; k < bowed::Instrument::kOutline; ++k) it.outline_hz[k] = at[k], it.outline_db[k] = db[k];
-  it.grown = 0x0CE110u;
+  it.wood[0].grown = 0x0CE110u;
   it.beams_from = 250.0f, it.beams_over = 1500.0f, it.sways_from = 130.0f, it.sways_over = 480.0f;
   it.box_hz = 98.0f, it.box_q = 0.9f, it.bare_low = 2600.0f, it.bare_high = 160.0f;
   it.near_hz = 2200.0f, it.near = 0.6f, it.air_hz = 9000.0f, it.air = 2.4f, it.saddle_hz = 9000.0f;
@@ -62,7 +64,7 @@ constexpr bowed::Instrument a_cello() {
       -0.9f, 1.1f, 2.1f, 4.3f, 1.9f, 4.6f, 3.0f, 3.0f, 3.5f, -1.6f, 3.5f, 5.4f,
       2.3f};
   it.learnt_count = 49;
-  for (int k = 0; k < it.learnt_count; ++k) it.learnt[k] = learnt[k];
+  for (int k = 0; k < it.learnt_count; ++k) it.wood[0].learnt[k] = learnt[k];
 
   it.room = 1.0f, it.room_low = 140.0f, it.room_edge = 3000.0f;
   return it;

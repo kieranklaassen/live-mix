@@ -15,8 +15,8 @@ class SoloViola : public bowed::Bowed<solo_viola::Viola> {
   static constexpr int kVoices = 4;
   static constexpr float kChordSeconds = 0.06f;
   static_assert(kVoices == bowed::Instrument::kStrings && kChordSeconds == kGathers);
-  static_assert(static_cast<int>(solo_viola::kNumParams) == static_cast<int>(bowed::kKnobs) &&
-                static_cast<int>(solo_viola::kVolume) == static_cast<int>(bowed::kVolume));
+  static_assert(static_cast<int>(solo_viola::kNumParams) == kCount && static_cast<int>(solo_viola::kVolume) == kCount - 1 &&
+                static_cast<int>(solo_viola::kWood) == kCount - 2);
 };
 
 namespace solo_viola {

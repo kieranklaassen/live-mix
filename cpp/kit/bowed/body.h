@@ -55,6 +55,14 @@ class Bridge {
     set_wolf(0.0f);
   }
 
+  // The same under a smaller box.
+  void set_box(float smaller) {
+    for (int k = 0; k < kModes; ++k) {
+      hz_[k] = is_->coupled_hz[k] * smaller;
+      modes_.set(k, hz_[k], is_->coupled_q[k], rate_);
+    }
+  }
+
   // From a bridge that hardly gives at the body's main note to one that gives
   // as much as the string does.
   void set_wolf(float amount) {
@@ -130,39 +138,49 @@ class Body {
 
   void init(const Instrument& is, float rate) {
     is_ = &is;
-    Rng rng;
-    rng.seed(is.grown);
-    float hz = is.low_hz[is.lows - 1];
-    for (int k = 0; k < kModes; ++k) {
-      float q, gain;
-      if (k < is.lows) {
-        hz = is.low_hz[k];
-        q = is.low_q + is.low_q_more * static_cast<float>(k);
-        gain = db_to_gain(shape(hz)) / q;
-      } else {
-        const float space = is.space + is.space_more * hz;
-        hz += space * (1.0f + 0.75f * rng.bipolar());
-        q = is.crowd_q + is.crowd_q_loose * rng.uniform() + is.crowd_q_more * hz;
-        // As many as lie under one another make the level, not the one alone.
-        const float crowd = hz / (q * space);
-        gain = db_to_gain(shape(hz) + 3.0f * rng.bipolar()) / (q * std::sqrt(max(crowd, 0.3f)));
-      }
-      const bool there = hz < 0.42f * rate;
-      // Low down a box this size throws everywhere alike; higher up each part of
-      // the top throws its own way.
-      const float wide = clamp((hz - is.beams_from) / is.beams_over, 0.0f, 1.0f) * 0.65f;
-      const float side = wide * rng.bipolar();
-      // The low ones swing against their neighbours, so that they help between two
-      // peaks and the valleys stay shallow. In the crowd it is as it falls.
-      const float sign = k < is.lows ? ((k & 1) ? -1.0f : 1.0f) : (rng.uniform() < 0.5f ? -1.0f : 1.0f);
-      hz_[k] = there ? hz : 1000.0f;
-      modes_.set(k, hz_[k], q, rate);
-      left_[k] = there ? sign * gain * (1.0f + side) : 0.0f;
-      right_[k] = there ? sign * gain * (1.0f - side) : 0.0f;
-      moves_[k] = clamp((hz - is.sways_from) / is.sways_over, 0.1f, 1.0f);
-    }
-    for (int i = 0; i < kHeard; ++i) heard_[i] = measure(is.heard_from * std::exp2(static_cast<float>(i) / 12.0f));
+    for (int w = 0; w < is.woods; ++w) grow(is, w, rate);
+    wood_ = -1;
+    choose(0);
+    dim_ = 1.0f;
+    dims_ = 0.0f;
     silence();
+  }
+
+  // Another box under the same strings. What swings in it goes on swinging.
+  void choose(int wood) {
+    wood = clamp_int(wood, 0, is_->woods - 1);
+    if (wood == wood_) return;
+    wood_ = wanted_ = wood;
+    const Kind& of = kinds_[wood];
+    for (int k = 0; k < kModes; ++k) {
+      modes_.a1[k] = of.a1[k];
+      modes_.a2[k] = of.a2[k];
+      modes_.a3[k] = of.a3[k];
+      left_[k] = of.left[k];
+      right_[k] = of.right[k];
+      moves_[k] = of.moves[k];
+    }
+  }
+  float smaller() const { return is_->wood[wood_].smaller; }
+
+  // The same while it sounds, over some hundredths of a second.
+  void turn_to(int wood) { wanted_ = clamp_int(wood, 0, is_->woods - 1); }
+  // A change that was under way when all fell still is over.
+  bool arrive() {
+    const bool other = wanted_ != wood_;
+    choose(wanted_);
+    dim_ = 1.0f;
+    dims_ = 0.0f;
+    return other;
+  }
+  // Called once a control step; true when the other box has come.
+  bool turns(float rate) {
+    const float step = 1.0f / (0.015f * rate);
+    dims_ = wanted_ != wood_ ? -step : (dim_ < 1.0f ? step : 0.0f);
+    if (dim_ > 0.0f || wanted_ == wood_) return false;
+    choose(wanted_);
+    dims_ = step;
+    return true;
   }
 
   // How strongly the wood answers a bowed note of `hz`, all its partials
@@ -170,7 +188,8 @@ class Body {
   float answer(float hz) const {
     const float at = clamp(12.0f * std::log2(hz / is_->heard_from), 0.0f, static_cast<float>(kHeard) - 1.01f);
     const int i = static_cast<int>(at);
-    return heard_[i] + (heard_[i + 1] - heard_[i]) * (at - static_cast<float>(i));
+    const float* heard = kinds_[wood_].heard;
+    return heard[i] + (heard[i + 1] - heard[i]) * (at - static_cast<float>(i));
   }
 
   // What is left after that, in dB: every semitone from the lowest string up, played
@@ -178,7 +197,8 @@ class Body {
   float learnt(float hz) const {
     const float at = clamp(12.0f * std::log2(hz / is_->learnt_hz), 0.0f, static_cast<float>(is_->learnt_count) - 1.01f);
     const int i = static_cast<int>(at);
-    return is_->learnt[i] + (is_->learnt[i + 1] - is_->learnt[i]) * (at - static_cast<float>(i));
+    const float* known = is_->wood[wood_].learnt;
+    return known[i] + (known[i + 1] - known[i]) * (at - static_cast<float>(i));
   }
 
   // Nobody plays without moving, and the wood throws each resonance another way:
@@ -209,8 +229,9 @@ class Body {
         r[j] += v1 * now_right_[k + j];
       }
     }
-    *left = l[0] + l[1] + l[2] + l[3];
-    *right = r[0] + r[1] + r[2] + r[3];
+    *left = (l[0] + l[1] + l[2] + l[3]) * dim_;
+    *right = (r[0] + r[1] + r[2] + r[3]) * dim_;
+    dim_ = clamp(dim_ + dims_, 0.0f, 1.0f);
   }
 
   // For a picture: how strongly the resonances swing now, those from `from` up
@@ -239,25 +260,75 @@ class Body {
   const Instrument* is_ = nullptr;
   static constexpr int kHeard = 74;
 
-  // The outline of it all, in dB.
-  float shape(float hz) const {
-    const float* at = is_->outline_hz;
-    const float* db = is_->outline_db;
-    if (hz <= at[0]) return db[0];
-    for (int i = 1; i < Instrument::kOutline; ++i) {
-      if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log2(hz / at[i - 1]) / std::log2(at[i] / at[i - 1]);
+  // One box, as it is made: everything of it that does not move.
+  struct Kind {
+    float a1[kModes] = {}, a2[kModes] = {}, a3[kModes] = {}, damp[kModes] = {}, hz[kModes] = {};
+    float left[kModes] = {}, right[kModes] = {}, moves[kModes] = {}, heard[kHeard] = {};
+  };
+
+  void grow(const Instrument& is, int w, float rate) {
+    const Instrument::Wood& wood = is.wood[w];
+    Kind& of = kinds_[w];
+    Rng rng;
+    rng.seed(wood.grown);
+    float hz = is.low_hz[is.lows - 1] * wood.smaller;
+    for (int k = 0; k < kModes; ++k) {
+      float q, gain;
+      if (k < is.lows) {
+        hz = is.low_hz[k] * wood.smaller;
+        q = is.low_q + is.low_q_more * static_cast<float>(k);
+        gain = db_to_gain(shape(wood, hz)) / q;
+      } else {
+        const float space = is.space + is.space_more * hz;
+        hz += space * (1.0f + 0.75f * rng.bipolar());
+        q = is.crowd_q + is.crowd_q_loose * rng.uniform() + is.crowd_q_more * hz;
+        // As many as lie under one another make the level, not the one alone.
+        const float crowd = hz / (q * space);
+        gain = db_to_gain(shape(wood, hz) + 3.0f * rng.bipolar()) / (q * std::sqrt(max(crowd, 0.3f)));
+      }
+      const bool there = hz < 0.42f * rate;
+      // Low down a box this size throws everywhere alike; higher up each part of
+      // the top throws its own way.
+      const float wide = clamp((hz - is.beams_from) / is.beams_over, 0.0f, 1.0f) * 0.65f;
+      const float side = wide * rng.bipolar();
+      // The low ones swing against their neighbours, so that they help between two
+      // peaks and the valleys stay shallow. In the crowd it is as it falls.
+      const float sign = k < is.lows ? ((k & 1) ? -1.0f : 1.0f) : (rng.uniform() < 0.5f ? -1.0f : 1.0f);
+      of.hz[k] = there ? hz : 1000.0f;
+      modes_.set(k, of.hz[k], q, rate);
+      of.a1[k] = modes_.a1[k];
+      of.a2[k] = modes_.a2[k];
+      of.a3[k] = modes_.a3[k];
+      of.damp[k] = modes_.damp[k];
+      of.left[k] = there ? sign * gain * (1.0f + side) : 0.0f;
+      of.right[k] = there ? sign * gain * (1.0f - side) : 0.0f;
+      of.moves[k] = clamp((hz - is.sways_from) / is.sways_over, 0.1f, 1.0f);
     }
-    return db[Instrument::kOutline - 1];
+    for (int i = 0; i < kHeard; ++i) of.heard[i] = measure(of, is.heard_from * std::exp2(static_cast<float>(i) / 12.0f));
   }
 
-  float measure(float hz) const {
+  // The outline of it all, in dB.
+  float shape(const Instrument::Wood& wood, float hz) const {
+    const float* at = is_->outline_hz;
+    const float* db = is_->outline_db;
+    const float low = 1.0f / (1.0f + (hz / is_->tilts_low) * (hz / is_->tilts_low));
+    const float high = 1.0f - 1.0f / (1.0f + (hz / is_->tilts_high) * (hz / is_->tilts_high));
+    const float tilt = wood.low * low + wood.high * high + wood.middle * (1.0f - low - high);
+    if (hz <= at[0]) return db[0] + tilt;
+    for (int i = 1; i < Instrument::kOutline; ++i) {
+      if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log2(hz / at[i - 1]) / std::log2(at[i] / at[i - 1]) + tilt;
+    }
+    return db[Instrument::kOutline - 1] + tilt;
+  }
+
+  float measure(const Kind& of, float hz) const {
     float sum = 0.0f;
     for (int n = 1; n <= 24 && static_cast<float>(n) * hz < is_->heard_to; ++n) {
       const float f = static_cast<float>(n) * hz;
       float re = 0.0f, im = 0.0f;
       for (int k = 0; k < kModes; ++k) {
-        const float x = (f / hz_[k] - hz_[k] / f) / modes_.damp[k];
-        const float d = 0.5f * (left_[k] + right_[k]) / (modes_.damp[k] * (1.0f + x * x));
+        const float x = (f / of.hz[k] - of.hz[k] / f) / of.damp[k];
+        const float d = 0.5f * (of.left[k] + of.right[k]) / (of.damp[k] * (1.0f + x * x));
         re += d;
         im -= d * x;
       }
@@ -266,10 +337,12 @@ class Body {
     return std::sqrt(sum);
   }
 
+  Kind kinds_[Instrument::kMostWoods];
+  int wood_ = -1, wanted_ = 0;
+  float dim_ = 1.0f, dims_ = 0.0f;  // while one box gives way to another
   Modes<kModes> modes_;
   float left_[kModes] = {}, right_[kModes] = {}, now_left_[kModes] = {}, now_right_[kModes] = {};
-  float hz_[kModes] = {}, moves_[kModes] = {}, goes_[kModes] = {}, sway_[kModes] = {};
-  float heard_[kHeard] = {};
+  float moves_[kModes] = {}, goes_[kModes] = {}, sway_[kModes] = {};
   int turn_ = 0;
 };
 

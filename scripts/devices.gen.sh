@@ -96,6 +96,8 @@ build_generated_devices() {
     cpp/devices/deep-roots/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device distance \
     cpp/devices/distance/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device double-bass \
+    cpp/devices/double-bass/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device drone \
     cpp/devices/drone/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device droplets \
@@ -296,6 +298,10 @@ build_generated_devices() {
     cpp/devices/slow-accord/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device solo-cello \
     cpp/devices/solo-cello/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device solo-viola \
+    cpp/devices/solo-viola/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device solo-violin \
+    cpp/devices/solo-violin/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spectral-blur \
     cpp/devices/spectral-blur/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spiral \
@@ -501,6 +507,8 @@ test_generated_devices() {
     cpp/test/deep_roots_test.cpp
   native_test distance_test \
     cpp/test/distance_test.cpp
+  native_test double_bass_test \
+    cpp/test/double_bass_test.cpp
   native_test drone_test \
     cpp/test/drone_test.cpp
   native_test droplets_test \
@@ -701,6 +709,10 @@ test_generated_devices() {
     cpp/test/slow_accord_test.cpp
   native_test solo_cello_test \
     cpp/test/solo_cello_test.cpp
+  native_test solo_viola_test \
+    cpp/test/solo_viola_test.cpp
+  native_test solo_violin_test \
+    cpp/test/solo_violin_test.cpp
   native_test spectral_blur_test \
     cpp/test/spectral_blur_test.cpp
   native_test spiral_test \

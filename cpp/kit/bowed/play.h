@@ -108,7 +108,9 @@ inline float Bowed<Of>::cost(int v, float hz, bool can_take_held) const {
   const float up = semitones(v, hz);
   const int chosen = static_cast<int>(param(kString) + 0.5f) - 1;
   float sum = 0.0f;
-  if (up < -0.35f) {
+  if (up < -0.35f && up > -0.35f - under(v)) {
+    sum += 0.7f * hand_at_ + 2.0f;  // on the board under the nut: a way down for the hand
+  } else if (up < -0.35f) {
     sum += 26.0f - 2.0f * up;  // the string would have to be tuned down for it
   } else if (up < 0.35f) {
     // An open string cannot be rolled: it does for a quick note, not for a slow one.
@@ -234,7 +236,13 @@ inline float Bowed<Of>::trembles_flat(float hz) const {
 // Where on the string the key lies, in semitones; the hand goes there.
 template <class Of>
 inline float Bowed<Of>::reach(int v, float hz) {
-  const float up = semitones(v, hz);
+  float up = semitones(v, hz);
+  if (up < -0.35f && up > 0.35f - under(v)) {
+    // Stopped under the nut: the string is as long as the board under it.
+    voices_[v].open_hz = Of::kIs.strings[v].open_hz * std::exp2(-under(v) / 12.0f);
+    hand_at_ = 1.0f;
+    return up + under(v);
+  }
   const bool open = up < 0.35f;
   voices_[v].open_hz = open ? hz : Of::kIs.strings[v].open_hz;
   if (open) return 0.0f;
@@ -295,10 +303,10 @@ inline void Bowed<Of>::move(int v, Key& key) {
   slid_ = join.sings;
   last_far_ = join.far;
   int to = v;
-  if (!join.sings || up < -0.3f || up > 36.0f) {
+  if (!join.sings || up < -0.3f - under(v) || up > 36.0f) {
     // Over more than a fourth another string is nearer, and the old one rings on.
     float least = cost(v, key.hz, true) - 70.0f + (sings && join.far > 5.5f ? 9.0f : 0.0f);
-    if (up >= -0.3f && sings && join.far <= 5.5f) least -= 6.0f;
+    if (up >= -0.3f - under(v) && sings && join.far <= 5.5f) least -= 6.0f;
     for (int other = 0; other < kStrings; ++other) {
       if (other == v || voices_[other].key >= 0) continue;
       const float price = cost(other, key.hz, false);
@@ -325,7 +333,9 @@ inline void Bowed<Of>::move(int v, Key& key) {
   }
   key.string = v;
   feel(voice, key);
+  const float from_open = voice.open_hz;
   const float there = reach(v, key.hz);
+  if (under(v) > 0.0f) voice.hand.count_from(12.0f * std::log2(from_open / voice.open_hz));
   Roll roll;
   roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), voice.hand.rolling(), ask_.hand, Of::kIs, hands_);
   voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join, roll);

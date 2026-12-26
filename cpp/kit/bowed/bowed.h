@@ -29,7 +29,8 @@
 namespace livemix {
 namespace bowed {
 
-// Every bowed instrument has these knobs, in this order.
+// Every bowed instrument has these knobs, in this order. One that is made in more
+// than one wood has a knob for that as well, and it stands before the volume.
 enum Knob : int {
   kStroke = 0,
   kStrokeRate,
@@ -58,8 +59,11 @@ enum Knob : int {
 };
 
 template <class Of>
-class Bowed : public kit::DeviceBase<kKnobs> {
+class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
+  using Base = kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)>;
+
  public:
+  static constexpr int kCount = kKnobs + (Of::kIs.woods > 1 ? 1 : 0);
   // One for each string.
   static constexpr int kStrings = Instrument::kStrings;
   // Keys that go down within this long of each other are fingers of one chord; a
@@ -77,6 +81,8 @@ class Bowed : public kit::DeviceBase<kKnobs> {
   float meter(int index) const;
 
  private:
+  using Base::begin_block, Base::clear_input, Base::init_base, Base::kSmoothingSeconds, Base::out_left_, Base::out_right_;
+  using Base::output_peak, Base::param, Base::primed, Base::sample_rate, Base::silence_output, Base::store_param;
   static constexpr int kKeys = 64;
   // Of the readings: those of the newest note alone, those of the wood, and the parts its wave is cut into.
   static constexpr int kNewest = 7, kWoods = 12, kShape = 32;
@@ -139,6 +145,7 @@ class Bowed : public kit::DeviceBase<kKnobs> {
   };
 
   void apply(int id);
+  void choose_wood();
   void wake();
   void control();
   void give_strings();
@@ -154,6 +161,8 @@ class Bowed : public kit::DeviceBase<kKnobs> {
   static float pulled(Pull& pull, float* flesh);
   float semitones(int voice, float hz) const { return 12.0f * std::log2(hz / Of::kIs.strings[voice].open_hz); }
   static float note_of(float hz) { return 69.0f + 12.0f * std::log2(hz * (1.0f / 440.0f)); }
+  // How far down a string goes that has a board of its own under its nut.
+  static float under(int voice) { return voice == 0 ? Of::kIs.extends : 0.0f; }
   int stroke() const { return static_cast<int>(param(kStroke) + 0.5f); }
   bool sustains() const { return stroke() == kLong || stroke() == kTremolo; }
   Key* find(int id) {

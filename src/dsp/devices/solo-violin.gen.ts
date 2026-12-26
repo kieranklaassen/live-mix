@@ -251,8 +251,20 @@ export const SOLO_VIOLIN_PARAMS = {
     description:
       'How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late.',
   },
-  volume: {
+  wood: {
     id: 22,
+    name: 'Wood',
+    min: 0,
+    max: 2,
+    default: 0,
+    taper: 'linear',
+    unit: '',
+    choices: ['Warm', 'Clear', 'Dark'],
+    description:
+      'Which of three instruments is played. Each has a box, a size and a weight of low and high of its own.',
+  },
+  volume: {
+    id: 23,
     name: 'Volume',
     min: -48,
     max: 6,

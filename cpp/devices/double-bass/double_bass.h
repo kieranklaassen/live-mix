@@ -15,8 +15,8 @@ class DoubleBass : public bowed::Bowed<double_bass::Bass> {
   static constexpr int kVoices = 4;
   static constexpr float kChordSeconds = 0.06f;
   static_assert(kVoices == bowed::Instrument::kStrings && kChordSeconds == kGathers);
-  static_assert(static_cast<int>(double_bass::kNumParams) == static_cast<int>(bowed::kKnobs) &&
-                static_cast<int>(double_bass::kVolume) == static_cast<int>(bowed::kVolume));
+  static_assert(static_cast<int>(double_bass::kNumParams) == kCount && static_cast<int>(double_bass::kVolume) == kCount - 1 &&
+                static_cast<int>(double_bass::kWood) == kCount - 2);
 };
 
 namespace double_bass {

@@ -24,7 +24,8 @@
 //   19  room: 0..1, default 0.28
 //   20  touch: 0..1, default 0.7
 //   21  hand: 0..1, default 0.3
-//   22  volume: -48..6 dB, default -9
+//   22  wood: 0 Warm, 1 Clear, 2 Dark, default 0
+//   23  volume: -48..6 dB, default -9
 
 #pragma once
 
@@ -54,13 +55,14 @@ enum Param : int {
   kRoom = 19,
   kTouch = 20,
   kHand = 21,
-  kVolume = 22,
-  kNumParams = 23,
+  kWood = 22,
+  kVolume = 23,
+  kNumParams = 24,
 };
 
-inline constexpr float kParamMin[kNumParams] = {0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.03f, 0.0f, 0.0f, 3.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
-inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 2.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.11f, 0.36f, 0.5f, 0.42f, 5.3f, 0.28f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.28f, 0.7f, 0.3f, -9.0f};
+inline constexpr float kParamMin[kNumParams] = {0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.03f, 0.0f, 0.0f, 3.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
+inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 2.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 6.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.11f, 0.36f, 0.5f, 0.42f, 5.3f, 0.28f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.28f, 0.7f, 0.3f, 0.0f, -9.0f};
 
 }  // namespace solo_viola
 }  // namespace livemix

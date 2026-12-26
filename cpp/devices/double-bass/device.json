@@ -399,13 +399,7 @@
     {
       "key": "stroke",
       "name": "Stroke",
-      "choices": [
-        "Long bow",
-        "Short strokes",
-        "Thrown bow",
-        "Tremolo",
-        "Plucked"
-      ],
+      "choices": ["Long bow", "Short strokes", "Thrown bow", "Tremolo", "Plucked"],
       "default": 0,
       "description": "What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks."
     },
@@ -501,11 +495,7 @@
     {
       "key": "leftHand",
       "name": "Left hand",
-      "choices": [
-        "Sings",
-        "Clean slurs",
-        "Fresh bow"
-      ],
+      "choices": ["Sings", "Clean slurs", "Fresh bow"],
       "default": 0,
       "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow."
     },
@@ -520,13 +510,7 @@
     {
       "key": "string",
       "name": "String",
-      "choices": [
-        "Nearest",
-        "E string",
-        "A string",
-        "D string",
-        "G string"
-      ],
+      "choices": ["Nearest", "E string", "A string", "D string", "G string"],
       "default": 0,
       "description": "The string a note is played on: the one nearest to where the hand is, or one of the four wherever the note can be found on it."
     },
@@ -593,6 +577,13 @@
       "max": 1,
       "default": 0.3,
       "description": "How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late."
+    },
+    {
+      "key": "wood",
+      "name": "Wood",
+      "choices": ["Warm", "Clear", "Dark"],
+      "default": 0,
+      "description": "Which of three instruments is played. Each has a box, a size and a weight of low and high of its own."
     },
     {
       "key": "volume",

@@ -18,6 +18,8 @@ constexpr bowed::Instrument a_viola() {
   it.draw_slowest = 0.06f, it.draw_range = 8.0f, it.draw_usual = 5.8f, it.hair = 0.64f;
   it.bow_far = 0.205f, it.bow_near = 0.12f, it.pluck_far = 0.42f, it.pluck_near = 0.14f, it.follows = 0.45f;
   it.heavy_from = 0.36f, it.full_bow = 0.135f, it.pluck = 2.2f;
+  it.pluck_quick = 0.00025f, it.pluck_soft = 0.0022f, it.pluck_lags = 0.012f, it.pluck_edge = 1.8f;
+  it.turns_in = 0.031f, it.turn_floats = 0.9f, it.leans_edge = 15.0f;
 
   it.spans = 5.0f, it.easy_up = 9.0f, it.board_up = 29.0f, it.high_costs = 1.0f, it.high_costs_top = 0.1f, it.open_costs = 32.0f;
   it.way_near = 0.045f, it.way_step = 0.018f, it.way_leap = 0.012f;
@@ -42,24 +44,40 @@ constexpr bowed::Instrument a_viola() {
   it.low_q = 11.0f, it.low_q_more = 1.8f, it.space = 15.0f, it.space_more = 0.0095f;
   it.crowd_q = 34.0f, it.crowd_q_loose = 14.0f, it.crowd_q_more = 0.004f;
   const float at[] = {80.0f, 131.0f, 175.0f, 220.0f, 300.0f, 370.0f, 440.0f, 600.0f, 900.0f, 1250.0f, 1900.0f, 2600.0f, 4200.0f, 8000.0f};
-  const float db[] = {-40.0f, -15.0f, -6.0f, 0.0f, -2.0f, 3.0f, 2.0f, -3.0f, -1.0f, 3.0f, 3.0f, -3.0f, -14.0f, -30.0f};
+  const float db[] = {-40.0f, -15.0f, -6.0f, 0.0f, -2.0f, 3.0f, 2.0f, -3.0f, -4.0f, -3.0f, -1.0f, -4.0f, -14.0f, -27.0f};
   for (int k = 0; k < bowed::Instrument::kOutline; ++k) it.outline_hz[k] = at[k], it.outline_db[k] = db[k];
-  it.grown = 0x0A170u;
+  it.woods = 3, it.tilts_low = 330.0f, it.tilts_high = 1500.0f;
+  it.wood[0] = {1.0f, 0x0A170u, 0.0f, 0.0f, 0.0f};
+  it.wood[1] = {1.05f, 0x0A15Eu, -2.0f, 2.0f, 3.5f};
+  it.wood[2] = {0.95f, 0x0A1D4u, 2.5f, -1.0f, -6.0f};
   it.beams_from = 400.0f, it.beams_over = 2200.0f, it.sways_from = 230.0f, it.sways_over = 750.0f;
   it.box_hz = 185.0f, it.box_q = 0.8f, it.bare_low = 4000.0f, it.bare_high = 250.0f;
   it.near_hz = 3800.0f, it.near = 0.4f, it.air_hz = 9500.0f, it.air = 1.4f, it.saddle_hz = 12000.0f;
-  it.rasp = 0.04f, it.rumble = 1.8f, it.mute_hz = 6500.0f, it.mute_range = 0.115f;
+  it.rasp = 0.04f, it.rumble = 1.8f, it.rasp_climbs = 0.4f, it.mute_hz = 6500.0f, it.mute_range = 0.115f;
   it.evens = 0.55f, it.output = 0.5f, it.enough = 2.1f;
 
   it.heard_from = 120.0f, it.heard_to = 7500.0f, it.learnt_hz = 130.813f;
-  const float learnt[] = {
-      -8.5f, -6.0f, -4.7f, -6.7f, -4.8f, -4.3f, -2.5f, -4.3f, -3.5f, -0.2f, -1.8f, -5.1f,
-      -4.1f, -4.5f, -3.7f, -5.6f, -2.8f, -2.4f, -1.6f, -3.3f, -2.8f, -0.7f, -2.3f, -4.2f,
-      -2.5f, -1.0f, 1.3f, -3.3f, -1.5f, -0.2f, -2.6f, -4.4f, 0.5f, -1.5f, -2.1f, -2.8f,
-      -0.2f, -2.5f, 3.5f, -2.4f, -0.5f, -0.2f, -3.6f, -7.5f, 4.9f, -0.8f, -3.5f, -0.4f,
-      -0.5f};
+  // One row for each wood.
+  const float learnt[3][49] = {
+      {-6.5f, -4.3f, -2.6f, -4.9f, -3.1f, -2.6f, -0.6f, -2.8f, -2.6f, 0.8f, -0.8f, -3.0f,
+       -2.6f, -3.1f, -2.5f, -4.6f, -1.8f, -1.7f, 0.0f, -2.7f, -2.4f, 0.4f, -1.5f, -3.3f,
+       -1.6f, -0.7f, 1.2f, -2.5f, -0.9f, 0.4f, -1.1f, -3.1f, -1.0f, -1.9f, -0.6f, -2.2f,
+       -0.1f, -1.5f, 3.7f, -2.5f, 0.5f, 1.3f, -2.2f, -8.9f, 3.6f, -1.6f, -2.1f, 0.5f,
+       -0.4f},
+      {-8.1f, -6.5f, -6.2f, -4.5f, -7.4f, -3.8f, -3.3f, -3.8f, -3.7f, -3.6f, -0.4f, -3.1f,
+       -4.6f, -4.3f, -4.3f, -4.5f, -4.4f, -1.8f, -2.1f, -2.5f, -3.2f, -2.5f, 0.2f, -3.0f,
+       -2.3f, -1.3f, 1.6f, -0.6f, -2.9f, -1.4f, -1.9f, -1.5f, -1.2f, 0.9f, -1.0f, -1.8f,
+       -0.4f, -1.5f, 2.6f, -3.7f, 0.1f, 0.4f, -2.8f, -4.0f, 0.8f, 6.7f, 0.2f, -6.5f,
+       -1.0f},
+      {-5.8f, -1.5f, -3.4f, -2.3f, -2.0f, 0.4f, -1.6f, -1.8f, 1.0f, -0.1f, -0.5f, -0.6f,
+       -1.3f, -0.8f, -2.4f, -1.2f, -1.4f, 1.5f, -1.4f, -2.9f, 0.4f, -0.3f, 0.6f, -0.2f,
+       -1.9f, 1.0f, -2.1f, -2.7f, 3.4f, 1.0f, 1.5f, -2.6f, 0.9f, 2.2f, 5.7f, -1.8f,
+       -1.1f, 3.3f, -2.1f, -2.7f, 5.1f, 2.0f, -1.7f, -2.7f, -0.8f, -2.3f, 4.9f, 4.3f,
+       0.2f}};
   it.learnt_count = 49;
-  for (int k = 0; k < it.learnt_count; ++k) it.learnt[k] = learnt[k];
+  for (int w = 0; w < it.woods; ++w) {
+    for (int k = 0; k < it.learnt_count; ++k) it.wood[w].learnt[k] = learnt[w][k];
+  }
 
   it.room = 1.0f, it.room_low = 170.0f, it.room_edge = 3300.0f;
   return it;

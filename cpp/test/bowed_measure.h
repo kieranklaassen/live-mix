@@ -16,6 +16,8 @@ using namespace livemix::bowed;
 
 constexpr float kRate = 48000.0f;
 inline Played player;
+// The last two knobs of one that is made in more than one wood.
+constexpr int kWoodKnob = Played::kCount - 2, kVolumeKnob = Played::kCount - 1;
 
 inline float midi(float note) { return 440.0f * std::pow(2.0f, (note - 69.0f) / 12.0f); }
 inline double cents(double a, double b) { return 1200.0 * std::log2(a / b); }

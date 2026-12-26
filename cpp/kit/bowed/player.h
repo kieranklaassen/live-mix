@@ -181,6 +181,13 @@ class LeftHand {
     take(roll, join);
   }
 
+  // The place is told from another end of the string, so many semitones lower.
+  void count_from(float lower) {
+    at_ += lower;
+    from_ += lower;
+    to_ += lower;
+  }
+
   // The same hand on another string: the roll goes on.
   void carry(const LeftHand& other, const Join& join) {
     const Roll roll = plan_;
