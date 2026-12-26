@@ -101,6 +101,7 @@ import { CLIMBING_GONG_PRESETS } from './climbing-gong'
 import { ROSE_WINDOW_PRESETS } from './rose-window'
 import { RIBBON_PRESETS } from './ribbon'
 import { STRUCK_FILTERS_PRESETS } from './struck-filters'
+import { ENSEMBLE_POLY_PRESETS } from './ensemble-poly'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -202,4 +203,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   ROSE_WINDOW_PRESETS,
   RIBBON_PRESETS,
   STRUCK_FILTERS_PRESETS,
+  ENSEMBLE_POLY_PRESETS,
 ].flat()

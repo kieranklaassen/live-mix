@@ -109,7 +109,7 @@ Faults the conformance pass does not see, each found while building a device and
 
 ## Work of the same shape
 
-A device that does one thing to eight grains, eight lines or sixteen partials can do it four at a time. `"vector": true` in its `device.json` builds it with the vector instructions (`-msimd128`), and by itself that often changes nothing: the compiler needs the loop in a shape it can take.
+A device that does one thing to eight grains, eight lines or sixteen partials can do it four at a time. `"vector": true` in its `device.json` builds it with the vector instructions (`-msimd128`), in `dev-device.sh` as in `build-wasm.sh`, and by itself that often changes nothing: the compiler needs the loop in a shape it can take.
 
 - One array for each part of the state (`grain_phase[8]`, `grain_position[8]`), not an array of structs.
 - One plain loop for each step, over all eight, with no call, no `break` and no early `continue`. A choice is a `?:` with both sides worked out first. Reads out of a delay line or a table are a loop of their own, into local arrays.

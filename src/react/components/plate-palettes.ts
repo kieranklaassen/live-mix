@@ -226,6 +226,7 @@ export const PLATE_PALETTES = {
   'channel-strip': { plate: '#000000', ink: '#f2ede0', accent: '#e8a33d' },
   ribbon: { plate: '#fbf8ff', ink: '#33244f', accent: '#e8452f' },
   'struck-filters': { plate: '#0000d2', ink: '#f4f1ff', accent: '#ffb02e' },
+  'ensemble-poly': { plate: '#006efa', ink: '#ffffff', accent: '#ffd84d' },
 } as const satisfies Record<string, PlatePalette>
 
 /**

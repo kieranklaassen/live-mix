@@ -1,0 +1,662 @@
+{
+  "id": "ensemble-poly",
+  "name": "Ensemble Poly",
+  "category": "instrument",
+  "description": "Six warm voices of one oscillator each, a filter that sings, an arpeggio you can walk away from, and one row of buckets behind them that turns a few keys into a string section.",
+  "class": "EnsemblePoly",
+  "header": "ensemble_poly.h",
+  "sources": [],
+  "vector": true,
+  "fingers": true,
+  "params": [
+    {
+      "key": "wave",
+      "name": "Wave",
+      "choices": ["Saw", "Square", "Thin pulse", "Moving pulse"],
+      "default": 3,
+      "description": "The wave of each oscillator. The saw is full, the square hollow, the thin pulse nasal. The moving pulse goes slowly from one to the other in each voice by itself."
+    },
+    {
+      "key": "subOctave",
+      "name": "Sub Octave",
+      "choices": ["One down", "Two down"],
+      "default": 0,
+      "description": "How far below the note the sub plays. It is counted from the same oscillator, so it never beats against it."
+    },
+    {
+      "key": "sub",
+      "name": "Sub",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How much of the square wave below the note goes into the mixer. A lot of it also makes the mixer bend, so the tone gets rounder and thicker."
+    },
+    {
+      "key": "cutoff",
+      "name": "Cutoff",
+      "min": 60,
+      "max": 9000,
+      "default": 620,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where the filter closes. The contour, the touch of a key and the slow wave all move it from here."
+    },
+    {
+      "key": "resonance",
+      "name": "Resonance",
+      "min": 0,
+      "max": 1,
+      "default": 0.36,
+      "description": "The filter leans on its own edge. The bass stays while it does, and near the top it sings a note of its own."
+    },
+    {
+      "key": "envAmount",
+      "name": "Contour",
+      "min": -1,
+      "max": 1,
+      "default": 0.44,
+      "description": "How far each note opens the filter as it swells and closes it as it falls. To the left a note starts open, closes and opens again as it fades."
+    },
+    {
+      "key": "keyFollow",
+      "name": "Key Follow",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far the filter goes up and down with the keys. At the top every key has the same colour, and a singing filter plays in tune."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.001,
+      "max": 18,
+      "default": 0.35,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a note takes to swell. The filter opens with it."
+    },
+    {
+      "key": "decay",
+      "name": "Decay",
+      "min": 0.002,
+      "max": 25,
+      "default": 2.8,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a held note takes to fall from its height to where Sustain keeps it."
+    },
+    {
+      "key": "sustain",
+      "name": "Sustain",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "description": "Where a held note comes to rest, in level and in brightness. At none it dies away under the finger."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.002,
+      "max": 25,
+      "default": 2.2,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a note rings on once its key is let go."
+    },
+    {
+      "key": "ampShape",
+      "name": "Level By",
+      "choices": ["Contour", "Gate"],
+      "default": 0,
+      "description": "What shapes the level. The contour swells and fades. The gate is open while the key is down, as on an organ, and leaves the contour to the filter alone."
+    },
+    {
+      "key": "lfoRate",
+      "name": "Slow Rate",
+      "min": 0.05,
+      "max": 20,
+      "default": 5,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "How fast the slow wave goes round. It is a little uneven, as a hand is."
+    },
+    {
+      "key": "lfoAmount",
+      "name": "Slow Amount",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "How far the slow wave moves what it is sent to. A little on the pitch is vibrato, which comes in late on every note."
+    },
+    {
+      "key": "lfoTo",
+      "name": "Slow To",
+      "choices": ["Pitch", "Filter", "Level"],
+      "default": 0,
+      "description": "What the slow wave moves: the pitch as vibrato, the filter as a wah, or the level as tremolo."
+    },
+    {
+      "key": "glide",
+      "name": "Glide",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "unit": "s",
+      "description": "How long a note takes to slide in from the nearest one played before it. In unison all six slide, each at a pace of its own."
+    },
+    {
+      "key": "drift",
+      "name": "Drift",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How unlike the six voices are, in pitch, brightness and timing, and how far they wander. At none they are in tune. In unison it also spreads them out."
+    },
+    {
+      "key": "effect",
+      "name": "Effect",
+      "choices": ["None", "Chorus", "Phase", "Ensemble"],
+      "default": 3,
+      "description": "How the buckets are wired. Chorus is wide and swims, Phase is a slow hollow sweep in the middle, Ensemble puts three players in place of each one."
+    },
+    {
+      "key": "effectAmount",
+      "name": "Effect Amount",
+      "min": 0,
+      "max": 1,
+      "default": 0.95,
+      "description": "How much of the effect is heard and how far it moves. At none the voices are dry and in the middle."
+    },
+    {
+      "key": "play",
+      "name": "Play",
+      "choices": ["Chords", "Unison", "Up", "Down", "Up and down", "Left running"],
+      "default": 0,
+      "description": "Six keys, all six voices on one key, or an arpeggio over the keys and an octave more. Left running picks notes by chance and plays on when you let go."
+    },
+    {
+      "key": "tempo",
+      "name": "Tempo",
+      "min": 3,
+      "max": 300,
+      "default": 92,
+      "taper": "log",
+      "unit": "BPM",
+      "description": "The beat of the arpeggio, four notes to each. It starts with the first key."
+    },
+    {
+      "key": "lowKey",
+      "name": "Low Key",
+      "choices": ["None", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
+      "default": 0,
+      "description": "One key of the twelve that is tuned low, in every octave. Chords that have it rub or come to rest, and the others stay as they are."
+    },
+    {
+      "key": "lowCents",
+      "name": "Low By",
+      "min": 0,
+      "max": 50,
+      "default": 14,
+      "unit": "ct",
+      "description": "How far the low key is lowered. A few cents make a third sweeter, a quarter tone makes it a key of another music."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -11.3,
+      "unit": "dB",
+      "description": "Output level of the instrument. A soft clip after it rounds off the peaks when many notes stack up."
+    }
+  ],
+  "meters": [
+    {
+      "key": "voices",
+      "name": "Voices that sound",
+      "display": true
+    },
+    {
+      "key": "slow",
+      "name": "Slow wave",
+      "display": true
+    },
+    {
+      "key": "sweep",
+      "name": "Sweep of the effect",
+      "display": true
+    },
+    {
+      "key": "step",
+      "name": "Steps of the arpeggio",
+      "display": true
+    },
+    {
+      "key": "newest",
+      "name": "Voice struck last",
+      "display": true
+    },
+    {
+      "key": "key1",
+      "name": "Voice 1 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off1",
+      "name": "Voice 1 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open1",
+      "name": "Voice 1 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level1",
+      "name": "Voice 1 level",
+      "display": true
+    },
+    {
+      "key": "key2",
+      "name": "Voice 2 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off2",
+      "name": "Voice 2 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open2",
+      "name": "Voice 2 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level2",
+      "name": "Voice 2 level",
+      "display": true
+    },
+    {
+      "key": "key3",
+      "name": "Voice 3 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off3",
+      "name": "Voice 3 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open3",
+      "name": "Voice 3 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level3",
+      "name": "Voice 3 level",
+      "display": true
+    },
+    {
+      "key": "key4",
+      "name": "Voice 4 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off4",
+      "name": "Voice 4 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open4",
+      "name": "Voice 4 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level4",
+      "name": "Voice 4 level",
+      "display": true
+    },
+    {
+      "key": "key5",
+      "name": "Voice 5 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off5",
+      "name": "Voice 5 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open5",
+      "name": "Voice 5 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level5",
+      "name": "Voice 5 level",
+      "display": true
+    },
+    {
+      "key": "key6",
+      "name": "Voice 6 plays",
+      "unit": "st",
+      "display": true
+    },
+    {
+      "key": "off6",
+      "name": "Voice 6 is off by",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "open6",
+      "name": "Voice 6 is open to",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "level6",
+      "name": "Voice 6 level",
+      "display": true
+    }
+  ],
+  "presets": {
+    "Evening strings": {
+      "wave": 0,
+      "sub": 0.4,
+      "cutoff": 1300,
+      "resonance": 0.12,
+      "envAmount": 0.28,
+      "keyFollow": 0.45,
+      "attack": 0.14,
+      "decay": 7,
+      "sustain": 0.66,
+      "release": 1.4,
+      "lfoAmount": 0.17,
+      "drift": 0.35,
+      "effectAmount": 0.7,
+      "volume": -9
+    },
+    "Brass that opens": {
+      "wave": 0,
+      "sub": 0.25,
+      "cutoff": 420,
+      "resonance": 0.15,
+      "envAmount": 0.62,
+      "attack": 0.07,
+      "decay": 1.6,
+      "release": 0.35,
+      "lfoAmount": 0.17,
+      "drift": 0.25,
+      "effect": 1,
+      "effectAmount": 0.35,
+      "volume": -7.5
+    },
+    "Slow score": {
+      "subOctave": 1,
+      "sub": 0.35,
+      "cutoff": 380,
+      "resonance": 0.12,
+      "envAmount": 0.35,
+      "keyFollow": 0.45,
+      "attack": 2.2,
+      "decay": 12,
+      "sustain": 0.8,
+      "release": 6,
+      "lfoRate": 0.12,
+      "lfoAmount": 0.2,
+      "lfoTo": 1,
+      "drift": 0.25,
+      "effectAmount": 0.8,
+      "volume": -9.5
+    },
+    "One sweet third": {
+      "sub": 0.3,
+      "cutoff": 1500,
+      "resonance": 0.12,
+      "envAmount": 0.12,
+      "keyFollow": 0.45,
+      "attack": 0.05,
+      "decay": 7,
+      "sustain": 0.85,
+      "release": 0.6,
+      "lfoAmount": 0,
+      "drift": 0,
+      "effect": 0,
+      "effectAmount": 0.65,
+      "lowKey": 5,
+      "volume": -10.5
+    },
+    "Wide arpeggio": {
+      "wave": 2,
+      "cutoff": 700,
+      "resonance": 0.3,
+      "envAmount": 0.45,
+      "keyFollow": 0.45,
+      "attack": 0.003,
+      "decay": 0.9,
+      "sustain": 0.3,
+      "release": 1.1,
+      "lfoAmount": 0.17,
+      "drift": 0.25,
+      "effectAmount": 0.8,
+      "play": 4,
+      "tempo": 84,
+      "volume": -5.6
+    },
+    "Six on one key": {
+      "wave": 0,
+      "sub": 0.4,
+      "cutoff": 1500,
+      "resonance": 0.3,
+      "envAmount": 0.3,
+      "keyFollow": 0.45,
+      "attack": 0.012,
+      "decay": 1.2,
+      "sustain": 0.7,
+      "release": 0.3,
+      "lfoAmount": 0.24,
+      "glide": 0.09,
+      "drift": 0.4,
+      "effect": 1,
+      "effectAmount": 0.3,
+      "play": 1,
+      "volume": -4
+    },
+    "Hollow keys": {
+      "wave": 1,
+      "sub": 0,
+      "cutoff": 900,
+      "resonance": 0.12,
+      "envAmount": 0.35,
+      "keyFollow": 0.45,
+      "attack": 0.003,
+      "decay": 2.2,
+      "sustain": 0.15,
+      "release": 0.35,
+      "lfoAmount": 0,
+      "drift": 0.25,
+      "effect": 1,
+      "effectAmount": 0.6,
+      "volume": -7.9
+    },
+    "Phase organ": {
+      "sub": 0.8,
+      "cutoff": 1900,
+      "resonance": 0.1,
+      "envAmount": 0.14,
+      "keyFollow": 0.45,
+      "attack": 0.002,
+      "decay": 0.12,
+      "sustain": 0,
+      "release": 1.4,
+      "ampShape": 1,
+      "lfoRate": 6.2,
+      "lfoAmount": 0.12,
+      "drift": 0.25,
+      "effect": 2,
+      "effectAmount": 0.85,
+      "volume": -15
+    },
+    "Bright pluck": {
+      "wave": 0,
+      "sub": 0.15,
+      "cutoff": 650,
+      "resonance": 0.22,
+      "envAmount": 0.68,
+      "keyFollow": 0.7,
+      "attack": 0.001,
+      "decay": 1.1,
+      "sustain": 0,
+      "release": 0.7,
+      "lfoAmount": 0,
+      "drift": 0.25,
+      "effectAmount": 0.35,
+      "volume": -5.5
+    },
+    "Dark drone": {
+      "wave": 1,
+      "subOctave": 1,
+      "sub": 1,
+      "cutoff": 190,
+      "resonance": 0.4,
+      "envAmount": 0,
+      "keyFollow": 0.45,
+      "attack": 4,
+      "decay": 10,
+      "sustain": 0.9,
+      "release": 9,
+      "lfoRate": 0.07,
+      "lfoAmount": 0.35,
+      "lfoTo": 1,
+      "drift": 0.6,
+      "effect": 2,
+      "effectAmount": 0.6,
+      "volume": -14
+    },
+    "Falling drops": {
+      "wave": 1,
+      "sub": 0.2,
+      "cutoff": 480,
+      "resonance": 0.55,
+      "envAmount": 0.4,
+      "keyFollow": 0.8,
+      "attack": 0.002,
+      "decay": 0.6,
+      "sustain": 0,
+      "release": 1.4,
+      "lfoAmount": 0.17,
+      "drift": 0.25,
+      "effectAmount": 0.6,
+      "play": 3,
+      "tempo": 66,
+      "volume": 0
+    },
+    "Singing filter": {
+      "wave": 0,
+      "sub": 0,
+      "cutoff": 785,
+      "resonance": 0.96,
+      "envAmount": 0,
+      "keyFollow": 1,
+      "attack": 0.3,
+      "decay": 6,
+      "sustain": 0.8,
+      "release": 2.5,
+      "lfoAmount": 0.2,
+      "drift": 0.25,
+      "effect": 1,
+      "effectAmount": 0.4,
+      "volume": -12
+    },
+    "Closing reeds": {
+      "wave": 2,
+      "sub": 0.1,
+      "cutoff": 3000,
+      "resonance": 0.3,
+      "envAmount": -0.42,
+      "keyFollow": 0.45,
+      "attack": 0.5,
+      "decay": 5,
+      "release": 2,
+      "lfoAmount": 0.17,
+      "drift": 0.25,
+      "effectAmount": 0.45,
+      "volume": -2.5
+    },
+    "Trembling keys": {
+      "wave": 0,
+      "sub": 0.55,
+      "cutoff": 750,
+      "resonance": 0.12,
+      "envAmount": 0.4,
+      "keyFollow": 0.45,
+      "attack": 0.002,
+      "decay": 5,
+      "sustain": 0.1,
+      "release": 0.4,
+      "lfoRate": 5.4,
+      "lfoAmount": 0.62,
+      "lfoTo": 2,
+      "drift": 0.25,
+      "effect": 0,
+      "effectAmount": 0.65,
+      "volume": -7.8
+    },
+    "Another music": {
+      "wave": 2,
+      "sub": 0.25,
+      "cutoff": 2600,
+      "resonance": 0.15,
+      "envAmount": 0.1,
+      "keyFollow": 0.45,
+      "attack": 0.09,
+      "decay": 7,
+      "sustain": 0.9,
+      "release": 0.5,
+      "ampShape": 1,
+      "lfoAmount": 0.17,
+      "drift": 0.25,
+      "effect": 2,
+      "effectAmount": 0.35,
+      "lowKey": 10,
+      "lowCents": 50,
+      "volume": -7.5
+    },
+    "Seasick choir": {
+      "sub": 0.2,
+      "cutoff": 1300,
+      "resonance": 0.45,
+      "envAmount": 0.15,
+      "keyFollow": 0.45,
+      "attack": 0.6,
+      "decay": 7,
+      "sustain": 0.8,
+      "release": 3,
+      "lfoRate": 0.6,
+      "lfoAmount": 0.36,
+      "drift": 1,
+      "effectAmount": 1,
+      "volume": -9.8
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit. It follows, in outline, how six-voice synthesizers of the early 1980s with one oscillator a voice were built; it is not a model of one circuit and nothing was measured from an instrument. Causes that are modelled: one counter per voice from which saw, pulse and sub are all taken, so the sub never beats; a mixer whose stage bends a little when the sub is turned up; a four-pole filter that keeps its bass and rings by itself at the top (cpp/kit/four_pole.h), run at twice the rate; a contour made by a capacitor that is filled and emptied, each voice's a little off; oscillators that wander in pitch; one stage in which the six voices meet, whose gain gives way over tens of milliseconds and comes back over 0.4 seconds before anything bends; one line of buckets behind it, wired three ways (cpp/kit/bucket.h), with the ensemble's three taps a third of a turn apart at 0.59 and 6.1 Hz so that the pitch stands still in the middle. Choices, not measurements: every time, depth and level; vibrato that starts late; the hand's slides in unison, which take 10 ms and more with the distance and are never twice the same; six voices, of which a seventh key takes the quietest that was let go, and never the lowest that is held. Simplified: no hiss and no clock heard from the buckets, no hum, and the sound stops at exact zero so that the device can rest."
+  }
+}

@@ -1988,6 +1988,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   'channel-strip': { ...PLATE_PALETTES['channel-strip'], finish: 'brushed', cap: 'pointer' },
   ribbon: { ...PLATE_PALETTES.ribbon, finish: 'gloss', cap: 'pointer' },
   'struck-filters': { ...PLATE_PALETTES['struck-filters'], finish: 'gloss', cap: 'dot' },
+  'ensemble-poly': { ...PLATE_PALETTES['ensemble-poly'], finish: 'matte', cap: 'skirt' },
 }
 
 /**

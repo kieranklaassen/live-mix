@@ -123,6 +123,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'channel-strip',
   'ribbon',
   'struck-filters',
+  'ensemble-poly',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

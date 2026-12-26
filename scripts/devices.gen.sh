@@ -110,6 +110,8 @@ build_generated_devices() {
     cpp/devices/echo-memory/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device ember \
     cpp/devices/ember/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device ensemble-poly \
+    cpp/devices/ensemble-poly/device_api.gen.cpp
   MEMORY_BYTES=6291456 EXTRA_EXPORTS="" build_device expanse \
     cpp/devices/expanse/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=10485760 EXTRA_EXPORTS=",_device_meter" build_device falling \
@@ -493,6 +495,8 @@ test_generated_devices() {
     cpp/test/echo_memory_test.cpp
   native_test ember_test \
     cpp/test/ember_test.cpp
+  native_test ensemble_poly_test \
+    cpp/test/ensemble_poly_test.cpp
   native_test expanse_test \
     cpp/test/expanse_test.cpp
   native_test falling_test \
