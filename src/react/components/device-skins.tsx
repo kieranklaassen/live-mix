@@ -1998,6 +1998,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   'glow-organ': { ...PLATE_PALETTES['glow-organ'], finish: 'linen', cap: 'pointer' },
   'cassette-desk': { ...PLATE_PALETTES['cassette-desk'], finish: 'matte', cap: 'dot' },
   'glue-desk': { ...PLATE_PALETTES['glue-desk'], finish: 'grain', cap: 'disc' },
+  'solo-cello': { ...PLATE_PALETTES['solo-cello'], finish: 'grain', cap: 'pointer' },
 }
 
 /**

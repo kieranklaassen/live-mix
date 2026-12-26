@@ -146,6 +146,7 @@ import { SINGING_SAND_DESCRIPTOR, SINGING_SAND_DEVICE } from './singing-sand.gen
 import { SIZE_DESCRIPTOR, SIZE_DEVICE } from './size.gen'
 import { SKIPPING_STONE_DESCRIPTOR, SKIPPING_STONE_DEVICE } from './skipping-stone.gen'
 import { SLOW_ACCORD_DESCRIPTOR, SLOW_ACCORD_DEVICE } from './slow-accord.gen'
+import { SOLO_CELLO_DESCRIPTOR, SOLO_CELLO_DEVICE } from './solo-cello.gen'
 import { SPECTRAL_BLUR_DESCRIPTOR, SPECTRAL_BLUR_DEVICE } from './spectral-blur.gen'
 import { SPIRAL_DESCRIPTOR, SPIRAL_DEVICE } from './spiral.gen'
 import { SPREAD_DESCRIPTOR, SPREAD_DEVICE } from './spread.gen'
@@ -345,6 +346,7 @@ export * from './singing-sand.gen'
 export * from './size.gen'
 export * from './skipping-stone.gen'
 export * from './slow-accord.gen'
+export * from './solo-cello.gen'
 export * from './spectral-blur.gen'
 export * from './spiral.gen'
 export * from './spread.gen'
@@ -546,6 +548,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   SIZE_DESCRIPTOR,
   SKIPPING_STONE_DESCRIPTOR,
   SLOW_ACCORD_DESCRIPTOR,
+  SOLO_CELLO_DESCRIPTOR,
   SPECTRAL_BLUR_DESCRIPTOR,
   SPIRAL_DESCRIPTOR,
   SPREAD_DESCRIPTOR,
@@ -748,6 +751,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   SIZE_DEVICE,
   SKIPPING_STONE_DEVICE,
   SLOW_ACCORD_DEVICE,
+  SOLO_CELLO_DEVICE,
   SPECTRAL_BLUR_DEVICE,
   SPIRAL_DEVICE,
   SPREAD_DEVICE,
@@ -971,6 +975,7 @@ export const GENERATED_WASM_DEVICES = [
     memoryMb: 12,
   },
   { id: 'slow-accord', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'solo-cello', instrument: true, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'spectral-blur', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'spiral', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'spread', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },

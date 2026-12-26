@@ -294,6 +294,8 @@ build_generated_devices() {
     cpp/devices/skipping-stone/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device slow-accord \
     cpp/devices/slow-accord/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device solo-cello \
+    cpp/devices/solo-cello/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spectral-blur \
     cpp/devices/spectral-blur/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spiral \
@@ -697,6 +699,8 @@ test_generated_devices() {
     cpp/test/skipping_stone_test.cpp
   native_test slow_accord_test \
     cpp/test/slow_accord_test.cpp
+  native_test solo_cello_test \
+    cpp/test/solo_cello_test.cpp
   native_test spectral_blur_test \
     cpp/test/spectral_blur_test.cpp
   native_test spiral_test \
