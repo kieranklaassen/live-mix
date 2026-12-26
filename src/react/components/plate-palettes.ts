@@ -238,7 +238,7 @@ export const PLATE_PALETTES = {
   'glue-desk': { plate: '#3c5a46', ink: '#fbf8ee', accent: '#ffa088' },
   'solo-cello': { plate: '#ff4518', ink: '#000000', accent: '#fff1d6' },
   'string-section': { plate: '#b42c00', ink: '#fffbf2', accent: '#ffd27a' },
-  'solo-violin': { plate: '#b72703', ink: '#ffffff', accent: '#ffd27a' },
+  'solo-violin': { plate: '#dc7300', ink: '#000000', accent: '#fffbe8' },
   'solo-viola': { plate: '#5d1296', ink: '#fdf0ff', accent: '#ffc987' },
   'double-bass': { plate: '#3018a2', ink: '#f3efff', accent: '#ffb74d' },
 } as const satisfies Record<string, PlatePalette>

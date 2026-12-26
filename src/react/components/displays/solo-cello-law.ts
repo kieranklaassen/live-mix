@@ -12,24 +12,27 @@
 // or so: a light that flashes in step with the string would show it like that.
 
 import { clamp, lerp } from '../display-kit'
+import { CELLO, type BowedSize } from './bowed-sizes'
 
 export const PARTS = 32
 export const STRINGS = 4
-/** The open strings, C, G, D and A: `makes_`. */
-export const OPEN_HZ = [65.186, 97.778, 146.667, 220] as const
+/** The open strings of the cello, C, G, D and A. */
+export const OPEN_HZ = CELLO.openHz
 
 export const wrap = (phase: number): number => phase - Math.floor(phase)
 
+type Places = Pick<BowedSize, 'bow' | 'pluck'>
+const reach = (of: Places, plucked: boolean) => (plucked ? of.pluck : of.bow)
 /** Where the bow stands on an open string, as a share of it from the bridge: `stands` for a bow and for a plucking finger. */
-export const bowStands = (place: number, plucked: boolean): number =>
-  plucked ? 0.42 * 0.14 ** place : 0.21 * 0.135 ** place
+export function bowStands(place: number, plucked: boolean, of: Places = CELLO): number {
+  const [far, near] = reach(of, plucked)
+  return far * near ** place
+}
 /** The setting of Bow place at which the bow stands there. */
-export const placeOf = (stands: number, plucked: boolean): number =>
-  clamp(
-    plucked ? Math.log(stands / 0.42) / Math.log(0.14) : Math.log(stands / 0.21) / Math.log(0.135),
-    0,
-    1,
-  )
+export function placeOf(stands: number, plucked: boolean, of: Places = CELLO): number {
+  const [far, near] = reach(of, plucked)
+  return clamp(Math.log(stands / far) / Math.log(near), 0, 1)
+}
 
 /** The wave turned back by as much as its first partial stands ahead. */
 export function inStep(wave: ArrayLike<number>): Float32Array {

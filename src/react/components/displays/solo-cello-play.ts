@@ -7,8 +7,8 @@ import { clamp, dice, follow } from '../display-kit'
 import { type DisplayFrame } from '../plate-display'
 import { type HeardLevel } from './instrument-parts'
 import { heavyAtRest, heavyOf, type Dust } from './solo-cello-hands'
+import { CELLO, type BowedSize } from './bowed-sizes'
 import {
-  OPEN_HZ,
   PARTS,
   STRINGS,
   bowStands,
@@ -22,13 +22,10 @@ import {
   widest,
   wrap,
 } from './solo-cello-law'
-import { WOODS, offOf, woodLight, type CelloView } from './solo-cello-wood'
+import { WOODS, woodLight, type CelloView } from './solo-cello-wood'
 
-/** How far a string swings that swings as wide as it can, in pixels at the bridge's size. */
-const SWING = 25
 /** How long the way of a finger is seen, in seconds. */
 export const WAY_SEC = 0.9
-const LETTERS = ['C', 'G', 'D', 'A'] as const
 
 export interface StringSeen {
   /** Its wave, its first partial in step, and the running sum of it. */
@@ -104,10 +101,11 @@ const stringAtRest = (n: number): StringSeen => {
   }
 }
 
-export const celloAtRest = (): CelloState => ({
+/** An instrument nobody plays: the bow waits over its strings. */
+export const bowedAtRest = (of: BowedSize): CelloState => ({
   strings: Array.from({ length: STRINGS }, (_, n) => stringAtRest(n)),
   newest: 2,
-  stands: bowStands(0.4, false),
+  stands: bowStands(0.4, false, of),
   heavy: 0.5,
   there: 0,
   gone: 0,
@@ -126,6 +124,7 @@ export const celloAtRest = (): CelloState => ({
   heard: [],
   shown: 0,
 })
+export const celloAtRest = (): CelloState => bowedAtRest(CELLO)
 
 const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds)
 
@@ -145,10 +144,15 @@ function takeWave(frame: DisplayFrame<CelloState>, one: StringSeen): boolean {
   return true
 }
 
-function feelString(frame: DisplayFrame<CelloState>, n: number, live: boolean): void {
+function feelString(
+  frame: DisplayFrame<CelloState>,
+  of: BowedSize,
+  n: number,
+  live: boolean,
+): void {
   const { state, dt } = frame
   const one = state.strings[n]
-  const said = (name: string) => (live ? Math.max(0, frame.meter(`${name}${LETTERS[n]}`)) : 0)
+  const said = (name: string) => (live ? Math.max(0, frame.meter(`${name}${of.letters[n]}`)) : 0)
   const wide = swingShare(said('ring'))
   const stop = clamp(said('stop') || 1, 0.02, 1)
   one.lies = said('lies')
@@ -186,12 +190,13 @@ export function feelCello(
   plucked: boolean,
 ): void {
   const { state, dt } = frame
+  const { of } = view
   const live = frame.powered && frame.signal !== null
   if (live) state.newest = clamp(Math.round(frame.meter('string')), 0, STRINGS - 1)
-  for (let n = 0; n < STRINGS; n++) feelString(frame, n, live)
+  for (let n = 0; n < STRINGS; n++) feelString(frame, of, n, live)
   const newest = state.strings[state.newest]
   const heard = live && takeWave(frame, newest)
-  const hz = OPEN_HZ[state.newest] / newest.stop
+  const hz = of.openHz[state.newest] / newest.stop
   let sounds = false
   let down = false
   state.strings.forEach((one, n) => {
@@ -200,9 +205,9 @@ export function feelCello(
       for (let k = 0; k < PARTS; k++) one.wave[k] += (newest.wave[k] - one.wave[k]) * ease(dt, 0.08)
       one.sum = gone(one.wave)
     }
-    if (!one.own) one.halves = partialShared(OPEN_HZ[n], hz) ?? 2
-    one.scale = (SWING * one.wide) / Math.max(1e-6, widest(one.sum))
-    one.phase = wrap(one.phase + dt / roundSeconds(OPEN_HZ[n] / one.stop))
+    if (!one.own) one.halves = partialShared(of.openHz[n], hz) ?? 2
+    one.scale = (of.swing * one.wide) / Math.max(1e-6, widest(one.sum))
+    one.phase = wrap(one.phase + dt / roundSeconds(of.openHz[n] / one.stop))
     sounds ||= one.own && one.wide > 0.12
     down ||= one.lies > 0.01
   })
@@ -231,11 +236,12 @@ function feelBow(
   down: boolean,
 ): void {
   const { state, dt } = frame
+  const { of } = view
   const live = 1 - state.rest
   const place = clamp(frame.meter('place'), 0, 0.5)
   if (live > 0.05 && place > 0)
     state.stands += (place * newest.stop - state.stands) * (state.rest > 0.8 ? 1 : ease(dt, 0.06))
-  if (live <= 0.05) state.stands = bowStands(frame.value('place'), plucked)
+  if (live <= 0.05) state.stands = bowStands(frame.value('place'), plucked, of)
   state.there = follow(state.there, down ? 1 : 0.5, dt, 0.03, 0.14)
   const heavy = down ? heavyOf(newest.lies) : heavyAtRest(frame.value('press'))
   state.heavy = follow(state.heavy, heavy, dt, 0.06, 0.12)
@@ -246,7 +252,7 @@ function feelBow(
   } else state.draw = follow(Math.abs(state.draw), 0, dt, 0.05, 0.05) * Math.sign(state.draw)
   // The hair and the string it holds go together: metres a second in the measure of the string's own swing.
   const size = view.size(state.stands)
-  const hz = OPEN_HZ[state.newest] / newest.stop
+  const hz = of.openHz[state.newest] / newest.stop
   const speed = (newest.scale * size * state.draw) / roundSeconds(hz)
   if (down) state.gone = (state.gone + clamp(speed, -60, 60) * dt) % 12000
   const struck = frame.notes.reduce((most, note) => Math.max(most, Math.exp(-note.age / 0.13)), 0)
@@ -260,7 +266,7 @@ function feelBow(
     const n = (state.thrown = (state.thrown + 1) % 4096)
     state.dust.push({
       x: view.x(state.stands) + 7 * (dice(n, 1) - 0.5),
-      y: view.y(state.stands, offOf(state.newest)) + 4 * (dice(n, 2) - 0.5),
+      y: view.y(state.stands, view.off(state.newest)) + 4 * (dice(n, 2) - 0.5),
       vx: 34 * (dice(n, 3) - 0.5),
       vy: -Math.sign(state.draw) * (8 + 30 * dice(n, 4)),
       age: 0,

@@ -6,23 +6,33 @@
 
 import { clamp, type Point } from '../display-kit'
 import { type DisplayFrame } from '../plate-display'
+import { shade } from './bowed-paint'
 import { glow } from './solo-cello-hands'
 import { aside, cornerAt, cornersOf, wrap } from './solo-cello-law'
 import { WAY_SEC, type CelloState, type StringSeen } from './solo-cello-play'
-import { offOf, type CelloView } from './solo-cello-wood'
+import { type CelloView } from './solo-cello-wood'
 
 type Frame = Pick<DisplayFrame<CelloState>, 'ctx' | 'colours' | 'now'>
 
-/** How thick each string is at the bridge, in pixels: the low ones are wound. */
-const THICK = [2.7, 2.2, 1.8, 1.45] as const
 /** From one place a string is drawn through to the next, in pixels. */
 const STEP = 4
 
 /** How far aside it stands at a share of the open string from the bridge, in pixels at the bridge's size. */
-export function swung(one: StringSeen, along: number, phase = one.phase): number {
+export function swung(
+  view: Pick<CelloView, 'of'>,
+  one: StringSeen,
+  along: number,
+  phase = one.phase,
+): number {
   if (along <= 0 || along >= (one.own ? one.stop : 1)) return 0
   if (one.own) return one.scale * aside(one.sum, along / one.stop, phase)
-  return 10 * one.wide * Math.sin(one.halves * Math.PI * along) * Math.cos(2 * Math.PI * phase)
+  return (
+    0.4 *
+    view.of.swing *
+    one.wide *
+    Math.sin(one.halves * Math.PI * along) *
+    Math.cos(2 * Math.PI * phase)
+  )
 }
 
 /** The string from the nut to behind the bridge, as it stands now. */
@@ -40,7 +50,7 @@ function placesOf(
   alongs.push(0, -0.07)
   return alongs
     .sort((a, b) => b - a)
-    .map((along) => [along, view.x(along), view.y(along, offOf(n) + swung(one, along))])
+    .map((along) => [along, view.x(along), view.y(along, view.off(n) + swung(view, one, along))])
 }
 
 function ribbon(
@@ -49,6 +59,7 @@ function ribbon(
   places: readonly (readonly [number, number, number])[],
   thick: number,
   down = 0,
+  put: () => void = () => ctx.fill(),
 ): void {
   const half = (along: number) => 0.5 * thick * (0.25 + 0.75 * view.size(Math.max(0, along)))
   ctx.beginPath()
@@ -61,7 +72,7 @@ function ribbon(
     ctx.lineTo(x, y + down + half(along))
   }
   ctx.closePath()
-  ctx.fill()
+  put()
 }
 
 /** What the eye sees of a string at full speed: all the places it is at in one period. */
@@ -76,12 +87,12 @@ function drawSpindle(frame: Frame, view: CelloView, one: StringSeen, n: number):
     const along = view.along(x)
     let [least, most] = [0, 0]
     for (let turn = 0; turn < 20; turn++) {
-      const off = swung(one, along, turn / 20)
+      const off = swung(view, one, along, turn / 20)
       least = Math.min(least, off)
       most = Math.max(most, off)
     }
-    over.push([x, view.y(along, offOf(n) + least)])
-    under.push([x, view.y(along, offOf(n) + most)])
+    over.push([x, view.y(along, view.off(n) + least)])
+    under.push([x, view.y(along, view.off(n) + most)])
   }
   ctx.beginPath()
   over.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
@@ -111,10 +122,10 @@ function drawWay(frame: Frame, view: CelloView, one: StringSeen, n: number): voi
     const old = clamp((now - one.way[k].at) / WAY_SEC, 0, 1)
     const [a, b] = [one.way[k - 1].stop, one.way[k].stop]
     ctx.globalAlpha = 0.85 * much * (1 - old) ** 1.5
-    ctx.lineWidth = (3.5 + 5.5 * (1 - old)) * (0.4 + view.size(b))
+    ctx.lineWidth = view.of.hands * (3.5 + 5.5 * (1 - old)) * (0.4 + view.size(b))
     ctx.beginPath()
-    ctx.moveTo(view.x(a), view.y(a, offOf(n)))
-    ctx.lineTo(view.x(b), view.y(b, offOf(n)))
+    ctx.moveTo(view.x(a), view.y(a, view.off(n)))
+    ctx.lineTo(view.x(b), view.y(b, view.off(n)))
     ctx.stroke()
   }
   ctx.globalAlpha = 1
@@ -128,46 +139,40 @@ export function drawString(frame: Frame, view: CelloView, state: CelloState, n: 
     drawWay(frame, view, one, n)
     if (one.wide > 0.05) drawSpindle(frame, view, one, n)
   }
-  ctx.fillStyle = colours.ink
-  ctx.globalAlpha = 0.5
-  ribbon(ctx, view, places, THICK[n] + 0.4, 2.2)
+  ribbon(ctx, view, places, view.of.thick[n] + 0.4, 2.2 * view.of.hands, () => shade(frame, 0.5))
   ctx.fillStyle = colours.accent
   const lit = one.own ? clamp(2 * one.wide, 0, 1) : clamp(1.2 * one.wide, 0, 0.5)
   if (one.own && lit > 0.05) {
     ctx.globalAlpha = 0.2 * lit
-    ribbon(ctx, view, places, THICK[n] + 5)
+    ribbon(ctx, view, places, view.of.thick[n] + 5)
   }
   ctx.globalAlpha = 0.58 + 0.42 * lit
-  ribbon(ctx, view, places, THICK[n] + 0.5 * lit)
+  ribbon(ctx, view, places, view.of.thick[n] + 0.5 * lit)
   ctx.globalAlpha = 1
 }
 
 /** The strings where they run under the hair, and whether the hair holds the one it draws. */
 export function stringPlace(frame: Frame, view: CelloView, state: CelloState): void {
-  const { ctx, colours } = frame
+  const { ctx } = frame
   ctx.lineCap = 'butt'
   state.strings.forEach((one, n) => {
     const under = one.lies > 0.01
-    const half = 1.7 + 3.1 * state.heavy
+    const half = (1.7 + 3.1 * state.heavy) * view.of.hands
     const x = view.x(state.stands)
     const y = (at: number) => {
       const along = view.along(at)
-      return view.y(along, offOf(n) + swung(one, along))
+      return view.y(along, view.off(n) + swung(view, one, along))
     }
-    ctx.strokeStyle = colours.ink
-    ctx.lineWidth = THICK[n] * 0.8
-    ctx.globalAlpha = (under ? 0.95 : 0.4) * state.there
+    ctx.lineWidth = view.of.thick[n] * 0.8
     ctx.beginPath()
     ctx.moveTo(x - half, y(x - half))
     ctx.lineTo(x, y(x))
     ctx.lineTo(x + half, y(x + half))
-    ctx.stroke()
+    shade(frame, (under ? 0.95 : 0.4) * state.there, true)
     if (under) {
       ctx.beginPath()
-      ctx.arc(x, y(x), 2.3, 0, 2 * Math.PI)
-      ctx.fillStyle = colours.ink
-      ctx.globalAlpha = state.there
-      ctx.fill()
+      ctx.arc(x, y(x), 2.3 * view.of.hands, 0, 2 * Math.PI)
+      shade(frame, state.there)
     }
   })
   ctx.globalAlpha = 1
@@ -181,7 +186,7 @@ export function drawBead(frame: Frame, view: CelloView, state: CelloState, n: nu
   const strong = clamp(2.2 * (one.wide - 0.12), 0, 1)
   const place = (corner: Parameters<typeof cornerAt>[0], phase: number): Point => {
     const along = one.stop * cornerAt(corner, phase)
-    return [view.x(along), view.y(along, offOf(n) + swung(one, along, phase))]
+    return [view.x(along), view.y(along, view.off(n) + swung(view, one, along, phase))]
   }
   for (const corner of cornersOf(one.wave)) {
     const lit = strong * corner.share
@@ -191,7 +196,7 @@ export function drawBead(frame: Frame, view: CelloView, state: CelloState, n: nu
     for (let k = 1; k <= 14; k++) {
       const next = place(corner, wrap(one.phase - 0.011 * k))
       ctx.globalAlpha = 0.8 * lit * (1 - k / 15) ** 1.6
-      ctx.lineWidth = 3.4 * (1 - k / 16)
+      ctx.lineWidth = 3.4 * (0.4 + 0.6 * view.of.hands) * (1 - k / 16)
       ctx.beginPath()
       ctx.moveTo(...last)
       ctx.lineTo(...next)
@@ -199,7 +204,8 @@ export function drawBead(frame: Frame, view: CelloView, state: CelloState, n: nu
       last = next
     }
     const at = place(corner, one.phase)
-    const size = 0.7 + 0.45 * view.size(one.stop * cornerAt(corner, one.phase))
+    const size =
+      (0.7 + 0.45 * view.size(one.stop * cornerAt(corner, one.phase))) * (0.4 + 0.6 * view.of.hands)
     glow(frame, at, 13 * size, colours.accent, 0.75 * lit)
     ctx.fillStyle = colours.accent
     ctx.globalAlpha = lit

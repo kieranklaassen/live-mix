@@ -109,6 +109,9 @@ import { FINGERTIP_PRESETS } from './fingertip'
 import { GLOW_ORGAN_PRESETS } from './glow-organ'
 import { SOLO_CELLO_PRESETS } from './solo-cello'
 import { STRING_SECTION_PRESETS } from './string-section'
+import { SOLO_VIOLIN_PRESETS } from './solo-violin'
+import { SOLO_VIOLA_PRESETS } from './solo-viola'
+import { DOUBLE_BASS_PRESETS } from './double-bass'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -218,4 +221,7 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   GLOW_ORGAN_PRESETS,
   SOLO_CELLO_PRESETS,
   STRING_SECTION_PRESETS,
+  SOLO_VIOLIN_PRESETS,
+  SOLO_VIOLA_PRESETS,
+  DOUBLE_BASS_PRESETS,
 ].flat()
