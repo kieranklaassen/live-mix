@@ -53,6 +53,55 @@ inline void test_no_knob_clicks() {
   std::printf("a knob that moves under a tone at -12 dBFS leaves %.1f dBFS over 5 kHz at the most\n", worst);
 }
 
+// A core that a loud low note has filled lets go quietly when what drives it
+// is turned to its floor, in one step or as fast as a hand: no peak over the
+// louder of what went in and what stands before and after.
+inline void test_a_full_core_lets_go() {
+  double worst = -200.0;
+  const auto fall = [&](int id, float from, float to, const Settings& base) {
+    for (float level : {0.0f, 6.0f}) {
+      for (int steps : {1, 15}) {
+        for (size_t at = 40000; at < 41200; at += 300) {  // a turn of 40 Hz, in quarters
+          prepare(base);
+          desk().set_param(id, from);
+          const std::vector<float> x = sine(40.0f, 1.6f, kRate, gain(level));
+          std::vector<float> y;
+          const auto play = [&](size_t begin, size_t end) {
+            const std::vector<float> out = run(desk(), std::vector<float>(x.begin() + static_cast<long>(begin), x.begin() + static_cast<long>(end))).left;
+            y.insert(y.end(), out.begin(), out.end());
+          };
+          play(0, at);
+          for (int i = 1; i <= steps; ++i) {
+            desk().set_param(id, from + (to - from) * static_cast<float>(i) / static_cast<float>(steps));
+            play(at + static_cast<size_t>(i - 1) * 16, at + static_cast<size_t>(i) * 16);
+          }
+          play(at + static_cast<size_t>(steps) * 16, x.size());
+          const auto most = [&](size_t begin, size_t end) {
+            return peak(std::vector<float>(y.begin() + static_cast<long>(begin), y.begin() + static_cast<long>(end)));
+          };
+          const double stands = std::max({static_cast<double>(gain(level)), static_cast<double>(most(at - 4800, at)), static_cast<double>(most(y.size() - 4800, y.size()))});
+          worst = std::max(worst, db(most(at, y.size()) / stands));
+        }
+      }
+    }
+  };
+  for (int place = 0; place < 3; ++place) {
+    const float p = static_cast<float>(place);
+    for (float g : {0.0f, 18.0f}) {
+      fall(kIron, 1.0f, 0.0f, {{kPlace, p}, {kGain, g}});
+      fall(kAmount, 2.0f, 0.0f, {{kPlace, p}, {kGain, g}, {kIron, 1}});
+      fall(kAmount, 2.0f, 0.3f, {{kPlace, p}, {kGain, g}});
+      for (int next = 0; next < 3; ++next) {
+        if (next != place) fall(kPlace, p, static_cast<float>(next), {{kGain, g}, {kAmount, 2}, {kIron, 1}});
+      }
+    }
+    fall(kGain, 24.0f, -6.0f, {{kPlace, p}});
+    fall(kGain, 24.0f, -6.0f, {{kPlace, p}, {kAmount, 2}, {kIron, 1}});
+  }
+  std::printf("a drive turned down under a loud 40 Hz note leaves a peak of %+.1f dB at the most over what stands\n", worst);
+  EXPECT(worst < 2.0, "a full core lets go quietly");
+}
+
 inline void test_blocks_and_rates() {
   char label[160];
   // Sound, a silence long enough to sleep in, and sound again, with knobs moved in the silence.
@@ -99,7 +148,8 @@ inline void test_bad_input() {
   const Stereo y = run(desk(), x);
   for (size_t i = 0; i < 4000; i += 97) x[i] = 0.0f;
   prepare({{kGain, 24}, {kMiddle, 18}, {kAmount, 2}});
-  EXPECT(finite(y.left) && y.left == run(desk(), x).left && peak(y.left) < 2.0, "what is no number is taken as silence");
+  EXPECT(finite(y.left) && y.left == run(desk(), x).left, "what is no number is taken as silence");
+  EXPECT(peak(y.left) < 3.0, "and the rest stays held, with the desk as hot as it goes");
   prepare({});
   const std::vector<float> after = run(desk(), sine(440.0f, 1.0f, kRate, 0.1f)).left;
   EXPECT(finite(after) && rms(after, 24000) > 0.05, "and leaves nothing behind");

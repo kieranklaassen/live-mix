@@ -17,7 +17,7 @@ inline void test_harmonics_fall_away() {
   struct Row {
     float level, second, third, fifth, seventh;
   };
-  const Row rows[3] = {{-18, -46, -70, -84, -92}, {-6, -38, -45, -68, -80}, {0, -32, -36, -52, -68}};
+  const Row rows[3] = {{-18, -46, -70, -92, -100}, {-6, -38, -50, -72, -88}, {0, -32, -36, -55, -68}};
   for (int place = 0; place < 3; ++place) {
     for (const Row& row : rows) {
       double most[4] = {-200, -200, -200, -200};
@@ -103,8 +103,8 @@ inline void chord_dirt(float level, const Settings& settings, double* all, doubl
 
 inline void test_a_chord_stays_a_chord() {
   const float levels[3] = {-18.0f, -12.0f, -8.0f};
-  const double most[3] = {-44.0, -38.0, -32.0};
-  double pushed[3];
+  const double most[3] = {-46.0, -38.0, -32.0};
+  double pushed[3], top_pushed = 0.0;
   for (int place = 0; place < 3; ++place) {
     double all, top;
     for (int i = 0; i < 3; ++i) {
@@ -114,8 +114,11 @@ inline void test_a_chord_stays_a_chord() {
       EXPECT(all < most[i] && top < most[i] - 20.0, label);
     }
     chord_dirt(-12.0f, {{kPlace, place}, {kGain, 8}}, &pushed[place], &top);
+    if (place == 0) top_pushed = top;
   }
   std::snprintf(label, sizeof label, "group and sum bend less than a channel (%.0f and %.0f against %.0f dB)", pushed[1], pushed[2], pushed[0]);
+  std::printf("%s when pushed by 8 dB\n", label);
+  EXPECT(pushed[0] < -32.0 && top_pushed < -55.0, "a chord into a pushed channel stays a chord");
   EXPECT(pushed[1] < pushed[0] - 1.0 && pushed[2] < pushed[0] - 2.0, label);
 }
 
@@ -132,8 +135,8 @@ inline void test_it_gives_way_before_it_bends() {
     return db(tone_level(std::vector<float>(y.begin() + at, y.begin() + at + 480), 7000.0, kRate, 0)) - rest;
   };
   const double whole = db(tone_level(std::vector<float>(y.begin(), y.begin() + 48000), 200.0, kRate, 24000)), slow = held(0.8);
-  std::printf("a loud note at 200 Hz is held by %.1f dB, %.1f of them slowly; %.1f after 5 ms, and %.1f is left 0.1 s after it, %.1f after 0.6 s\n",
-              -whole, -slow, -held(0.005), -held(1.1), -held(1.6));
+  std::printf("a loud note at 200 Hz is held by %.1f dB, %.1f of them slowly; %.1f over the first 10 ms, %.1f after 5 ms, and %.1f is left 0.1 s after it, %.1f after 0.6 s\n",
+              -whole, -slow, -held(0.001), -held(0.005), -held(1.1), -held(1.6));
   EXPECT(whole < -2.0 && slow < 0.66 * whole, "two thirds of what is held go slowly and not by the wave");
   EXPECT(held(0.001) > 0.6 * slow && held(1.1) < 0.4 * slow && held(1.6) > 0.25 * slow, "it takes some milliseconds and comes back in some tenths of a second");
 }

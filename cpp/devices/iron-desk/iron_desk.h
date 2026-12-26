@@ -4,11 +4,11 @@
 // transistors in class A between two pieces of iron, with an equaliser of
 // coils.
 //
-//   channel   input iron > coils > pair > output iron (at half its work)
-//   group     coils > resistor bus > pair > output iron (at most of it)
-//   sum       coils > resistor bus > output iron (at the whole of it)
+//   channel   equaliser > input iron > pair > output iron
+//   group     equaliser > resistor bus > pair > output iron (harder)
+//   sum       equaliser > resistor bus > output iron (hardest)
 //
-// Everything runs at twice the rate in kit::Twice, whose way back carries
+// What bends runs at twice the rate in kit::Twice, whose way back carries
 // only what the chain changed, so that with Amount at none and the equaliser
 // at rest the output is the input, 31 samples late. Gain drives into the
 // desk and is given back behind it.
@@ -20,6 +20,7 @@
 #include "amplifier.h"
 #include "coils.h"
 #include "params.gen.h"
+#include "transformers.h"
 
 namespace livemix {
 
@@ -38,8 +39,9 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     for (kit::Smoother* smooth : {&gain_, &iron_, &output_, &own_[0], &own_[1]}) {
       smooth->set_time(kSmoothingSeconds, rate);
     }
-    // A jump of the gain through a stage that bends is heard in the bending.
+    // A jump of what drives a stage that bends is heard in the bending.
     gain_.set_time(0.012f, rate);
+    iron_.set_time(0.012f, rate);
     coils_.init(rate);
     input_.init(2.0f * rate);
     load_.init(2.0f * rate);
@@ -82,13 +84,12 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
       const kit::PlaceParts& at = places_.tick();
       share_out(heat, at, iron_.next());
       const float gain = gain_.next();
-      const float back = give_back(gain) * output_.next();
-      coils_.tick();
+      const float back = give_back(gain, heat.share) * output_.next();
 
       float left = in[0] * gain, right = in[1] * gain;
+      coils_.tick(&left, &right, heat);
       twice_.process(&left, &right, [&](float* a, float* b) {
         input_.process(a, b, first_);
-        coils_.process(a, b, heat);
         amplify(a, b, sum_, strip_);
         out_.process(a, b, last_);
       });
@@ -117,11 +118,22 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
  private:
   static constexpr float kMost = 1000.0f;
   static constexpr float kQuiet = -60.0f;
+  static constexpr float kSetBy = 0.15f;  // the peak of a sound at home by which the fader is set
+  static constexpr float kGivenBack = 0.6f;  // how much of what is held of it, in decibels
 
-  float give_back(float gain) {
-    if (gain != gain_was_) {
+  // What drove into the desk is given back behind it, and with it most of what
+  // the desk holds of a sound at home that is driven so. The gain changes how
+  // the desk sounds and little of how loud it is; and what is far louder than
+  // home stays held. A bus is given back less: there the lows that bloom make up
+  // for the rest.
+  float give_back(float gain, float share) {
+    if (gain != gain_was_ || drive_ != drive_was_) {
       gain_was_ = gain;
-      gain_back_ = 1.0f / gain;
+      drive_was_ = drive_;
+      const float swing = kSetBy * kit::min(drive_, 1.0f);
+      const float held = iron_desk::WorkingPoint::gain_at(swing * gain) / iron_desk::WorkingPoint::gain_at(swing);
+      const float most = kGivenBack * (1.0f - 0.7f * at_was_.sum);
+      gain_back_ = std::pow(1.0f + share * (held - 1.0f), -most) / gain;
     }
     return gain_back_;
   }
@@ -138,10 +150,10 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     first_ = heat.times(at.input * iron);
     // A group and the sum carry many, and run cooler than a channel. The two
     // pairs of a group share the bending.
-    strip_ = heat.times(at.strip * (1.0f - 0.55f * at.sum));
-    sum_ = heat.times(at.sum * (0.75f - 0.2f * at.strip));
-    drive_ = heat.in * (1.0f - 0.25f * at.sum);
-    last_ = iron_desk::work_of(heat, (0.35f + 0.65f * at.output) * iron);
+    strip_ = heat.times(at.strip * (1.0f - 0.65f * at.sum));
+    sum_ = heat.times(at.sum * (0.7f - 0.25f * at.strip));
+    drive_ = heat.in * (1.0f - at.sum * (0.2f - 0.1f * at.strip));
+    last_ = iron_desk::work_of(heat, (0.4f + 0.6f * at.output) * iron);
   }
 
   // The bus and the pair behind it, bent by the current that the iron asks of
@@ -162,6 +174,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     const kit::Two x = {*left, *right};
     const kit::Two current = load_.current(x);
     const kit::Two held = point_.process(x, current, drive_, kit::max(sum.share, strip.share));
+    if (point_.looked()) load_.still();
     const kit::Two before = current * point_.gain();
     float a = static_cast<float>(before[0]), b = static_cast<float>(before[1]);
     const kit::Two into = {a, b};
@@ -267,7 +280,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   kit::PlaceParts at_was_ = {};
   float drive_ = 0.0f;  // how hard the working point is moved
   float heat_was_ = -1.0f, iron_was_ = -1.0f;
-  float gain_was_ = 1.0f, gain_back_ = 1.0f;
+  float gain_was_ = 1.0f, drive_was_ = -1.0f, gain_back_ = 1.0f;
   float level_ = 0.0f, level_fall_ = 0.0f;
   bool asleep_ = false, cold_ = true;
 };

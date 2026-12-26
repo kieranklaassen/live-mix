@@ -6,6 +6,7 @@
 #include "iron_desk_measure.h"
 #include "iron_desk_smooth.h"
 #include "iron_desk_test_live.h"
+#include "iron_desk_tone.h"
 
 using namespace iron_desk_test;
 
@@ -269,9 +270,10 @@ int main() {
   spec.maxs = kParamMax;
   spec.defaults = kParamDefault;
   spec.tail_seconds = 6.0f;
-  // Output adds up to 12 dB behind the desk, and the equaliser lifts as much
-  // before it as three knobs turned right up lift.
-  spec.max_peak = 20.0f;
+  // With every knob right up, three bands of the equaliser make full noise nine
+  // times as large and Output makes that four times as large again: 36 from a
+  // desk that held nothing. What single knobs may do is in iron_desk_tone.h.
+  spec.max_peak = 28.0f;
   check_effect(desk(), spec, kRate);
 
   test_none_is_a_wire();
@@ -279,6 +281,11 @@ int main() {
   test_lows_bloom_and_hold();
   test_middle_comes_forward();
   test_strokes_are_rounded();
+  test_a_mix_gets_warmer();
+  test_gain_keeps_the_loudness();
+  test_a_sharp_front_turns_soft();
+  test_low_cut_spares_the_iron();
+  test_no_knob_runs_away();
   test_harmonics_fall_away();
   test_the_top_stays_clean();
   test_a_chord_stays_a_chord();
@@ -287,6 +294,7 @@ int main() {
   test_places_and_strips();
   test_hiss();
   test_no_knob_clicks();
+  test_a_full_core_lets_go();
   test_blocks_and_rates();
   test_bad_input();
   test_cost();
