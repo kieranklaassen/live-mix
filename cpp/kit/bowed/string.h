@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../../kit/kit.h"
+#include "../kit.h"
 
 namespace livemix {
-namespace solo_cello {
+namespace bowed {
 
 using namespace kit;
 
@@ -48,6 +48,7 @@ class BowedString {
     float edge_stopped;
     float tone;         // dB: the foot of the bridge it stands over moves low or high better
     float dull;         // dB of its edge lost for each semitone high up
+    float round;        // where its edge begins, in Hz: the thicker, the lower
   };
 
   void reset(const Make& make, float rate) {
@@ -148,6 +149,40 @@ class BowedString {
 
   // Stops the lines from moving: after a ramp's last sample.
   void hold_length() { nut_step_ = bridge_step_ = 0.0f; }
+
+  // Under a finger that switches the string goes on in another length at once: what
+  // runs on it runs on, drawn together or apart to fit, and the bow need not look
+  // for a new period.
+  void refit(float hz, float bow_place, float trim) {
+    const float nut = nut_delay_, bridge = bridge_delay_;
+    jump_length(hz, bow_place, trim);
+    draw_out(nut_, nut / nut_delay_, static_cast<int>(nut_delay_) + 4);
+    draw_out(bridge_, bridge / bridge_delay_, static_cast<int>(rate_ / hz) + 4);
+    fade_ = 0.0f;
+  }
+
+  // A string the bow comes over to while it is drawn: it is taken along, and swings
+  // the way a bowed string does from its first period on. One corner runs round on
+  // it, and under the hair it goes by at `bow_speed`.
+  void sets_out(float bow_speed, float hz) {
+    const float period = rate_ / hz, step = bow_speed / max(bridge_delay_, 2.0f);
+    const float first = period - bridge_delay_ - 2.0f;
+    const int count = min_int(static_cast<int>(period) + 8, kLine - 1);
+    const auto wave = [=](float back) {
+      const float u = back + first;
+      return step * (0.5f * period - (u >= period ? u - period * std::floor(u / period) : u));
+    };
+    for (int k = 1; k <= count; ++k) {
+      const float back = static_cast<float>(k);
+      bridge_[(write_ - k) & kMask] = wave(back);
+      nut_[(write_ - k) & kMask] = -wave(back + bridge_delay_);
+    }
+    for (int i = 0; i < kTwist; ++i) twist_nut_[i] = twist_bridge_[i] = 0.0f;
+    loss_ = stiff_x1_ = stiff_y1_ = stiff_x2_ = stiff_y2_ = -wave(nut_delay_ + bridge_delay_);
+    bridge_loss_ = arriving_ = wave(bridge_delay_);
+    heat_ = 0.0f;
+    fade_ = 0.0f;
+  }
 
   // A finger that falls: the string is as long as before and as long as it will
   // be, and turns from one to the other as the finger presses down.
@@ -291,6 +326,25 @@ class BowedString {
     return hermite(line[(at + 1) & kMask], line[at & kMask], line[(at - 1) & kMask], line[(at - 2) & kMask], t);
   }
 
+  static int min_int(int a, int b) { return a < b ? a : b; }
+
+  // Reads a line `faster` than it was written, in place, for `count` samples back.
+  void draw_out(float* line, float faster, int count) {
+    count = min_int(count, kLine - 8);
+    const auto take = [&](int k) {
+      const float at = static_cast<float>(k) * faster;
+      const int whole = static_cast<int>(at);
+      const float t = at - static_cast<float>(whole);
+      const float a = line[(write_ - 1 - whole) & kMask], b = line[(write_ - 2 - whole) & kMask];
+      line[(write_ - 1 - k) & kMask] = a + (b - a) * t;
+    };
+    if (faster >= 1.0f) {
+      for (int k = 0; k <= count; ++k) take(k);
+    } else {
+      for (int k = count; k >= 0; --k) take(k);
+    }
+  }
+
   Make make_ = {};
   float rate_ = 96000.0f, dt_ = 1.0f / 96000.0f;
   float nut_[kLine] = {}, bridge_[kLine] = {};
@@ -311,5 +365,5 @@ class BowedString {
   bool snapping_ = false;
 };
 
-}  // namespace solo_cello
+}  // namespace bowed
 }  // namespace livemix

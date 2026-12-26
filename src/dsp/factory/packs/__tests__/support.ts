@@ -135,6 +135,9 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'glue-desk',
   'solo-cello',
   'string-section',
+  'solo-violin',
+  'solo-viola',
+  'double-bass',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

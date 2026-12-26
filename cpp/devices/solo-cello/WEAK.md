@@ -9,6 +9,8 @@ Listen first to a slow line on the D string at the defaults: how the line goes t
 - Joins dip about 1 dB less than the players' do. Leaps of a sixth and more are slower than theirs, 14 ms where theirs take 5, from few notes on both sides.
 - The hair is louder from 3 to 6 kHz on the G string than in the recordings, by about 5 dB.
 - The player leans on what was played before and cannot know what comes. The goal of a line is guessed from its steps, its length and the strength of the keys, and it can guess wrong.
+- A held note turns its bow every 2 to 3 seconds when it is loud and every 6 to 7 when it is soft, and dips by 5 to 6 dB there. Its three lowest partials move by about 4, 5 and 6 dB, one to two more than the players' do.
+- Soft and loud have nearly one colour, as players have.
 - Notes that die away to nothing are thin at the end.
 - A fast tremolo on the open C has no firm pitch. From the G string up it is within 11 cents.
 - With a very light Press the bow bounces twice in a period near the bridge, and the pitch is veiled. That is what a whisper is, and it is not for a melody.
