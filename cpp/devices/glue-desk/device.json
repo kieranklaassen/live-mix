@@ -1,0 +1,469 @@
+{
+  "id": "glue-desk",
+  "name": "Glue Desk",
+  "category": "drive",
+  "description": "A big, clean desk that makes one record of a mix: a bus compressor that lets fronts through and holds the rest together, and an equaliser that reaches everything.",
+  "class": "GlueDesk",
+  "header": "glue_desk.h",
+  "sources": [],
+  "vector": true,
+  "latencySamples": 31,
+  "meters": [
+    {
+      "key": "reduction",
+      "name": "Gain reduction",
+      "unit": "dB"
+    },
+    {
+      "key": "give",
+      "name": "Fader given way",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "level",
+      "name": "Level in the desk",
+      "unit": "dB",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "place",
+      "name": "Place",
+      "choices": ["Channel", "Group", "Sum"],
+      "default": 0,
+      "description": "Where on the desk the sound is. A channel has a compressor that grabs one sound; a group and the sum have the bus compressor that holds many together."
+    },
+    {
+      "key": "strip",
+      "name": "Strip",
+      "min": 1,
+      "max": 32,
+      "default": 1,
+      "step": 1,
+      "description": "Which strip of the desk this is. Each differs a little in level, corners and where it bends, and the same number is always the same strip."
+    },
+    {
+      "key": "gain",
+      "name": "Gain",
+      "min": -12,
+      "max": 24,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level into the desk, given back at the fader. More of it leans on the compressor and the amplifiers: first it is held, then it turns firm and bright."
+    },
+    {
+      "key": "amount",
+      "name": "Amount",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "description": "How much of the desk is there. At none only the equaliser works and the compressor lets go; past the middle all of it runs hotter than it was built for."
+    },
+    {
+      "key": "lowCut",
+      "name": "Low cut",
+      "min": 16,
+      "max": 350,
+      "default": 16,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Takes away what lies under this pitch, steeply, before anything is held or bent. At the bottom of its travel it is out of the way."
+    },
+    {
+      "key": "low",
+      "name": "Low",
+      "min": -15,
+      "max": 15,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers the lows. Before the compressor, so lows that are lifted are also what it holds."
+    },
+    {
+      "key": "lowAt",
+      "name": "Low at",
+      "min": 30,
+      "max": 450,
+      "default": 90,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where Low works. At the bottom only the floor of a kick moves, at the top the whole body of a voice or a guitar."
+    },
+    {
+      "key": "lowMid",
+      "name": "Low mid",
+      "min": -15,
+      "max": 15,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers one region of the body and the middle. Lowering it clears mud and boxiness; lifting it brings wood and weight."
+    },
+    {
+      "key": "lowMidAt",
+      "name": "Low mid at",
+      "min": 100,
+      "max": 2500,
+      "default": 400,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "The middle of the region that Low mid moves. Lift it, sweep this until the ugly spot jumps out, then lower it."
+    },
+    {
+      "key": "lowMidWidth",
+      "name": "Low mid width",
+      "min": 0.2,
+      "max": 3,
+      "default": 1.2,
+      "taper": "log",
+      "unit": "oct",
+      "description": "How many octaves Low mid takes with it. Narrow cuts out one ring and leaves its neighbours, wide is a change of colour."
+    },
+    {
+      "key": "highMid",
+      "name": "High mid",
+      "min": -15,
+      "max": 15,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers one region of the upper middle. Lifting brings words, picks and sticks forward; lowering takes the edge off."
+    },
+    {
+      "key": "highMidAt",
+      "name": "High mid at",
+      "min": 600,
+      "max": 10000,
+      "default": 3000,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "The middle of the region that High mid moves, from the nose of a voice up to the sizzle of a cymbal."
+    },
+    {
+      "key": "highMidWidth",
+      "name": "High mid width",
+      "min": 0.2,
+      "max": 3,
+      "default": 1.2,
+      "taper": "log",
+      "unit": "oct",
+      "description": "How many octaves High mid takes with it. Narrow finds one whistle or one hard consonant, wide opens a whole range."
+    },
+    {
+      "key": "high",
+      "name": "High",
+      "min": -15,
+      "max": 15,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers the highs. The top goes past the amplifiers and is not bent by them, so a lift opens without grit."
+    },
+    {
+      "key": "highAt",
+      "name": "High at",
+      "min": 1500,
+      "max": 16000,
+      "default": 8000,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "Where High works. Low down it moves presence and all over it, at the top only the air."
+    },
+    {
+      "key": "ends",
+      "name": "Ends",
+      "choices": ["Shelves", "Bells"],
+      "default": 0,
+      "description": "The shape of Low and High. Shelves move all that lies beyond their place; bells move the place itself and let go again past it."
+    },
+    {
+      "key": "threshold",
+      "name": "Threshold",
+      "min": -36,
+      "max": 12,
+      "default": -9,
+      "unit": "dB",
+      "description": "The level over which the compressor holds, as the sound is sent in with Gain. Low holds everything all the time, high only guards the loudest moments."
+    },
+    {
+      "key": "ratio",
+      "name": "Ratio",
+      "min": 1.5,
+      "max": 12,
+      "default": 4,
+      "taper": "log",
+      "unit": ":1",
+      "description": "How firmly the compressor holds. Low leans gently and starts early; high stops the level like a wall and takes hold sooner."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.3,
+      "max": 40,
+      "default": 10,
+      "taper": "log",
+      "unit": "ms",
+      "description": "How soon the compressor takes hold. Slow lets a stroke's front through and holds what follows; quick flattens it. A group is twice as quick as the sum, a channel thrice."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.05,
+      "max": 1.2,
+      "default": 0.25,
+      "taper": "log",
+      "unit": "s",
+      "description": "How soon the level comes back. Short pumps in time with the drums and pulls up what lies between them; long keeps an even hand."
+    },
+    {
+      "key": "auto",
+      "name": "Auto release",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "How far the release goes by itself. Up, a single stroke is let go at once and a long loud passage only slowly, so the mix is held without pumping."
+    },
+    {
+      "key": "makeup",
+      "name": "Make-up",
+      "min": 0,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level added behind the compressor, on top of the part it gives back by itself. It drives the amplifiers after it, so much of it makes the desk hard."
+    },
+    {
+      "key": "hiss",
+      "name": "Hiss",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The noise of the circuit while something plays. It fades by itself after the sound, and a group or the sum has more of it than a channel."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level behind the desk. It changes nothing in how the desk holds or bends."
+    }
+  ],
+  "presets": {
+    "Channel with some air": {
+      "gain": 7,
+      "lowCut": 60,
+      "lowMid": -4,
+      "lowMidAt": 320,
+      "high": 7,
+      "highAt": 11000,
+      "threshold": -10
+    },
+    "Voice, held close": {
+      "gain": 4,
+      "lowCut": 100,
+      "lowMid": -5,
+      "lowMidAt": 280,
+      "highMid": 5,
+      "highMidAt": 3600,
+      "high": 5,
+      "highAt": 10000,
+      "threshold": -22,
+      "attack": 6,
+      "release": 0.22,
+      "auto": 0.6,
+      "makeup": 1,
+      "output": -3
+    },
+    "Kick that knocks": {
+      "gain": 4,
+      "lowCut": 30,
+      "low": 9,
+      "lowAt": 62,
+      "lowMid": -13,
+      "lowMidAt": 380,
+      "highMid": 8,
+      "highMidAt": 3500,
+      "ends": 1,
+      "threshold": -12,
+      "ratio": 6,
+      "attack": 30,
+      "release": 0.12,
+      "output": -2
+    },
+    "Snare that cracks": {
+      "gain": 8,
+      "lowCut": 110,
+      "low": 7,
+      "lowAt": 190,
+      "lowMid": -8,
+      "lowMidAt": 600,
+      "highMid": 10,
+      "highMidAt": 4800,
+      "threshold": -14,
+      "ratio": 6,
+      "attack": 20,
+      "release": 0.1,
+      "auto": 0.2,
+      "ends": 1,
+      "output": -5
+    },
+    "Bass, every note even": {
+      "low": 5,
+      "lowAt": 75,
+      "lowMid": 6,
+      "lowMidAt": 750,
+      "high": -12,
+      "highAt": 4000,
+      "threshold": -22,
+      "ratio": 7,
+      "attack": 8,
+      "release": 0.35,
+      "output": -3
+    },
+    "Guitar in its place": {
+      "gain": 5,
+      "lowCut": 170,
+      "lowMid": -7,
+      "lowMidAt": 240,
+      "highMid": 7,
+      "highMidAt": 1800,
+      "high": -6,
+      "highAt": 6000,
+      "threshold": -14,
+      "ratio": 3
+    },
+    "Room squashed to dirt": {
+      "gain": 6,
+      "lowCut": 45,
+      "threshold": -28,
+      "ratio": 12,
+      "attack": 0.3,
+      "release": 0.06,
+      "auto": 0,
+      "high": -7,
+      "highAt": 6000,
+      "output": 4
+    },
+    "Surgery": {
+      "lowCut": 50,
+      "lowMid": -15,
+      "lowMidAt": 430,
+      "lowMidWidth": 0.6,
+      "highMid": -15,
+      "highMidAt": 2700,
+      "highMidWidth": 0.6,
+      "threshold": 2
+    },
+    "Drum group, breathing": {
+      "place": 1,
+      "low": 6,
+      "lowAt": 90,
+      "high": 4,
+      "threshold": -22,
+      "ratio": 5,
+      "attack": 35,
+      "release": 0.1,
+      "auto": 0,
+      "output": -3
+    },
+    "Drum group with dirt": {
+      "place": 1,
+      "gain": 14,
+      "amount": 1.4,
+      "threshold": -6,
+      "ratio": 6,
+      "attack": 6,
+      "release": 0.07,
+      "auto": 0.2,
+      "lowMid": 5,
+      "lowMidAt": 180,
+      "highMid": -4,
+      "highMidAt": 900,
+      "output": 3
+    },
+    "Voices as one": {
+      "place": 1,
+      "lowCut": 140,
+      "lowMid": -5,
+      "lowMidAt": 350,
+      "high": 9,
+      "highAt": 6500,
+      "threshold": -20,
+      "ratio": 2.5,
+      "attack": 15,
+      "release": 0.5,
+      "auto": 1
+    },
+    "Through a small speaker": {
+      "gain": 10,
+      "lowCut": 350,
+      "low": -12,
+      "lowAt": 450,
+      "lowMid": 6,
+      "lowMidAt": 1100,
+      "highMid": 8,
+      "highMidAt": 2200,
+      "high": -15,
+      "highAt": 3800,
+      "output": -2
+    },
+    "Sum, a hand on it": {
+      "place": 2,
+      "gain": 4,
+      "low": -3,
+      "lowAt": 120,
+      "highMid": 3,
+      "highMidAt": 2500,
+      "highMidWidth": 2.5,
+      "threshold": -14,
+      "ratio": 2,
+      "attack": 40,
+      "release": 0.6,
+      "auto": 1
+    },
+    "Sum, held as one": {
+      "place": 2,
+      "gain": 3,
+      "low": 3,
+      "lowAt": 50,
+      "high": -3,
+      "highAt": 9000,
+      "threshold": -20,
+      "ratio": 4,
+      "attack": 10,
+      "release": 0.1,
+      "auto": 0.1
+    },
+    "Sum, loud and firm": {
+      "place": 2,
+      "gain": 12,
+      "low": 4,
+      "lowAt": 60,
+      "lowMid": 3,
+      "lowMidAt": 200,
+      "threshold": -2,
+      "ratio": 3,
+      "attack": 25,
+      "release": 0.15,
+      "makeup": 1
+    },
+    "Sum, opened": {
+      "place": 2,
+      "low": 7,
+      "lowAt": 50,
+      "lowMid": -7,
+      "lowMidAt": 400,
+      "lowMidWidth": 2,
+      "high": 8,
+      "highAt": 9000,
+      "threshold": -10,
+      "ratio": 2.5,
+      "attack": 30,
+      "auto": 0.8
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on the parts of a desk in the kit. The two compressors, the fader whose gain follows the ground it stands on and the highs that go round it are its own."
+  }
+}

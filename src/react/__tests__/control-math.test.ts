@@ -367,6 +367,7 @@ describe('the stock devices', () => {
       'ember.unisonVoices',
       'flock.birds',
       'fog.layers',
+      'glue-desk.strip',
       'murmuration.birds',
       'orbits.loops',
       'overtone-singer.high',
