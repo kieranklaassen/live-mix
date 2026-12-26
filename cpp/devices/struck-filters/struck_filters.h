@@ -54,7 +54,9 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   static constexpr int kVoices = struck_filters_bank::kDrums;
   static constexpr int kFingers = 16;
   enum Play : int { kByHand = 0, kTogether, kAsKit, kUpward, kByChance };
-  enum Meter : int { kMeterFirst = 0, kMeterSecond, kMeterPitch, kMeterStep };
+  enum Meter : int { kMeterFirst = 0, kMeterSecond, kMeterPitch, kMeterStep, kMeterDrums };
+  // What each of the eight drums tells the display, in this order.
+  enum DrumMeter : int { kDrumRest = 0, kDrumSwing, kDrumOff, kDrumPart, kDrumMeters };
 
   void init(float sample_rate) {
     using namespace struck_filters;
@@ -166,7 +168,7 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
       case kMeterStep:
         return steps_.running() ? static_cast<float>(steps_.step()) : -1.0f;
       default:
-        return 0.0f;
+        return drum_meter((index - kMeterDrums) / kDrumMeters, (index - kMeterDrums) % kDrumMeters);
     }
   }
 
@@ -292,6 +294,26 @@ class StruckFilters : public kit::DeviceBase<struck_filters::kNumParams> {
   static constexpr float kLateSeconds = 0.03f;
   static constexpr float kLateSteps = 0.2f;
   static constexpr int kLates = 16;
+
+  // One drum for the display: the pitch it rests at in Hz, 0 while it is
+  // silent; how far its first filter swings; how many semitones it is off that
+  // pitch now; and which drum of a kit it is.
+  float drum_meter(int d, int which) const {
+    if (d < 0 || d >= kVoices || !drums_[d].active) return 0.0f;
+    const Drum& drum = drums_[d];
+    switch (which) {
+      case kDrumRest: {
+        const float semis = knob_[struck_filters::kTune] + drum.part.up + drum.bend;
+        return kit::clamp(drum.key * kit::semitones_to_ratio(semis), kLowestHz, ceiling());
+      }
+      case kDrumSwing:
+        return bank_.swing1(d);
+      case kDrumOff:
+        return drum.charge * knob_[struck_filters::kBend];
+      default:
+        return play_ == kAsKit ? static_cast<float>(drum.next.part) : 0.0f;
+    }
+  }
 
   // --- controls ----------------------------------------------------------------------------------
 
