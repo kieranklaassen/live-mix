@@ -349,6 +349,23 @@ static void test_faults() {
       render(device, 9.0f, kRate);
       check(loudest(render(device, 0.2f, kRate)) == 0.0, "%s: an id struck A, B, A and let go once is silent", kNames[m]);
     }
+    // Ten keys down and an eleventh struck twice at once, while the voice it takes still fades: it takes one, not two.
+    int taken[2] = {};
+    for (int twice = 0; twice < 2; ++twice) {
+      born(m);
+      device.set_param(p::kFingers, 0.0f);
+      for (int i = 0; i < 10; ++i) device.note_on(i, note_hz(40.0f + 3.4f * num(i)), 0.8f);
+      render(device, 0.3f, kRate);
+      const std::vector<float> before = mono(render(device, 0.2f, kRate));
+      for (int k = 0; k <= twice; ++k) device.note_on(20, note_hz(85.0f), 0.8f);
+      render(device, 0.1f, kRate);
+      const std::vector<float> then = mono(render(device, 0.2f, kRate));
+      for (int i = 0; i < 10; ++i) {
+        const double hz = note_hz(40.0f + 3.4f * num(i));
+        taken[twice] += tone_level(then, hz, kRate, 0, then.size()) < 0.1 * tone_level(before, hz, kRate, 0, before.size()) ? 1 : 0;
+      }
+    }
+    tell(taken[1] == taken[0], "%s: a key struck twice at once takes as many voices as one struck once: %d and %d", kNames[m], taken[1], taken[0]);
     // What is no number, and more than any knob goes.
     device.init(kRate);
     device.note_on(1, std::nanf(""), 0.5f);

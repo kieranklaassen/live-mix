@@ -350,7 +350,7 @@ class Room {
  private:
   static constexpr int kEarly = 4;
   DelayLine<8192> lines_[kLines];
-  DelayLine<4096> early_;
+  DelayLine<8192> early_;
   int lengths_[kLines] = {}, early_left_[kEarly] = {}, early_right_[kEarly] = {};
   float keep_[kLines] = {}, dull_[kLines] = {}, dull_a_ = 0.5f, rate_ = 48000.0f;
   DcBlocker low_cut_;

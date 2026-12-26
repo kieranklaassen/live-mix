@@ -426,6 +426,12 @@ void fingers_on_glass() {
   const Stereo tail = play(with(kStill, {{kRelease, 3.0f}}), {on(0.0, 1, 57.5f), off(0.8, 1), finger(0.9, 1, 0, -2.0f)}, 1.8);
   EXPECT(tone_level(tail.left, midi(55.5f), kRate, at(1.1), at(1.6)) > 5.0 * tone_level(tail.left, midi(57.5f), kRate, at(1.1), at(1.6)), "a ringing note bends");
 
+  // The finger lifts to nothing and the next key of the line has no finger: it sings as if none had been.
+  const Stereo after = play(kStill, {on(0.0, 1, 50.0f), finger(0.3, 1, 1, 0.6f), finger(0.5, 1, 1, 0.0f), on(0.6, 2, 55.0f), off(0.62, 1)}, 2.0);
+  const Stereo alone = play(kStill, {on(0.0, 1, 50.0f), on(0.6, 2, 55.0f), off(0.62, 1)}, 2.0);
+  const double lower = level(alone.left, 1.0, 1.9) - level(after.left, 1.0, 1.9);
+  EXPECT(std::fabs(lower) < 1.0, SAY("a note after a pressed one is as loud as ever: %.2f dB apart", lower));
+
   kit::Rng rng;
   rng.seed(77u);
   std::vector<Event> wild = {on(0.0, 1, 45.0f), on(0.0, 2, 60.0f)};

@@ -326,6 +326,12 @@ static void two_players() {
   open({{p::kGlide, 0.8f}}); note(200.0f, 0.7f, 0.3); const Wave x = note(400.0f, 0.7f, 2.5, 2);
   const double early = dominant_frequency(x, kRate, 150.0, 500.0, at(0.08), at(0.14));
   check(early > 225.0 && early < 330.0 && std::fabs(off_by(x, 400.0, 2.0, 2.5)) < 1.0, "glides: %.0f Hz after a tenth of a second", early);
+  // Second switched under two held keys: the pair is dealt out as if the keys were struck now.
+  open({{p::kSecond, 0.0f}, {p::kLevel2, 1.0f}, {p::kDecay, 3.0f}}); device.note_on(1, kNotes[1], 0.7f); device.note_on(3, kNotes[3], 0.7f); go(0.3);
+  device.set_param(p::kSecond, 1.0f); go(0.2); const Stereo split = both(0.2);
+  check(sounds(split, 0) == 1 && sounds(split, 1) == 3, "switched to a key of its own, the second has %d and the first %d", sounds(split, 1), sounds(split, 0));
+  device.set_param(p::kSecond, 0.0f); go(0.2); const Stereo joined = both(0.2);
+  check(sounds(joined, 0) == sounds(joined, 1), "switched back, both have one key: %d and %d", sounds(joined, 0), sounds(joined, 1));
 }
 // --- the pulse and the row -----------------------------------------------------------------------
 static void steps() {

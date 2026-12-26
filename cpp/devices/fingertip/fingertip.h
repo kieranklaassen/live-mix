@@ -382,8 +382,8 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     voice.stamp = ++stamp_;
   }
 
-  // The voice a new note takes: the one that still rings at its place, an idle
-  // one, the quietest let go, the quietest held, the quietest caught.
+  // The voice a new note takes: the one that still rings at its place, the one
+  // the same key waits for already, an idle one, the quietest let go, the quietest held, the quietest caught.
   Voice& pick(const Key& key, bool* same) {
     const int material = choice(fingertip::kMaterial);
     for (Voice& voice : voices_) {
@@ -392,6 +392,10 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
         *same = true;
         return voice;
       }
+    }
+    // Struck twice while a voice fades out for it, a key does not take a second one.
+    for (Voice& voice : voices_) {
+      if (voice.sounding && voice.pending && !voice.next_caught && voice.next.id == key.id) return voice;
     }
     int best = -1, best_rank = 9;
     for (int v = 0; v < kVoices; ++v) {

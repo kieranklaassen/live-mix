@@ -245,7 +245,11 @@ inline void SoloCello::step_voice(int v) {
   } else {
     if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, 0.2f + 3.2f * ask_.release);
     // A plucked string cannot be fed: the finger that presses less lets it die.
-    if (voice.felt.pressed && !bow_on) voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
+    if (!voice.felt.pressed) {
+      voice.held += (1.0f - voice.held) * follow;
+    } else if (!bow_on) {
+      voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
+    }
     ring *= voice.held;
     if (voice.left && !voice.arm.on()) ring = kit::min(ring, 0.22f);
     if (voice.arm.chokes()) ring = kit::min(ring, 0.35f);

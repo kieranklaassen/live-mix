@@ -60,10 +60,13 @@ class RightArm {
   // A finger that lies on the key and presses feeds the stroke from now on, in
   // place of the strength the key was struck with.
   void feed(float press) {
-    if (!fed_) fed_now_ = strength_;
+    if (!fed_ && fed_share_ == 0.0f) fed_now_ = strength_;
     fed_ = true;
     fed_to_ = press;
   }
+  // The next key has no finger that presses: the stroke goes back to the
+  // strength it was struck with.
+  void unfeed() { fed_ = false; }
 
   // Another note in the same stroke, joined to the last as `join` has it. When
   // enough hair has gone by the bow turns there, where it is least heard.
@@ -167,10 +170,11 @@ class RightArm {
 
     float touch = lerp(0.7f, strength_, ask.touch);
     float loud = 0.95f * (touch - 0.7f);
-    if (fed_) {
+    if (fed_ || fed_share_ > 0.0f) {
       // Speed and weight grow together, from a bow that hardly moves.
       const float k = min(1.0f, dt * 150.0f);
-      fed_share_ += (1.0f - fed_share_) * k;
+      fed_share_ += ((fed_ ? 1.0f : 0.0f) - fed_share_) * k;
+      if (!fed_ && fed_share_ < 1.0e-4f) fed_share_ = 0.0f;
       fed_now_ += (fed_to_ - fed_now_) * k;
       touch = lerp(touch, fed_now_, fed_share_);
       loud = lerp(loud, 1.35f * (fed_now_ - 0.7f), fed_share_);

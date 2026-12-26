@@ -84,7 +84,7 @@ export const CASSETTE_DESK_PARAMS = {
     unit: '',
     choices: ['By place', 'On', 'Off'],
     description:
-      'Whether the sound goes over the tape. By place it does in a channel and in a group and not in the sum. With no tape the six controls after this one do nothing.',
+      'Whether the sound goes over the tape. By place it does in a channel and in a group and not in the sum. With no tape the five controls after this one do nothing.',
   },
   speed: {
     id: 7,

@@ -83,6 +83,9 @@ class Tape {
     const int64_t oldest = chunk_ - kChunks + 2;
     if (head.chunk < oldest) head.chunk = oldest > 0 ? oldest : 0;
     while (head.chunk + 1 < chunk_ && clock_[(head.chunk + 1) & (kChunks - 1)] <= then) ++head.chunk;
+    // The head came nearer to where it was: with a brighter Tone the sound is held back less.
+    const int64_t first = oldest > 0 ? oldest : 0;
+    while (head.chunk > first && then < clock_[head.chunk & (kChunks - 1)]) --head.chunk;
     const double from = clock_[head.chunk & (kChunks - 1)];
     if (then < from) return spot;  // slid off the end of what is remembered
     if (head.known != head.chunk) {
