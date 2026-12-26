@@ -104,6 +104,7 @@ class Player {
     pull_ = 0;
     stops_in_ = -1.0f;
     down_ = 0.0f;
+    followed_ = -1.0f;
     fall_ = false;
     dip_left_ = 0.0f;
     hz = 220.0f;
@@ -175,6 +176,7 @@ class Player {
   void begin(const Asked& ask);
   void join(const Asked& ask, bool turns);
   void leans();
+  void new_bow(float loose);
   void accent(float db, float seconds);
   int choose_string(float note, bool stays);
   void arm(const Asked& ask, float gain, float dt);
@@ -195,15 +197,17 @@ class Player {
   float cue_in_ = 0.0f, cue_note_ = 60.0f, stops_in_ = -1.0f;
   Gesture cue_gesture_, plan_;
   // The right arm.
-  bool on_ = false, lifting_ = false, turning_ = false, trembles_ = false, choked_ = false, snaps_ = false;
+  bool on_ = false, lifting_ = false, turning_ = false, trembles_ = false, choked_ = false, snaps_ = false, heard_turn_ = false;
   int way_kind_ = kJoined;
-  float way_ = 1.0f, since_ = 0.0f, since_turn_ = 0.0f, note_age_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, turn_long_ = 0.05f;
+  float way_ = 1.0f, towards_ = 1.0f, since_ = 0.0f, since_turn_ = 0.0f, note_age_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, turn_long_ = 0.05f;
   float speed_ = 0.0f, weight_ = 0.0f, away_ = 0.0f, attack_ = 0.1f, dynamic_ = 0.0f, down_ = 0.0f, arch_ = 1.0f, fade_ = 1.0f, bite_ = 0.0f, scratch_ = 0.5f;
   float own_from_ = 1.0f, own_opens_ = 1.0f, own_falls_ = 1.0f, own_breath_ = 0.0f, breath_ = 0.0f, own_db_ = 0.0f;
   float dip_ = 0.0f, dip_at_ = 0.01f, dip_back_ = 0.03f, dip_left_ = 0.0f, changing_ = 0.0f;
   float beat_left_ = 0.0f, beat_long_ = 0.1f, odd_ = 1.0f, waver_ = 0.0f, waver_to_ = 0.0f, waver_left_ = 0.0f;
   float was_ = 0.0f, struck_ = 0.7f, touch_ = 0.03f, lands_ = 1.0f, moved_ = 0.0f, slaps_ = 0.0f, thumps_ = 0.0f, colour_ = 0.0f, leads_ = 0.0f, glass_ = 0.0f, flicker_ = 0.0f, flicker_to_ = 0.0f, flicker_left_ = 0.0f, knob_ = 0.4f;
   float accent_ = 0.0f, accent_long_ = 0.05f;
+  float lasts_ = 1.0f, tint_ = 0.0f, shifts_ = 0.0f, falls_ = 0.5f;  // of this bow: how long, what colour, where, and how far its turn is heard
+  float followed_ = -1.0f, behind_ = 0.1f, takes_ = 1.0f;  // the swell, as this player takes it
   Wander leaning_, straying_, hurrying_;  // force, place and speed, each by itself
   // The left hand.
   int string_ = 1;

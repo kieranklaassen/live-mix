@@ -50,7 +50,7 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   static constexpr int kKeys = 64;
   static constexpr int kPlayers = string_section::kRowsInAll * 4;
   static constexpr int kMostUnits = 10;
-  static constexpr float kOutput = 0.066f;
+  static constexpr float kOutput = 0.053f;
 
   // Some players who are given a key together, the lower unit before the higher.
   struct Unit {

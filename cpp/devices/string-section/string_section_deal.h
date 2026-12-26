@@ -307,7 +307,8 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
   g.slides = clamp(1.1f * ask_.slide * ask_.slide * (far > 2.5f ? 0.8f : 1.0f) * (1.0f + 0.7f * lean) * (0.4f + hands_.uniform()), 0.0f, 1.0f);
   if (ask_.slide > 0.95f) g.slides = 1.0f;
   g.dip = 0.4f + 1.8f * hands_.uniform() * loose + (far > 5.5f ? 1.0f : 0.0f);
-  const float soft = clamp(1.35f - 0.5f * key.gain, 0.7f, 1.4f);
+  // The softer, the less they are sure of each other's moment.
+  const float soft = clamp(1.9f - 1.3f * key.gain * (0.35f + ask_.swell), 0.7f, 1.9f);
   g.spread = (0.004f + 0.075f * ask_.apart) * soft * clamp(0.35f + 0.8f * pace_, 0.35f, 1.0f) + 0.3f * ask_.attack * ask_.apart;
   if (ask_.way == kShort) g.spread = (0.005f + 0.052f * ask_.apart) * soft;
   // From the first bow that touches to the last, and from the first finger.

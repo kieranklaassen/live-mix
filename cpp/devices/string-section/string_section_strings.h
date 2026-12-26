@@ -170,11 +170,10 @@ class Woods {
     c1_[row][player] = 2.0f * std::cos(w) * n;
     c2_[row][player] = -(1.0f - alpha) * n;
   }
-  // How strongly each resonance is heard: at once, or led there over `n` samples.
-  void shade(int row, Four gain) {
-    b_[row] = gain * feeds_[row];
-    steps_[row] = four(0.0f);
-  }
+  // How strongly each resonance is heard: at once, or for four of them at a time led
+  // there over the samples until the next four are.
+  void shade(int row, Four gain) { b_[row] = gain * feeds_[row]; }
+  void leads(int four_rows) { moving_ = four_rows; }
   void lead(int row, Four gain, float per) { steps_[row] = (gain * feeds_[row] - b_[row]) * per; }
   // Adds what the wood gives to `out`.
   void run(int n, const Four* in, Four* out) {
@@ -188,45 +187,57 @@ class Woods {
     x1_ = x1;
     x2_ = x2;
     for (int k = 0; k < kRows; k += 4) {
-      Four p1 = y1_[k], p2 = y2_[k], q1 = y1_[k + 1], q2 = y2_[k + 1], r1 = y1_[k + 2], r2 = y2_[k + 2], s1 = y1_[k + 3], s2 = y2_[k + 3];
-      Four b[4] = {b_[k], b_[k + 1], b_[k + 2], b_[k + 3]};
-      const Four* step = steps_ + k;
-      const Four* c = c1_ + k;
-      const Four* d = c2_ + k;
-      for (int i = 0; i < n; ++i) {
-        const Four u = moved_[i];
-        const Four p = b[0] * u + c[0] * p1 + d[0] * p2;
-        const Four q = b[1] * u + c[1] * q1 + d[1] * q2;
-        const Four r = b[2] * u + c[2] * r1 + d[2] * r2;
-        const Four s = b[3] * u + c[3] * s1 + d[3] * s2;
-        p2 = p1;
-        p1 = p;
-        q2 = q1;
-        q1 = q;
-        r2 = r1;
-        r1 = r;
-        s2 = s1;
-        s1 = s;
-        out[i] += (p + q) + (r + s);
-        for (int j = 0; j < 4; ++j) b[j] += step[j];
+      if (4 * moving_ == k) {
+        four_of_them<true>(k, n, out);
+      } else {
+        four_of_them<false>(k, n, out);
       }
-      for (int j = 0; j < 4; ++j) b_[k + j] = b[j];
-      y1_[k] = p1;
-      y2_[k] = p2;
-      y1_[k + 1] = q1;
-      y2_[k + 1] = q2;
-      y1_[k + 2] = r1;
-      y2_[k + 2] = r2;
-      y1_[k + 3] = s1;
-      y2_[k + 3] = s2;
     }
   }
 
   static constexpr int kStretch = 128;
 
  private:
+  template <bool kMoves>
+  void four_of_them(int k, int n, Four* out) {
+    Four p1 = y1_[k], p2 = y2_[k], q1 = y1_[k + 1], q2 = y2_[k + 1], r1 = y1_[k + 2], r2 = y2_[k + 2], s1 = y1_[k + 3], s2 = y2_[k + 3];
+    Four b[4] = {b_[k], b_[k + 1], b_[k + 2], b_[k + 3]};
+    const Four* step = steps_ + k;
+    const Four* c = c1_ + k;
+    const Four* d = c2_ + k;
+    for (int i = 0; i < n; ++i) {
+      const Four u = moved_[i];
+      const Four p = b[0] * u + c[0] * p1 + d[0] * p2;
+      const Four q = b[1] * u + c[1] * q1 + d[1] * q2;
+      const Four r = b[2] * u + c[2] * r1 + d[2] * r2;
+      const Four s = b[3] * u + c[3] * s1 + d[3] * s2;
+      p2 = p1;
+      p1 = p;
+      q2 = q1;
+      q1 = q;
+      r2 = r1;
+      r1 = r;
+      s2 = s1;
+      s1 = s;
+      out[i] += (p + q) + (r + s);
+      if (kMoves) {
+        for (int j = 0; j < 4; ++j) b[j] += step[j];
+      }
+    }
+    for (int j = 0; j < 4; ++j) b_[k + j] = b[j];
+    y1_[k] = p1;
+    y2_[k] = p2;
+    y1_[k + 1] = q1;
+    y2_[k + 1] = q2;
+    y1_[k + 2] = r1;
+    y2_[k + 2] = r2;
+    y1_[k + 3] = s1;
+    y2_[k + 3] = s2;
+  }
+
   Four feeds_[kRows] = {}, b_[kRows] = {}, steps_[kRows] = {}, c1_[kRows] = {}, c2_[kRows] = {}, y1_[kRows] = {}, y2_[kRows] = {};
   Four x1_ = {}, x2_ = {};
+  int moving_ = -1;
   Four moved_[kStretch] = {};
 };
 
