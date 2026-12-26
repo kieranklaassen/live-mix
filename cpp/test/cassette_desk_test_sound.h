@@ -42,8 +42,14 @@ inline Setting still(const Setting& more = {}) {
   return with({{livemix::cassette_desk::kWow, 0.0f}, {livemix::cassette_desk::kWear, 0.0f}}, more);
 }
 
+// Most tests measure the circuit by itself; what the desk does to the balance on
+// top of that is measured in desk_test_whole.h, and what has to hold for all of
+// it is run a second time with this off.
+inline bool circuit_alone = true;
+
 inline void start(const Setting& setting, float rate = kRate) {
   desk.init(rate);
+  if (circuit_alone) desk.circuit_alone();
   for (const auto& [id, value] : setting) desk.set_param(id, value);
 }
 

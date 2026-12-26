@@ -116,7 +116,9 @@ inline void test_bad_input() {
   EXPECT(desk().meter(0) == 0.0f && desk().meter(1) == 0.0f && desk().meter(2) == -60.0f, "and rest asleep");
   EXPECT(desk().meter(4) == 0.0f && desk().meter(5) == 0.0f, "with nothing kept and nothing bent");
 
-  // The turn of the level is what a tone comes out by, with what is given back.
+  // The turn of the level is what a tone comes out by, with what is given back;
+  // what the desk does to the balance has four readings of its own.
+  if (!circuit_alone) return;
   for (int place = 0; place < 3; ++place) {
     prepare({{kPlace, static_cast<float>(place)}, {kGain, 8}, {kThreshold, -14}, {kRatio, 4}, {kMakeup, 3}});
     const std::vector<float> in = sine(300.0f, 2.0f, kRate, 0.15f), out = run(desk(), in).left;

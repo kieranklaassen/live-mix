@@ -37,6 +37,30 @@
       "name": "Level at the limiter",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "deepBy",
+      "name": "Deep lows turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "thickBy",
+      "name": "Low middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleBy",
+      "name": "Middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "topBy",
+      "name": "Highs turned",
+      "unit": "dB",
+      "display": true
     }
   ],
   "params": [
@@ -138,7 +162,7 @@
       "name": "Lean",
       "min": 0,
       "max": 1,
-      "default": 0.25,
+      "default": 0.12,
       "description": "How far the supply that both sides share gives way. A little draws loud and soft together and makes one thing of a mix; a lot makes the whole sink and come back."
     },
     {

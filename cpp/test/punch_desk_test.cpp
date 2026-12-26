@@ -5,6 +5,7 @@
 #include <functional>
 
 #include "../devices/punch-desk/punch_desk.h"
+#include "desk_test_whole.h"
 #include "support/test_kit.h"
 
 using namespace livemix;
@@ -21,8 +22,14 @@ PunchDesk device;
 struct Knob { int id; float value; };
 using Knobs = std::vector<Knob>;
 
+// Most tests measure the circuit by itself; what the desk does to the balance on
+// top of that is measured in desk_test_whole.h, and what has to hold for all of
+// it is run a second time with this off.
+bool circuit_alone = true;
+
 void lay(const Knobs& knobs, float rate = kRate) {
   device.init(rate);
+  if (circuit_alone) device.circuit_alone();
   for (const Knob& knob : knobs) device.set_param(knob.id, knob.value);
 }
 Stereo through(const Knobs& knobs, const std::vector<float>& left, const std::vector<float>& right, float rate = kRate) {
@@ -232,6 +239,29 @@ void test_highs() {
   }
 }
 
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<PunchDesk, punch_desk::Front> whole(device, "punch-desk", kPlace, kGain, 6);
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(kStrip, kHiss, 1.0f);
+  // Fronts step out and what falls behind them is kept short.
+  for (int place = 0; place < 3; ++place) {
+    const auto [front, later] = whole.step(place, 700.0f, -8.0f);
+    std::snprintf(label, sizeof label, "%s: a stroke has %+.2f dB in its first moment and %+.2f later", kPlaces[place], front, later);
+    EXPECT(front > later + (place == 2 ? 0.4 : 1.0) && front < later + 3.0, label);
+  }
+  std::vector<float> stroke = sine(60.0f, 1.0f, kRate, 0.5f);
+  for (size_t i = 0; i < stroke.size(); ++i) stroke[i] *= static_cast<float>(std::exp(-9.0 * i / kRate));
+  const Stereo with = whole.through({stroke, stroke}, 1, true), without = whole.through({stroke, stroke}, 1, false);
+  const auto at = [&](float from) { const size_t i = static_cast<size_t>(from * kRate); return db(rms(with.left, i, i + 2400) / rms(without.left, i, i + 2400)); };
+  std::snprintf(label, sizeof label, "a low that falls away in a group has %+.2f dB as it begins and %+.2f a third of a second on", at(0.0f), at(0.33f));
+  EXPECT(at(0.0f) > at(0.33f) + 2.0, label);
+  const double low = whole.turned(0, 45.0f, -18.0f), middle = whole.turned(0, 1500.0f, -18.0f);
+  std::snprintf(label, sizeof label, "the lows of a channel are dry, %+.2f dB, and its middle is firm, %+.2f", low, middle);
+  EXPECT(middle - low > 1.8, label);
+}
+
 }  // namespace
 
 #include "punch_desk_test_music.h"
@@ -243,8 +273,10 @@ int main() {
   spec.max_peak = 120.0f;  // 24 dB of output, 12 of a band and 6 of the ring: no more than what is asked for
   check_effect(device, spec, 48000.0f);
   for (void (*test)() : {test_none, test_home, test_harmonics, test_chord, test_overload, test_highs, test_strokes, test_pushed, test_iron, test_tight_lows,
-                         test_equaliser, test_places_and_strips, test_hiss, test_clicks, test_bad_input, test_blocks_and_rates, test_cost}) {
+                         test_equaliser, test_places_and_strips, test_hiss, test_clicks, test_bad_input, test_blocks_and_rates}) {
     test();
   }
+  circuit_alone = false;
+  for (void (*test)() : {test_none, test_hiss, test_clicks, test_bad_input, test_blocks_and_rates, test_the_whole_desk, test_cost}) test();
   return finish("punch-desk");
 }

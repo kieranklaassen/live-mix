@@ -43,6 +43,30 @@
       "name": "Hiss let through",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "deepBy",
+      "name": "Deep lows turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "thickBy",
+      "name": "Low middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleBy",
+      "name": "Middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "topBy",
+      "name": "Highs turned",
+      "unit": "dB",
+      "display": true
     }
   ],
   "params": [

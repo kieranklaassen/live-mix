@@ -38,6 +38,7 @@
 #include "../../kit/desk.h"
 #include "../../kit/kit.h"
 #include "amplifiers.h"
+#include "crowd.h"
 #include "isolator.h"
 #include "params.gen.h"
 
@@ -49,6 +50,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
 
   void init(float rate) {
     using namespace club_mixer;
+    using club_mixer_dsp::Crowd;
     init_base(rate, kParamMin, kParamMax, kParamDefault);
     const float sr = sample_rate(), twice = 2.0f * sr;
     period_ = sr > 70000.0f ? 32 : 16;
@@ -61,6 +63,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     sweep_.init(sr, period_);
     isolator_.init(sr, period_);
     amplifiers_.init(sr, period_);
+    crowd_.init(sr, Crowd::kLowsHz, Crowd::kMiddleHz, Crowd::kHighsHz);
     booth_.init(sr, period_);
     coil_.init(sr, period_);
     way_.init();
@@ -71,7 +74,8 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     bleed_.set(-66.0f, 1500.0f);
     iron_.init(twice);
     tolerance_ = kit::strip_tolerance(static_cast<int>(kParamDefault[kStrip]));
-    for (int c = 0; c < 2; ++c) hiss_[c].init(sr, kHissSeed + static_cast<uint64_t>(c));
+    hiss_of_ = 0;
+    own_hiss();
     hissing_ = false;
     booth_cut_ = booth_step_ = 0.0f;
     loudest_ = most_bent_ = bent_ = 0.0f;
@@ -121,6 +125,8 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
       way_.process(&l, &r, all_.none(), [this](float* a, float* b) { circuit(a, b); });
       if (at_booth_ > 0.0f) booth_.hear(l, r);
 
+      crowd_.process(&l, &r, all_.share, all_.in);
+
       back_ += back_step_;
       const float output = output_.next() * back_;
       l *= output * (1.0f + all_.share * own_gain_[0].next());
@@ -143,13 +149,17 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   // 6: what the lamp adds to the damping of the sweep. 7, no dB: the share of
   // the wave the transistors bend away, at its most a moment ago.
   float meter(int index) const {
-    if (idle_.asleep() || index < 0 || index > 7) return 0.0f;
+    if (index >= 8) return crowd_.turned(index - 8);
+    if (idle_.asleep() || index < 0) return 0.0f;
     if (index == 0) return booth_.held() + kit::max(amplifiers_.held(0), kit::max(amplifiers_.held(1), amplifiers_.held(2)));
     if (index <= 3) return amplifiers_.held(index - 1);
     if (index == 4) return kit::gain_to_db(back_ * (1.0f - booth_cut_));
     if (index == 5) return all_.none() ? 0.0f : all_.share * amplifiers_.drawn();
     return index == 6 ? sweep_.damped() : bent_;
   }
+
+  // For the harness: the circuit by itself, with the balance it is given left alone.
+  void circuit_alone() { crowd_.hold_still(); }
 
  private:
   // What a hand holds.
@@ -159,7 +169,6 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   static constexpr float kIdleSeconds = 2.0f;  // longer than the iron takes to let its flux go
   static constexpr float kCeiling = 16.0f;
   static constexpr float kBodyHz = 2200.0f;
-  static constexpr uint64_t kHissSeed = 0x3C6EF372FE94F82Bull;
 
   static float guard(float x) {
     if (x >= -kCeiling && x <= kCeiling) return x;
@@ -184,7 +193,11 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   void apply(int id) {
     using namespace club_mixer;
     switch (id) {
-      case kPlace: places_.set(static_cast<int>(param(kPlace) + 0.5f), primed()); break;
+      case kPlace:
+        places_.set(static_cast<int>(param(kPlace) + 0.5f), primed());
+        crowd_.set_place(static_cast<int>(param(kPlace) + 0.5f));
+        own_hiss();
+        break;
       case kStrip:
         tolerance_ = kit::strip_tolerance(static_cast<int>(param(kStrip) + 0.5f));
         for (int c = 0; c < 2; ++c) {
@@ -194,6 +207,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
           own_corner_[2 + c].set(own.high_corner, primed());
         }
         new_strip_ = true;
+        own_hiss();
         break;
       case kGain:
       case kAmount:
@@ -210,16 +224,28 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
       case kPush: push_.set(kit::db_to_gain(param(kPush)), primed()); break;
       case kHold: give_ = kMostGive * param(kHold); break;
       case kHiss: {
-        const float hiss = param(kHiss);
-        // As the knob's square, from none to -58 dBFS.
-        const float db = hiss > 0.0f ? -58.0f + 40.0f * std::log10(hiss) : -120.0f;
-        for (kit::Hiss& side : hiss_) side.set(db, -2.0f, primed());
-        if (hiss > 0.0f) hissing_ = true;
+        set_hiss(primed());
+        if (param(kHiss) > 0.0f) hissing_ = true;
         break;
       }
       case kOutput: output_.set(kit::db_to_gain(param(kOutput)), primed()); break;
       default: break;
     }
+  }
+
+  // As the knob's square, from none to -58 dBFS.
+  void set_hiss(bool glide) {
+    const float hiss = param(club_mixer::kHiss);
+    const float db = hiss > 0.0f ? -58.0f + 40.0f * std::log10(hiss) : -120.0f;
+    for (kit::Hiss& side : hiss_) side.set(db, -2.0f, glide);
+  }
+  // A noise of its own for each side of this strip at this place.
+  void own_hiss() {
+    const int place = static_cast<int>(param(club_mixer::kPlace) + 0.5f);
+    if (hiss_of_ == kit::hiss_seed(tolerance_, place, 0)) return;
+    hiss_of_ = kit::hiss_seed(tolerance_, place, 0);
+    for (int c = 0; c < 2; ++c) hiss_[c].init(sample_rate(), kit::hiss_seed(tolerance_, place, c));
+    set_hiss(false);
   }
 
   // Everything where it is wanted, at once: before the first sound, and for
@@ -230,6 +256,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     for (club_mixer_dsp::Hand& hand : hand_) hand.snap();
     places_.set(static_cast<int>(param(club_mixer::kPlace) + 0.5f), false);
     heats();
+    crowd_.reset();
     sweep_.snap();
     control(true);
   }
@@ -404,7 +431,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   static constexpr double kOctave = 0.16609640474436813;  // of a dB
   static constexpr float kFaderRail = 3.0f, kMiddleRail = 2.0f;
   static constexpr float kFaderOdd = 0.005f;
-  static constexpr float kGiveBack = 0.5f, kMostGive = 1.3f;
+  static constexpr float kGiveBack = 0.2f, kMostGive = 1.3f;
 
   kit::Smoother drive_, share_, push_, output_, own_gain_[2];
   kit::Smoother own_corner_[4];  // lows left and right, highs left and right
@@ -421,6 +448,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   club_mixer_dsp::Isolator isolator_;
   club_mixer_dsp::Amplifiers amplifiers_;
   club_mixer_dsp::Booth booth_;
+  kit::Character<club_mixer_dsp::Crowd> crowd_;
   club_mixer_dsp::Coil coil_;
   club_mixer_dsp::Way way_;
   club_mixer_dsp::Load body_, floor_;
@@ -429,6 +457,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   kit::Iron iron_;
   kit::StripTolerance tolerance_;
   kit::Hiss hiss_[2];
+  uint64_t hiss_of_ = 0;
   kit::ControlClock clock_;
   kit::IdleGate idle_;
   int period_ = 16;

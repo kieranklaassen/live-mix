@@ -187,6 +187,10 @@ export const CASSETTE_DESK_METERS = {
   turn: { id: 3, name: 'Level turned', unit: 'dB', display: true },
   dull: { id: 4, name: 'Highs worn off', unit: '', display: true },
   through: { id: 5, name: 'Hiss let through', unit: '', display: true },
+  deepBy: { id: 6, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 7, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 8, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 9, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const CASSETTE_DESK_DEVICE = defineWasmDevice({

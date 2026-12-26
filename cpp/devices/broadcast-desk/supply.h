@@ -29,6 +29,7 @@
 #include <cmath>
 
 #include "../../kit/math.h"
+#include "../../kit/regions.h"
 
 namespace livemix {
 namespace broadcast {
@@ -41,22 +42,24 @@ class Supply {
     sink_ = 1.0f - std::exp(-kTick / (kSinkSeconds * sample_rate));
     rise_ = 1.0f - std::exp(-kTick / (kRiseSeconds * sample_rate));
     choke_ = 1.0f - std::exp(-kTick / (kChokeSeconds * sample_rate));
+    highest_.init(sample_rate / kTick);
     reset();
   }
   void reset() {
     drawn_ = 0.0f;
+    highest_.reset();
     load_ = passed_ = 0.0f;
     gain_ = target_ = 1.0f;
     slope_ = 0.0f;
     rail_ = 1.0f, sunk_ = 0.0f;
   }
 
-  void add(float left, float right) { drawn_ += std::fabs(left) + std::fabs(right); }
+  void add(float left, float right) { drawn_ = kit::max(drawn_, std::fabs(left) + std::fabs(right)); }
 
   // `soft` 0 to 12: the loss at full scale is 1 / (1 + soft), so 1 is 6 dB.
   void tick(float soft) {
     // 1 for a sine at full scale on both sides.
-    const float now = drawn_ * (0.5f * kit::kHalfPi / kTick);
+    const float now = 0.5f * highest_.take(drawn_);
     drawn_ = 0.0f;
     passed_ += (now - passed_) * choke_;
     if (passed_ < 1.0e-6f) passed_ = 0.0f;
@@ -89,6 +92,7 @@ class Supply {
   static constexpr float kRail = 0.3f;
   static constexpr float kHomeLoad = 0.15f;  // what a mix at -18 dBFS draws
 
+  kit::Highest highest_;
   float sink_ = 0.0f, rise_ = 0.0f, choke_ = 0.0f;
   float drawn_ = 0.0f, load_ = 0.0f, passed_ = 0.0f, gain_ = 1.0f, target_ = 1.0f, slope_ = 0.0f;
   float rail_ = 1.0f, sunk_ = 0.0f;

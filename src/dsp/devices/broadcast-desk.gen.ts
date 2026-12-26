@@ -135,7 +135,7 @@ export const BROADCAST_DESK_PARAMS = {
     name: 'Lean',
     min: 0,
     max: 1,
-    default: 0.25,
+    default: 0.12,
     taper: 'linear',
     unit: '',
     description:
@@ -250,6 +250,10 @@ export const BROADCAST_DESK_METERS = {
   flux: { id: 2, name: 'Flux of the output iron', unit: '', display: true },
   turn: { id: 3, name: 'What the desk makes of the level', unit: 'dB', display: true },
   stands: { id: 4, name: 'Level at the limiter', unit: '', display: true },
+  deepBy: { id: 5, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 6, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 7, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 8, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const BROADCAST_DESK_DEVICE = defineWasmDevice({

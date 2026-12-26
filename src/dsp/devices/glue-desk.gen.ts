@@ -283,6 +283,10 @@ export const GLUE_DESK_METERS = {
   turn: { id: 3, name: 'Level turned by', unit: 'dB', display: true },
   kept: { id: 4, name: 'Hold that stays', unit: 'dB', display: true },
   bent: { id: 5, name: 'Bent', unit: '', display: true },
+  deepBy: { id: 6, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 7, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 8, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 9, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const GLUE_DESK_DEVICE = defineWasmDevice({

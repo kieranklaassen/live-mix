@@ -396,8 +396,15 @@ class SumBus {
 // desk can sleep and a pause between two songs is silence. Runs at the
 // device's own rate, added after kit::Twice; 8 ns a sample.
 //
-//   hiss_[c].init(sample_rate(), tolerance.seed + c);  hiss_[c].set(param(kHiss), 1.0f, primed());
+// Every side of every strip at every place hisses by itself (hiss_seed): many
+// that were alike would add up as one sound in the middle and not as a crowd.
+//
+//   hiss_[c].init(sample_rate(), kit::hiss_seed(tolerance, place, c));  hiss_[c].set(param(kHiss), 1.0f, primed());
 //   out[c] += hiss_[c].process(in_left != 0.0f || in_right != 0.0f);
+inline uint64_t hiss_seed(const StripTolerance& own, int place, int side) {
+  return 8u * static_cast<uint64_t>(own.seed) + 2u * static_cast<uint64_t>(place) + static_cast<uint64_t>(side);
+}
+
 class Hiss {
  public:
   static constexpr float kHoldSeconds = 1.5f;

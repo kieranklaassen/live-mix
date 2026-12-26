@@ -194,6 +194,10 @@ export const VALVE_DESK_METERS = {
   softening: { id: 0, name: 'Softening', unit: 'dB' },
   supply: { id: 1, name: 'Supply sag', unit: 'dB', display: true },
   lean: { id: 2, name: 'Valves filled', unit: '', display: true },
+  deepBy: { id: 3, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 4, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 5, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 6, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const VALVE_DESK_DEVICE = defineWasmDevice({

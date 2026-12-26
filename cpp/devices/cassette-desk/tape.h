@@ -173,7 +173,7 @@ class Tape {
     const kit::Two top = kit::over(kit::size_of(over_the_split(first, &under_)), kit::size_of(over_the_split(then, &under_)));
     under_ = kit::size_of(under_) < 1.0e-15 ? kit::two(0.0) : under_;
     const kit::Two air = kit::root_of(kit::under(air_.take(air_peaks_.take(top)) * (1.0 / kAir), kit::two(1.0)));
-    dull_ = kRub * rubbed * rubbed * rubbed + kShut * b * (1.0 - air);
+    dull_ = kRub * rubbed * rubbed * rubbed + (kShut + kShutsMore * b) * b * (1.0 - air);
   }
 
   // Twice a sample, in place: onto the tape and off it. `share` fades it all.
@@ -214,9 +214,9 @@ class Tape {
   }
 
   static constexpr float kFlux = 0.36f;
-  static constexpr double kRub = 36.0;
+  static constexpr double kRub = 14.0;
   static constexpr double kAir = 0.03;   // the highs over which their own opening stands open
-  static constexpr double kShut = 1.6;  // how far off the head it feels where there are none
+  static constexpr double kShut = 0.75, kShutsMore = 0.85;  // how far off the head it feels where there are none
 
   float rate_ = 48000.0f, breathing_ = 0.0f;
   double load_ = 0.1, split_ = 0.5, hold_ = 0.5;

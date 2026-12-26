@@ -40,6 +40,7 @@
 #include "console.h"
 #include "deck.h"
 #include "params.gen.h"
+#include "small_box.h"
 #include "tape.h"
 
 namespace livemix {
@@ -51,6 +52,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
 
   void init(float sample_rate) {
     using namespace cassette_desk;
+    using cassette_desk_dsp::SmallBox;
     init_base(sample_rate, kParamMin, kParamMax, kParamDefault);
     kit::SineTable::init();
     const float sr = this->sample_rate();
@@ -64,6 +66,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     adding_.init(sr);
     tape_.init(sr);
     supply_.init(sr);
+    box_.init(sr, SmallBox::kLowsHz, SmallBox::kMiddleHz, SmallBox::kHighsHz);
     contact_.init(sr);
     band_.init(sr);
     bleed_.init(sr);
@@ -142,6 +145,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
         band_.process(&l, &r);
       }
 
+      box_.process(&l, &r, all_.share, all_.in);
       const float output = output_.next() * lift_ * kit::lerp(1.0f, sag_, leaning_);
       l *= output * (1.0f + all_.share * own_gain_[0].next());
       r *= output * (1.0f + all_.share * own_gain_[1].next());
@@ -159,6 +163,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
   // 5, how much of its hiss comes through, 1 for one tape at home level. All
   // are 0 at rest.
   float meter(int index) const {
+    if (index >= 6) return box_.turned(index - 6);
     if (idle_.asleep()) return 0.0f;
     if (index == 0) {
       const float tape = 1.0f + tape_share_ * (kit::min(tape_.held(0), tape_.held(1)) - 1.0f);
@@ -175,12 +180,14 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     return 0.0f;
   }
 
+  // For the harness: the circuit by itself, with the balance it is given left alone.
+  void circuit_alone() { box_.hold_still(); }
+
  private:
   static constexpr int kPeriod = cassette_desk_dsp::kTick;
   static constexpr float kGlideSeconds = 0.02f;
   static constexpr float kHoldSeconds = 2.0f;
   static constexpr float kCeiling = 16.0f;
-  static constexpr uint64_t kHissSeed = 0x3C6EF372FE94F82Bull;
   static constexpr double kRail = 2.0;   // where the small amplifiers are cut off, about
   static constexpr float kGive = 0.24f;  // the supply: 1.5 dB with both sides at 0 dBFS
 
@@ -197,6 +204,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
       case kPlace:
         places_.set(choice(kPlace), primed());
         on_.set(tape_runs(), primed());
+        box_.set_place(choice(kPlace));
         break;
       case kTape: on_.set(tape_runs(), primed()); break;
       case kStrip: {
@@ -251,11 +259,11 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
                              &wow_, &wear_, &passes_, &leak_, &on_, &edge_})
       s->snap(s->target);
     places_.set(choice(cassette_desk::kPlace), false);
-    // No two strips hiss alike, or a desk of them would hiss as one.
-    if (hiss_of_ != tolerance_.seed) {
-      hiss_of_ = tolerance_.seed;
+    // Each side of each strip at each place hisses by itself.
+    if (hiss_of_ != kit::hiss_seed(tolerance_, choice(cassette_desk::kPlace), 0)) {
+      hiss_of_ = kit::hiss_seed(tolerance_, choice(cassette_desk::kPlace), 0);
       for (int c = 0; c < 2; ++c) {
-        hiss_[c].init(sample_rate(), kHissSeed + 2 * static_cast<uint64_t>(hiss_of_) + static_cast<uint64_t>(c));
+        hiss_[c].init(sample_rate(), hiss_of_ + static_cast<uint64_t>(c));
         hiss_[c].set(hiss_db_, kHissTilt, false);
       }
     }
@@ -263,6 +271,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     band_.snap();
     jump_ = kit::Two{};
     turned_ = true;
+    box_.reset();
     known_drive_ = -1.0f;
     control();
     heats();
@@ -437,7 +446,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
 
   static constexpr float kLowHz = 100.0f;
   static constexpr float kHighHz = 10000.0f;
-  static constexpr float kHold = 0.42f;
+  static constexpr float kHold = 0.395f;
   static constexpr float kHissTilt = 1.5f;
   static constexpr double kFlaw = 3.5;
 
@@ -452,6 +461,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
   cassette_desk_dsp::SmallAmp input_, adding_;
   cassette_desk_dsp::Tape tape_;
   cassette_desk_dsp::SmallSupply supply_;
+  kit::Character<cassette_desk_dsp::SmallBox> box_;
   cassette_desk_dsp::Contact contact_;
   cassette_desk_dsp::Band band_;
   cassette_desk_dsp::Motor motor_;
@@ -466,7 +476,7 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
 
   int64_t count_ = 0;  // samples since init, asleep or not
   kit::Two late_ = {}, late_step_ = {}, away_ = {}, away_step_ = {}, jump_ = {};
-  uint32_t hiss_of_ = 0;
+  uint64_t hiss_of_ = 0;
   float hiss_db_ = -120.0f;
   float lift_ = 1.0f, tape_share_ = 0.0f, fast_now_ = 1.0f, near_ = 0.0f, times_ = 1.0f, sag_ = 1.0f, leaning_ = 0.0f;
   bool equalising_ = false, taped_ = false, leaking_ = false, hissing_ = false, turned_ = true, resting_ = true;

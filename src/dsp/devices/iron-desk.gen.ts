@@ -165,6 +165,10 @@ export const IRON_DESK_METERS = {
   forward: { id: 4, name: 'Forward', unit: '', display: true },
   rounded: { id: 5, name: 'Rounded', unit: '', display: true },
   bent: { id: 6, name: 'Bent', unit: '', display: true },
+  deepBy: { id: 7, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 8, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 9, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 10, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const IRON_DESK_DEVICE = defineWasmDevice({

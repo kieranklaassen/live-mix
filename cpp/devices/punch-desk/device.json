@@ -41,6 +41,30 @@
       "key": "ring",
       "name": "Ring of the iron",
       "display": true
+    },
+    {
+      "key": "deepBy",
+      "name": "Deep lows turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "thickBy",
+      "name": "Low middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleBy",
+      "name": "Middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "topBy",
+      "name": "Highs turned",
+      "unit": "dB",
+      "display": true
     }
   ],
   "params": [
@@ -253,7 +277,13 @@
       "highAt": 2,
       "shelves": 1
     },
-    "Air on top": { "low": -3, "lowAt": 3, "high": 9, "highAt": 3, "shelves": 1 },
+    "Air on top": {
+      "low": -3,
+      "lowAt": 3,
+      "high": 9,
+      "highAt": 3,
+      "shelves": 1
+    },
     "Small speaker": {
       "gain": 12,
       "low": -12,
@@ -278,7 +308,13 @@
       "iron": 0.7,
       "output": -2
     },
-    "Sum, a little hot": { "place": 2, "gain": 7, "high": 3, "highAt": 3, "snap": 0.8 },
+    "Sum, a little hot": {
+      "place": 2,
+      "gain": 7,
+      "high": 3,
+      "highAt": 3,
+      "snap": 0.8
+    },
     "Sum, pushed": {
       "place": 2,
       "gain": 8,

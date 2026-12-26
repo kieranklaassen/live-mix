@@ -187,6 +187,10 @@ export const PUNCH_DESK_METERS = {
   lean: { id: 3, name: 'Amplifier filled', unit: '', display: true },
   lift: { id: 4, name: 'Front on top', unit: 'dB', display: true },
   ring: { id: 5, name: 'Ring of the iron', unit: '', display: true },
+  deepBy: { id: 6, name: 'Deep lows turned', unit: 'dB', display: true },
+  thickBy: { id: 7, name: 'Low middle turned', unit: 'dB', display: true },
+  middleBy: { id: 8, name: 'Middle turned', unit: 'dB', display: true },
+  topBy: { id: 9, name: 'Highs turned', unit: 'dB', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const PUNCH_DESK_DEVICE = defineWasmDevice({

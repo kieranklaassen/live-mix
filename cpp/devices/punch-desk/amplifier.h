@@ -63,14 +63,16 @@ inline kit::StageSpec amplifier_of(const kit::SideTolerance& own, float guard) {
   return spec;
 }
 
-// The output iron: a small core with a step-up, which a full level fills in
-// the middle lows, not only in the deepest. Its low corner has no bump, and
+// The output iron: a core with a step-up. Half way a full level fills it in the
+// deepest lows alone, 28 Hz and under; at the top it is a small one that is full
+// from the middle lows down. Its low corner has no bump, and
 // is the higher the further the winding steps up: 7 Hz half way, so that the
 // front of a low drum does not droop, and 36 at the top, where the lows are
 // short.
 inline kit::IronSpec output_iron(float step) {
   kit::IronSpec spec;
-  spec.full_hz = 64.0f;
+  const float steps = step * step;
+  spec.full_hz = 17.0f + steps * (40.0f + 15.0f * steps);
   spec.soft = 1.0f;
   spec.lag = 0.0002f;
   spec.low_hz = 3.0f + 33.0f * step * step * step;

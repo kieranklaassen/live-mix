@@ -272,9 +272,10 @@ class Band {
     curve_[0].bell(45.0f * std::exp2(fast) * low, bump, 0.85f);
     curve_[1].low_cut(28.0f * low * std::sqrt(std::sqrt(times)), 0.8f);
     // Two cuts in a row, set so that 3 dB for each pass are gone at `top`, and
-    // a little more for each copy of a copy.
+    // a little more for each copy of a copy: more of that at the fast speed,
+    // whose top is the longer one.
     const float top = kSlowTop * std::exp2(fast * kFasterTop) * high;
-    const float lost = std::pow(10.0f, 0.15f * times * (1.0f + 0.02f * kit::max(times - 1.0f, 0.0f))) - 1.0f;
+    const float lost = std::pow(10.0f, 0.15f * times * (1.0f + (0.02f + 0.05f * fast) * kit::max(times - 1.0f, 0.0f))) - 1.0f;
     const float at = top / std::sqrt(std::sqrt(lost));
     top_.set(at);
   }
@@ -287,9 +288,9 @@ class Band {
   }
 
  private:
-  static constexpr float kBump = 2.6f;
+  static constexpr float kBump = 1.8f;
   static constexpr float kSlowTop = 8200.0f;  // 3 dB down after one pass
-  static constexpr float kFasterTop = 0.68f;  // and 13 kHz at the fast speed
+  static constexpr float kFasterTop = 0.96f;  // and 15 kHz at the fast speed, with all that lies behind
 
   kit::Curve curve_[2];
   kit::Section of_[2];

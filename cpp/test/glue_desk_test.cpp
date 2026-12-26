@@ -4,6 +4,7 @@
 // together with slow fronts let through, its channels grab, and its equaliser
 // reaches every pitch.
 
+#include "desk_test_whole.h"
 #include "glue_desk_measure.h"
 #include "glue_desk_smooth.h"
 #include "glue_desk_test_breath.h"
@@ -29,9 +30,11 @@ void test_none_is_a_wire() {
     }
     EXPECT(off == 0.0, SAY("a %s at no amount is the input 31 samples late, bit for bit (off by %g)", place_name(place), off));
   }
-  // A trace of it is a trace: no step on the way to none.
-  const double trace = db(rms(through(x, {{kPlace, 2}, {kAmount, 0.02f}, {kGain, 12}}).left) / rms(x.left));
-  EXPECT(std::fabs(trace) < 0.1, SAY("and next to none is next to that (%.3f dB)", trace));
+  // A trace of it is a trace: no step on the way to none. So
+  // little of it hears itself as soft and is brought up by 9 dB and more, and a
+  // hundredth of what that adds is 0.2.
+  const double trace = db(rms(through(x, {{kPlace, 2}, {kAmount, 0.01f}, {kGain, 12}}).left) / rms(x.left));
+  EXPECT(std::fabs(trace) < 0.2, SAY("and next to none is next to that (%.3f dB)", trace));
 }
 
 double width(const Stereo& s) {
@@ -257,6 +260,25 @@ void test_hiss() {
   render(desk(), 6.0f, kRate);
   EXPECT(peak(render(desk(), 0.5f, kRate).left) == 0.0, "it is gone with the sound");
 }
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<GlueDesk, glue_desk::Together> whole(desk(), "glue-desk", kPlace, kGain, 6);
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(kStrip, kHiss, 1.0f);
+  // Together: the whole of a sound goes down and comes back as one.
+  for (int place = 1; place < 3; ++place) {
+    const double soft = whole.turned(place, 700.0f, -34.0f), loud = whole.turned(place, 700.0f, -4.0f);
+    const double top_soft = whole.turned(place, 9000.0f, -34.0f);
+    EXPECT(soft - loud > (place == 1 ? 6.0 : 3.5) && soft - loud < 13.0, SAY("a %s brings a soft tone to %+.2f dB and a loud one to %+.2f", place_name(place), soft, loud));
+    EXPECT(top_soft > whole.turned(place, 9000.0f, 0.0f), SAY("and the highs go with it (%+.2f)", top_soft));
+  }
+  // Narrow and wide at once.
+  const double low = whole.wider(2, 45.0f);
+  const double high = whole.wider(2, 12000.0f);
+  EXPECT(low < -4.0 && high > 1.5, SAY("the sum has the sides %+.2f dB in the lows and %+.2f in the highs", low, high));
+}
+
 }  // namespace
 
 int main() {
@@ -267,8 +289,9 @@ int main() {
   spec.maxs = kParamMax;
   spec.defaults = kParamDefault;
   spec.tail_seconds = 6.0f;
-  // Output and Make-up add up to 30 dB, and the equaliser what its bands lift.
-  spec.max_peak = 50.0f;
+  // Output and Make-up add up to 30 dB, the equaliser what its bands lift, and
+  // the balance of the whole, behind the amplifiers, up to 2 dB more at the sum.
+  spec.max_peak = 60.0f;
   check_effect(desk(), spec, kRate);
 
   test_none_is_a_wire();
@@ -295,6 +318,16 @@ int main() {
   test_no_knob_clicks();
   test_blocks_and_rates();
   test_bad_input();
+
+  circuit_alone = false;
+  test_none_is_a_wire();
+  test_a_drive_that_falls();
+  test_it_wakes_as_it_began();
+  test_hiss_is_each_strips_own();
+  test_no_knob_clicks();
+  test_blocks_and_rates();
+  test_bad_input();
+  test_the_whole_desk();
   test_cost();
   return finish("glue-desk");
 }
