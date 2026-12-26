@@ -814,7 +814,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'glints', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'glitch', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
   { id: 'glitch-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'glue-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'glue-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'graft', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'grain-cloud', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 10 },
   { id: 'grain-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
