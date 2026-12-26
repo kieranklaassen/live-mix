@@ -375,7 +375,7 @@ export const STRING_SECTION_DESCRIPTOR = wasmDeviceDescriptor(STRING_SECTION_DEV
       volume: 3,
     },
     'Pulse of short bows': { way: 2, attack: 0.02, apart: 0.3, swell: 0.75, room: 0.2, volume: 5 },
-    'Thrown and ringing': { way: 3, swell: 0.6, room: 0.25, apart: 0.4, volume: 9 },
+    'Thrown and ringing': { way: 3, swell: 0.47, room: 0.25, apart: 0.4, volume: 9 },
     Pizzicato: { way: 5, basses: 1, swell: 0.7, room: 0.35, volume: -2 },
     'Tremolo fear': {
       way: 4,
