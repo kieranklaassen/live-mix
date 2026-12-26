@@ -23,12 +23,6 @@
       "display": true
     },
     {
-      "key": "bassesFrontBow",
-      "name": "Basses, front: place along the hair",
-      "unit": "",
-      "display": true
-    },
-    {
       "key": "bassesBackNote",
       "name": "Basses, back: note",
       "unit": "",
@@ -37,12 +31,6 @@
     {
       "key": "bassesBackLevel",
       "name": "Basses, back: loudness",
-      "unit": "",
-      "display": true
-    },
-    {
-      "key": "bassesBackBow",
-      "name": "Basses, back: place along the hair",
       "unit": "",
       "display": true
     },
@@ -59,12 +47,6 @@
       "display": true
     },
     {
-      "key": "cellosFrontBow",
-      "name": "Cellos, front: place along the hair",
-      "unit": "",
-      "display": true
-    },
-    {
       "key": "cellosBackNote",
       "name": "Cellos, back: note",
       "unit": "",
@@ -73,12 +55,6 @@
     {
       "key": "cellosBackLevel",
       "name": "Cellos, back: loudness",
-      "unit": "",
-      "display": true
-    },
-    {
-      "key": "cellosBackBow",
-      "name": "Cellos, back: place along the hair",
       "unit": "",
       "display": true
     },
@@ -95,12 +71,6 @@
       "display": true
     },
     {
-      "key": "violasFrontBow",
-      "name": "Violas, front: place along the hair",
-      "unit": "",
-      "display": true
-    },
-    {
       "key": "violasBackNote",
       "name": "Violas, back: note",
       "unit": "",
@@ -109,12 +79,6 @@
     {
       "key": "violasBackLevel",
       "name": "Violas, back: loudness",
-      "unit": "",
-      "display": true
-    },
-    {
-      "key": "violasBackBow",
-      "name": "Violas, back: place along the hair",
       "unit": "",
       "display": true
     },
@@ -131,12 +95,6 @@
       "display": true
     },
     {
-      "key": "secondsFrontBow",
-      "name": "Second violins, front: place along the hair",
-      "unit": "",
-      "display": true
-    },
-    {
       "key": "secondsBackNote",
       "name": "Second violins, back: note",
       "unit": "",
@@ -145,12 +103,6 @@
     {
       "key": "secondsBackLevel",
       "name": "Second violins, back: loudness",
-      "unit": "",
-      "display": true
-    },
-    {
-      "key": "secondsBackBow",
-      "name": "Second violins, back: place along the hair",
       "unit": "",
       "display": true
     },
@@ -167,12 +119,6 @@
       "display": true
     },
     {
-      "key": "firstsFrontBow",
-      "name": "First violins, front: place along the hair",
-      "unit": "",
-      "display": true
-    },
-    {
       "key": "firstsBackNote",
       "name": "First violins, back: note",
       "unit": "",
@@ -185,8 +131,242 @@
       "display": true
     },
     {
-      "key": "firstsBackBow",
-      "name": "First violins, back: place along the hair",
+      "key": "bassesBow1",
+      "name": "Basses, player 1: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow2",
+      "name": "Basses, player 2: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow3",
+      "name": "Basses, player 3: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow4",
+      "name": "Basses, player 4: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow5",
+      "name": "Basses, player 5: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow6",
+      "name": "Basses, player 6: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow7",
+      "name": "Basses, player 7: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBow8",
+      "name": "Basses, player 8: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow1",
+      "name": "Cellos, player 1: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow2",
+      "name": "Cellos, player 2: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow3",
+      "name": "Cellos, player 3: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow4",
+      "name": "Cellos, player 4: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow5",
+      "name": "Cellos, player 5: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow6",
+      "name": "Cellos, player 6: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow7",
+      "name": "Cellos, player 7: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBow8",
+      "name": "Cellos, player 8: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow1",
+      "name": "Violas, player 1: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow2",
+      "name": "Violas, player 2: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow3",
+      "name": "Violas, player 3: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow4",
+      "name": "Violas, player 4: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow5",
+      "name": "Violas, player 5: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow6",
+      "name": "Violas, player 6: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow7",
+      "name": "Violas, player 7: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBow8",
+      "name": "Violas, player 8: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow1",
+      "name": "Second violins, player 1: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow2",
+      "name": "Second violins, player 2: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow3",
+      "name": "Second violins, player 3: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow4",
+      "name": "Second violins, player 4: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow5",
+      "name": "Second violins, player 5: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow6",
+      "name": "Second violins, player 6: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow7",
+      "name": "Second violins, player 7: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBow8",
+      "name": "Second violins, player 8: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow1",
+      "name": "First violins, player 1: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow2",
+      "name": "First violins, player 2: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow3",
+      "name": "First violins, player 3: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow4",
+      "name": "First violins, player 4: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow5",
+      "name": "First violins, player 5: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow6",
+      "name": "First violins, player 6: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow7",
+      "name": "First violins, player 7: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBow8",
+      "name": "First violins, player 8: place along the hair",
       "unit": "",
       "display": true
     }

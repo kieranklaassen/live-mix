@@ -181,18 +181,19 @@ inline void StringSection::process(int frames) {
   idle_.settle(output_peak(frames), frames);
 }
 
-// What the eye may want: for each row, from the basses at the back to the first
-// violins in front, the note it is on, how loud it is and where its bows are.
+// What the eye may want, from the basses at the back to the first violins in front: of
+// each four who sit together the note of the first and how loud they are, and then of
+// each of the forty the place of the bow.
 inline float StringSection::meter(int index) const {
   using namespace string_section;
-  if (index < 0 || index >= 3 * kRowsInAll || !live_) return 0.0f;
-  const Row& row = rows_[index / 3];
-  const Player& one = row.players[0];
-  switch (index % 3) {
-    case 0: return row.awake() && one.sounds() ? one.note() : 0.0f;
-    case 1: return row.awake() ? row.level() : 0.0f;
-    default: return one.bow_at();
+  if (index < 0 || !live_) return 0.0f;
+  if (index >= 2 * kRowsInAll) {
+    const int chair = index - 2 * kRowsInAll;
+    return chair < 4 * kRowsInAll ? rows_[chair / 4].players[chair % 4].bow_at() : 0.0f;
   }
+  const Row& row = rows_[index / 2];
+  if (index % 2 == 1) return row.awake() ? row.level() : 0.0f;
+  return row.awake() && row.players[0].sounds() ? row.players[0].note() : 0.0f;
 }
 
 }  // namespace livemix

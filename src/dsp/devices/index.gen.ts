@@ -1009,7 +1009,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'stretch', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 24 },
   { id: 'string-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'string-machine', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'string-section', instrument: true, samples: false, zones: false, meters: 30, memoryMb: 8 },
+  { id: 'string-section', instrument: true, samples: false, zones: false, meters: 60, memoryMb: 8 },
   { id: 'struck-filters', instrument: true, samples: false, zones: false, meters: 36, memoryMb: 4 },
   { id: 'sub-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'sustainer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },

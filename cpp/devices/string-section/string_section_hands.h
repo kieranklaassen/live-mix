@@ -271,6 +271,7 @@ inline void Player::step(const Asked& ask, const Felt* felt, float gain, float d
   if (felt->pressed && way_kind_ == kPlucked) held_ += (0.15f + 1.2f * felt->press - held_) * own;
   hand(ask, dt);
   arm(ask, gain, dt);
+  watch_bow(dt);
 }
 
 inline void Player::accent(float db, float seconds) {
@@ -321,6 +322,20 @@ inline void Player::hand(const Asked& ask, float dt) {
   } else {
     sway_ = 0.0f;
   }
+}
+
+// Keeps the place along the hair for the readings, and changes nothing that is heard. A
+// long bow is counted by its hair, a short one by the way it goes; and a bow in the air
+// comes back to its middle.
+inline void Player::watch_bow(float dt) {
+  if (on_ && trembles_) {
+    hair_at_ = hair_ / kHair;
+  } else if (on_ && (way_kind_ == kJoined || way_kind_ == kEachBow)) {
+    hair_at_ = way_ > 0.0f ? hair_ / kHair : 1.0f - hair_ / kHair;
+  } else {
+    hair_at_ += on_ ? speed_ * dt / 0.65f : (0.5f - hair_at_) * min(1.0f, 4.0f * dt);
+  }
+  hair_at_ = clamp(hair_at_, 0.01f, 0.99f);
 }
 
 inline void Player::arm(const Asked& ask, float gain, float dt) {

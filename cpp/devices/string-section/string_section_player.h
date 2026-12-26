@@ -145,7 +145,9 @@ class Player {
   float note() const { return static_cast<float>(kKinds[group_].open[string_]) + at_; }
   float way() const { return way_; }
   float goal() const { return cue_ != kNothing ? cue_note_ : static_cast<float>(kKinds[group_].open[string_]) + to_; }
-  float bow_at() const { return on_ ? (way_ > 0.0f ? hair_ / kHair : 1.0f - hair_ / kHair) : 0.0f; }
+  // For whoever watches: the place along the hair that is at the string, from the hand,
+  // 0, to the tip, 1; and the same below nothing while the bow is off the string.
+  float bow_at() const { return on_ && weight_ > 0.0f ? hair_at_ : -hair_at_; }
   // Told once a note how much the wood gives of it against its other notes, a player
   // leans in or holds back by most of that.
   bool asks_wood() const { return asks_wood_; }
@@ -186,6 +188,7 @@ class Player {
   void begin(const Asked& ask);
   void join(const Asked& ask, bool turns);
   void leans();
+  void watch_bow(float dt);
   void new_bow(float loose);
   void accent(float db, float seconds);
   int choose_string(float note, bool stays);
@@ -208,6 +211,7 @@ class Player {
   Gesture cue_gesture_, plan_;
   // The right arm.
   bool on_ = false, lifting_ = false, turning_ = false, trembles_ = false, choked_ = false, snaps_ = false, heard_turn_ = false;
+  float hair_at_ = 0.5f;  // only to be looked at
   int way_kind_ = kJoined;
   float way_ = 1.0f, towards_ = 1.0f, since_ = 0.0f, since_turn_ = 0.0f, note_age_ = 0.0f, hair_ = 0.0f, turned_from_ = 0.0f, turn_long_ = 0.05f;
   float speed_ = 0.0f, weight_ = 0.0f, away_ = 0.0f, attack_ = 0.1f, dynamic_ = 0.0f, down_ = 0.0f, arch_ = 1.0f, fade_ = 1.0f, bite_ = 0.0f, scratch_ = 0.5f;
