@@ -143,7 +143,7 @@ inline void SoloCello::wake() {
     voice.designed_hz = voice.designed_ring = 0.0f;
     voice.designed_edge = voice.evened_for = 0.0f;
     voice.evened = voice.evened_to = 1.0f;
-    voice.level = voice.bowed = voice.ear_time = 0.0f;
+    voice.level = voice.seen = voice.bowed = voice.ear_time = 0.0f;
     voice.place = 0.1f;
     voice.speed = voice.speed_step = voice.weight = voice.weight_step = 0.0f;
     rough_ = scrape_ = rumble_ = 0.0f;
@@ -190,6 +190,7 @@ inline void SoloCello::step_voice(int v) {
   const BowedString::Make& make = makes_[v];
   const float n = 1.0f / static_cast<float>(clock_.period);
   voice.level = voice.string.take_level();
+  voice.seen = kit::max(voice.level, voice.seen * (1.0f - kit::min(1.0f, 18.0f * dt_)));
 
   // Once a note has rung out and its key is up the finger goes too, and the
   // string hangs there as it is tuned, for the others to stir.
@@ -440,6 +441,10 @@ inline void SoloCello::process(int frames) {
   idle_.settle(output_peak(frames), frames);
 }
 
+// What the bow and the hands do, for the eye. First the newest note alone; then
+// all four strings, from the low one up: how far each swings, how much of it
+// sounds past the finger, and with how many newtons the bow lies on it; then
+// where the bow stands, the wood, and the wave on the newest string.
 inline float SoloCello::meter(int index) const {
   const Voice& voice = voices_[newest_];
   switch (index) {
@@ -450,8 +455,29 @@ inline float SoloCello::meter(int index) const {
     case 4: return 1.0f - 1.0f / kit::max(voice.hz / makes_[newest_].open_hz, 1.0f);
     case 5: return voice.level;
     case 6: return voice.arm.slips();
-    default: return 0.0f;
+    default: break;
   }
+  index -= kNewest;
+  if (index < 0) return 0.0f;
+  if (index < 3 * kVoices) {
+    const int v = index / 3;
+    const Voice& one = voices_[v];
+    if (index % 3 == 0) return one.runs && live_ ? one.seen : 0.0f;
+    if (index % 3 == 1) return kit::min(1.0f, makes_[v].open_hz / kit::max(one.meant, 1.0f));
+    return one.arm.on() ? one.weight : 0.0f;
+  }
+  index -= 3 * kVoices;
+  if (index == 0) return voice.place;
+  --index;
+  // The low resonances one by one, and the crowd over them in two parts.
+  if (index < kWoods) {
+    const int low = kWoods - 2;
+    if (index < low) return body_.swings(index, index == low - 1 ? solo_cello::Body::kLow : index + 1);
+    const int middle = solo_cello::Body::kLow + 34;
+    return index == low ? body_.swings(solo_cello::Body::kLow, middle) : body_.swings(middle, solo_cello::Body::kModes);
+  }
+  index -= kWoods;
+  return index < kShape && live_ && voice.runs ? voice.string.shape(index, kShape, voice.hz) : 0.0f;
 }
 
 }  // namespace livemix

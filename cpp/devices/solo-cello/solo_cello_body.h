@@ -217,6 +217,17 @@ class Body {
     *right = r[0] + r[1] + r[2] + r[3];
   }
 
+  // For a picture: how strongly the resonances swing now, those from `from` up
+  // to `to` together, as loud as they are heard.
+  float swings(int from, int to) const {
+    float sum = 0.0f;
+    for (int k = from; k < to; ++k) {
+      const float gain = left_[k] * left_[k] + right_[k] * right_[k];
+      sum += 0.5f * gain * (modes_.s1[k] * modes_.s1[k] + modes_.s2[k] * modes_.s2[k]);
+    }
+    return std::sqrt(sum);
+  }
+
   void settle() { modes_.settle(); }
   void silence() {
     modes_.silence();
@@ -231,10 +242,10 @@ class Body {
  private:
   static constexpr int kLearnt = 49;
   static constexpr float kKnown[kLearnt] = {
-      -6.1f, -2.3f, -4.1f, -1.8f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.8f, -0.2f, -2.0f,
-      -4.5f, -1.2f, -1.9f, -0.7f, -1.4f, 0.5f, -1.3f, -1.9f, 0.4f, -1.7f, 2.0f, 0.7f,
-      -2.0f, -0.4f, -1.1f, 1.6f, 0.2f, 1.1f, 0.5f, 0.1f, 1.6f, 0.1f, 3.4f, 1.2f,
-      -0.8f, 1.2f, 2.2f, 4.3f, 2.0f, 4.6f, 3.1f, 3.0f, 3.5f, -1.5f, 3.5f, 5.5f,
+      -6.1f, -2.3f, -4.1f, -1.8f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.7f, -0.2f, -2.1f,
+      -4.5f, -1.1f, -1.9f, -0.8f, -1.4f, 0.5f, -1.3f, -1.9f, 0.4f, -1.6f, 2.1f, 0.7f,
+      -2.0f, -0.3f, -1.0f, 1.6f, 0.2f, 1.1f, 0.5f, 0.1f, 1.6f, 0.0f, 3.3f, 1.1f,
+      -0.8f, 1.1f, 2.2f, 4.3f, 1.9f, 4.6f, 3.1f, 3.1f, 3.5f, -1.5f, 3.6f, 5.4f,
       2.4f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;

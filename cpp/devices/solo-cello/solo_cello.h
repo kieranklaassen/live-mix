@@ -48,6 +48,8 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
  private:
   static constexpr int kKeys = 64;
+  // Of the readings: those of the newest note alone, those of the wood, and the parts its wave is cut into.
+  static constexpr int kNewest = 7, kWoods = 12, kShape = 32;
   static constexpr float kStill = 2.0e-6f;  // metres a second: a string that does not move
   static constexpr float kRasp = 0.04f, kRumble = 2.0f, kSway = 2.8f, kHair = 0.6f, kAir = 2.4f;
   static constexpr float kSets = 0.35f;  // of the time a slip takes: how long the rosin needs to set
@@ -93,6 +95,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
     float open_hz = 0.0f;   // the string as it is tuned for this note
     float designed_hz = 0.0f, designed_ring = 0.0f, designed_edge = 0.0f;
     float level = 0.0f;     // of the wave at the bridge, over the last step
+    float seen = 0.0f;      // the same, held long enough for an eye; nothing that sounds reads it
     float place = 0.1f;     // of the bow, as a share of the sounding length
     float speed = 0.0f, speed_step = 0.0f, weight = 0.0f, weight_step = 0.0f;
     float gain = 0.0f, gain_step = 0.0f;  // into the body

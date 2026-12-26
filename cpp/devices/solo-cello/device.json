@@ -50,6 +50,348 @@
       "name": "Slips in each period",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "ringC",
+      "name": "How far the C string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopC",
+      "name": "Share of the C string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesC",
+      "name": "Weight of the bow on the C string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringG",
+      "name": "How far the G string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopG",
+      "name": "Share of the G string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesG",
+      "name": "Weight of the bow on the G string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringD",
+      "name": "How far the D string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopD",
+      "name": "Share of the D string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesD",
+      "name": "Weight of the bow on the D string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "ringA",
+      "name": "How far the A string swings",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "stopA",
+      "name": "Share of the A string that sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "liesA",
+      "name": "Weight of the bow on the A string",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "place",
+      "name": "The bow from the bridge, as a share of what sounds",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood1",
+      "name": "Wood at 97 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood2",
+      "name": "Wood at 138 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood3",
+      "name": "Wood at 174 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood4",
+      "name": "Wood at 204 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood5",
+      "name": "Wood at 238 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood6",
+      "name": "Wood at 283 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood7",
+      "name": "Wood at 340 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood8",
+      "name": "Wood at 402 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood9",
+      "name": "Wood at 470 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood10",
+      "name": "Wood at 540 and 596 Hz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood11",
+      "name": "Wood from 600 Hz to 1.2 kHz",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wood12",
+      "name": "Wood over that",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave1",
+      "name": "Wave on the string, part 1",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave2",
+      "name": "Wave on the string, part 2",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave3",
+      "name": "Wave on the string, part 3",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave4",
+      "name": "Wave on the string, part 4",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave5",
+      "name": "Wave on the string, part 5",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave6",
+      "name": "Wave on the string, part 6",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave7",
+      "name": "Wave on the string, part 7",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave8",
+      "name": "Wave on the string, part 8",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave9",
+      "name": "Wave on the string, part 9",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave10",
+      "name": "Wave on the string, part 10",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave11",
+      "name": "Wave on the string, part 11",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave12",
+      "name": "Wave on the string, part 12",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave13",
+      "name": "Wave on the string, part 13",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave14",
+      "name": "Wave on the string, part 14",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave15",
+      "name": "Wave on the string, part 15",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave16",
+      "name": "Wave on the string, part 16",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave17",
+      "name": "Wave on the string, part 17",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave18",
+      "name": "Wave on the string, part 18",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave19",
+      "name": "Wave on the string, part 19",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave20",
+      "name": "Wave on the string, part 20",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave21",
+      "name": "Wave on the string, part 21",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave22",
+      "name": "Wave on the string, part 22",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave23",
+      "name": "Wave on the string, part 23",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave24",
+      "name": "Wave on the string, part 24",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave25",
+      "name": "Wave on the string, part 25",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave26",
+      "name": "Wave on the string, part 26",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave27",
+      "name": "Wave on the string, part 27",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave28",
+      "name": "Wave on the string, part 28",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave29",
+      "name": "Wave on the string, part 29",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave30",
+      "name": "Wave on the string, part 30",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave31",
+      "name": "Wave on the string, part 31",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "wave32",
+      "name": "Wave on the string, part 32",
+      "unit": "",
+      "display": true
     }
   ],
   "experimental": true,
