@@ -119,12 +119,13 @@ class GlowOrgan : public kit::DeviceBase<glow_organ::kNumParams> {
     }
   }
 
-  // Supply sag, then the light of the twelve from C to B.
+  // Supply sag, then the light of the twelve from C to B: a fifth of what the
+  // contacts pass on, so that a key pressed further still shows in a full chord.
   float meter(int index) const {
     if (asleep_) return 0.0f;
     if (index == 0) return kit::clamp(supply_.sag(), 0.0f, 1.0f);
     if (index < 1 || index > 12) return 0.0f;
-    return kit::min(1.0f, keys_.glow(index - 1) * 0.8f);
+    return kit::min(1.0f, keys_.glow(index - 1) * 0.2f);
   }
 
  private:
