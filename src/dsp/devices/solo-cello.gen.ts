@@ -67,7 +67,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Attack',
     min: 0.02,
     max: 3,
-    default: 0.075,
+    default: 0.1,
     taper: 'log',
     unit: 's',
     description:
@@ -122,7 +122,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Vibrato delay',
     min: 0.03,
     max: 3,
-    default: 0.22,
+    default: 0.3,
     taper: 'log',
     unit: 's',
     description:
@@ -223,7 +223,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Room',
     min: 0,
     max: 1,
-    default: 0.18,
+    default: 0.28,
     taper: 'linear',
     unit: '',
     description:
@@ -234,7 +234,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Touch',
     min: 0,
     max: 1,
-    default: 0.6,
+    default: 0.7,
     taper: 'linear',
     unit: '',
     description:

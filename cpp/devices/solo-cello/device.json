@@ -100,7 +100,7 @@
       "name": "Attack",
       "min": 0.02,
       "max": 3,
-      "default": 0.075,
+      "default": 0.1,
       "taper": "log",
       "unit": "s",
       "description": "How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks."
@@ -145,7 +145,7 @@
       "name": "Vibrato delay",
       "min": 0.03,
       "max": 3,
-      "default": 0.22,
+      "default": 0.3,
       "taper": "log",
       "unit": "s",
       "description": "How long a note stands still before the finger begins to roll. The rolling then grows for about as long again."
@@ -217,7 +217,7 @@
       "name": "Room",
       "min": 0,
       "max": 1,
-      "default": 0.18,
+      "default": 0.28,
       "description": "The wooden room it is played in, from none to a small hall. It is always a short one."
     },
     {
@@ -225,7 +225,7 @@
       "name": "Touch",
       "min": 0,
       "max": 1,
-      "default": 0.6,
+      "default": 0.7,
       "description": "How much the strength of a key changes the bow: a hard key draws faster and leans in, a soft one hardly touches the string. At none every key is alike."
     },
     {

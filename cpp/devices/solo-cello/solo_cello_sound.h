@@ -18,7 +18,7 @@ inline void SoloCello::init(float sample_rate) {
   for (int v = 0; v < kVoices; ++v) dull_a_[v] = std::exp(-kit::kTwoPi * kRound[v] / inner_rate_);
   scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
   rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * 420.0f / inner_rate_);
-  rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 350.0f / inner_rate_);
+  rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 105.0f / inner_rate_);
   loud_up_ = 1.0f - std::exp(-1.0f / (0.0005f * rate));
   loud_down_ = 1.0f - std::exp(-1.0f / (0.25f * rate));
   clock_.reset(static_cast<int>(rate / 1500.0f + 0.5f));
@@ -77,8 +77,8 @@ inline void SoloCello::apply(int id) {
       const float cold = 0.72f + 0.4f * x, warm = 0.3f;
       const float grain = 0.015f + 0.5f * x * x;
       for (Voice& voice : voices_) voice.string.set_rosin(cold, warm, grain * grain_scale_);
-      roughness_ = (0.14f + 1.0f * x) * grain_scale_;
-      grit_ = 0.04f + 9.0f * x * x * x;
+      roughness_ = (0.3f + 2.5f * x) * grain_scale_;
+      grit_ = 0.05f + 22.0f * x * x * x * x;
       ask_.patchy = 0.03f + 0.12f * x;
       ask_.grip_drop = cold - warm;
       ask_.soften = BowedString::kSoftens;
@@ -107,7 +107,9 @@ inline void SoloCello::wake() {
   for (kit::Smoother* s : smoothers) s->snap(s->target);
   clock_.counter = 0;
   ask_.among = ask_.pace = 1.0f;
-  last_on_ = now_;
+  last_on_ = last_up_ = now_;
+  line_.reset();
+  ask_.tension = 0.0f;
   slid_ = false;
   last_far_ = 0.0f;
   hands_.seed(0x5E110u + 7919u * order_);
@@ -192,7 +194,7 @@ inline void SoloCello::step_voice(int v) {
   // Once a note has rung out and its key is up the finger goes too, and the
   // string hangs there as it is tuned, for the others to stir.
   const float sympathy = param(kSympathy);
-  if (!voice.free && voice.key < 0 && !voice.arm.on() && voice.pull.left == 0 && voice.level < 1.5e-3f) {
+  if (!voice.free && voice.key < 0 && !voice.arm.on() && voice.pull.left == 0 && voice.level < 2.5e-4f) {
     voice.free = true;
     voice.rings = -1;
     voice.felt = Felt();
@@ -200,7 +202,7 @@ inline void SoloCello::step_voice(int v) {
     voice.slide = 0.5f;
     voice.held = 1.0f;
     voice.open_hz = make.open_hz;
-    voice.hand.place(0.0f, true, 0.0f);
+    voice.hand.place(0.0f, true, 0.0f, solo_cello::Roll());
     voice.hand.expect(0.0f);
   }
 
@@ -237,10 +239,10 @@ inline void SoloCello::step_voice(int v) {
   const bool open = voice.hand.open() && std::fabs(voice.bend) < 0.1f;
   float ring = 2.2f * (open ? make.ring_open : make.ring_stopped) / hz;
   if (voice.free) {
-    ring *= 0.08f + 0.92f * sympathy;
+    ring *= 0.05f + 0.95f * sympathy * sympathy;
     if (sympathy <= 0.0f) ring = 0.12f;
   } else {
-    if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, 0.12f + 1.7f * ask_.release);
+    if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, 0.2f + 3.2f * ask_.release);
     // A plucked string cannot be fed: the finger that presses less lets it die.
     if (voice.felt.pressed && !bow_on) voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
     ring *= voice.held;
@@ -291,10 +293,10 @@ inline void SoloCello::step_voice(int v) {
   if (voice.ear_time > kit::min(5.0f / meant, kit::max(0.02f, 1.5f / meant))) {
     float cents = 0.0f;
     if (voice.ear.judge(meant, voice.ear_time, &cents) && bow_on && !dragged && !voice.hand.travelling() &&
-        std::fabs(cents) < 170.0f) {
-      // A bow that keeps turning throws the wave about, and the ear waits for more of it.
-      const float trust = stroke() == kTremolo ? 0.12f : 1.0f;
-      voice.hand.mend(cents, trust * kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
+        std::fabs(cents) < 170.0f && voice.arm.slips() > 0.6f && voice.arm.slips() < 1.4f) {
+      // Only a string that sings has a pitch to go by, and under a bow that keeps
+      // turning the wave is thrown about.
+      if (stroke() != kTremolo) voice.hand.mend(kit::clamp(cents, -25.0f, 25.0f), kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
     }
     voice.ear.settle();
     voice.ear_time = 0.0f;
@@ -335,7 +337,7 @@ inline void SoloCello::step_voice(int v) {
                      (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f));
   voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
   voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
-  const float hang = voice.free ? 2.2f * sympathy : 1.0f;
+  const float hang = voice.free ? 2.2f * sympathy * (0.15f + 0.85f * sympathy) : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;
   if (voice.hang < 1.0e-3f && hang == 0.0f) voice.hang_step = -voice.hang * n;
   voice.runs = !voice.free || sympathy > 0.0f || voice.level > kStill || voice.hang > 1.0e-6f;
@@ -390,7 +392,7 @@ inline void SoloCello::process(int frames) {
           float push = 0.0f, flesh = 0.0f;
           if (voice.pull.left > 0) push = pulled(voice.pull, &flesh);
           voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain * voice.arm.scratch(), hiss * voice.speed);
-          rasp += voice.rasp * (0.6f + 1.8f * voice.string.slides());
+          rasp += voice.rasp * (0.15f + 2.7f * voice.string.slides());
         }
         // The hair goes by with a noise of its own, louder while the string slips.
         rumble_ += (grain - rumble_) * rumble_a_;

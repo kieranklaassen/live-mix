@@ -32,6 +32,11 @@ inline void SoloCello::note_on(int note_id, float frequency, float gain) {
   if (gap > kChordSeconds) {
     ask_.pace += 0.6f * (kit::clamp(gap, 0.08f, 1.6f) - ask_.pace);
     last_on_ = now_;
+    bool held = false;
+    for (const Key& key : keys_) held = held || key.id >= 0;
+    const float rest = held ? 0.0f : static_cast<float>(now_ - last_up_) / sample_rate();
+    line_.hear(note_of(frequency), gain, gap, rest);
+    ask_.tension = line_.tension();
   }
   *place = Key();
   place->id = note_id;
@@ -47,6 +52,7 @@ inline void SoloCello::note_off(int note_id) {
   Key* key = find(note_id);
   if (!key) return;
   const int v = key->string;
+  last_up_ = now_;
   key->id = -1;
   key->waiting = false;
   if (v < 0 || voices_[v].key != note_id) return;
@@ -99,7 +105,8 @@ inline float SoloCello::cost(int v, float hz, bool can_take_held) const {
   if (up < -0.35f) {
     sum += 26.0f - 2.0f * up;  // the string would have to be tuned down for it
   } else if (up < 0.35f) {
-    if (v > 0 && sustains()) sum += 9.0f * ask_.vibrato;  // an open string cannot be rolled
+    // An open string cannot be rolled: it does for a quick note, not for a slow one.
+    if (v > 0 && sustains()) sum += 32.0f * ask_.vibrato * kit::clamp(ask_.pace * 1.6f - 0.25f, 0.15f, 1.0f);
   } else {
     const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + 5.0f ? up - hand_at_ - 5.0f : 0.0f);
     sum += 0.7f * away + kit::max(0.0f, up - 8.0f) * (v == 3 ? 0.1f : 1.1f) + kit::max(0.0f, up - 31.0f) * 4.0f;
@@ -203,8 +210,16 @@ inline void SoloCello::give_strings() {
     for (int j = 0; j < count; ++j) under += best[j] < best[i] ? 1 : 0;
     float wait = stroke() == kPlucked ? 0.016f * static_cast<float>(under) : (count > 2 && under > 1 ? 0.05f : 0.0f);
     wait += 0.014f * ask_.hand * hands_.uniform();
-    start(best[i], *waiting[i], wait, false, way_);
+    start(best[i], *waiting[i], wait, false, way_, false);
   }
+}
+
+// How many cents a trembling bow takes off the pitch, as measured: more on the
+// heavy strings, under a heavy bow and when it turns quickly. The wave is thrown
+// about at every turn, so there is no hearing it there; the player knows it.
+inline float SoloCello::trembles_flat(float hz) const {
+  const float low = kit::max(0.0f, 50.0f - note_of(hz)), high = kit::max(0.0f, hz - 350.0f);
+  return (17.5f + 1.4f * low + 0.012f * high) * (0.65f + 0.7f * ask_.press) * (0.72f + 0.034f * ask_.stroke_rate);
 }
 
 // Where on the string the key lies, in semitones; the hand goes there.
@@ -219,7 +234,8 @@ inline float SoloCello::reach(int v, float hz) {
 }
 
 // A key of its own on a string of its own.
-inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way) {
+// `rolling` says that the hand comes from a note it rolled on.
+inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way, bool rolling) {
   using namespace solo_cello;
   Voice& voice = voices_[v];
   if (voice.key >= 0) {
@@ -235,12 +251,17 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
   voice.left = false;
   const float up = reach(v, key.hz);
   voice.free = false;
-  voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian());
+  solo_cello::Roll roll;
+  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), rolling, ask_.hand, hands_);
+  voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), roll);
   // What a bow usually takes off the pitch is in the finger already.
-  voice.hand.expect(stroke() == kPlucked ? 0.0f : (stroke() == kTremolo ? 20.0f : 10.0f) + 0.023f * key.hz);
+  float flat = 10.0f + 0.023f * key.hz;
+  if (stroke() == kPlucked) flat = 0.0f;
+  if (stroke() == kTremolo) flat = trembles_flat(key.hz);
+  voice.hand.expect(flat);
   voice.ear.reset();
   voice.ear_time = 0.0f;
-  voice.arm.begin(stroke(), way, key.gain, wait, joined, hands_, ask_.hand);
+  voice.arm.begin(ask_, stroke(), way, key.gain, wait, joined, hands_);
   if (voice.felt.pressed) voice.arm.feed(voice.felt.press);
   newest_ = v;
 }
@@ -283,10 +304,10 @@ inline void SoloCello::move(int v, Key& key) {
     voice.key = -1;
     voice.arm.leave(0.02f, 0.04f);
     voice.left = true;
-    start(to, key, 0.0f, true, way);
+    start(to, key, 0.0f, true, way, voice.hand.rolling());
     voices_[to].arm.carry(voice.arm);
     voices_[to].hand.carry(voice.hand, join);
-    voices_[to].arm.take(join, hands_, ask_.hand);
+    voices_[to].arm.take(ask_, join, hands_);
     for (Key& other : keys_) {
       if (other.id >= 0 && other.string == v) other.string = to;
     }
@@ -295,12 +316,14 @@ inline void SoloCello::move(int v, Key& key) {
   key.string = v;
   feel(voice, key);
   const float there = reach(v, key.hz);
-  voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join);
-  voice.arm.next(key.gain, join, hands_, ask_.hand);
+  Roll roll;
+  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), voice.hand.rolling(), ask_.hand, hands_);
+  voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join, roll);
+  voice.arm.next(ask_, key.gain, join, hands_);
   newest_ = v;
   if (!sustains()) {
     way_ = -way_;
-    voice.arm.begin(stroke(), way_, key.gain, 0.0f, false, hands_, ask_.hand);
+    voice.arm.begin(ask_, stroke(), way_, key.gain, 0.0f, false, hands_);
   }
   if (voice.felt.pressed) voice.arm.feed(voice.felt.press);
 }
