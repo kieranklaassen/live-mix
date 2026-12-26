@@ -15,6 +15,7 @@ import { BROADCAST_DESK_CHAINS } from './broadcast-desk'
 import { CLUB_MIXER_CHAINS } from './club-mixer'
 import { CHANNEL_STRIP_CHAINS } from './channel-strip'
 import { VALVE_DESK_CHAINS } from './valve-desk'
+import { IRON_DESK_CHAINS } from './iron-desk'
 
 export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   SPACE_CHAINS,
@@ -30,4 +31,5 @@ export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   CLUB_MIXER_CHAINS,
   CHANNEL_STRIP_CHAINS,
   VALVE_DESK_CHAINS,
+  IRON_DESK_CHAINS,
 ].flat()

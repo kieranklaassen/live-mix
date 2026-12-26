@@ -1,0 +1,299 @@
+{
+  "id": "iron-desk",
+  "name": "Iron Desk",
+  "category": "drive",
+  "description": "A strip, a group or the sum of a thick mixing desk: class A transistors between two pieces of iron, with an equaliser of coils. Lows bloom and the middle steps forward.",
+  "class": "IronDesk",
+  "header": "iron_desk.h",
+  "sources": [],
+  "latencySamples": 31,
+  "vector": true,
+  "params": [
+    {
+      "key": "place",
+      "name": "Place",
+      "choices": ["Channel", "Group", "Sum"],
+      "default": 0,
+      "description": "Where on the desk this is. A channel has the input iron, a group a bus and a fader stage, and the sum a bus with the output iron worked hardest."
+    },
+    {
+      "key": "strip",
+      "name": "Strip",
+      "min": 1,
+      "max": 32,
+      "default": 1,
+      "step": 1,
+      "description": "Which strip of the desk this is. Each differs a little in level, corners and where it bends, and the same number is always the same strip."
+    },
+    {
+      "key": "gain",
+      "name": "Gain",
+      "min": -6,
+      "max": 24,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level into the desk, given back behind it, so a sound gets denser and hardly louder. More makes lows bloom, thickens the middle and softens the top; less keeps it open."
+    },
+    {
+      "key": "amount",
+      "name": "Amount",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "description": "How much of the circuit is there. At none the desk is a clean wire and only the equaliser works. Over one it runs hotter than it was built to."
+    },
+    {
+      "key": "lowCut",
+      "name": "Low Cut",
+      "choices": ["Off", "50 Hz", "80 Hz", "160 Hz", "300 Hz"],
+      "default": 0,
+      "description": "Takes away what lies under this pitch, steeply. It sits before the amplifier, so the desk no longer bends for rumble nobody hears."
+    },
+    {
+      "key": "low",
+      "name": "Low",
+      "min": -16,
+      "max": 16,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers the lows with a coil. A lift dips a little just over its corner, so weight comes without mud."
+    },
+    {
+      "key": "lowAt",
+      "name": "Low At",
+      "choices": ["35 Hz", "60 Hz", "110 Hz", "220 Hz"],
+      "default": 1,
+      "description": "Where Low begins to work. Low corners move only the floor of a sound, high ones its whole body."
+    },
+    {
+      "key": "middle",
+      "name": "Middle",
+      "min": -18,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers a band of the middle. Its coil gives way to what is loud, so a large lift stays round. Small moves are wide, large ones grip."
+    },
+    {
+      "key": "middleAt",
+      "name": "Middle At",
+      "choices": ["360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"],
+      "default": 2,
+      "description": "Where Middle works. Low down the band is wide and moves the body, higher up it is narrower and moves speech, strings and bite."
+    },
+    {
+      "key": "high",
+      "name": "High",
+      "min": -16,
+      "max": 16,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts or lowers the highs in one slow slope. A lift opens the air, and the amplifier behind it keeps it from turning sharp."
+    },
+    {
+      "key": "iron",
+      "name": "Iron",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How hard the transformers work. At none they are taken out and the lows stay plain; turned up the cores are small and fill early, so bass thickens and holds."
+    },
+    {
+      "key": "hiss",
+      "name": "Hiss",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The noise of the circuit while something plays. It fades by itself after the sound, and a group or the sum has more of it than a channel."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level behind the desk. It changes nothing in how the desk bends."
+    }
+  ],
+  "meters": [
+    {
+      "key": "level",
+      "name": "Level",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "flux",
+      "name": "Flux",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "coil",
+      "name": "Coil",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "held",
+      "name": "Held",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "forward",
+      "name": "Forward",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "rounded",
+      "name": "Rounded",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bent",
+      "name": "Bent",
+      "unit": "",
+      "display": true
+    }
+  ],
+  "presets": {
+    "Bass that holds": {
+      "gain": 9,
+      "low": 5,
+      "lowAt": 1,
+      "middle": 3,
+      "middleAt": 1,
+      "iron": 0.75
+    },
+    "Kick with a floor": {
+      "gain": 7,
+      "lowCut": 1,
+      "low": 8,
+      "lowAt": 1,
+      "middle": -8,
+      "middleAt": 0
+    },
+    "Snare body": {
+      "gain": 10,
+      "low": 5,
+      "lowAt": 3,
+      "middle": 5,
+      "middleAt": 4,
+      "high": 4
+    },
+    "Overheads": {
+      "lowCut": 3,
+      "middle": -6,
+      "middleAt": 0,
+      "high": 8
+    },
+    "Guitar up front": {
+      "gain": 11,
+      "lowCut": 2,
+      "middle": 7,
+      "middleAt": 3
+    },
+    "Voice close by": {
+      "gain": 5,
+      "lowCut": 2,
+      "low": -3,
+      "lowAt": 3,
+      "middle": 4,
+      "middleAt": 4,
+      "high": 5
+    },
+    "Warm keys": {
+      "gain": 6,
+      "low": 4,
+      "lowAt": 3,
+      "middle": -4,
+      "middleAt": 3,
+      "high": -8
+    },
+    "Open strings": {
+      "gain": -3,
+      "lowCut": 1,
+      "low": 3,
+      "lowAt": 3,
+      "middle": -5,
+      "middleAt": 1,
+      "high": 9
+    },
+    "Pad behind the rest": {
+      "low": -5,
+      "lowAt": 2,
+      "middle": -7,
+      "middleAt": 3,
+      "high": -9
+    },
+    "Drum group": {
+      "place": 1,
+      "gain": 9,
+      "low": 3,
+      "lowAt": 1,
+      "middle": -4,
+      "middleAt": 1,
+      "high": 8,
+      "iron": 0.6
+    },
+    "Music group": {
+      "place": 1,
+      "gain": 5,
+      "low": -4,
+      "lowAt": 3,
+      "middle": 4,
+      "middleAt": 2
+    },
+    "Choir of voices": {
+      "place": 1,
+      "gain": 6,
+      "lowCut": 3,
+      "low": 3,
+      "lowAt": 3,
+      "middle": 6,
+      "middleAt": 4,
+      "high": 3
+    },
+    "Thick sum": {
+      "place": 2,
+      "gain": 7,
+      "low": 3,
+      "lowAt": 1,
+      "iron": 0.8
+    },
+    "Airy sum": {
+      "place": 2,
+      "gain": -3,
+      "low": 2,
+      "lowAt": 0,
+      "middle": -4,
+      "middleAt": 0,
+      "high": 7,
+      "iron": 0.3
+    },
+    "All of it hot": {
+      "place": 2,
+      "gain": 13,
+      "amount": 1.6,
+      "high": 5,
+      "iron": 0.7,
+      "middle": 5,
+      "middleAt": 3
+    },
+    "Small speaker": {
+      "gain": 11,
+      "lowCut": 4,
+      "middle": 13,
+      "middleAt": 2,
+      "high": -13
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "A desk strip worked out from the parts of the kit: transformers as flux with saturation and hysteresis, class A pairs that bend by the current their load asks for, and an equaliser of coils that give way."
+  }
+}

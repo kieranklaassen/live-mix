@@ -127,6 +127,7 @@ import { TWO_GATES_FACES } from './two-gates'
 import { THREE_WAVES_FACES } from './three-waves'
 import { VALVE_DESK_FACES } from './valve-desk'
 import { FINGERTIP_FACES } from './fingertip'
+import { IRON_DESK_FACES } from './iron-desk'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -255,4 +256,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...THREE_WAVES_FACES,
   ...VALVE_DESK_FACES,
   ...FINGERTIP_FACES,
+  ...IRON_DESK_FACES,
 }
