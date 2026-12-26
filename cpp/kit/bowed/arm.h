@@ -187,7 +187,12 @@ class RightArm {
   // A joined note takes on its own colour little by little.
   bool blends() const { return slurred_ && note_ < 0.2f; }
   float share() const { return share_; }
-  float hair() const { return way_ > 0.0f ? hair_ / hair_long_ : 1.0f - hair_ / hair_long_; }
+  // Where the string lies on the hair, from 0 to 1. A stroke that the arm lets run on for
+  // longer goes the same way more slowly.
+  float hair() const {
+    const float gone = clamp(hair_ / (hair_long_ * max(turns_at_, 1.0f)), 0.0f, 1.0f);
+    return way_ > 0.0f ? gone : 1.0f - gone;
+  }
   float way() const { return way_; }
   float strength() const { return strength_; }
   // How much harder than usual the key or the finger on it leans in, from -0.7 to 0.3.

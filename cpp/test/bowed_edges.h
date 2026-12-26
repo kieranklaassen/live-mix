@@ -114,6 +114,21 @@ inline void a_note_after_any_silence(float note) {
   EXPECT(worst < 1.0e-5, SAY("a note %.2f s after the last differs by %g between blocks of 128 and 2048", when, worst));
 }
 
+// The reading of the hair stays on the hair, with the loosest hand as well.
+inline void the_reading_stays_on_the_hair(float note) {
+  float least = 9.0f, most = -9.0f;
+  for (float gain : {0.2f, 0.7f, 1.0f}) {
+    player.init(kRate);
+    player.set_param(kHand, 1.0f);
+    player.note_on(1, midi(note), gain);
+    for (int i = 0; i < 3000; ++i) {
+      player.process(480);
+      least = std::min(least, player.meter(0)), most = std::max(most, player.meter(0));
+    }
+  }
+  EXPECT(least >= 0.0f && most <= 1.0f && most - least > 0.8f, SAY("the hair under the string reads %.2f to %.2f", least, most));
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
 inline void edges(const Instrument& is, float lowest, float string) {
   a_bow_that_waits_keeps_its_weight(is);
@@ -121,6 +136,7 @@ inline void edges(const Instrument& is, float lowest, float string) {
   a_stroke_has_its_own_strength(string + 2.0f);
   the_highest_rates(is, lowest);
   a_note_after_any_silence(string + 14.0f);
+  the_reading_stays_on_the_hair(string + 14.0f);
 }
 
 }  // namespace bowed_measure
