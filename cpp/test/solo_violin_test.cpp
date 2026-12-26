@@ -33,6 +33,7 @@ int main() {
   spec.tail_seconds = 14.0f;
   spec.max_peak = 1.01f;
   all_of(spec);
+  edges(solo_violin::Violin::kIs, kin.lowest, kin.open[0]);
   high_notes_are_round();
   return finish("solo-violin");
 }

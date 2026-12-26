@@ -515,9 +515,9 @@ class RightArm {
       turns = min(1.0f, 2.0f * (1.0f - std::fabs(2.0f * s - 1.0f)));
       *lay *= 1.0f - ask.is->turn_floats * turns;
       if (t >= 1.0f) turning_ = false;
-    } else {
+    } else if (since_turn_ < since_) {
       // The hand leans in behind the turn until the hair has hold again.
-      *lay *= 1.0f + 0.5f * std::exp(-(since_turn_ - turn_seconds) / (5.0f * period)) * (since_turn_ < since_ ? 1.0f : 0.0f);
+      *lay *= 1.0f + 0.5f * std::exp(-(since_turn_ - turn_seconds) / (5.0f * period));
     }
     *draw = start + (going - start) * up;
     if (since_ >= seconds || start * way_ <= 0.0f) {

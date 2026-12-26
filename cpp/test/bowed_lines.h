@@ -3,6 +3,7 @@
 // How a violin, a viola or a double bass goes from note to note, measured: joins, quick
 // lines, chords, harmonics, held notes, plucks, the wood and the levels.
 
+#include "bowed_edges.h"
 #include "bowed_family.h"
 
 namespace bowed_measure {

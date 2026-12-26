@@ -6,6 +6,7 @@ namespace bowed_measure {
 using Played = livemix::SoloCello;
 }
 
+#include "bowed_edges.h"
 #include "bowed_hands.h"
 
 namespace solo_cello_measure {

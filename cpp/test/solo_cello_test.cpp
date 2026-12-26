@@ -415,6 +415,7 @@ int main() {
   the_bow_turns();
   keys_come_and_go();
   levels_are_kept();
+  edges(livemix::solo_cello::Cello::kIs, 36.0f, 36.0f);
 
   cello.init(kRate);
   for (int i = 0; i < 8; ++i) cello.note_on(1 + i, midi(38.0f + 5.0f * i), 0.8f);

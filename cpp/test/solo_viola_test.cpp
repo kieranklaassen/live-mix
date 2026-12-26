@@ -28,6 +28,7 @@ int main() {
   spec.tail_seconds = 14.0f;
   spec.max_peak = 1.01f;
   all_of(spec);
+  edges(solo_viola::Viola::kIs, kin.lowest, kin.open[0]);
   low_notes_are_veiled();
   return finish("solo-viola");
 }

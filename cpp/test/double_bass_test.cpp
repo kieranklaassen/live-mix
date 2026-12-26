@@ -29,6 +29,7 @@ int main() {
   spec.tail_seconds = 14.0f;
   spec.max_peak = 1.01f;
   all_of(spec);
+  edges(double_bass::Bass::kIs, kin.lowest, kin.open[0]);
   goes_down_to_c();
   return finish("double-bass");
 }
