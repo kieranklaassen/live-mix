@@ -144,7 +144,7 @@ void long_notes_are_each_their_own() {
     wide.push_back(t[i].wide), first.push_back(t[i].first), last.push_back(t[i].last), none.push_back(still[i].wide), same.push_back(held[i].first);
     if (t[i].begins < 8.0) begins.push_back(t[i].begins);
   }
-  EXPECT(begins.size() >= 9 && middle(wide) > 13.0 && middle(wide) < 45.0 && middle(none) < 7.0,
+  EXPECT(begins.size() >= 9 && middle(wide) > 13.0 && middle(wide) < 45.0 && middle(none) < 0.45 * middle(wide),
          SAY("%d of %d long notes are rolled, %.0f cents wide in the middle, %.1f with the knob at none", static_cast<int>(begins.size()), static_cast<int>(line.size()), middle(wide), middle(none)));
   EXPECT(middle(begins) > 0.14 && spread(begins) > 0.15 && spread(wide) > 7.0, SAY("the roll begins after %.2f s in the middle, over a span of %.2f, and its width over %.0f cents", middle(begins), spread(begins), spread(wide)));
   EXPECT(spread(first) > 2.5 && spread(last) > 2.0 && middle(first) < -0.5 && spread(first) > 1.5 * spread(same), SAY("notes begin %.1f dB under themselves over a span of %.1f, %.1f without a hand, and end over one of %.1f", middle(first), spread(first), spread(same), spread(last)));

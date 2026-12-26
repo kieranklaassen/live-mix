@@ -84,7 +84,7 @@ class RightArm {
     sunk_ = 1.0f - db_to_gain(-join.dip);
     sinks_at_ = join.dip_at;
     noise_ = db_to_gain(join.noise) - 1.0f;
-    own_to_ = join.level;
+    own_to_ = 0.65f * join.level;
     changing_ = 1.0f;
     plan(ask, rng, true);
     // However the line falls, the bow does not drop a joined note into a hole.
@@ -295,15 +295,17 @@ class RightArm {
   void plan(const Asked& ask, Rng& rng, bool joined) {
     const float loose = min(ask.hand * 3.3333f, 2.0f);
     const float lean = ask.tension * min(loose, 1.0f);
+    // However loose the hand, a note is not left without its best.
+    const float free = min(loose, 1.3f);
     // A down bow has its weight at the beginning, an up bow gains it on its way.
     const float up = way_ < 0.0f ? 1.0f : -1.0f;
     // Quick notes are parts of one gesture and are not opened one by one.
     const float slow = smooth_step((ask.pace - 0.12f) * 1.6f);
-    from_db_ = (joined ? 8.0f : 11.0f) * (0.3f + 0.7f * slow) * clamp(1.0f + 0.12f * loose * up + 0.42f * loose * clamp(rng.gaussian(), -1.6f, 1.6f), 0.05f, 2.0f);
+    from_db_ = (joined ? 8.0f : 11.0f) * (0.3f + 0.7f * slow) * clamp(1.0f + 0.12f * loose * up + 0.42f * free * clamp(rng.gaussian(), -1.6f, 1.2f), 0.05f, 1.6f);
     // A line is not a row of swells: under many a joined note the bow just goes on.
     if (joined && rng.uniform() < 0.42f * min(loose, 1.0f)) from_db_ *= 0.3f;
     // On its way up a note is still growing where it would otherwise be over its best.
-    peak_at_ = std::exp2(0.7f * lean + 0.25f * loose * up + 0.75f * loose * clamp(rng.gaussian(), -1.8f, 1.8f));
+    peak_at_ = std::exp2(0.7f * lean + 0.25f * loose * up + 0.55f * free * clamp(rng.gaussian(), -1.7f, 1.4f));
     falls_db_ = 3.7f * clamp(1.0f - 0.45f * lean - 0.2f * loose * up + 0.45f * loose * clamp(rng.gaussian(), -1.6f, 2.0f), 0.0f, 2.6f);
     // Behind the goal of a line the bow is let run out: some notes die under it.
     dies_ = rng.uniform() < 0.14f * min(loose, 1.0f) * (1.0f - 1.6f * lean) ? 1.2f + 2.6f * rng.uniform() : 0.3f * loose * rng.uniform();

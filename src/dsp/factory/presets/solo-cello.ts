@@ -254,7 +254,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Slow solo',
-      params: { room: 0.12, volume: -11 },
+      params: { room: 0.12, volume: -17.5 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Tight chamber', params: { mix: 0.12 } }],
     preview: SLOW_LINE,
@@ -270,7 +270,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
       preset: 'Slow solo',
       params: {
         room: 0.02,
-        hand: 0.6,
+        hand: 0.45,
         press: 0.44,
         speed: 0.42,
         vibrato: 0.24,
@@ -307,7 +307,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
         release: 1.1,
         vibrato: 0.35,
         room: 0.2,
-        volume: -10.5,
+        volume: -12.5,
       },
     },
     effects: [
@@ -325,7 +325,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Bridge whisper',
-      params: { room: 0.25, volume: -14.5 },
+      params: { hand: 0.2, swell: 0.1, room: 0.25, volume: -11.5 },
     },
     effects: [
       { deviceId: 'ambient-eq', preset: 'Open', params: { air: -5, highCut: 9000 } },
@@ -348,8 +348,10 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
         speed: 0.45,
         attack: 0.4,
         rosin: 0.15,
+        hand: 0.12,
+        swell: 0.2,
         room: 0.12,
-        volume: -5.5,
+        volume: -1,
       },
     },
     effects: [{ deviceId: 'ambient-eq', preset: 'Shaded', params: { air: -3, highCut: 6500 } }],
@@ -364,7 +366,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Over the board',
-      params: { room: 0.22, volume: -11 },
+      params: { room: 0.22, volume: -13 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Tight chamber', params: { mix: 0.14 } }],
     preview: FLOATING,
@@ -378,7 +380,14 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Over the board',
-      params: { place: 0.22, press: 0.5, vibrato: 0.5, vibratoDelay: 0.3, room: 0.1, volume: -10 },
+      params: {
+        place: 0.22,
+        press: 0.5,
+        vibrato: 0.5,
+        vibratoDelay: 0.3,
+        room: 0.1,
+        volume: -12.5,
+      },
     },
     effects: [
       {
@@ -398,7 +407,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Plucked bass',
-      params: { release: 0.7, room: 0.06, volume: -13.5 },
+      params: { release: 0.7, room: 0.06, volume: -16.5 },
     },
     effects: [
       { deviceId: 'ambient-eq', preset: 'Warm', params: { low: 2, body: 1 } },
@@ -415,7 +424,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Ringing pluck',
-      params: { room: 0.2, volume: -10.5 },
+      params: { room: 0.2, volume: -12 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Room', params: { mix: 0.13 } }],
     preview: LET_RING,
@@ -429,7 +438,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Tremolo cue',
-      params: { strokeRate: 8.5, press: 0.4, place: 0.4, mute: 0.4, room: 0.22, volume: -6.5 },
+      params: { strokeRate: 8.5, press: 0.4, place: 0.4, mute: 0.4, room: 0.22, volume: -5.5 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Tight chamber', params: { mix: 0.13 } }],
     preview: HELD_BREATH,
@@ -474,7 +483,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Short strokes',
-      params: { press: 0.74, rosin: 0.65, release: 0.18, place: 0.5, room: 0.05, volume: -14.5 },
+      params: { press: 0.74, rosin: 0.65, release: 0.18, place: 0.5, room: 0.05, volume: -18 },
     },
     effects: [
       { deviceId: 'saturator', preset: 'Warm glue', params: { driveDb: 3 } },
@@ -508,7 +517,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
         press: 0.5,
         slide: 0.1,
         room: 0.12,
-        volume: -13.5,
+        volume: -12,
       },
     },
     effects: [
@@ -526,7 +535,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'Muted lullaby',
-      params: { room: 0.16, volume: -11.5 },
+      params: { swell: 0.4, room: 0.16, volume: -12.5 },
     },
     effects: [{ deviceId: 'hall-reverb', preset: 'Tight chamber', params: { mix: 0.12 } }],
     preview: CRADLE,
@@ -547,7 +556,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
         vibratoRate: 5,
         slide: 0.6,
         room: 0.1,
-        volume: -12,
+        volume: -16.5,
       },
     },
     effects: [{ deviceId: 'distance', preset: 'Next door', params: { distance: 0.5, air: 0.7 } }],
@@ -576,7 +585,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     instrument: {
       deviceId: 'solo-cello',
       preset: 'High on the C string',
-      params: { wolf: 0.85, press: 0.68, speed: 0.6, vibrato: 0.4, room: 0.12, volume: -17.5 },
+      params: { wolf: 0.85, press: 0.68, speed: 0.6, vibrato: 0.4, room: 0.12, volume: -18.5 },
     },
     effects: [
       { deviceId: 'saturator', preset: 'Soft tape warmth', params: { driveDb: 3, outputDb: -2 } },

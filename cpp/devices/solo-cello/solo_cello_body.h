@@ -244,8 +244,8 @@ class Body {
   static constexpr float kKnown[kLearnt] = {
       -6.0f, -2.2f, -4.1f, -1.7f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.7f, -0.1f, -2.1f,
       -4.5f, -1.1f, -1.9f, -0.7f, -1.4f, 0.5f, -1.4f, -1.9f, 0.4f, -1.7f, 2.0f, 0.6f,
-      -2.1f, -0.4f, -1.1f, 1.6f, 0.1f, 1.0f, 0.5f, 0.1f, 1.5f, -0.0f, 3.3f, 1.1f,
-      -0.9f, 1.1f, 2.2f, 4.3f, 1.9f, 4.6f, 3.0f, 3.0f, 3.5f, -1.6f, 3.5f, 5.4f,
+      -2.1f, -0.4f, -1.1f, 1.5f, 0.1f, 1.0f, 0.5f, 0.1f, 1.5f, -0.0f, 3.3f, 1.1f,
+      -0.9f, 1.1f, 2.1f, 4.3f, 1.9f, 4.6f, 3.0f, 3.0f, 3.5f, -1.6f, 3.5f, 5.4f,
       2.3f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;
