@@ -18,6 +18,7 @@ manifest="cpp/devices/$id/device.json"
 snake="${id//-/_}"
 sources=$(node -e "const m=require('./$manifest');console.log((m.sources??[]).join(' '))")
 memory_mb=$(node -e "const m=require('./$manifest');console.log(m.memoryMb??4)")
+vector=$(node -e "console.log(require('./$manifest').vector===true?'-msimd128':'')")
 exports=$(node -e "
 const m=require('./$manifest');
 const e=[];
@@ -46,7 +47,7 @@ fi
 # shellcheck disable=SC2086
 emcc "cpp/devices/$id/device_api.gen.cpp" $sources \
   -I cpp/common \
-  -std=c++17 -O3 -fno-exceptions -fno-rtti --no-entry \
+  -std=c++17 -O3 $vector -fno-exceptions -fno-rtti --no-entry \
   -s "EXPORTED_FUNCTIONS=_device_init,_device_set_param,_device_in_left,_device_in_right,_device_out_left,_device_out_right,_device_max_block_frames,_device_process${exports}" \
   -s "INITIAL_MEMORY=$((memory_mb * 1024 * 1024))" \
   -s ALLOW_MEMORY_GROWTH=0 \
