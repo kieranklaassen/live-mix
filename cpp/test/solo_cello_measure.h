@@ -74,16 +74,25 @@ inline Stereo play(const Knobs& knobs, const std::vector<Event>& events, double 
 }
 
 // The pitch over a stretch, from how far the phase of the tone near `hz` turns
-// between its first and its second half.
+// between its first and its second half. A long half cannot tell one turn from
+// none, so it begins with a stretch short enough for a tone half a semitone off
+// and lengthens it.
 inline double pitch(const std::vector<float>& x, double hz, double from, double to, float rate = kRate) {
-  double found = hz;
-  for (int pass = 0; pass < 3; ++pass) {
-    const size_t a = at(from, rate), b = at(to, rate), half = (b - a) / 2;
-    const double first = tone_phase(x, found, rate, a, a + half), second = tone_phase(x, found, rate, a + half, b);
-    double turned = second - first;
-    while (turned > M_PI) turned -= 2.0 * M_PI;
-    while (turned < -M_PI) turned += 2.0 * M_PI;
-    found += turned / (2.0 * M_PI * half / rate);
+  double found = hz, reach = std::min(std::max(12.0 / hz, 0.03), to - from);
+  for (bool whole = false; !whole; reach *= 2.0) {
+    whole = reach >= to - from;
+    // Where it is short, in many places: what most of the stretch says.
+    double sum = 0.0;
+    int n = 0;
+    const double wide = whole ? to - from : reach, last = to - wide;
+    for (double t = from; t <= last + 1.0e-6; t += std::max(wide, 1.0e-3), ++n) {
+      const size_t a = at(t, rate), half = at(wide, rate) / 2;
+      double turned = tone_phase(x, found, rate, a + half, a + 2 * half) - tone_phase(x, found, rate, a, a + half);
+      while (turned > M_PI) turned -= 2.0 * M_PI;
+      while (turned < -M_PI) turned += 2.0 * M_PI;
+      sum += turned / (2.0 * M_PI * half / rate);
+    }
+    found += sum / n;
   }
   return found;
 }

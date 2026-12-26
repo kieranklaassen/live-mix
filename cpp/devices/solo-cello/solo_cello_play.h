@@ -219,7 +219,9 @@ inline void SoloCello::give_strings() {
 // about at every turn, so there is no hearing it there; the player knows it.
 inline float SoloCello::trembles_flat(float hz) const {
   const float low = kit::max(0.0f, 50.0f - note_of(hz)), high = kit::max(0.0f, hz - 350.0f);
-  return (17.5f + 1.4f * low + 0.012f * high) * (0.65f + 0.7f * ask_.press) * (0.72f + 0.034f * ask_.stroke_rate);
+  // On the thickest string and high up it is the weight that does it.
+  const float heavy = kit::clamp(2.0f * ask_.press - 0.5f, 0.0f, 1.5f);
+  return (16.5f + heavy * (1.0f * low + 0.035f * high)) * (0.6f + 0.75f * ask_.press) * (0.75f + 0.03f * ask_.stroke_rate);
 }
 
 // Where on the string the key lies, in semitones; the hand goes there.

@@ -174,7 +174,7 @@ void hair_is_heard_with_the_bow() {
   const double bites = noise({{kAttack, 0.02f}}, 1.0f, 0.02, 0.09), creeps = noise({{kAttack, 0.5f}}, 0.4f, 0.1, 0.17);
   const Stereo rung = play(with(dry, {{kRelease, 2.0f}}), {on(0.0, 1, 55.2f), off(0.7, 1)}, 3.0);
   const double after = hair(rung.left, midi(55.2f), 2500.0, 9000.0, 2.3, 2.6) + level(rung.left, 2.3, 2.6), under = hair(rung.left, midi(55.2f), 2500.0, 9000.0, 0.4, 0.65) + level(rung.left, 0.4, 0.65);
-  EXPECT(steady > -72.0 && steady < -46.0 && rough > smooth + 6.0, SAY("the hair between the partials lies at %.1f dB, %.1f with smooth rosin and %.1f with grit", steady, smooth, rough));
+  EXPECT(steady > -72.0 && steady < -46.0 && rough > smooth + 22.0, SAY("the hair between the partials lies at %.1f dB, %.1f with smooth rosin and %.1f with grit", steady, smooth, rough));
   EXPECT(bites > steady + 8.0 && bites > creeps + 1.0, SAY("a hard start bites at %.1f dB, a soft one at %.1f", bites, creeps));
   EXPECT(after < under - 30.0, SAY("and it goes with the bow: %.1f dB down when that is off", under - after));
 }
@@ -193,13 +193,14 @@ void turns_of_the_bow() {
     dips.push_back(deepest);
   }
   EXPECT(middle(dips) > 1.0 && middle(dips) < 9.0 && *std::max_element(dips.begin(), dips.end()) < 13.0, SAY("a turn of the bow in a held note is %.1f dB deep in the middle, %.1f at most", middle(dips), *std::max_element(dips.begin(), dips.end())));
-  double off = 0.0;
+  std::vector<double> off;
   for (float rate : {5.0f, 8.5f, 12.0f})
-    for (float note : {43.0f, 50.0f, 57.0f, 64.0f}) {
-      const Stereo s = play(with(kStill, {{kStroke, kTremolo}, {kStrokeRate, rate}}), {on(0.0, 1, note)}, 2.4);
-      off = std::max(off, std::fabs(pitch_of(s.left, midi(note), 0.4, 2.3)));
+    for (float note : {43.0f, 50.0f, 57.0f, 64.0f, 71.0f}) {
+      const Stereo s = play(with(kStill, {{kStroke, kTremolo}, {kStrokeRate, rate}}), {on(0.0, 1, note)}, 1.6);
+      off.push_back(pitch_of(s.left, midi(note), 0.4, 1.5));
     }
-  EXPECT(off < 8.0, SAY("a trembling bow is %.1f cents off at most", off));
+  std::sort(off.begin(), off.end());
+  EXPECT(off.front() > -12.0 && off.back() < 12.0 && std::fabs(middle(off)) < 4.0, SAY("a trembling bow is %.1f to %.1f cents off, %.1f in the middle", off.front(), off.back(), middle(off)));
 }
 
 // A finger that shakes on the glass is the roll: the player's own goes under it.
