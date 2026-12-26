@@ -140,6 +140,9 @@ class WorkingPoint {
   }
 
   double gain() const { return gain_; }
+  // How far the middle stands out of it, and how much of the top is lost.
+  double middle() const { return middle_; }
+  double lost() const { return lost_; }
   // The sample after which the point was looked at anew.
   bool looked() const { return clock_ == 0; }
   // The gain, the middle's gain on top and what the top loses, by the swing

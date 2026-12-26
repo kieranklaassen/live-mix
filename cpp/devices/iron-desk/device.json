@@ -134,6 +134,30 @@
       "name": "Coil",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "held",
+      "name": "Held",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "forward",
+      "name": "Forward",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "rounded",
+      "name": "Rounded",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bent",
+      "name": "Bent",
+      "unit": "",
+      "display": true
     }
   ],
   "presets": {

@@ -161,6 +161,10 @@ export const IRON_DESK_METERS = {
   level: { id: 0, name: 'Level', unit: 'dB', display: true },
   flux: { id: 1, name: 'Flux', unit: '', display: true },
   coil: { id: 2, name: 'Coil', unit: '', display: true },
+  held: { id: 3, name: 'Held', unit: 'dB', display: true },
+  forward: { id: 4, name: 'Forward', unit: '', display: true },
+  rounded: { id: 5, name: 'Rounded', unit: '', display: true },
+  bent: { id: 6, name: 'Bent', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const IRON_DESK_DEVICE = defineWasmDevice({

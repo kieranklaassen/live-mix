@@ -27,7 +27,7 @@ namespace livemix {
 class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
  public:
   static constexpr int kLatency = kit::Twice::kLatency;
-  enum Meter { kLevel, kFlux, kCoil };  // in the order of device.json
+  enum Meter { kLevel, kFlux, kCoil, kHeld, kForward, kRounded, kBent };  // in the order of device.json
 
   void init(float sample_rate) {
     using namespace iron_desk;
@@ -95,7 +95,11 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
       });
 
       const float size = kit::max(std::fabs(left), std::fabs(right));
-      level_ = size > level_ ? size : flush_denormal(level_ - level_ * level_fall_);
+      remember(&level_, size);
+      remember(&rounded_, static_cast<float>(point_.lost()));
+      remember(&fed_, 0.0f);
+      remember(&added_, 0.0f);
+      turned_ = static_cast<float>(point_.gain()) * gain * gain_back_;
       out_left_[i] = left * back * (1.0f + heat.share * own_[0].next()) + hiss_[0].process(sounding);
       out_right_[i] = right * back * (1.0f + heat.share * own_[1].next()) + hiss_[1].process(sounding);
     }
@@ -103,14 +107,21 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   }
 
   // What the display draws: the peak behind the iron over home, how full the
-  // core at the output is, how far the coil of the middle gives way.
+  // core at the output is, how far the coil of the middle gives way; what the
+  // pair has the level turned to, with what is given back for it; how far the
+  // middle stands out of that and how much of the top is lost, as shares; and
+  // the share of the wave that the pair bends away.
   float meter(int index) const {
     using namespace iron_desk;
     if (asleep_) return index == kLevel ? kQuiet : 0.0f;
     switch (index) {
       case kLevel: return kit::max(kQuiet, kit::gain_to_db(level_ / kit::kHome));
       case kFlux: return kit::min(out_.held(), 2.0f);
-      case kCoil: return kit::min(coils_.given(), 1.0f);
+      case kCoil: return kit::min(coils_.given(), CoilBell::kMost);
+      case kHeld: return kit::gain_to_db(turned_);
+      case kForward: return static_cast<float>(point_.middle());
+      case kRounded: return rounded_;
+      case kBent: return fed_ > 1.0e-4f ? kit::min(added_ / fed_, 1.0f) : 0.0f;
       default: return 0.0f;
     }
   }
@@ -180,10 +191,20 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     const kit::Two into = {a, b};
     bus_.process(&a, &b, sum);
     pair_.process(&a, &b, strip);
-    const kit::Two y = held + load_.volts(kit::Two{a, b} - into);
+    const kit::Two added = kit::Two{a, b} - into;
+    fed_ = kit::max(fed_, most_of(into));
+    added_ = kit::max(added_, most_of(added));
+    const kit::Two y = held + load_.volts(added);
     *left = static_cast<float>(y[0]);
     *right = static_cast<float>(y[1]);
   }
+
+  static float most_of(const kit::Two& x) {
+    const kit::Two size = kit::size_of(x);
+    return static_cast<float>(size[0] > size[1] ? size[0] : size[1]);
+  }
+  // The highest of a moment ago, for a reading.
+  void remember(float* kept, float now) const { *kept = now > *kept ? now : flush_denormal(*kept - *kept * level_fall_); }
 
   // Nothing sounds: every part forgets, every glide lands, and the noise
   // begins again from its seed, so that what comes next does not hang on how
@@ -198,7 +219,8 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
     bus_.reset();
     pair_.reset();
     out_.reset();
-    level_ = 0.0f;
+    level_ = rounded_ = fed_ = added_ = 0.0f;
+    turned_ = 1.0f;
     for (kit::Smoother* smooth : {&gain_, &iron_, &output_, &own_[0], &own_[1]}) smooth->snap(smooth->target);
     amount_.set(param(iron_desk::kAmount), false);
     places_.set(place(), false);
@@ -282,6 +304,7 @@ class IronDesk : public kit::DeviceBase<iron_desk::kNumParams> {
   float heat_was_ = -1.0f, iron_was_ = -1.0f;
   float gain_was_ = 1.0f, drive_was_ = -1.0f, gain_back_ = 1.0f;
   float level_ = 0.0f, level_fall_ = 0.0f;
+  float rounded_ = 0.0f, fed_ = 0.0f, added_ = 0.0f, turned_ = 1.0f;  // for the readings alone
   bool asleep_ = false, cold_ = true;
 };
 

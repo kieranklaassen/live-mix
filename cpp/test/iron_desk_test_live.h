@@ -154,12 +154,18 @@ inline void test_bad_input() {
   const std::vector<float> after = run(desk(), sine(440.0f, 1.0f, kRate, 0.1f)).left;
   EXPECT(finite(after) && rms(after, 24000) > 0.05, "and leaves nothing behind");
 
-  // The reading for the display: quiet asleep, and near home at home.
+  // The readings for the display: quiet asleep, and near home at home.
   prepare({});
   run(desk(), sine(60.0f, 1.0f, kRate, kit::kHome));
   EXPECT(std::fabs(desk().meter(0)) < 1.0f && desk().meter(1) > 0.01f && desk().meter(1) < 0.3f, "the level and the core are read at home");
   render(desk(), 6.0f, kRate);
-  EXPECT(desk().meter(0) < -50.0f && desk().meter(1) == 0.0f && desk().meter(2) == 0.0f, "and rest asleep");
+  EXPECT(desk().meter(0) < -50.0f && desk().meter(1) == 0.0f, "and rest asleep");
+  EXPECT(std::fabs(desk().meter(3)) < 0.01f, "with the level turned by nothing");
+  for (int i : {2, 4, 5, 6}) EXPECT(desk().meter(i) == 0.0f, "and nothing given, forward, rounded or bent");
+  prepare({{kGain, 10}});
+  run(desk(), sine(400.0f, 1.0f, kRate, 0.3f));
+  EXPECT(desk().meter(3) < -1.0f && desk().meter(3) > -9.0f, "pushed, the level is turned down");
+  EXPECT(desk().meter(4) > 0.2f && desk().meter(6) > 0.02f && desk().meter(6) < 0.3f, "the middle comes forward and some of the wave is bent");
 }
 
 inline void test_cost() {
