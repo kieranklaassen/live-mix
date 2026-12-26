@@ -248,6 +248,10 @@ class Body {
   void settle() { modes_.settle(); }
   void silence() {
     modes_.silence();
+    stand_still();
+  }
+  // The player stands as at the beginning, whatever still swings in the wood.
+  void stand_still() {
     turn_ = 0;
     for (int k = 0; k < kModes; ++k) {
       goes_[k] = sway_[k] = 0.0f;

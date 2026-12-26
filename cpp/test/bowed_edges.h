@@ -102,12 +102,25 @@ inline void the_highest_rates(const Instrument& is, float lowest) {
   }
 }
 
+// A note after a silence is the same in every block, asleep or not yet.
+inline void a_note_after_any_silence(float note) {
+  double worst = 0.0, when = 0.0;
+  for (double gap = 0.3; gap < 4.5; gap += 0.06) {
+    std::vector<float> line[2];
+    for (int k : {0, 1}) line[k] = play({}, {on(0.0, 1, note), off(0.3, 1), on(0.3 + gap, 2, note + 5.0f)}, 0.7 + gap, kRate, k ? 2048 : 128).left;
+    const double off_by = difference(line[0], line[1]);
+    if (off_by > worst) worst = off_by, when = gap;
+  }
+  EXPECT(worst < 1.0e-5, SAY("a note %.2f s after the last differs by %g between blocks of 128 and 2048", when, worst));
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
 inline void edges(const Instrument& is, float lowest, float string) {
   a_bow_that_waits_keeps_its_weight(is);
   the_shortest_key_sounds(string + 14.0f);
   a_stroke_has_its_own_strength(string + 2.0f);
   the_highest_rates(is, lowest);
+  a_note_after_any_silence(string + 14.0f);
 }
 
 }  // namespace bowed_measure

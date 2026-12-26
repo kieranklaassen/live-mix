@@ -137,6 +137,7 @@ inline void Bowed<Of>::wake() {
   last_far_ = 0.0f;
   hands_.seed(0x5E110u + 7919u * order_);
   hair_.seed(0xB0A12u + 104729u * order_);
+  body_.stand_still();
   if (slept_) {
     body_.silence();
     room_.silence();
