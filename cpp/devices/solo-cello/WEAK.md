@@ -3,8 +3,8 @@
 Listen first to a slow line on the D string at the defaults: how the line goes to its goal and comes back, the turns of the bow, how long notes begin still and then roll, and the breath before a new start.
 
 - Nobody has heard this version. It is held to figures taken from recordings of two players, and figures do not say whether it moves you.
-- A finger begins to roll sooner than the players' do: 165 ms after the note at the median, where theirs is 285. In a joined line the rolling is carried from note to note, and that is most of it.
-- Notes of 0.7 to 1.5 s roll less often than the players' do, 12 of 26 in the tunes it was tuned on.
+- A finger begins to roll sooner than the players' do: 130 to 200 ms after the note at the median, from tune to tune, where theirs is 285. In a joined line the rolling is carried from note to note, and that is most of it.
+- Notes of 0.7 to 1.5 s roll less often than the players' do, about half of them where theirs is nearer to two in three.
 - A held note is cleaner between its partials than a recording, which has a room and a floor of its own. So a join of a whole tone or more rises 15 to 21 dB out of the note after, where the recordings rise 7 to 10. The rests are quite silent.
 - Joins dip about 1 dB less than the players' do. Leaps of a sixth and more are slower than theirs, 14 ms where theirs take 5, from few notes on both sides.
 - The hair is louder from 3 to 6 kHz on the G string than in the recordings, by about 5 dB.
