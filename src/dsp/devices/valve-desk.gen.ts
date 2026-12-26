@@ -16,7 +16,7 @@ export const VALVE_DESK_PARAMS = {
     unit: '',
     choices: ['Channel', 'Group', 'Sum'],
     description:
-      'Where on the desk the sound is. A channel has its input and fader valves, a group adds an adding valve and iron, and the sum leans on one supply as a whole.',
+      'Where on the desk the sound is. A channel catches one voice quickly, a group lets fronts through and holds the body longer, the sum leans slowly, full and wide.',
   },
   strip: {
     id: 1,
@@ -39,7 +39,7 @@ export const VALVE_DESK_PARAMS = {
     taper: 'linear',
     unit: 'dB',
     description:
-      'How hard the sound drives the valves, with the level given back behind them. Up is thicker, rounder and more held together, down is cleaner.',
+      'How hard the sound drives the valves, with its level given back behind them. Up holds it closer together, fuller below and rounder on top. Down is cleaner.',
   },
   amount: {
     id: 3,
@@ -50,7 +50,7 @@ export const VALVE_DESK_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much of the desk there is. At the bottom nothing is left but the equaliser, in the middle it is the desk as it is, and above that it runs hotter.',
+      'How much of the desk there is. At the bottom nothing is left but the equaliser, in the middle it is the desk as it is, and above that it runs far hotter.',
   },
   glow: {
     id: 4,
@@ -61,25 +61,25 @@ export const VALVE_DESK_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How lopsided the valves work. Up adds an octave over every note that grows with its level, which is the warmth. Down leaves only the rounding of the peaks.',
+      'How warm the valves are. Up adds an octave that grows with the level, and makes what is loud fuller below and softer on top. Down leaves a plain, even hold.',
   },
   soften: {
     id: 5,
     name: 'Soften',
     min: 0,
     max: 1,
-    default: 0.3,
+    default: 0.35,
     taper: 'linear',
     unit: '',
     description:
-      'How far the valves turn themselves down when the sound is loud. Peaks go down softly, the highs get rounder with them, and the quiet parts come forward.',
+      'How far the valves turn themselves down when the sound is loud. Loud moments sink softly, their lows least and their highs most, and the quiet parts come forward.',
   },
   recovery: {
     id: 6,
     name: 'Recovery',
     min: 0.04,
     max: 1.5,
-    default: 0.13,
+    default: 0.18,
     taper: 'log',
     unit: 's',
     description:
@@ -208,7 +208,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
   name: 'Valve Desk',
   category: 'drive',
   description:
-    'A channel, a group or the sum of a mixer in which every stage glows: it warms what goes through, takes peaks down softly and leans back when the music is loud.',
+    'A channel, a group or the sum of a mixer in which every stage glows: what is loud sinks softly and turns fuller and rounder, and comes back slowly.',
   presets: {
     'Round voice': {
       gain: 8,
@@ -216,9 +216,10 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       recovery: 0.25,
       lowCut: 6,
       lowAt: 2,
-      air: 5,
+      air: 3,
       airWidth: 0.8,
-      output: 2,
+      output: 5,
+      glow: 0.7,
     },
     'Tight kick': {
       gain: 6,
@@ -227,10 +228,10 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowBoost: 11,
       lowCut: 8,
       lowAt: 1,
-      output: 0,
+      output: 1,
     },
     'Deep bass': {
-      gain: 10,
+      gain: 8,
       glow: 0.7,
       soften: 0.6,
       recovery: 0.3,
@@ -238,10 +239,10 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 0,
       air: -6,
       airAt: 0,
-      output: 2,
+      output: -3,
     },
     'Glowing keys': {
-      gain: 7,
+      gain: 5,
       glow: 1,
       soften: 0.35,
       recovery: 0.2,
@@ -260,16 +261,18 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 11,
       airAt: 2,
       airWidth: 0.9,
+      output: 5,
     },
     'Drums run hot': {
       place: 1,
-      gain: 17,
-      amount: 1.6,
-      glow: 0.8,
+      gain: 14,
+      amount: 1.4,
+      glow: 0.7,
       soften: 1,
       recovery: 0.05,
       sag: 0.7,
-      output: 8,
+      lowBoost: 4,
+      output: 4,
     },
     'Drum group': {
       place: 1,
@@ -282,19 +285,19 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 7,
       airAt: 0,
       airWidth: 0.4,
-      output: 2,
+      output: 3,
     },
     'Voices as one': {
       place: 1,
-      gain: 12,
+      gain: 10,
       soften: 0.75,
       recovery: 0.6,
       lowCut: 3,
       lowAt: 2,
-      air: 3,
-      output: 4,
+      air: 5,
+      output: 5,
     },
-    'Leaning sum': { place: 2, gain: 9, soften: 0.2, sag: 1, lowBoost: 3, lowAt: 2, output: 2 },
+    'Leaning sum': { place: 2, gain: 9, soften: 0.2, sag: 1, lowBoost: 3, lowAt: 2, output: 4 },
     'Gentle master': {
       place: 2,
       gain: 3,
@@ -306,6 +309,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 4,
       airAt: 2,
       airWidth: 0.8,
+      output: 2,
     },
     'Old recording': {
       place: 2,
@@ -317,9 +321,17 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: -12,
       airAt: 0,
       hiss: 0.45,
-      output: 5,
+      output: 8,
     },
-    'Under a blanket': { gain: 6, soften: 0.5, lowBoost: 7, lowAt: 2, air: -12, airAt: 0 },
+    'Under a blanket': {
+      gain: 6,
+      soften: 0.5,
+      lowBoost: 7,
+      lowAt: 2,
+      air: -12,
+      airAt: 0,
+      output: -1,
+    },
     'Breath up close': {
       gain: 12,
       soften: 0.8,
@@ -329,9 +341,9 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 12,
       airAt: 0,
       airWidth: 0.35,
-      output: 3,
+      output: 4,
     },
-    'Swells back': { gain: 15, soften: 0.9, recovery: 1.5, sag: 0.8, output: 7 },
+    'Swells back': { gain: 15, soften: 0.9, recovery: 1.5, sag: 0.8, output: 5 },
     'Thin and near': {
       gain: 4,
       glow: 0.8,
@@ -341,7 +353,7 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       air: 6,
       airAt: 0,
       airWidth: 1,
-      output: 1,
+      output: 7.5,
     },
     'Weight and space': {
       place: 1,
@@ -352,14 +364,14 @@ export const VALVE_DESK_DESCRIPTOR = wasmDeviceDescriptor(VALVE_DESK_DEVICE, {
       lowAt: 2,
       air: 4,
       airAt: 2,
-      output: -1,
+      output: 0,
     },
   },
 })
 
 export type ValveDesk = WasmDevice<typeof VALVE_DESK_PARAMS>
 
-/** A channel, a group or the sum of a mixer in which every stage glows: it warms what goes through, takes peaks down softly and leans back when the music is loud. */
+/** A channel, a group or the sum of a mixer in which every stage glows: what is loud sinks softly and turns fuller and rounder, and comes back slowly. */
 export function createValveDesk(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof VALVE_DESK_PARAMS> = {},

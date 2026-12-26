@@ -68,10 +68,13 @@ void test_smooth() {
   for (float place : {0.0f, 1.0f, 2.0f}) {
     const Setting here = {{kPlace, place}};
     for (const Most& most : {Most{-18.0f, -46, -70, -95, -110}, Most{-6.0f, -38, -50, -72, -88}, Most{0.0f, -32, -36, -55, -70}}) {
-      const std::vector<float> y = tone(here, 1000.0f, most.level).left;
-      const double h[4] = {harmonic(y, 1000.0, 2), harmonic(y, 1000.0, 3), harmonic(y, 1000.0, 5), harmonic(y, 1000.0, 7)};
-      say("place %g, 1 kHz at %g dBFS: harmonics 2, 3, 5, 7 at %.0f, %.0f, %.0f, %.0f dB", place, most.level, h[0], h[1], h[2], h[3]);
-      EXPECT(h[0] < most.second && h[1] < most.third && h[2] < most.fifth && h[3] < most.seventh, label);
+      // Down to the lowest string of a bass: the gain is not to dance with it.
+      for (float hz : {60.0f, 200.0f, 1000.0f}) {
+        const std::vector<float> y = tone(here, hz, most.level, 1.6f).left;
+        const double h[4] = {harmonic(y, hz, 2), harmonic(y, hz, 3), harmonic(y, hz, 5), harmonic(y, hz, 7)};
+        say("place %g, %g Hz at %g dBFS: harmonics 2, 3, 5, 7 at %.0f, %.0f, %.0f, %.0f dB", place, hz, most.level, h[0], h[1], h[2], h[3]);
+        EXPECT(h[0] < most.second && h[1] < most.third && h[2] < most.fifth && h[3] < most.seventh, label);
+      }
     }
     start(here);
     std::vector<float> two = sine(5000.0f, 1.2f, kRate, 0.5f);
@@ -95,7 +98,7 @@ void test_smooth() {
     for (int n = 2; n < 40; ++n) {
       double f = std::fmod(n * static_cast<double>(hz), kRate);
       if (f > 0.5 * kRate) f = kRate - f;
-      if (n * hz > 0.5 * kRate && f > 30.0 && f < 20000.0) folded = std::max(folded, tone_level(top.left, f, kRate, kSettled));
+      if (n * hz > 0.5 * kRate && std::fabs(f - hz) > 40.0 && f > 30.0 && f < 20000.0) folded = std::max(folded, tone_level(top.left, f, kRate, kSettled));
     }
     say("%g Hz at 0 dBFS folds back %.0f dB", hz, db(folded));
     EXPECT(db(folded) < -80.0, label);
@@ -168,10 +171,10 @@ void test_softening() {
   // held down and comes back over tenths of a second.
   for (float place : {0.0f, 2.0f}) {
     const Return back = after_burst({{kPlace, place}}, 0.3f);
-    say("place %g, after 0.3 s at 0 dBFS a tone at -20 is %.1f dB down at 20 ms, %.1f at 120, %.1f at 400, %.1f at 1500", place,
-        back.at20, back.at120, back.at400, back.at1500);
+    say("place %g, after 0.3 s at 0 dBFS a tone at -20 is %.1f dB down at 20 ms, %.1f at 120, %.1f at 400, %.1f at 1500, %.1f at 2300", place,
+        back.at20, back.at120, back.at400, back.at1500, back.at2300);
     EXPECT(back.at20 < -2.0 && back.at120 < -1.5 && back.at120 > back.at20 + 0.3, label);
-    EXPECT(back.at400 > 0.6 * back.at20 && back.at1500 > -0.5, "and it comes back whole");
+    EXPECT(back.at400 > 0.75 * back.at20 && back.at1500 > (place == 0.0f ? -0.5 : -1.2) && back.at2300 > -0.4, "and it comes back whole");
   }
 }
 
@@ -186,14 +189,21 @@ void test_stroke() {
     const size_t late = &y == &x ? 0 : ValveDesk::kLatency;
     return db(rms(y, 4800 + late + static_cast<size_t>(from * kRate), 4800 + late + static_cast<size_t>(to * kRate)));
   };
-  for (float place : {0.0f, 2.0f}) {
-    start({{kPlace, place}, {kGain, 6.0f}});
+  double point[3], sunk[3];
+  for (int place = 0; place < 3; ++place) {
+    const Setting here = {{kPlace, static_cast<float>(place)}, {kGain, 6.0f}};
+    // Against what a quiet sound gets: the make-up is no part of it.
+    const double quiet = response(here, 180.0f);
+    start(here);
     const Stereo y = run(desk, x);
-    const double front = part(y.left, 0.0, 0.005) - part(x, 0.0, 0.005), body = part(y.left, 0.03, 0.1) - part(x, 0.03, 0.1);
-    const double top = db(peak(y.left)) - db(peak(x));
-    say("place %g: a stroke's peak %.1f dB, its first 5 ms %.1f dB, its body %.1f dB", place, top, front, body);
-    EXPECT(top < -1.0 && front < -0.4 && body < front && body > -8.0, label);
+    const double front = part(y.left, 0.0, 0.005) - part(x, 0.0, 0.005) - quiet, body = part(y.left, 0.03, 0.1) - part(x, 0.03, 0.1) - quiet;
+    const double top = db(peak(y.left)) - db(peak(x)) - quiet;
+    point[place] = top - body, sunk[place] = body;
+    say("place %d: of a stroke the peak goes down by %.1f dB, its first 5 ms by %.1f dB, its body by %.1f dB", place, -top, -front, -body);
+    EXPECT(top < -1.5 && front < -1.5 && body < front && body > -10.0, label);
   }
+  say("how far a stroke's point stands out of its body more than before: %.1f, %.1f and %.1f dB", point[0], point[1], point[2]);
+  EXPECT(point[0] < 3.0 && point[1] > point[0] + 1.0 && sunk[1] < sunk[0], "a channel rounds a stroke, a group lets its front by and holds the rest");
 }
 
 void test_supply() {
@@ -214,6 +224,77 @@ void test_supply() {
   }
   EXPECT(give[2] > 1.2 && give[2] < 1.7, "the whole mix leans by up to 1.5 dB with Sag in the middle");
   EXPECT_NEAR(give[0] / give[2], 0.5, 0.12, "a channel leans half as far");
+}
+
+// --- warm, round, wide -------------------------------------------------------------------------
+
+// How far a quiet tone of `hz` goes down right after a loud burst of itself.
+double leans(const Setting& setting, float hz) { return after_burst(with(setting, {{kSag, 0.0f}}), 0.4f, hz).at20; }
+
+// The louder, the fuller and the rounder: of the same burst the lows go down
+// less than the middle and the highs more, at every place and more with Glow.
+void test_fullness() {
+  for (float place : {0.0f, 1.0f, 2.0f}) {
+    double full[2], round[2];
+    for (int i = 0; i < 2; ++i) {
+      const Setting here = {{kPlace, place}, {kSoften, 0.5f}, {kGlow, i == 0 ? 0.0f : 0.8f}};
+      const double middle = leans(here, 1000.0f);
+      full[i] = leans(here, 60.0f) - middle, round[i] = middle - leans(here, 12000.0f);
+    }
+    say("place %g leaning: the lows stand %.1f dB over the middle with no glow and %.1f with much, the highs %.1f and %.1f under it", place,
+        full[0], full[1], round[0], round[1]);
+    EXPECT(full[0] > -0.4 && full[1] > full[0] + 0.7 && full[1] > 1.0 && round[0] > -0.3 && round[1] > round[0] + 0.5, label);
+  }
+}
+
+// What each place is for, in figures: how much of a stroke's front it lets
+// by, how long it holds on, and that only the sum opens.
+void test_places() {
+  double held[3], opened[3];
+  for (int place = 0; place < 3; ++place) {
+    const Setting here = {{kPlace, static_cast<float>(place)}, {kSoften, 0.6f}, {kSag, 0.0f}};
+    const Return back = after_burst(here, 0.3f);
+    held[place] = back.at400 / back.at20;
+    // A loud middle and a softer side: how the one stands to the other.
+    start(here);
+    std::vector<float> left = sine(330.0f, 1.2f, kRate, 0.7f), right = left;
+    const std::vector<float> side = sine(550.0f, 1.2f, kRate, 0.15f);
+    for (size_t i = 0; i < left.size(); ++i) left[i] += side[i], right[i] -= side[i];
+    const Stereo y = run(desk, left, right);
+    std::vector<float> apart(y.left.size()), common(y.left.size());
+    for (size_t i = 0; i < apart.size(); ++i) apart[i] = 0.5f * (y.left[i] - y.right[i]), common[i] = 0.5f * (y.left[i] + y.right[i]);
+    opened[place] = db(tone_level(apart, 550.0, kRate, kSettled) / tone_level(common, 330.0, kRate, kSettled)) - db(0.15 / 0.7);
+    say("place %d: 0.4 s after a burst %.0f %% of the lean is left, and the sides come up by %+.1f dB", place, 100.0 * held[place], opened[place]);
+  }
+  EXPECT(held[1] > held[0] + 0.12 && held[2] > held[0] + 0.12, "a group and the sum hold on longer than a channel");
+  EXPECT(std::fabs(opened[0]) < 0.8 && std::fabs(opened[1]) < 0.8 && opened[2] > 1.5 && opened[2] < 5.0, "the sum opens as it leans, the others do not");
+  // What is only in the middle stays there.
+  start({{kPlace, 2.0f}, {kSoften, 1.0f}, {kGain, 12.0f}, {kStrip, 1.0f}});
+  const Stereo mono = run(desk, sine(300.0f, 1.0f, kRate, 0.6f));
+  double off = 0.0;
+  for (size_t i = kSettled; i < mono.left.size(); ++i) off = std::max(off, std::fabs(static_cast<double>(mono.left[i]) - mono.right[i]));
+  say("one sound in the middle of a leaning sum: the sides are %.0f dB apart", db(off));
+  EXPECT(off < 0.03, label);
+}
+
+// Gain and Amount change how a sound is held, not how loud a piece is.
+void test_level() {
+  // Music at home level: strokes 12 dB over a bed.
+  std::vector<float> x(4 * 48000);
+  for (size_t i = 0; i < x.size(); ++i) {
+    const double t = static_cast<double>(i) / kRate, beat = std::fmod(t, 0.5);
+    x[i] = static_cast<float>(0.07 * std::sin(2.0 * kPi * 220.0 * t) + 0.09 * std::sin(2.0 * kPi * 587.0 * t) + 0.42 * std::exp(-beat / 0.09) * std::sin(2.0 * kPi * 75.0 * beat));
+  }
+  for (float place : {0.0f, 1.0f, 2.0f}) {
+    double lowest = 100.0, highest = -100.0;
+    for (const Setting& more : {Setting{}, Setting{{kGain, 9.0f}}, Setting{{kGain, 18.0f}}, Setting{{kAmount, 2.0f}}, Setting{{kSoften, 0.0f}}, Setting{{kSoften, 1.0f}, {kGain, 6.0f}}}) {
+      start(with({{kPlace, place}}, more));
+      const double level = db(rms(run(desk, x).left, 48000) / rms(x, 48000));
+      lowest = std::min(lowest, level), highest = std::max(highest, level);
+    }
+    say("place %g: music at home level comes out %+.1f to %+.1f dB, however it is driven", place, lowest, highest);
+    EXPECT(lowest > -4.5 && highest < 3.0, label);
+  }
 }
 
 // --- the equaliser -----------------------------------------------------------------------------
@@ -359,6 +440,47 @@ void test_clicks() {
     EXPECT(over < -58.0, label);
   }
   say("of %d controls thrown end to end the loudest adds %.0f dBFS over 5 kHz", static_cast<int>(kNumParams), worst);
+  // Air moves nothing of a low tone: under a high one a jump is a thud.
+  const std::vector<float> high = sine(9000.0f, 1.0f, kRate, 0.1f);
+  for (int id : {static_cast<int>(kAir), static_cast<int>(kAirAt), static_cast<int>(kAirWidth)}) {
+    start(with({{kAir, 8.0f}}, {{id, kParamMin[id]}}));
+    Stereo y = run(desk, std::vector<float>(high.begin(), high.begin() + 24000));
+    desk.set_param(id, kParamMax[id]);
+    y = concat(y, run(desk, std::vector<float>(high.begin() + 24000, high.end())));
+    say("control %d thrown under 9 kHz: %.0f dBFS under 1 kHz", id, db(thud(y.left, 24000, 48000)));
+    EXPECT(db(thud(y.left, 24000, 48000)) < -80.0, label);
+  }
+}
+
+// A knob that lowers a drive while the iron is full of a loud low note: what
+// stands in the core goes quietly, at once or over some milliseconds.
+void test_turned_down() {
+  const std::pair<int, float> knobs[] = {{kPlace, 2.0f}, {kGain, 18.0f}, {kAmount, 2.0f}, {kGlow, 1.0f}, {kSoften, 1.0f}, {kLowBoost, 14.0f}, {kSag, 1.0f}};
+  const auto part = [](const std::vector<float>& x, size_t from, size_t to) {
+    return std::vector<float>(x.begin() + static_cast<long>(from), x.begin() + static_cast<long>(to));
+  };
+  double worst = -200.0;
+  int at_worst = 0;
+  for (float level : {0.0f, 6.0f}) {
+    const std::vector<float> x = sine(40.0f, 0.7f, kRate, gain(level));
+    for (const auto& [id, top] : knobs) {
+      for (size_t from : {19200u, 19500u}) {  // at a crossing and at the top of a wave
+        for (int steps : {1, 8}) {            // in one step, and over 5 ms
+          start(with({{kPlace, 2.0f}, {kGain, 18.0f}, {kAmount, 2.0f}}, {{id, top}}));
+          run(desk, part(x, 0, from));
+          double most = 0.0;
+          for (int step = 1; step <= steps; ++step) {
+            desk.set_param(id, top + (kParamMin[id] - top) * static_cast<float>(step) / static_cast<float>(steps));
+            const size_t at = from + 30 * static_cast<size_t>(step - 1);
+            most = std::max<double>(most, peak(run(desk, part(x, at, step == steps ? x.size() : at + 30)).left));
+          }
+          if (db(most) - level > worst) worst = db(most) - level, at_worst = id;
+        }
+      }
+    }
+  }
+  say("a drive turned to its floor under a full 40 Hz: at most %+.1f dB over what went in, by control %d", worst, at_worst);
+  EXPECT(worst < 4.0, label);
 }
 
 void test_blocks_and_sleep() {
@@ -388,19 +510,40 @@ void test_blocks_and_sleep() {
   EXPECT(desk.meter(0) == 0.0f && desk.meter(1) == 0.0f, "asleep the meters rest");
 }
 
+void test_sleep_lets_go() {
+  // What the valves hold they let go of while nothing sounds, as slowly as
+  // they do in between notes: not at once, and in the end wholly.
+  double held[2];
+  for (int i = 0; i < 2; ++i) {
+    start({{kPlace, 2.0f}, {kRecovery, 1.5f}});
+    const double quiet = db(rms(run(desk, sine(1000.0f, 0.1f, kRate, 0.05f)).left, 1000, 3000));
+    run(desk, sine(1000.0f, 1.0f, kRate, 1.0f));
+    render(desk, i == 0 ? 3.0f : 30.0f, kRate);
+    held[i] = db(rms(run(desk, sine(1000.0f, 0.1f, kRate, 0.05f)).left, 1000, 3000)) - quiet;
+  }
+  say("after 3 s of silence a leaning sum is still %.1f dB down, after 30 s %.1f", held[0], held[1]);
+  EXPECT(held[0] < -2.0 && held[1] > -0.3, label);
+}
+
 void test_rates() {
   for (float rate : {44100.0f, 96000.0f}) {
     for (float place : {0.0f, 2.0f}) {
       const Setting hot = {{kPlace, place}, {kAir, 6.0f}, {kLowBoost, 6.0f}, {kLowCut, 3.0f}};
       double apart = 0.0;
+      const auto differ = [&](const char* what, double here, double usual) {
+        if (std::fabs(here - usual) >= 0.3) std::printf("  %s: %.2f, at 48 kHz %.2f\n", what, here, usual);
+        apart = std::max(apart, std::fabs(here - usual));
+      };
+      const size_t from = static_cast<size_t>(0.7f * rate), usually = static_cast<size_t>(0.7f * kRate);
       for (float hz : {60.0f, 220.0f, 5000.0f, 12000.0f}) {
-        const Stereo here = tone(hot, hz, -8.0f, 1.2f, rate), usual = tone(hot, hz, -8.0f);
-        const double a = db(tone_level(here.left, hz, rate, kSettled)), b = db(tone_level(usual.left, hz, kRate, kSettled));
-        apart = std::max(apart, std::fabs(a - b));
-        if (hz == 220.0f) apart = std::max(apart, 0.2 * std::fabs(harmonic(here.left, hz, 2, rate) - harmonic(usual.left, hz, 2)));
+        const Stereo here = tone(hot, hz, -8.0f, 1.3f, rate), usual = tone(hot, hz, -8.0f, 1.3f);
+        const double a = tone_level(here.left, hz, rate, from), b = tone_level(usual.left, hz, kRate, usually);
+        differ("level", db(a), db(b));
+        if (hz == 220.0f) differ("octave", 0.2 * db(tone_level(here.left, 440.0, rate, from) / a), 0.2 * db(tone_level(usual.left, 440.0, kRate, usually) / b));
       }
       const Return here = after_burst({{kPlace, place}}, 0.3f, 1000.0f, rate), usual = after_burst({{kPlace, place}}, 0.3f);
-      apart = std::max({apart, std::fabs(here.at20 - usual.at20), std::fabs(here.at400 - usual.at400)});
+      differ("just after a burst", here.at20, usual.at20);
+      differ("0.4 s after a burst", here.at400, usual.at400);
       say("at %g Hz, place %g, nothing is more than %.2f dB from 48 kHz", rate, place, apart);
       EXPECT(apart < 0.3, label);
     }
@@ -416,7 +559,7 @@ void test_bad_input() {
   const Stereo y = run(desk, x);
   say("after numbers that are none the peak is %.1f", peak(y.left));
   EXPECT(finite(y.left) && finite(y.right) && peak(y.left) < 40.0, label);
-  run(desk, silence(3.0f, kRate));
+  run(desk, silence(6.0f, kRate));
   const Stereo again = run(desk, sine(200.0f, 1.0f, kRate, 0.1f)), fresh = tone(hot, 200.0f, -20.0f, 1.0f);
   EXPECT_NEAR(db(rms(again.left, 24000) / rms(fresh.left, 24000)), 0.0, 0.05, "and nothing of them is left");
 }
@@ -439,10 +582,10 @@ int main() {
   spec.name = "valve-desk", spec.num_params = kNumParams;
   spec.mins = kParamMin, spec.maxs = kParamMax, spec.defaults = kParamDefault;
   spec.tail_seconds = 3.0f;
-  spec.max_peak = 16.0f;  // the output knob alone goes up to 24 dB
+  spec.max_peak = 32.0f;  // Output goes up to 12 dB, the make-up to 7, and both equalisers stand open
   check_effect(desk, spec, 48000.0f);
-  for (const auto test : {test_flat, test_none, test_smooth, test_warmth, test_softening, test_stroke, test_supply, test_lows, test_air,
-                          test_strips, test_hiss, test_clicks, test_blocks_and_sleep, test_rates, test_bad_input, test_cost})
+  for (const auto test : {test_flat, test_none, test_smooth, test_warmth, test_softening, test_stroke, test_supply, test_fullness, test_places, test_level, test_lows, test_air,
+                          test_strips, test_hiss, test_clicks, test_turned_down, test_blocks_and_sleep, test_sleep_lets_go, test_rates, test_bad_input, test_cost})
     test();
   report_cost("valve-desk", 2.0f, kRate, [&] {
     start({});

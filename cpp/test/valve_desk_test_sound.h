@@ -63,11 +63,11 @@ inline double response(const Setting& setting, float hz, float rate = kRate) {
 // What is left of a tone at -20 dBFS after `seconds` of the same tone 20 dB
 // louder, in dB against what it was before.
 struct Return {
-  double at20, at120, at400, at1500;
+  double at20, at120, at400, at1500, at2300;
 };
 inline Return after_burst(const Setting& setting, float seconds, float hz = 1000.0f, float rate = kRate) {
   start(setting, rate);
-  std::vector<float> x = sine(hz, 2.5f + seconds, rate, gain(-20.0f));
+  std::vector<float> x = sine(hz, 3.2f + seconds, rate, gain(-20.0f));
   const size_t from = static_cast<size_t>(0.5f * rate), to = from + static_cast<size_t>(seconds * rate);
   for (size_t i = from; i < to; ++i) x[i] *= 10.0f;
   const Stereo y = run(desk, x);
@@ -75,7 +75,20 @@ inline Return after_burst(const Setting& setting, float seconds, float hz = 1000
     const size_t start_at = to + static_cast<size_t>(ms * 0.001 * rate), wide = static_cast<size_t>(0.01 * rate);
     return db(rms(y.left, start_at, start_at + wide) / rms(y.left, from / 2, from - 100));
   };
-  return {at(20.0), at(120.0), at(400.0), at(1500.0)};
+  return {at(20.0), at(120.0), at(400.0), at(1500.0), at(2300.0)};
+}
+
+// The loudest moment under 1 kHz: four one-pole cuts in a row. A high tone
+// has nothing there until something jumps.
+inline double thud(const std::vector<float>& x, size_t from, size_t to) {
+  const double keep = std::exp(-2.0 * kPi * 1000.0 / kRate);
+  double low[4] = {}, worst = 0.0;
+  for (size_t i = 0; i < to && i < x.size(); ++i) {
+    double v = x[i];
+    for (double& state : low) v = state = v + (state - v) * keep;
+    if (i >= from) worst = std::max(worst, std::fabs(v));
+  }
+  return worst;
 }
 
 // The loudest moment over 5 kHz: four one-pole cuts in a row. A click has
@@ -118,12 +131,21 @@ inline double dirt(const Setting& setting, float level, double* high) {
   const Stereo y = run(desk, x);
   std::vector<double> rest(y.left.begin() + 2 * second, y.left.end());
   const double whole = power(rest);
-  for (const auto& part : parts) {
-    double re = 0.0, im = 0.0;
-    for (int i = 0; i < second; ++i) re += rest[i] * std::cos(turn(part.first, i)), im += rest[i] * std::sin(turn(part.first, i));
-    for (int i = 0; i < second; ++i)
-      rest[i] -= (re * std::cos(turn(part.first, i)) + im * std::sin(turn(part.first, i))) * 2.0 / second;
-  }
+  // Within 3 Hz of a part it is the part itself, a little louder or softer as
+  // the desk leans: that is what the desk is for, and no dirt.
+  const auto apart = [&](double hz) {
+    const double c = std::cos(2.0 * kPi * hz / second), d = std::sin(2.0 * kPi * hz / second);
+    double x_now = 1.0, y_now = 0.0, re = 0.0, im = 0.0;
+    const auto turned = [&]() {
+      const double next = x_now * c - y_now * d;
+      y_now = x_now * d + y_now * c, x_now = next;
+    };
+    for (int i = 0; i < second; ++i, turned()) re += rest[i] * x_now, im += rest[i] * y_now;
+    x_now = 1.0, y_now = 0.0;
+    for (int i = 0; i < second; ++i, turned()) rest[i] -= (re * x_now + im * y_now) * 2.0 / second;
+  };
+  for (const auto& part : parts)
+    for (int near = -3; near <= 3; ++near) apart(part.first + near);
   const double left = power(rest), keep = std::exp(-2.0 * kPi * 3000.0 / kRate);
   double low[2] = {};
   for (double& v : rest)

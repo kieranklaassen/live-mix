@@ -7,8 +7,8 @@
 //    2  gain: -12..18 dB, default 0
 //    3  amount: 0..2, default 1
 //    4  glow: 0..1, default 0.4
-//    5  soften: 0..1, default 0.3
-//    6  recovery: 0.04..1.5 s, default 0.13
+//    5  soften: 0..1, default 0.35
+//    6  recovery: 0.04..1.5 s, default 0.18
 //    7  lowBoost: 0..14 dB, default 0
 //    8  lowCut: 0..14 dB, default 0
 //    9  lowAt: 0 30 Hz, 1 60 Hz, 2 100 Hz, default 1
@@ -46,7 +46,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -12.0f, 0.0f, 0.0f, 0.0f, 0.04f, 0.0f, 0.0f, 0.0f, -12.0f, 0.0f, 0.0f, 0.0f, 0.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 18.0f, 2.0f, 1.0f, 1.0f, 1.5f, 14.0f, 14.0f, 2.0f, 12.0f, 2.0f, 1.0f, 1.0f, 1.0f, 12.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.4f, 0.3f, 0.13f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.65f, 0.5f, 0.0f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 0.4f, 0.35f, 0.18f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.65f, 0.5f, 0.0f, 0.0f};
 
 }  // namespace valve_desk
 }  // namespace livemix

@@ -10,27 +10,36 @@
 // It gives way before it bends. Two things take a loud sound down as a whole,
 // with nothing added to it: the sliding valve in some milliseconds and the
 // supply in some more. The valves around them have room to spare, so what
-// they add stays far under the sound and falls away with its order.
+// they add stays far under the sound and falls away with its order. And it is
+// warm by the way it gives way: the lows go down less than the rest and the
+// highs more, so what is loud is full and round, and what is quiet is open.
 //
-// - A place has only the stages a real desk has there. A channel is its input
-//   valve, its equaliser and the valve that makes up for the fader, and hands
-//   its sound on without iron. A group adds up, so it has the adding valve
-//   and a light transformer behind the fader's; the sum is the adding valve
-//   and the same transformer, worked harder.
+// - A place has only the stages a real desk has there, and sliding valves of
+//   its own (kChannel, kGroup, kSum). A channel is its input valve, its
+//   equaliser and the valve that makes up for the fader, without iron: it
+//   takes the point off one voice, lets it go soon, and has the most of the
+//   octave. A group has the adding valve and a light transformer
+//   behind the fader's: it lets a stroke's front through, holds what follows
+//   further and for longer, and rounds it most. The sum is the adding valve
+//   and the same transformer, worked harder: it leans slowly, keeps its lows
+//   most, and works on the middle and the sides, so it opens as it leans.
 // - The drive into the valves is Gain times Amount, and the level is given
-//   back after each stage (kit::Heat), so both change what the valves do and
-//   not how loud a clean sound is. With Amount at none every stage hands on
+//   back after each stage (kit::Heat), and after the sliding valve by what
+//   music at home level loses there, so both change what the valves do and
+//   not how loud a piece is. With Amount at none every stage hands on
 //   its input bit for bit and what is left is the equaliser.
 // - The valves (kit::Stage) are round from the first volt on and lopsided, so
 //   the second harmonic leads and grows by 6 dB with each 6 dB of level.
-//   Glow is how lopsided. A peak that makes the grid conduct shifts the bias
-//   of the stage, which comes back in 100 ms.
+//   A peak that makes the grid conduct shifts the bias of the stage, which
+//   comes back in 100 ms. Glow is how lopsided they are, and how strong the
+//   feedback at the sliding valve's cathode is: the octave, the fullness and
+//   the roundness go up together.
 // - They bend the lows and the low middle and leave the top as it is
 //   (valve_desk_dsp::Load): two high notes at once make no low third one. A
 //   group and the sum carry many sounds, so there they have less of the
 //   second harmonic than in a channel, and lower down.
 // - Soften is the sliding valve (glow.h): it takes peaks down by up to 14 dB
-//   without bending them, comes back slowly, and is rounder the more it holds.
+//   without bending them and comes back slowly.
 // - Sag is the supply (glow.h) that both sides share: 1.5 dB at the
 //   sum with the knob in the middle and 5 dB full up, half of that where only
 //   one strip hangs on it.
@@ -100,7 +109,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     if (!idle_.wake(input_present(frames))) {
       silence_output(frames);
       if (!resting_) clear();
-      sliding_.rest(2 * frames);
+      sliding_.rest(frames);
       supply_.rest(frames);
       return;
     }
@@ -118,7 +127,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       heats();
 
       const float sag = supply_.process(l, r, all_.in, give_.next() * all_.share);
-      const double slide = slide_.next() * all_.share, edge = kEdge;
+      const double slide = slide_.next() * all_.share;
+      bool first = true;
       twice_.process(&l, &r, [&](float* a, float* b) {
         float low, right_low;
         if (at_input_.in != 0.0f) {
@@ -132,14 +142,17 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
           air_curve_[1].tick();
           air_of_.process(a, b, air_curve_[0], air_curve_[1]);
         }
-        if (all_.in != 0.0f) sliding_.process(a, b, all_, slide, edge);
-        if (all_.in != 0.0f) {
+        if (all_.in == 0.0f) {
+          if (first) sliding_.rest(1);
+        } else {
+          sliding_.process(a, b, all_, slide, first);
           if (at_sum_.in != 0.0f) bleed_.process(a, b, at_sum_);
           load_.take(a, b, &low, &right_low);
           fader_.process(&low, &right_low, at_fader_);
           adding_.process(&low, &right_low, at_sum_);
           load_.give(low, right_low, a, b);
         }
+        first = false;
         *a *= sag;
         *b *= sag;
         iron_.process(a, b, at_iron_);
@@ -176,8 +189,13 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   static constexpr float kHoldSeconds = 2.0f;
   static constexpr float kCeiling = 16.0f;
   static constexpr uint64_t kHissSeed = 0x6A09E667F3BCC908ull;
-  // How much of the highs goes with the gain of the sliding valve.
-  static constexpr double kEdge = 1.1;
+  // What the sliding valves of each place are: the fields in the order of
+  // valve_desk_dsp::Lean.
+  using Lean = valve_desk_dsp::Lean;
+  static constexpr Lean kChannel = {0.0025, 0.011, 1.0, 1.0, 1.0, 0.9, 1.1, 0.35, 0.0};
+  static constexpr Lean kGroup = {0.005, 0.008, 0.3, 1.8, 1.7, 0.75, 1.4, 0.6, 0.0};
+  static constexpr double kGlowWarms = 2.2, kGlowRounds = 1.2;
+  static constexpr Lean kSum = {0.006, 0.008, 0.6, 1.9, 2.2, 1.1, 0.8, 0.2, 1.0};
   // The input valve has more room than the others: it is the one the gain
   // stands in front of.
   static constexpr float kInputDrive = 0.7f;
@@ -209,18 +227,15 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
         break;
       case kGain:
       case kAmount:
-        drive_.set(param(kAmount) * kit::db_to_gain(param(kGain)), primed());
+        drive_.set(drive_of(), primed());
         share_.set(kit::min(param(kAmount), 1.0f), primed());
+        lift_.set(lift_of(), primed());
         break;
       case kGlow: glow_.set(param(kGlow), primed()); break;
-      case kSoften: {
-        const float slide = kSlideMost * param(kSoften) * param(kSoften);
-        slide_.set(slide, primed());
-        // What strokes cost a piece of music at home level on average, so
-        // that it keeps its level and what is quiet comes forward.
-        lift_.set(kit::db_to_gain(kLiftDb * slide) - 1.0f, primed());
+      case kSoften:
+        slide_.set(slide_of(), primed());
+        lift_.set(lift_of(), primed());
         break;
-      }
       case kLowBoost: boost_.set(param(kLowBoost), primed()); break;
       case kLowCut: cut_.set(param(kLowCut), primed()); break;
       case kLowAt: low_at_.set(std::log2(low_hz(static_cast<int>(param(kLowAt) + 0.5f))), primed()); break;
@@ -240,6 +255,21 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       default: break;
     }
     turned_ = true;
+  }
+
+  // Over the middle Amount runs the desk hotter by its square: 12 dB at the top.
+  float drive_of() const {
+    const float amount = param(valve_desk::kAmount);
+    return (amount > 1.0f ? amount * amount : amount) * kit::db_to_gain(param(valve_desk::kGain));
+  }
+  float slide_of() const { return kSlideMost * param(valve_desk::kSoften) * param(valve_desk::kSoften); }
+  // The valve that makes up for the sliding one, over none: what a piece of
+  // music at home level loses there on average. So Gain and Soften change how
+  // a sound is held and not how loud it is, and what is quiet comes forward.
+  float lift_of() const {
+    const float bias = slide_of() * kit::max(0.0f, kMusic * drive_of() - static_cast<float>(valve_desk_dsp::SlidingValve::kConduct));
+    const float lift = (1.0f + bias) / (1.0f + static_cast<float>(valve_desk_dsp::SlidingValve::kLeast) * bias);
+    return kit::min(lift, kLiftMost) - 1.0f;
   }
 
   // How far the supply gives way: whole at the sum, half of it for a channel.
@@ -299,7 +329,9 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       if (air_.value > 0.0f) {
         air_curve_[c].bell(own, air_.value, 1.8f * std::exp2(-2.6f * air_wide_.value));
       } else {
-        air_curve_[c].high_shelf(own, air_.value, 0.5f);
+        // A slope that is halfway down an octave lower, so that it closes the
+        // sound and not only what lies over it.
+        air_curve_[c].high_shelf(0.5f * own, air_.value, 0.5f);
       }
     }
     if (air) {
@@ -312,9 +344,10 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     // Round from the first volt on, with all the room the curve can have: the
     // sliding valve and the supply give way long before these do.
     const float at_sum = where_.value;
-    const float lop = std::pow(glow_.value, 1.3f);
+    const float lop = std::pow(glow_.value, 1.6f);
     kit::StageSpec valve;
-    valve.up = 2.75f - 0.4f * lop, valve.down = 2.75f + 0.3f * lop, valve.knee = 1.0f;
+    const float rail = 2.4f + 0.4f * kit::min(2.0f * at_sum, 1.0f);
+    valve.up = rail - 0.3f * lop, valve.down = rail + 0.3f * lop, valve.knee = 1.0f;
     valve.shift = 1.0f, valve.conduct = 0.35f, valve.recover = 0.1f;
     // The two stages of a place share the second harmonic between them. On
     // many sounds at once it is their difference tones as well, so a group and
@@ -322,19 +355,23 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     kit::StageSpec first = valve, adding = valve;
     valve.second = 0.032f * lop * (1.0f - 0.4f * kit::min(2.0f * at_sum, 1.0f));
     first.second = 0.032f * lop, first.shift = 0.6f;
-    adding.second = 0.03f * lop, adding.shift = 0.5f, adding.recover = 0.14f, adding.conduct = 0.4f;
+    adding.second = 0.03f * lop, adding.shift = 0.0f;  // a pair that pushes and pulls: its bias stays
     fader_.set(left.bend(valve), right.bend(valve));
     input_.set(left.bend(first), right.bend(first));
     adding_.set(left.bend(adding), right.bend(adding));
-    input_load_.set(1600.0f);
-    load_.set(1600.0f - 700.0f * kit::min(2.0f * at_sum, 1.0f));
+    input_load_.set(1300.0f);
+    load_.set(1300.0f - 400.0f * kit::min(2.0f * at_sum, 1.0f));
     kit::IronSpec iron = kit::nickel_iron(0.35f);
-    iron.lag = 0.0003f, iron.soft = 0.8f;  // a core with a gap in it: it fills slowly
+    iron.lag = 0.00001f, iron.soft = 0.8f;  // a core with a gap in it: it fills slowly
+    iron.ring_hz = 0.0f;  // the valve before it damps its resonance away
     iron_.set(left.bend(iron), right.bend(iron));
 
-    // The valves of the sum have larger capacitors: they let a stroke's front
-    // through and lean on the mix more slowly.
-    sliding_.set_times(0.01f * (1.0f + 0.8f * at_sum), param(valve_desk::kRecovery) * (1.0f + at_sum));
+    Lean lean = at_sum < 0.5f ? Lean::between(kChannel, kGroup, 2.0 * at_sum) : Lean::between(kGroup, kSum, 2.0 * at_sum - 1.0);
+    // A valve that glows brighter amplifies more, so the feedback at its
+    // cathode is stronger, and so is all that follows from its going.
+    lean.feedback *= kGlowWarms * glow_.value + 1.0 - 0.4 * kGlowWarms;
+    lean.edge *= kGlowRounds * glow_.value + 1.0 - 0.4 * kGlowRounds;
+    sliding_.set(lean, param(valve_desk::kRecovery));
     give_.set(give_of(), true);
     turned_ = moving;
   }
@@ -358,7 +395,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   }
 
   static constexpr float kSlideMost = 12.0f;
-  static constexpr float kLiftDb = 0.28f;  // for each unit of slide: 0.3 dB with Soften where it stands at first
+  static constexpr float kLiftMost = 2.8f;  // 9 dB
+  static constexpr float kMusic = 0.22f;  // where the strokes of music at home level hold the grid
   static constexpr float kIronDrive = 1.2f;
   static constexpr float kGiveMost = 0.76f;  // 4.9 dB; 1.5 dB with the knob in the middle
 
