@@ -773,7 +773,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
-  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-clock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
