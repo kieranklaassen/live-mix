@@ -348,7 +348,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       spring: 0.08,
       volume: -13,
     },
-    'Hand drum row': {
+    'Palms in a row': {
       shape: 0,
       fold: 0.06,
       foldMotion: 0.45,

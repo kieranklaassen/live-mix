@@ -531,7 +531,7 @@ ensemble-poly|-23 700 .12 1.3 5.3 24 108
  Six on one key|-23 1000 .005 .2 4.2 24 108
  Hollow keys|-30 390 0 .13 4.1 24 108
  Phase organ|-23 220 0 .035 4 24 108
- Bright pluck|-32 640 .005 0 .71 24 108
+ Bright and brief|-32 640 .005 0 .71 24 108
  Dark drone|-29 67 1.1 5.7 9.7 24 102
  Falling drops|-23 660 .005 .72 4.7 24 102
  Singing filter|-20 1100 .095 1.5 5.5 24 108
@@ -572,7 +572,7 @@ fingertip|-23 700 .085 .63 4.6 24 108
  Nail on wood|-27 380 0 .63 4.6 24 108
  Struck plate|-20 870 .14 3 7 36 108
  Raw bow|-23 2500 .02 .24 4.2 24 108
- Far voices|-21 450 .18 2 6 24 108
+ Voices over the water|-21 450 .18 2 6 24 108
 flame-organ|-24 610 .35 .96 5 24 108
  Warm flame pad|-24 610 .35 .96 5 24 108
  Candle flute|-25 370 .36 .36 4.4 24 108
@@ -1220,7 +1220,7 @@ slow-accord|-31 740 0 1.9 5.9 24 108
  Dark bars|-32 380 .24 2 6 36 108
 solo-cello|-24 980 .12 .65 4.7 24 108
  Slow solo|-24 980 .12 .65 4.7 24 108
- Low drone|-27 400 .15 2.3 6.3 24 108
+ Ground of the hall|-27 400 .15 2.3 6.3 24 108
  Bridge whisper|-25 1400 .21 .82 4.8 24 66
  Over the board|-25 370 .18 1 5 24 96
  Plucked bass|-23 190 .02 0 1.7 24 84
@@ -1362,14 +1362,14 @@ string-machine|-23 650 .34 1.2 5.2 24 78
  Muted violins|-23 600 .59 1.3 5.3 24 96
  Bowed bass|-34 140 .035 .46 4.5 24 84
 struck-filters|-34 280 0 0 .55 24 108
- Deep kick|-34 170 0 0 .92 24 108
- Round toms|-35 200 0 0 .94 24 108
+ Weight on the floor|-34 170 0 0 .92 24 108
+ Three barrels|-35 200 0 0 .94 24 108
  Wooden clave|-34 1700 0 0 .12 24 108
  Hands on skin|-39 490 0 0 .36 24 108
  Metal drops|-35 880 0 0 .83 24 108
  Dripping cave|-30 990 0 0 3.2 24 108
  Walking drums|-31 200 0 .015 4 24 108
- Breath for hats|-36 2100 0 .22 4.2 24 108
+ Breath on the offbeat|-36 2100 0 .22 4.2 24 108
  Broken machine|-31 540 0 0 4 24 108
  Heartbeat|-35 110 0 .28 4.3 24 108
  Chord as a kit|-31 210 0 .59 4.6 24 108
@@ -1552,7 +1552,7 @@ two-gates|-20 490 0 0 1.5 24 108
  Wooden pluck|-25 440 0 0 .24 24 108
  Two players|-23 380 0 0 2.3 24 108
  Folded brass|-20 940 .03 .17 4.2 24 108
- Hand drum row|-27 360 0 0 4 24 108
+ Palms in a row|-27 360 0 0 4 24 108
  Metal bells|-24 780 .01 0 2.4 24 108
  Quick lamp|-22 410 0 .36 4.4 24 108
  Calls at dawn|-24 400 .14 .69 4.7 24 108
@@ -3674,7 +3674,7 @@ ribbon-over-the-far-ridge|-26 520 .96 2.8 6.8 30 102
 ribbon-the-leaning-gate|-24 1100 .55 1.6 5.6 24 108
 struck-filters-one-foot-low-floor|-32 56 0 0 1 24 108
 struck-filters-velvet-thud|-31 47 0 0 1.5 24 108
-struck-filters-toms-down-the-stairs|-29 140 0 0 .97 24 108
+struck-filters-barrels-down-the-stairs|-29 140 0 0 .97 24 108
 struck-filters-felt-on-five-skins|-31 240 0 0 1.8 24 108
 struck-filters-two-sticks-at-noon|-28 1500 0 0 .15 24 108
 struck-filters-log-that-talks-back|-31 420 0 0 .78 24 108

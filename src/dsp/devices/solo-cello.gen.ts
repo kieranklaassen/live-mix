@@ -355,7 +355,7 @@ export const SOLO_CELLO_DESCRIPTOR = wasmDeviceDescriptor(SOLO_CELLO_DEVICE, {
   experimental: true,
   presets: {
     'Slow solo': {},
-    'Low drone': {
+    'Ground of the hall': {
       string: 1,
       leftHand: 2,
       attack: 0.7,

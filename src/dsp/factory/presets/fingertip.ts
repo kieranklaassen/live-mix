@@ -272,7 +272,7 @@ export const FINGERTIP_PRESETS: readonly FactoryPreset[] = [
     category: 'voice',
     description:
       'Closed, dark voices that gather slowly, each a little beside the other, heard over open ground.',
-    instrument: { deviceId: 'fingertip', preset: 'Far voices' },
+    instrument: { deviceId: 'fingertip', preset: 'Voices over the water' },
     effects: [{ deviceId: 'distance', preset: 'Open air' }],
     preview: GATHERING,
   },

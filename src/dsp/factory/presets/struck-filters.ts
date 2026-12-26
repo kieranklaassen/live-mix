@@ -94,14 +94,18 @@ const DROPS = strokes(0.42, 0.5, [
 ])
 
 export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
-  // Deep kick.
+  // Weight on the floor.
   {
     id: 'struck-filters-one-foot-low-floor',
     name: 'One foot, low floor',
     category: 'drum',
     description:
       'A dry bass drum that falls two octaves on its note in a moment, thick in the lows and gone before the next.',
-    instrument: { deviceId: 'struck-filters', preset: 'Deep kick', params: { volume: -5 } },
+    instrument: {
+      deviceId: 'struck-filters',
+      preset: 'Weight on the floor',
+      params: { volume: -5 },
+    },
     effects: [{ deviceId: 'analog-drive', preset: 'Low warmth' }],
     preview: FOOT,
   },
@@ -113,7 +117,7 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
       'A great soft drum struck with felt: no click at all, a slow low swell and a long dark ring in a small room.',
     instrument: {
       deviceId: 'struck-filters',
-      preset: 'Deep kick',
+      preset: 'Weight on the floor',
       params: {
         hit: 0,
         noise: 0.02,
@@ -130,12 +134,12 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
   },
   // Soft tom row.
   {
-    id: 'struck-filters-toms-down-the-stairs',
-    name: 'Toms down the stairs',
+    id: 'struck-filters-barrels-down-the-stairs',
+    name: 'Barrels down the stairs',
     category: 'drum',
     description:
       'Round, tuned drums that sigh down to their notes and stand wide from side to side, in a wooden room.',
-    instrument: { deviceId: 'struck-filters', preset: 'Round toms', params: { volume: -3.9 } },
+    instrument: { deviceId: 'struck-filters', preset: 'Three barrels', params: { volume: -3.9 } },
     effects: [{ deviceId: 'hall-reverb', preset: 'Room', params: { mix: 0.16 } }],
     preview: ROUND,
   },
@@ -364,7 +368,11 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
     category: 'drum',
     description:
       'Nothing but breath through small filters, a running row of hats with a lilt and a pitch you choose.',
-    instrument: { deviceId: 'struck-filters', preset: 'Breath for hats', params: { volume: 1.7 } },
+    instrument: {
+      deviceId: 'struck-filters',
+      preset: 'Breath on the offbeat',
+      params: { volume: 1.7 },
+    },
     effects: [{ deviceId: 'plate-reverb', preset: 'Tight room', params: { mix: 0.1 } }],
     preview: held(60, 67),
   },
@@ -376,7 +384,7 @@ export const STRUCK_FILTERS_PRESETS: readonly FactoryPreset[] = [
       'Short dry puffs with a hollow note behind them, shaken in threes, a shaker with something in its hand.',
     instrument: {
       deviceId: 'struck-filters',
-      preset: 'Breath for hats',
+      preset: 'Breath on the offbeat',
       params: {
         tune: 14,
         row: 3,
