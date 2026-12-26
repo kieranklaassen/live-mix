@@ -204,6 +204,7 @@ class Lamp {
     return level_;
   }
   bool on() const { return stage_ != kOff; }
+  bool kept() const { return stage_ == kKeep; }
   float level() const { return level_; }
 
  private:

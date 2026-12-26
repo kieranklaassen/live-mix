@@ -223,7 +223,7 @@ export const TWO_GATES_PARAMS = {
     name: 'Chance',
     min: 0,
     max: 1,
-    default: 0.1,
+    default: 0.15,
     taper: 'linear',
     unit: '',
     description:
@@ -343,7 +343,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       spring: 0.08,
       glide: 0.03,
       chance: 0.05,
-      volume: -12,
+      volume: -13,
     },
     'Hand drum row': {
       play: 3,
@@ -417,7 +417,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       spring: 0.45,
       chance: 0.7,
       glide: 0.12,
-      volume: -5,
+      volume: -6,
     },
     'Slow folds': {
       play: 1,
@@ -435,7 +435,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       spring: 0.3,
       drift: 0.5,
       gate: 1,
-      volume: -12,
+      volume: -13,
     },
     'Spring drips': {
       shape: 0,
@@ -484,7 +484,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       spring: 0,
       chance: 0,
       gate: 1,
-      volume: -11,
+      volume: -13,
     },
     'Growling pair': {
       play: 1,
@@ -500,7 +500,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       memory: 0.2,
       spring: 0.06,
       drift: 0.4,
-      volume: -11,
+      volume: -12,
     },
     'Hollow reed': {
       play: 1,
@@ -518,7 +518,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       gate: 1,
       glide: 0.05,
       spring: 0.12,
-      volume: -9,
+      volume: -10,
     },
     'Glass keys': {
       second: 0,
@@ -550,7 +550,7 @@ export const TWO_GATES_DESCRIPTOR = wasmDeviceDescriptor(TWO_GATES_DEVICE, {
       memory: 0.45,
       gate: 1,
       spring: 0.2,
-      volume: -11,
+      volume: -12,
     },
     'Five step slide': {
       play: 3,

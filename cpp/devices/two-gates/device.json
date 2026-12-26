@@ -11,7 +11,11 @@
     {
       "key": "wave",
       "name": "Wave",
-      "choices": ["Triangle", "Square", "Pulse"],
+      "choices": [
+        "Triangle",
+        "Square",
+        "Pulse"
+      ],
       "default": 0,
       "description": "The wave that Shape brings in beside the folded sine. The triangle is soft, the square hollow and the pulse thin and reedy."
     },
@@ -42,7 +46,12 @@
     {
       "key": "second",
       "name": "Second",
-      "choices": ["Together", "Own key", "Fixed", "Slow"],
+      "choices": [
+        "Together",
+        "Own key",
+        "Fixed",
+        "Slow"
+      ],
       "default": 1,
       "description": "What the second oscillator plays: the same key, a key of its own when two are down, one pitch whatever you play, or a slow wave that is felt in Bend and Ring."
     },
@@ -90,7 +99,11 @@
     {
       "key": "gate",
       "name": "Gate",
-      "choices": ["Level", "Tone", "Both"],
+      "choices": [
+        "Level",
+        "Tone",
+        "Both"
+      ],
       "default": 2,
       "description": "What the light in the gate moves: only the level, only the brightness so the lows ring on, or the brightness first and the level after it, like wood."
     },
@@ -135,7 +148,12 @@
     {
       "key": "play",
       "name": "Play",
-      "choices": ["Struck", "Held", "Pulse", "Row"],
+      "choices": [
+        "Struck",
+        "Held",
+        "Pulse",
+        "Row"
+      ],
       "default": 0,
       "description": "A key strikes the gate once, holds it open, strikes it again and again, or sets off a row of five steps through the keys that are down."
     },
@@ -151,14 +169,28 @@
     {
       "key": "steps",
       "name": "Steps",
-      "choices": ["Half", "One", "Two", "Three", "Four", "Six"],
+      "choices": [
+        "Half",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Six"
+      ],
       "default": 2,
       "description": "How many strokes of the pulse or the row go into one beat."
     },
     {
       "key": "row",
       "name": "Row",
-      "choices": ["Climb", "Hand drum", "Gallop", "Slide", "Fall", "Wander"],
+      "choices": [
+        "Climb",
+        "Hand drum",
+        "Gallop",
+        "Slide",
+        "Fall",
+        "Wander"
+      ],
       "default": 0,
       "description": "The five steps of the row. They go through the keys you hold, lowest first, and on through the octaves. Wander takes any of them."
     },
@@ -167,7 +199,7 @@
       "name": "Chance",
       "min": 0,
       "max": 1,
-      "default": 0.1,
+      "default": 0.15,
       "description": "Every stroke draws a new value that moves its folds, its light and its length. In a row it also leaves out some of the steps."
     },
     {
@@ -272,7 +304,7 @@
       "spring": 0.08,
       "glide": 0.03,
       "chance": 0.05,
-      "volume": -12
+      "volume": -13
     },
     "Hand drum row": {
       "play": 3,
@@ -346,7 +378,7 @@
       "spring": 0.45,
       "chance": 0.7,
       "glide": 0.12,
-      "volume": -5
+      "volume": -6
     },
     "Slow folds": {
       "play": 1,
@@ -364,7 +396,7 @@
       "spring": 0.3,
       "drift": 0.5,
       "gate": 1,
-      "volume": -12
+      "volume": -13
     },
     "Spring drips": {
       "shape": 0,
@@ -413,7 +445,7 @@
       "spring": 0,
       "chance": 0,
       "gate": 1,
-      "volume": -11
+      "volume": -13
     },
     "Growling pair": {
       "play": 1,
@@ -429,7 +461,7 @@
       "memory": 0.2,
       "spring": 0.06,
       "drift": 0.4,
-      "volume": -11
+      "volume": -12
     },
     "Hollow reed": {
       "play": 1,
@@ -447,7 +479,7 @@
       "gate": 1,
       "glide": 0.05,
       "spring": 0.12,
-      "volume": -9
+      "volume": -10
     },
     "Glass keys": {
       "second": 0,
@@ -479,7 +511,7 @@
       "memory": 0.45,
       "gate": 1,
       "spring": 0.2,
-      "volume": -11
+      "volume": -12
     },
     "Five step slide": {
       "play": 3,

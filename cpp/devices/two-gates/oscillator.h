@@ -75,6 +75,7 @@ struct Oscillator {
 
   // --- the gate
   Lamp lamp;
+  float held_for = 0.0f, leans = 0.7f, lean_now = 0.0f;
   Lamp::Times times;
   LightCell cell;
   LightCell::Rates rates;
@@ -97,6 +98,8 @@ struct Oscillator {
     round = 0.0f;
     rounder = 0.0f;
     lamp.reset();
+    held_for = 0.0f;
+    lean_now = 0.0f;
     cell.reset();
     filter.reset();
     light_before = 0.0f;
@@ -126,6 +129,20 @@ struct Oscillator {
     slide.set_target(finger.slide);
     pressed.set_target(finger.press >= 0.0f ? 1.0f : 0.0f);
     if (down) pressing.set_target(kit::max(0.0f, finger.press));
+  }
+
+  // A key that is held is not held still. The hand leans in until about
+  // `leans` seconds after the stroke and gives way slowly after that: 1 at the
+  // most it can lean, -0.5 where it comes to rest.
+  void lean(float seconds) {
+    if (!lamp.kept()) {
+      if (lamp.level() > 0.999f) held_for = 0.0f, lean_now += 0.2f * (0.0f - lean_now);
+      return;  // a note that is let go keeps what the hand last did
+    }
+    held_for += seconds;
+    const float part = held_for / leans;
+    const float aim = 1.0f - std::exp(-part * part) - 1.5f * (1.0f - std::exp(-part * (1.0f / 6.0f)));
+    lean_now += 0.05f * (aim - lean_now);
   }
 
   // The lamp's voltage and the cell under it, once a sample.

@@ -21,7 +21,7 @@
 //   16  rate: 40..240 BPM, default 104
 //   17  steps: 0 Half, 1 One, 2 Two, 3 Three, 4 Four, 5 Six, default 2
 //   18  row: 0 Climb, 1 Hand drum, 2 Gallop, 3 Slide, 4 Fall, 5 Wander, default 0
-//   19  chance: 0..1, default 0.1
+//   19  chance: 0..1, default 0.15
 //   20  glide: 0..1.5 s, default 0
 //   21  spring: 0..1, default 0.28
 //   22  drift: 0..1, default 0.12
@@ -62,7 +62,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, -1.0f, 0.0f, -24.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.001f, 0.001f, 0.03f, 0.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 1.0f, 1.0f, 1.0f, 3.0f, 24.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f, 2.0f, 2.0f, 12.0f, 3.0f, 240.0f, 5.0f, 5.0f, 1.0f, 1.5f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 0.15f, 0.22f, 0.3f, 1.0f, -12.0f, 0.85f, 0.33f, 0.0f, 0.0f, 2.0f, 0.82f, 0.001f, 0.025f, 0.8f, 0.0f, 104.0f, 2.0f, 0.0f, 0.1f, 0.0f, 0.28f, 0.12f, -10.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 0.15f, 0.22f, 0.3f, 1.0f, -12.0f, 0.85f, 0.33f, 0.0f, 0.0f, 2.0f, 0.82f, 0.001f, 0.025f, 0.8f, 0.0f, 104.0f, 2.0f, 0.0f, 0.15f, 0.0f, 0.28f, 0.12f, -10.0f};
 
 }  // namespace two_gates
 }  // namespace livemix

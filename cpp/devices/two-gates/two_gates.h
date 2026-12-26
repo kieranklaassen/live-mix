@@ -58,6 +58,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     hand_.reset();
     player_.init(sr, 0x2A7E5u);
     chance_.seed(0x71C35u);
+    touch_.seed(0x4D19Bu);
     tank_.init(sr, 0x5B21u);
     tank_.set_times(31.0f, 41.0f);
     tank_.set_decay(1.9f);
@@ -395,6 +396,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     osc.placed = true;
     osc.shared = shared;
     osc.finger = key.finger;
+    const float from = osc.key_octave;
     osc.key_octave = std::log2(key.hz);
     osc.touch.set(key.gain, running_);
     if (another) osc.bend.snap(key.finger.bend * (1.0f / 12.0f));
@@ -402,7 +404,14 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       aim_second(!running_);
       return;
     }
-    const float glide = kit::max(param(two_gates::kGlide), slides ? 0.03f : 0.0f);
+    float glide = kit::max(param(two_gates::kGlide), slides ? 0.03f : 0.0f);
+    if (another && play() == kHeld && !apart() && hand_.held() > 1 && running_ && osc.lit()) {
+      // A held line goes from key to key as a hand does: a far key takes longer
+      // than a near one, down is quicker than up, and no two ways are the same.
+      const float way = 12.0f * (osc.key_octave - from);
+      const float takes = (way > 0.0f ? 1.15f : 0.85f) * (0.024f + 0.0045f * kit::min(24.0f, std::fabs(way)));
+      glide = kit::max(glide, takes * std::exp2(0.6f * touch_.bipolar()));
+    }
     osc.pitch.set_time(running_ && osc.lit() ? 0.25f * glide : 0.0f, sample_rate() / two_gates::kPeriod);
     osc.pitch.set_target(osc.key_octave);
     if (o == 1) aim_second(!running_);
@@ -446,6 +455,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     osc.accent = accent;
     osc.stroke = kit::clamp((0.20f + 0.80f * osc.touch.target) * std::exp2(0.9f * draw.light), 0.05f, 1.2f);
     osc.lamp.strike();
+    if (play() == kHeld) osc.leans = 0.7f * (1.35f - 0.6f * osc.touch.target) * std::exp2(0.6f * touch_.bipolar());
   }
 
   // Out of the dark: the waves begin where they always begin, and whatever
@@ -518,9 +528,11 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       const float voltage = kit::min(1.0f, kit::max(lamp, pressing));
       const float touch = osc.touch.next();
       const float felt = touch + (kit::max(touch * osc.lamp.level(), pressing) - touch) * pressed;
-      const float loud = kLevel * (0.34f + 0.66f * felt) * (o == 0 ? 1.0f : osc.loud.next());
+      osc.lean(kPeriod / sr);
+      const float lean = osc.lean_now * (1.0f - pressed);
+      const float loud = kLevel * (0.34f + 0.66f * felt) * std::exp2(kLeanLoud * lean) * (o == 0 ? 1.0f : osc.loud.next());
 
-      float folds = fold * (0.51f + 0.70f * felt) + motion * voltage + 0.45f * osc.draw.fold + 0.8f * (osc.slide.next() - 0.5f) +
+      float folds = fold * (0.51f + 0.70f * felt + kLeanFold * lean) + motion * voltage + 0.45f * osc.draw.fold + 0.8f * (osc.slide.next() - 0.5f) +
                     kFoldDrift * drift * osc.fold_drift.next(kPeriod);
       folds = kit::clamp(folds * (o == 0 ? 1.0f : 0.75f), 0.0f, 1.0f);
       if (o == 0) fold_now_ = folds;
@@ -557,7 +569,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       osc.times.stay = static_cast<int>(param(kHold) * sr);
       osc.times.fall = kit::min(1.0f, kFallShare / (param(kDecay) * std::exp2(1.6f * osc.draw.length) * sr));
       osc.times.settle = 1.0f / (0.06f * sr);
-      osc.times.kept = Lamp::kKept * (1.0f - pressed);
+      osc.times.kept = Lamp::kKept * (1.0f + 0.25f * lean) * (1.0f - pressed);
       const Key* key = hand_.of(o);
       osc.lamp.keep(play() == kHeld && key != nullptr && key->id == osc.id);
       set(osc.struck_light, osc.stroke, now);
@@ -627,6 +639,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   static constexpr float kWireHz = 7000.0f;
   static constexpr float kDriftCents = 9.0f;
   static constexpr float kFoldDrift = 0.10f;
+  static constexpr float kLeanLoud = 0.95f;     // octaves of level, as far as a held key is leant on: 5.7 dB
+  static constexpr float kLeanFold = 0.35f;
   static constexpr float kFallShare = 8.0f;     // time constants of the lamp in one Decay
 
   two_gates::FoldTable table_;
@@ -635,7 +649,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   kit::StepPlayer<two_gates::Hand::kMaxKeys> player_;
   kit::SpringTank tank_;
   kit::Halfband2x half_[2];
-  kit::Rng chance_;
+  kit::Rng chance_;  // what Chance draws
+  kit::Rng touch_;   // and how a hand never does the same thing twice, while keys are held
   kit::Smoother shape_, fold_, motion_, index_, back_, ring_, slow_, memory_;
   kit::Smoother capacitors_, load_, makeup_, waves_[3];
   kit::Smoother volume_, spring_;
