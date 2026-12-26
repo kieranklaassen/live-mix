@@ -61,14 +61,14 @@ class Bridge {
       hz_[k] = is_->coupled_hz[k] * smaller;
       modes_.set(k, hz_[k], is_->coupled_q[k], rate_);
     }
+    sum_up();
   }
 
   // From a bridge that hardly gives at the body's main note to one that gives
   // as much as the string does.
   void set_wolf(float amount) {
     ease_[is_->wolf] = is_->wolf_tame + is_->wolf_wild * amount * amount;
-    give_ = is_->stiff;
-    for (int k = 0; k < kModes; ++k) give_ += ease_[k] * modes_.damp[k] * modes_.a2[k];
+    sum_up();
   }
 
   // The bridge's speed for this sample. `pull` is twice the arriving waves times
@@ -120,6 +120,12 @@ class Bridge {
   }
 
  private:
+  // How far the bridge goes at once for what pulls at it, all the resonances together.
+  void sum_up() {
+    give_ = is_->stiff;
+    for (int k = 0; k < kModes; ++k) give_ += ease_[k] * modes_.damp[k] * modes_.a2[k];
+  }
+
   const Instrument* is_ = nullptr;
   Modes<kModes> modes_;
   float hz_[kModes] = {}, ease_[kModes] = {};

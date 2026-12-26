@@ -129,6 +129,15 @@ inline void the_reading_stays_on_the_hair(float note) {
   EXPECT(least >= 0.0f && most <= 1.0f && most - least > 0.8f, SAY("the hair under the string reads %.2f to %.2f", least, most));
 }
 
+// Which knob was turned first is nothing one hears.
+inline void knobs_in_any_order(float note) {
+  if (Played::kCount == kKnobs) return;
+  for (float wood : {1.0f, 2.0f}) {
+    const Stereo one = play({{kWolf, 1.0f}, {kWoodKnob, wood}}, {on(0.0, 1, note)}, 1.0), other = play({{kWoodKnob, wood}, {kWolf, 1.0f}}, {on(0.0, 1, note)}, 1.0);
+    EXPECT(one.left == other.left, SAY("the wolf and wood %.0f sound alike in either order: %g apart", wood, difference(one.left, other.left)));
+  }
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
 inline void edges(const Instrument& is, float lowest, float string) {
   a_bow_that_waits_keeps_its_weight(is);
@@ -137,6 +146,7 @@ inline void edges(const Instrument& is, float lowest, float string) {
   the_highest_rates(is, lowest);
   a_note_after_any_silence(string + 14.0f);
   the_reading_stays_on_the_hair(string + 14.0f);
+  knobs_in_any_order(string + 14.0f);
 }
 
 }  // namespace bowed_measure
