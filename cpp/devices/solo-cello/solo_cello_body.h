@@ -231,10 +231,10 @@ class Body {
  private:
   static constexpr int kLearnt = 49;
   static constexpr float kKnown[kLearnt] = {
-      -4.1f, 0.6f, -3.1f, 0.7f, 0.3f, 1.0f, 0.7f, -2.8f, -0.9f, -3.7f, -1.3f, -3.6f,
-      -6.5f, -0.9f, -4.2f, -0.5f, -1.2f, 0.7f, -1.5f, -3.0f, 0.8f, -3.4f, 2.0f, 0.7f,
-      -2.8f, -0.0f, -2.5f, 1.6f, 0.2f, 0.6f, -0.2f, 0.4f, 2.1f, -0.4f, 2.9f, 1.2f,
-      -0.8f, 1.3f, 1.3f, 4.7f, 2.6f, 3.9f, 2.2f, 2.7f, 3.6f, -1.2f, 3.3f, 5.3f,
+      -4.8f, -0.5f, -5.2f, 0.0f, -0.7f, 0.5f, -0.7f, -3.8f, 0.0f, -2.6f, 0.5f, -1.7f,
+      -5.5f, -0.7f, -4.3f, -0.4f, -1.0f, 1.5f, -1.0f, -3.6f, 0.9f, -4.2f, 2.9f, 1.1f,
+      -2.5f, 0.0f, -2.8f, 2.0f, 0.5f, 1.2f, 0.2f, -0.1f, 2.0f, -0.6f, 3.8f, 1.2f,
+      -1.1f, 1.2f, 1.2f, 4.8f, 1.8f, 4.3f, 2.8f, 2.6f, 3.4f, -2.2f, 3.4f, 5.3f,
       2.2f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;
@@ -245,7 +245,7 @@ class Body {
   static float shape(float hz) {
     static constexpr int kPoints = 14;
     static constexpr float at[kPoints] = {60.0f, 97.0f, 138.0f, 204.0f, 300.0f, 450.0f, 600.0f, 800.0f, 1100.0f, 1500.0f, 2100.0f, 2700.0f, 3600.0f, 5200.0f};
-    static constexpr float db[kPoints] = {-44.0f, -6.0f, -4.0f, 0.0f, 1.0f, 0.0f, -2.0f, -3.0f, -1.5f, 1.5f, 8.0f, 6.0f, -5.0f, -18.0f};
+    static constexpr float db[kPoints] = {-44.0f, -9.0f, -6.0f, 0.0f, 1.0f, 0.0f, -2.0f, -4.0f, -5.5f, -2.0f, 6.5f, 2.0f, -5.5f, -17.0f};
     if (hz <= at[0]) return db[0];
     for (int i = 1; i < kPoints; ++i) {
       if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log2(hz / at[i - 1]) / std::log2(at[i] / at[i - 1]);

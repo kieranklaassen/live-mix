@@ -15,35 +15,7 @@ class RightArm {
   static constexpr float kCatch = 0.045f;                // metres a second
   static constexpr float kCatchWeight = 0.6f;            // newtons for each kilogram a second of string
 
-  void reset() {
-    note_ = sunk_ = leans_ = noise_ = changing_ = own_ = own_to_ = 0.0f;
-    from_db_ = 8.0f;
-    peak_at_ = 1.0f;
-    falls_db_ = 10.0f;
-    dig_ = haste_ = brisk_ = arch_ = 1.0f;
-    strength_to_ = 0.7f;
-    fed_ = false;
-    fed_to_ = fed_now_ = 0.7f;
-    fed_share_ = 0.0f;
-    on_ = false;
-    lifting_ = false;
-    speed_ = weight_ = 0.0f;
-    from_ = 0.0f;
-    since_ = 0.0f;
-    since_turn_ = 0.0f;
-    hair_ = 0.0f;
-    lean_ = lost_ = 0.0f;
-    tries_ = 0;
-    slips_ = 1.0f;
-    waver_speed_ = waver_weight_ = waver_place_ = waver_to_place_ = 0.0f;
-    waver_to_speed_ = waver_to_weight_ = 0.0f;
-    waver_left_ = 0.0f;
-    away_ = 0.0f;
-    patch_ = patch_to_ = patch_left_ = 0.0f;
-    pluck_ = 0.0f;
-    stroke_ = kLong;
-    share_ = 0.0f;
-  }
+  void reset() { *this = RightArm(); }
 
   // Begins a stroke. `way` is down or up, `strength` the key's, `wait` how long
   // the arm takes to get there, `joined` a string crossed to in the same bow.
@@ -54,6 +26,7 @@ class RightArm {
     from_ = on_ ? speed_ : 0.0f;
     since_ = since_turn_ = -wait;
     lifting_ = false;
+    hurry_ = 0.0f;
     joined_ = joined;
     on_ = true;
     slips_ = 1.0f;
@@ -258,7 +231,9 @@ class RightArm {
     const float warm = 0.5f * slip_speed * ask.soften;
     const float drop = ask.grip_drop * (1.0f - 1.0f / (1.0f + warm + warm * warm));
     const float edge = 2.0f * impedance * v / (place * max(drop, 0.02f));
-    const float p = clamp(ask.press + 0.22f * (touch - 0.7f) + 0.10f * bite + leans_, -0.05f, 1.05f) - 0.5f;
+    float p = clamp(ask.press + 0.22f * (touch - 0.7f) + 0.10f * bite + leans_, -0.05f, 1.05f) - 0.5f;
+    // A stick that falls has its own weight, however lightly the hand holds it.
+    if (p < 0.0f && stroke_ == kThrown) p *= 0.4f;
     // The heavier the string and the nearer the bridge, the higher the lower edge.
     // Over the board a player lets the bow float, at the bridge it has to dig in.
     const float out = ask.stands - 0.4f;
@@ -303,9 +278,9 @@ class RightArm {
   // best and how far it falls. Every note has a way of its own.
   void plan(Rng& rng, float hand, bool joined) {
     const float loose = min(hand * 3.3333f, 2.0f);
-    from_db_ = (joined ? 4.5f : 9.0f) * clamp(1.0f + 0.6f * loose * rng.bipolar(), 0.0f, 2.0f);
+    from_db_ = (joined ? 5.2f : 7.2f) * clamp(1.0f + 0.6f * loose * rng.bipolar(), 0.0f, 2.0f);
     peak_at_ = std::exp(0.75f * loose * rng.bipolar());
-    falls_db_ = 10.0f * clamp(1.0f + 0.5f * loose * rng.bipolar(), 0.0f, 2.0f);
+    falls_db_ = 7.0f * clamp(1.0f + 0.5f * loose * rng.bipolar(), 0.0f, 2.0f);
   }
 
   // The breath of a note: it speaks, it opens, it gives way. How long it takes
@@ -330,7 +305,7 @@ class RightArm {
     if (waver_left_ <= 0.0f) {
       waver_left_ = 0.09f + 0.16f * rng.uniform();
       if (rng.uniform() < 0.3f) waver_to_place_ = clamp(1.1f * hand * rng.gaussian(), -0.7f, 0.7f);
-      waver_to_speed_ = 0.11f * hand * rng.bipolar();
+      waver_to_speed_ = 0.4f * hand * rng.bipolar();
       waver_to_weight_ = 0.15f * hand * rng.bipolar();
     }
     waver_place_ += (waver_to_place_ - waver_place_) * min(1.0f, dt * 2.5f);

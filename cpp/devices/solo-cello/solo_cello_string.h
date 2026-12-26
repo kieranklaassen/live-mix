@@ -58,8 +58,11 @@ class BowedString {
     for (int i = 0; i < kTwist; ++i) twist_nut_[i] = twist_bridge_[i] = 0.0f;
     write_ = 0;
     loss_ = stiff_x1_ = stiff_y1_ = stiff_x2_ = stiff_y2_ = 0.0f;
-    heat_ = 0.0f;
-    speed_ = 0.0f;
+    heat_ = slides_ = speed_ = 0.0f;
+    twist_nut_delay_ = 10;
+    twist_bridge_delay_ = 2;
+    snap_way_ = 1.0f;
+    snap_low_ = -1.0f;
     snaps_ = 0;
     snapping_ = false;
     level_ = 0.0f;
@@ -254,9 +257,10 @@ class BowedString {
     for (int i = 0; i < kLine; ++i) nut_[i] = bridge_[i] = 0.0f;
     for (int i = 0; i < kTwist; ++i) twist_nut_[i] = twist_bridge_[i] = 0.0f;
     loss_ = stiff_x1_ = stiff_y1_ = stiff_x2_ = stiff_y2_ = bridge_loss_ = 0.0f;
-    heat_ = 0.0f;
-    level_ = 0.0f;
+    heat_ = slides_ = speed_ = fade_ = 0.0f;
+    level_ = arriving_ = 0.0f;
     snaps_ = 0;
+    snapping_ = false;
   }
 
   void set_bridge_loss(float edge_hz) { bridge_a_ = std::exp(-kTwoPi * min(edge_hz, 0.45f * rate_) * dt_); }

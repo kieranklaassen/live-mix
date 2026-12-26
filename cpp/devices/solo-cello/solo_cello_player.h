@@ -98,6 +98,7 @@ struct Join {
   float noise = 0.0f;      // dB the hair is louder at the change
   float level = 0.0f;      // dB the new note finds for itself
   float roll = 1.0f;       // its vibrato against the usual
+  float rolls_from = 9.0f;  // seconds into its own beginning the roll falls back to, if at all
   float far = 0.0f;
   bool plain = false;      // one bow and one breath over all the notes in it
 
@@ -121,7 +122,7 @@ struct Join {
     const float clean = leap ? 0.4f : 0.15f, light = leap ? 0.82f : 0.5f;
     dip = noise = 0.0f;
     if (kind > light) {
-      dip = 0.8f + 1.6f * rng.uniform();
+      dip = 0.5f + 1.2f * rng.uniform();
       noise = 0.5f + 1.8f * rng.uniform() + 0.4f * dip;
     } else if (kind > clean) {
       if (rng.uniform() < 0.5f) {
@@ -135,6 +136,8 @@ struct Join {
     dip_at = clamp((far < 1.5f ? 0.035f : 0.02f) + 0.03f * loose * rng.gaussian(), 0.004f, 0.12f);
     level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
     roll = rng.uniform() < 0.2f * loose ? 0.2f : clamp(std::exp(0.4f * loose * rng.gaussian()), 0.4f, 1.8f);
+    // Two times in three the finger lies still for a moment before it rolls again.
+    rolls_from = rng.uniform() < 0.67f * min(loose, 1.0f) ? 0.16f * rng.uniform() : 9.0f;
   }
 };
 
@@ -143,23 +146,7 @@ struct Join {
 // string's own pitch.
 class LeftHand {
  public:
-  void reset() {
-    at_ = from_ = to_ = 0.0f;
-    travel_ = 1.0f;
-    travel_step_ = 0.0f;
-    miss_ = mend_ = 0.0f;
-    since_ = 0.0f;
-    turn_ = 0.0f;
-    rolled_ = 0.0f;
-    rate_drift_ = depth_drift_ = 0.0f;
-    fall_ = false;
-    falls_in_ = 0.009f;
-    far_ = wander_ = wait_ = 0.0f;
-    roll_ = roll_to_ = 1.0f;
-    falls_ = false;
-    open_ = true;
-    bend_ = 0.0f;
-  }
+  void reset() { *this = LeftHand(); }
 
   // Puts a finger down for a note of its own.
   void place(float semitones, bool open, float miss) {
@@ -191,13 +178,13 @@ class LeftHand {
     travel_step_ = 1.0f / max(join.seconds, 0.012f);
     far_ = join.far;
     roll_to_ = join.roll;
-    // The roll goes on over the change, unless the hand is long on its way.
-    if (join.seconds > 0.14f) since_ = min(since_, 0.12f);
+    // The roll goes on over the change, or rests and comes again.
+    since_ = min(since_, join.seconds > 0.14f ? min(join.rolls_from, 0.12f) : join.rolls_from);
   }
 
   // The same hand on another string: the roll goes on.
   void carry(const LeftHand& other, const Join& join) {
-    since_ = other.since_;
+    since_ = min(other.since_, join.rolls_from);
     turn_ = other.turn_;
     rolled_ = open_ ? 0.0f : other.rolled_;
     roll_ = other.roll_;
@@ -240,7 +227,7 @@ class LeftHand {
       }
       // A hand is never quite where a clean wave would have it.
       wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
-      const float width = 0.44f * ask.vibrato * rolled_ * roll_ * (1.0f + depth_drift_) * (0.55f + 0.36f * strength) * (0.55f + 0.7f * opened);
+      const float width = 0.54f * ask.vibrato * rolled_ * roll_ * (1.0f + depth_drift_) * (0.55f + 0.36f * strength) * (0.55f + 0.7f * opened);
       const float sway = SineTable::lookup(turn_);
       // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);

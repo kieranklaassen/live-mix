@@ -26,15 +26,9 @@ struct Event {
 Event on(double t, int id, float note, float gain = 0.7f) {
   return {t, [=](SoloCello& d) { d.note_on(id, midi(note), gain); }};
 }
-Event off(double t, int id) {
-  return {t, [=](SoloCello& d) { d.note_off(id); }};
-}
-Event finger(double t, int id, int axis, float value) {
-  return {t, [=](SoloCello& d) { d.note_finger(id, axis, value); }};
-}
-Event knob(double t, int id, float value) {
-  return {t, [=](SoloCello& d) { d.set_param(id, value); }};
-}
+Event off(double t, int id) { return {t, [=](SoloCello& d) { d.note_off(id); }}; }
+Event finger(double t, int id, int axis, float value) { return {t, [=](SoloCello& d) { d.note_finger(id, axis, value); }}; }
+Event knob(double t, int id, float value) { return {t, [=](SoloCello& d) { d.set_param(id, value); }}; }
 
 using Knobs = std::vector<std::pair<int, float>>;
 
@@ -108,8 +102,7 @@ double level(const std::vector<float>& x, double from, double to, float rate = k
 }
 double loudest(const Stereo& s) { return std::max(peak(s.left), peak(s.right)); }
 double middle(std::vector<double> v) {
-  std::sort(v.begin(), v.end());
-  return v.empty() ? 0.0 : v[v.size() / 2];
+  return std::sort(v.begin(), v.end()), v.empty() ? 0.0 : v[v.size() / 2];
 }
 char text[240];
 #define SAY(...) (std::snprintf(text, sizeof text, __VA_ARGS__), text)
@@ -133,14 +126,10 @@ void sings_from_soft_to_hard() {
       int good = 0, seen = 0;
       for (size_t i = at(0.35) / 32; i < watch.slips.size(); ++i, ++seen) good += std::fabs(watch.slips[i] - 1.0f) < 0.35f;
       const double share = static_cast<double>(good) / seen;
-      worst = std::min(worst, share);
-      all += 1;
-      turned += share < 0.9;
+      worst = std::min(worst, share), all += 1, turned += share < 0.9;
     }
   }
-  EXPECT(turned <= 3 && worst > 0.5,
-         SAY("one slip a period from C2 to A4 and from soft to hard: %d of %d notes under nine tenths, worst %.2f", turned,
-             all, worst));
+  EXPECT(turned <= 3 && worst > 0.5, SAY("one slip a period from C2 to A4 and from soft to hard: %d of %d notes under nine tenths, worst %.2f", turned, all, worst));
 }
 
 void is_in_tune() {
@@ -192,8 +181,7 @@ void speaks_like_a_string() {
     scratch += rough(0.01, 0.06) - rough(0.5, 0.8);
     ++k;
   }
-  EXPECT(slowest < 0.2 && quickest > 0.02 && middle(times) > 0.04,
-         SAY("speaks after %.0f to %.0f ms, %.0f in the middle", 1000 * quickest, 1000 * slowest, 1000 * middle(times)));
+  EXPECT(slowest < 0.2 && quickest > 0.02 && middle(times) > 0.04, SAY("speaks after %.0f to %.0f ms, %.0f in the middle", 1000 * quickest, 1000 * slowest, 1000 * middle(times)));
   EXPECT(scratch / k > 5.0, SAY("a start is rough and settles: %.1f dB", scratch / k));
 }
 
@@ -211,6 +199,33 @@ void vibrato_comes_late_and_lies_right() {
   for (double c : late) mean += c / late.size();
   EXPECT(width(early) < 9.0 && width(late) > 18.0, SAY("the roll comes late: %.1f then %.1f cents wide", width(early), width(late)));
   EXPECT(std::fabs(mean) < 4.0, SAY("the middle of the roll is the note: %.1f cents", mean));
+}
+
+// The heavy strings find their one slip a period soon, and no note stands still:
+// its partials come and go apart from one another.
+void low_strings_settle_and_notes_live() {
+  double worst = 1.0;
+  for (float note : {36.0f, 37.0f, 39.0f, 41.0f}) {
+    for (float gain : {0.3f, 0.65f, 1.0f}) {
+      Watch watch;
+      play({}, {on(0.0, 1, note, gain)}, 0.7, kRate, 32, &watch);
+      int good = 0, seen = 0;
+      for (size_t i = at(0.3) / 32; i < watch.slips.size(); ++i, ++seen) good += std::fabs(watch.slips[i] - 1.0f) < 0.35f;
+      worst = std::min(worst, static_cast<double>(good) / seen);
+    }
+  }
+  EXPECT(worst > 0.7, SAY("the lowest notes sing after 0.3 s: %.2f of the time at worst", worst));
+  const Stereo s = play({{kVibrato, 0.0f}}, {on(0.0, 1, 52.0f)}, 4.0);
+  double wander = 0.0;
+  for (int n = 2; n <= 7; ++n) {
+    double sum = 0.0, squares = 0.0;
+    for (int i = 0; i < 30; ++i) {
+      const double t = 0.8 + 0.1 * i, v = db(tone_level(s.left, n * midi(52.0f), kRate, at(t), at(t + 0.1))) - level(s.left, t, t + 0.1);
+      sum += v / 30.0, squares += v * v / 30.0;
+    }
+    wander += std::sqrt(std::max(0.0, squares - sum * sum)) / 6.0;
+  }
+  EXPECT(wander > 1.6 && wander < 7.0, SAY("a partial wanders %.1f dB against the whole while a note is held", wander));
 }
 
 // Two notes to and fro between string and wood at the body's own note.
@@ -235,13 +250,9 @@ double beating(float wolf, float note) {
 }
 void wolf_howls_and_is_tamed() {
   double wild = 0.0, tame = 0.0;
-  for (float note : {52.6f, 52.8f, 53.0f, 53.2f}) {
-    wild = std::max(wild, beating(1.0f, note));
-    tame = std::max(tame, beating(0.0f, note));
-  }
+  for (float note : {52.6f, 52.8f, 53.0f, 53.2f}) wild = std::max(wild, beating(1.0f, note)), tame = std::max(tame, beating(0.0f, note));
   const double away = beating(1.0f, 47.0f);
-  EXPECT(wild > 0.12 && wild > 10.0 * tame && wild > 3.0 * away,
-         SAY("the wolf beats 3 to 8 times a second by %.2f of the level, %.3f when tamed, %.3f elsewhere", wild, tame, away));
+  EXPECT(wild > 0.12 && wild > 10.0 * tame && wild > 3.0 * away, SAY("the wolf beats 3 to 8 times a second by %.2f of the level, %.3f when tamed, %.3f elsewhere", wild, tame, away));
 }
 
 // The strings nobody plays answer the notes they hold.
@@ -253,8 +264,7 @@ void open_strings_ring_along() {
   };
   // G3 is the octave of the G string and in the C string; G sharp is in neither.
   const double octave = left_over(1.0f, 55.0f), damped = left_over(0.0f, 55.0f), between = left_over(1.0f, 56.0f);
-  EXPECT(octave > -45.0 && octave > damped + 15.0 && octave > between + 6.0,
-         SAY("the open G rings under its octave at %.1f dB, damped %.1f, a semitone up %.1f", octave, damped, between));
+  EXPECT(octave > -45.0 && octave > damped + 15.0 && octave > between + 6.0, SAY("the open G rings under its octave at %.1f dB, damped %.1f, a semitone up %.1f", octave, damped, between));
 }
 
 void strings_have_their_own_voice() {
@@ -266,8 +276,7 @@ void strings_have_their_own_voice() {
   double least = 100.0;
   for (int i = 0; i < 4; ++i)
     for (int j = i + 1; j < 4; ++j) least = std::min(least, apart(heard[i], heard[j]));
-  EXPECT(least > 1.5 && apart(heard[0], heard[3]) > 5.0,
-         SAY("one note on four strings: %.1f dB apart at least, %.1f from C to A", least, apart(heard[0], heard[3])));
+  EXPECT(least > 1.5 && apart(heard[0], heard[3]) > 5.0, SAY("one note on four strings: %.1f dB apart at least, %.1f from C to A", least, apart(heard[0], heard[3])));
 }
 
 // Whatever is asked of the player within reason, a note comes.
@@ -292,6 +301,9 @@ void every_note_speaks() {
     }
     if (near < 4.0 * away) ++off_pitch;
   }
+  // A bow that is only thrown at the string sounds however light the hand is.
+  const double light = level(play({{kStroke, kThrown}, {kPress, 0.12f}}, {on(0.0, 1, 50.0f)}, 0.8).left, 0.02, 0.6);
+  EXPECT(light > -42.0, SAY("a light thrown bow is heard: %.1f dB", light));
   EXPECT(silent == 0 && off_pitch <= 4, SAY("200 random players: %d notes do not speak, %d have no clear pitch", silent, off_pitch));
 }
 
@@ -300,6 +312,11 @@ void other_strokes() {
   const Stereo pluck = play({{kStroke, kPlucked}}, {on(0.0, 1, 43.0f)}, 2.0);
   const double fell = level(pluck.left, 0.02, 0.12) - level(pluck.left, 1.0, 1.4);
   EXPECT(fell > 6.0 && fell < 45.0 && level(pluck.left, 0.0, 0.3) > -40.0, SAY("a plucked string falls %.1f dB in a second", fell));
+
+  // A free string is stiff: its high partials run ahead. The bow would lock them.
+  const Stereo free = play(with(kStill, {{kStroke, kPlucked}, {kString, 1.0f}}), {on(0.0, 1, 43.0f)}, 1.0);
+  const double base = pitch(free.left, midi(43.0f), 0.1, 0.5), ahead = cents(pitch(free.left, 10.06 * base, 0.1, 0.3) / 10.0, base);
+  EXPECT(ahead > 5.0 && ahead < 40.0, SAY("the tenth partial of a plucked string runs %.1f cents ahead", ahead));
 
   // Tremolo: the level swings at the rate that is asked for.
   const Stereo shake = play({{kStroke, kTremolo}, {kStrokeRate, 8.0f}, {kHand, 0.0f}, {kRoom, 0.0f}, {kVibrato, 0.0f}}, {on(0.0, 1, 57.0f)}, 2.4);
@@ -363,29 +380,25 @@ void joins_are_all_different() {
   std::vector<double> ways, dips;
   for (int i = 1; i < id - 1; ++i) {
     const size_t a = at(0.5 * i) / 32, b = at(0.5 * i + 0.4) / 32;
-    const float from = watch.finger[a > 3 ? a - 3 : 0], to = watch.finger[b];
+    const float from = watch.finger[a > 3 ? a - 3 : 0], to = watch.finger[b], way = std::fabs(to - from) > 1.0e-4f ? to - from : 1.0f;
     int moving = 0;
-    for (size_t j = a; j < b; ++j) {
-      const float gone = (watch.finger[j] - from) / (std::fabs(to - from) > 1.0e-4f ? to - from : 1.0f);
-      moving += gone > 0.1f && gone < 0.9f;
-    }
+    for (size_t j = a; j < b; ++j) moving += std::fabs((watch.finger[j] - from) / way - 0.5f) < 0.4f;
     ways.push_back(moving * 32.0 * 1000.0 / kRate);
     double low = 1.0;
     for (double u = 0.0; u < 0.12; u += 0.005) low = std::min(low, rms(s.left, at(0.5 * i + u), at(0.5 * i + u + 0.02)));
     dips.push_back(level(s.left, 0.5 * i - 0.15, 0.5 * i - 0.03) - db(low));
   }
-  std::sort(ways.begin(), ways.end());
-  std::sort(dips.begin(), dips.end());
+  std::sort(ways.begin(), ways.end()), std::sort(dips.begin(), dips.end());
   const size_t n = ways.size();
   EXPECT(ways[n / 10] < 14.0 && ways[n * 9 / 10] > 28.0 && ways[n / 2] > 8.0 && ways[n / 2] < 60.0,
          SAY("the finger's way takes %.0f, %.0f and %.0f ms: one in ten, half, nine in ten", ways[n / 10], ways[n / 2], ways[n * 9 / 10]));
-  EXPECT(dips[n * 9 / 10] - dips[n / 10] > 3.0 && dips[n / 2] < 10.0,
+  EXPECT(dips[n * 9 / 10] - dips[n / 10] > 3.0 && dips[n / 2] < 8.0 && dips[n * 9 / 10] < 12.0,
          SAY("the breath between two notes: %.1f, %.1f and %.1f dB", dips[n / 10], dips[n / 2], dips[n * 9 / 10]));
 }
 
-double difference(const std::vector<float>& a, const std::vector<float>& b, size_t from = 0, size_t to = SIZE_MAX) {
+double difference(const std::vector<float>& a, const std::vector<float>& b) {
   double most = 0.0;
-  for (size_t i = from; i < std::min({a.size(), b.size(), to}); ++i) most = std::max(most, std::fabs(static_cast<double>(a[i]) - b[i]));
+  for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) most = std::max(most, std::fabs(static_cast<double>(a[i]) - b[i]));
   return most;
 }
 
@@ -469,8 +482,7 @@ void nothing_clicks() {
   std::vector<Event> choices = {on(0.0, 1, 50.0f), on(0.0, 2, 57.0f)};
   for (int i = 0; i < 12; ++i) choices.push_back(knob(0.2 + 0.1 * i, i % 3 == 0 ? kStroke : (i % 3 == 1 ? kString : kLeftHand), static_cast<float>(i % 3)));
   const double chosen = jolt(play({}, choices, 1.8).left, 0.2, 1.8);
-  EXPECT(stolen < 4.0 * usual && struck < 4.0 * usual && chosen < 4.0 * usual,
-         SAY("no clicks: %.3f as it sounds, %.3f stealing, %.3f striking again, %.3f choosing", usual, stolen, struck, chosen));
+  EXPECT(stolen < 4.0 * usual && struck < 4.0 * usual && chosen < 4.0 * usual, SAY("no clicks: %.3f as it sounds, %.3f stealing, %.3f striking again, %.3f choosing", usual, stolen, struck, chosen));
 
   // Every knob from end to end while two strings sound.
   double worst = 0.0;
@@ -504,6 +516,20 @@ void the_same_in_every_block() {
 }
 
 void keys_come_and_go() {
+  // Nothing of what was played before an init is left after it: not the haste of a
+  // bow that was leaving one string for another either.
+  const std::vector<Event> slow = {on(0.0, 1, 50.0f), off(0.6, 1)};
+  const Knobs lasting = {{kRelease, 4.0f}};
+  const Stereo first = play(lasting, slow, 1.6);
+  play({}, {on(0.0, 1, 50.0f), on(0.4, 2, 57.0f), on(0.42, 3, 50.0f), on(0.44, 4, 57.0f)}, 0.45);
+  EXPECT(play(lasting, slow, 1.6).left == first.left, "an init leaves nothing behind");
+  // Back on a string it was just leaving, the bow leaves it as slowly as it is asked to.
+  const Stereo returns = play(with(kStill, lasting), {knob(0.0, kString, 3.0f), on(0.0, 1, 50.0f), knob(0.5, kString, 4.0f), on(0.5, 2, 64.0f), knob(0.53, kString, 3.0f), on(0.53, 3, 52.0f), off(0.7, 1), off(0.7, 2), off(1.2, 3)}, 1.8);
+  EXPECT(level(returns.left, 1.4, 1.6) > level(returns.left, 0.9, 1.15) - 9.0, "a bow that comes back is in no haste to go");
+  // There is one bow: gone over to the next string it leaves the last to ring.
+  const Stereo over = play(kStill, {on(0.0, 1, 50.0f), on(1.0, 2, 64.0f), off(1.05, 1)}, 1.6);
+  const double gone = db(tone_level(over.left, midi(50.0f), kRate, at(0.6), at(0.95))) - db(tone_level(over.left, midi(50.0f), kRate, at(1.25), at(1.6)));
+  EXPECT(gone > 12.0, SAY("the string the bow has left is %.1f dB down a quarter of a second later", gone));
   // One id for three notes, and one release.
   const Stereo s = play({{kRoom, 0.0f}, {kSympathy, 0.1f}}, {on(0.0, 5, 50.0f), on(0.3, 5, 57.0f), on(0.6, 5, 50.0f), off(1.0, 5)}, 6.0);
   EXPECT(level(s.left, 0.7, 1.0) > -45.0 && peak(s.left, at(5.5), at(6.0)) == 0.0, "one id used three times ends with one release");
@@ -519,8 +545,9 @@ void levels_are_kept() {
   EXPECT(ten < 0.5, SAY("ten hard keys stay under the bend of the clip: %.2f", ten));
   double most = -100.0, least = 100.0, high = -100.0, low = 100.0;
   for (float note = 36.0f; note <= 84.0f; note += 4.0f) {
-    const Stereo s = play({}, {on(0.0, 1, note)}, 2.0);
-    const double p = db(loudest(s)), l = level(s.left, 0.3, 1.9);
+    // Three times over: no two are drawn alike, and it is the note that counts.
+    const Stereo s = play({}, {on(0.0, 1, note), off(1.9, 1), on(2.6, 2, note), off(4.5, 2), on(5.2, 3, note)}, 7.2);
+    const double p = db(loudest(s)), l = (level(s.left, 0.3, 1.9) + level(s.left, 2.9, 4.5) + level(s.left, 5.5, 7.1)) / 3.0;
     most = std::max(most, p), least = std::min(least, p);
     high = std::max(high, l), low = std::min(low, l);
   }
@@ -550,6 +577,7 @@ int main() {
   is_in_tune();
   speaks_like_a_string();
   vibrato_comes_late_and_lies_right();
+  low_strings_settle_and_notes_live();
   wolf_howls_and_is_tamed();
   open_strings_ring_along();
   strings_have_their_own_voice();

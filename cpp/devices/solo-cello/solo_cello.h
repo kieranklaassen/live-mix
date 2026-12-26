@@ -49,8 +49,10 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
  private:
   static constexpr int kKeys = 64;
   static constexpr float kStill = 2.0e-6f;  // metres a second: a string that does not move
-  static constexpr float kRasp = 0.1f, kRumble = 2.0f, kSway = 2.0f, kHair = 0.6f, kAir = 2.8f;
+  static constexpr float kRasp = 0.1f, kRumble = 2.0f, kSway = 2.8f, kHair = 0.6f, kAir = 2.8f;
   static constexpr float kSets = 0.35f;  // of the time a slip takes: how long the rosin needs to set
+  // Where the edge of each string begins, in Hz: the thicker it is, the lower.
+  static constexpr float kRound[4] = {380.0f, 600.0f, 700.0f, 800.0f};
   static constexpr float kOutput = 0.5f;
   static constexpr float kEnough = 2.1f;  // from here on the arm holds the level back
 
@@ -132,9 +134,9 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
   // C, G, D and A, a pure fifth from one to the next as they are tuned by ear.
   static constexpr solo_cello::BowedString::Make makes_[kVoices] = {
-      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 1900.0f, 1400.0f, -15.0f, 1.0f},
+      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 1900.0f, 1400.0f, -13.0f, 1.3f},
       {97.778f, 1.0f, 3.8f, 5.61f, 6.0e-5f, 360.0f, 180.0f, 3600.0f, 2700.0f, -5.5f, 0.75f},
-      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f, 1.2f, 0.45f},
+      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 5400.0f, 3700.0f, -1.0f, 0.5f},
       {220.0f, 0.55f, 3.2f, 5.66f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f, 3.0f, 0.1f}};
 
   Voice voices_[kVoices];
@@ -144,7 +146,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   solo_cello::Room room_;
   solo_cello::Asked ask_;
   kit::Halfband2x half_;
-  kit::Svf mute_;
+  kit::Svf mute_, box_;
   kit::OnePole bare_low_;
   kit::DcBlocker bare_high_;
   kit::OnePole near_, top_;
@@ -152,7 +154,8 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   kit::IdleGate idle_;
   kit::Rng hands_, hair_;
   kit::Smoother volume_, body_mix_, room_mix_, mute_hz_, mute_gain_;
-  float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f, dull_a_ = 0.9f;
+  float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f;
+  float dull_a_[kVoices] = {};
   float scrape_ = 0.0f, scrape_a_ = 0.4f, grit_ = 1.0f;
   float rumble_ = 0.0f, rumble_a_ = 0.03f;
   float loud_ = 0.0f, loud_up_ = 0.01f, loud_down_ = 1.0e-4f;

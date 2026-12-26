@@ -267,7 +267,8 @@
       "vibrato": 0.15,
       "hand": 0.5,
       "release": 0.9,
-      "room": 0.4
+      "room": 0.4,
+      "volume": -12
     },
     "Over the board": {
       "place": 0.04,
@@ -297,7 +298,8 @@
       "sympathy": 1,
       "room": 0.5,
       "vibrato": 0.45,
-      "vibratoDelay": 0.08
+      "vibratoDelay": 0.08,
+      "volume": -8.5
     },
     "Tremolo cue": {
       "stroke": 3,
@@ -360,7 +362,7 @@
       "swell": 0.2,
       "release": 0.8,
       "room": 0.3,
-      "volume": -10
+      "volume": -11.5
     },
     "Broad song": {
       "speed": 0.78,

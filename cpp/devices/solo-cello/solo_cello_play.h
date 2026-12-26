@@ -237,7 +237,7 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
   voice.free = false;
   voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian());
   // What a bow usually takes off the pitch is in the finger already.
-  voice.hand.expect(stroke() == kPlucked ? 0.0f : 10.0f + 0.023f * key.hz);
+  voice.hand.expect(stroke() == kPlucked ? 0.0f : (stroke() == kTremolo ? 20.0f : 10.0f) + 0.023f * key.hz);
   voice.ear.reset();
   voice.ear_time = 0.0f;
   voice.arm.begin(stroke(), way, key.gain, wait, joined, hands_, ask_.hand);

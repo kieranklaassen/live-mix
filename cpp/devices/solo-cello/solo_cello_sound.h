@@ -15,7 +15,7 @@ inline void SoloCello::init(float sample_rate) {
   inner_rate_ = rate * static_cast<float>(times_);
   lowest_hz_ = kit::max(26.0f, inner_rate_ / static_cast<float>(BowedString::kLine - 64));
   grain_scale_ = std::sqrt(inner_rate_ / 96000.0f);
-  dull_a_ = std::exp(-kit::kTwoPi * 600.0f / inner_rate_);
+  for (int v = 0; v < kVoices; ++v) dull_a_[v] = std::exp(-kit::kTwoPi * kRound[v] / inner_rate_);
   scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
   rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * 420.0f / inner_rate_);
   rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 350.0f / inner_rate_);
@@ -27,8 +27,10 @@ inline void SoloCello::init(float sample_rate) {
   bridge_.init(inner_rate_);
   body_.init(rate);
   room_.init(rate);
+  // Under the air that swings in the box it radiates next to nothing.
+  box_.set(98.0f, 0.9f, rate);
   bare_low_.set_cutoff(2600.0f, rate);
-  bare_high_.set_cutoff(55.0f, rate);
+  bare_high_.set_cutoff(160.0f, rate);  // a string by itself moves too little air for its lowest notes
   near_.set_cutoff(2200.0f, rate);
   top_.set_cutoff(9000.0f, rate);
   kit::Smoother* smoothers[] = {&volume_, &body_mix_, &room_mix_, &mute_hz_, &mute_gain_};
@@ -115,6 +117,7 @@ inline void SoloCello::wake() {
     room_.silence();
     half_.reset();
     mute_.reset();
+    box_.reset();
     bare_low_.reset();
     bare_high_.reset();
     near_.reset();
@@ -289,7 +292,9 @@ inline void SoloCello::step_voice(int v) {
     float cents = 0.0f;
     if (voice.ear.judge(meant, voice.ear_time, &cents) && bow_on && !dragged && !voice.hand.travelling() &&
         std::fabs(cents) < 170.0f) {
-      voice.hand.mend(cents, kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
+      // A bow that keeps turning throws the wave about, and the ear waits for more of it.
+      const float trust = stroke() == kTremolo ? 0.12f : 1.0f;
+      voice.hand.mend(cents, trust * kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
     }
     voice.ear.settle();
     voice.ear_time = 0.0f;
@@ -302,7 +307,7 @@ inline void SoloCello::step_voice(int v) {
   // little; a short stroke is meant to be heard as well as a long one.
   const float balance = plucked ? 1.0f
                                 : std::pow(voice.place * 10.0f, 1.2f) * std::pow(ask_.speed * 7.0f, -0.4f) *
-                                      (stroke() == kShort || stroke() == kThrown ? 1.45f : 1.0f);
+                                      (stroke() == kShort ? 1.4f : (stroke() == kThrown ? 1.15f : 1.0f));
   // Where the wood gives little of a note the player gives it more.
   // It is the note that is meant for which that is known, and not each place the
   // finger rolls or slides over on its way.
@@ -371,7 +376,7 @@ inline void SoloCello::process(int frames) {
           const float wave = 2.0f * z * voice.string.arriving();
           pull += voice.hang * wave;
           load += voice.hang * voice.hang * z;
-          voice.dull = flush_denormal(wave + (voice.dull - wave) * dull_a_);
+          voice.dull = flush_denormal(wave + (voice.dull - wave) * dull_a_[v]);
           out += voice.gain * voice.hang * (wave + voice.sharp * (wave - voice.dull));
         }
         const float speed = bridge_.move(pull, load);
@@ -408,7 +413,7 @@ inline void SoloCello::process(int frames) {
     if (!mute_hz_.settled() || clock_.counter == 1) mute_.set(mute_hz, 0.72f, sample_rate());
     x = mute_.lowpass(x) * mute_gain_.next();
     float left, right;
-    body_.process(x, &left, &right);
+    body_.process(box_.highpass(x), &left, &right);
     const float bare = bare_high_.process(bare_low_.lowpass(x)) * 0.5f;
     // Above the last of the resonances there is a little of hair and string themselves.
     const float hair = near_.highpass(x) * kHair + top_.highpass(x) * kAir;
