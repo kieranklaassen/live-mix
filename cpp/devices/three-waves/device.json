@@ -245,6 +245,18 @@
       "key": "growl",
       "name": "Growl",
       "display": true
+    },
+    {
+      "key": "apart2",
+      "name": "Second off its interval",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "apart3",
+      "name": "Third off its interval",
+      "unit": "Hz",
+      "display": true
     }
   ],
   "presets": {

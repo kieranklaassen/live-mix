@@ -286,6 +286,8 @@ export const THREE_WAVES_METERS = {
   pitch: { id: 3, name: 'Pitch now', unit: 'Hz', display: true },
   third: { id: 4, name: 'Third oscillator now', unit: '', display: true },
   growl: { id: 5, name: 'Growl', unit: '', display: true },
+  apart2: { id: 6, name: 'Second off its interval', unit: 'Hz', display: true },
+  apart3: { id: 7, name: 'Third off its interval', unit: 'Hz', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const THREE_WAVES_DEVICE = defineWasmDevice({

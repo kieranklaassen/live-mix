@@ -173,6 +173,10 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
         return third_now_;
       case 5:
         return mixer_.held();
+      case 6:
+        return apart(1);
+      case 7:
+        return slow_ ? 0.0f : apart(2);
       default:
         return 0.0f;
     }
@@ -211,6 +215,12 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
   // What is given back of the drive, dB: measured, so that a note that is pushed
   // all the way is some 2 dB louder than one that is not.
   static float after_of(float push) { return kit::db_to_gain(kAfterTop - (25.3f - 5.1f * push) * push); }
+
+  // How many hertz an oscillator is off its interval from the first one, now.
+  float apart(int n) const {
+    const float tune = param(n == 1 ? three_waves::kTune2 : three_waves::kTune3);
+    return osc_hz_[n] - osc_hz_[0] * std::exp2(tune * (1.0f / 12.0f));
+  }
 
   void feel(three_waves::Key& key, int axis, float value) {
     if (axis == 0) {
@@ -344,6 +354,7 @@ class ThreeWaves : public kit::DeviceBase<three_waves::kNumParams> {
   float inner_rate_ = 96000.0f, ticks_ = 3000.0f, share_ = 0.0625f, ease_ = 0.0f, slow_ease_ = 0.0f;
   float round_ = 1.0f, sag_keep_ = 0.0f, mean_ease_ = 0.0f, noise_gain_ = 1.0f;
   float turn_[3] = {}, turn_step_[3] = {};
+  float osc_hz_[3] = {};  // for the display only
   float env_ = 0.0f, returned_ = 0.0f, mean_ = 1.0f, third_now_ = 0.0f;
   float bend_ = 0.0f, force_ = 0.0f, slide_ = 0.5f, pressing_ = 0.0f, sag_ = 0.0f, strike_ = 0.0f, faint_ = 1.0f, cutoff_ = 9.0f, contour_ = 0.0f;
   float corner_ = 1000.0f, resonance_ = 0.0f, push_ = 0.0f, pitch_hz_ = 0.0f;
@@ -393,6 +404,7 @@ inline void ThreeWaves::control() {
       const float ratio = std::exp2(tunes[n] * (1.0f / 12.0f) + (life * kWanderCents * wander_[n].now() + off * kOffOctave[n]) * (1.0f / 1200.0f));
       hz = pitch_hz_ * ratio + beat * kApart[n] * kit::min(ratio, 1.0f);
     }
+    osc_hz_[n] = hz;
     const float turn = kit::clamp(hz / inner_rate_, 1.0e-6f, kFastest);
     if (fresh_ || (n == 2 && slow_ != was_slow)) turn_[n] = turn;
     turn_step_[n] = (turn - turn_[n]) * 0.5f * share_;
