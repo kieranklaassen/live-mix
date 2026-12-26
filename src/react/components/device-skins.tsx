@@ -1991,6 +1991,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   'ensemble-poly': { ...PLATE_PALETTES['ensemble-poly'], finish: 'matte', cap: 'skirt' },
   'step-line': { ...PLATE_PALETTES['step-line'], finish: 'gloss', cap: 'disc' },
   'two-gates': { ...PLATE_PALETTES['two-gates'], finish: 'gloss', cap: 'skirt' },
+  'three-waves': { ...PLATE_PALETTES['three-waves'], finish: 'matte', cap: 'skirt' },
 }
 
 /**
