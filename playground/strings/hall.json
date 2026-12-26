@@ -1,0 +1,11 @@
+{
+  "params": [
+    { "key": "mix", "default": 1 },
+    { "key": "decay", "default": 1.45 },
+    { "key": "damping", "default": 0.62 },
+    { "key": "preDelay", "default": 19 },
+    { "key": "size", "default": 0.8 },
+    { "key": "rate", "default": 0.2 },
+    { "key": "depth", "default": 0.15 }
+  ]
+}
