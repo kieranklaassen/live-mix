@@ -10,7 +10,7 @@ Nobody has heard it. Every figure comes from tones, noise and made mixes.
 - The corners and times of lift, supply and leak were chosen, not measured.
 - Iron at full makes a low note thick (9 % odd harmonics at 60 Hz), perhaps too much for a kick.
 - The first stroke after a silence passes before the limiter takes hold, up to
-  9 dB over full scale with `limit` far down and `output` up.
+  10 dB over full scale with `limit` far down and `output` up.
 - A quick limiter far down on a chord makes up to -25 dB of dirt.
 - Bleed is heard on wide sounds alone, its first quarter hardly.
 - The limiter still holds 0.9 dB 3.5 s after a long loud passage.
