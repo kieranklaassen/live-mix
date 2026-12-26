@@ -88,7 +88,7 @@ class RightArm {
     changing_ = 1.0f;
     plan(ask, rng, true);
     // However the line falls, the bow does not drop a joined note into a hole.
-    const float deep = ask.swell > 0.01f ? 0.5f * down_ / ask.swell + 1.6f * ask.tension * min(3.3333f * ask.hand, 1.0f) + 5.5f : 30.0f;
+    const float deep = ask.swell > 0.01f ? 0.5f * down_ / ask.swell + 3.0f * ask.tension * min(3.3333f * ask.hand, 1.0f) + 5.5f : 30.0f;
     from_db_ = clamp(from_db_, 0.0f, max(deep, 0.0f));
     if (join.plain) from_db_ = falls_db_ = dies_ = breath_db_ = 0.0f;
   }
@@ -189,7 +189,7 @@ class RightArm {
       default: draw = 0.0f; lay = 0.0f; break;
     }
     const float t = max(note_, 0.0f);
-    scratch_ = (0.45f + 0.9f * bite + (turning_ ? 0.6f : 0.0f) + (stroke_ == kTremolo ? 0.8f : 0.0f)) *
+    scratch_ = (0.45f + 1.6f * bite + (turning_ ? 0.6f : 0.0f) + (stroke_ == kTremolo ? 0.8f : 0.0f)) *
                (1.0f + noise_ * smooth_step(t * 120.0f) * (1.0f - smooth_step((t - 0.02f) * 16.0f)));
     changing_ -= changing_ * min(1.0f, dt * (t < 0.03f ? 0.0f : 26.0f));
     own_ += (own_to_ - own_) * min(1.0f, dt * 12.0f);
@@ -246,9 +246,10 @@ class RightArm {
     // A stick that falls has its own weight, however lightly the hand holds it.
     if (p < 0.0f && stroke_ == kThrown) p *= 0.4f;
     // The heavier the string and the nearer the bridge, the higher the lower edge.
-    // Over the board a player lets the bow float, at the bridge it has to dig in.
+    // Over the board a player lets the bow float, at the bridge it has to dig in,
+    // and softly on a heavy string it is the slow bow that is soft, not the light one.
     const float out = ask.stands - 0.4f;
-    const float heavy = 0.045f * clamp(impedance - 0.7f, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f);
+    const float heavy = 0.045f * clamp(impedance - 0.7f, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f) * (1.0f + 2.5f * max(0.7f - touch, 0.0f));
     const float middle = (0.135f + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
     share_ = middle * (p < 0.0f ? std::exp2(5.0f * p) : std::exp2(4.2f * p));
     share_ = min(share_, 0.95f);
@@ -303,7 +304,7 @@ class RightArm {
     if (joined && rng.uniform() < 0.42f * min(loose, 1.0f)) from_db_ *= 0.3f;
     // On its way up a note is still growing where it would otherwise be over its best.
     peak_at_ = std::exp2(0.7f * lean + 0.25f * loose * up + 0.75f * loose * clamp(rng.gaussian(), -1.8f, 1.8f));
-    falls_db_ = 4.2f * clamp(1.0f - 0.45f * lean - 0.2f * loose * up + 0.45f * loose * clamp(rng.gaussian(), -1.6f, 2.0f), 0.0f, 2.6f);
+    falls_db_ = 3.7f * clamp(1.0f - 0.45f * lean - 0.2f * loose * up + 0.45f * loose * clamp(rng.gaussian(), -1.6f, 2.0f), 0.0f, 2.6f);
     // Behind the goal of a line the bow is let run out: some notes die under it.
     dies_ = rng.uniform() < 0.14f * min(loose, 1.0f) * (1.0f - 1.6f * lean) ? 1.2f + 2.6f * rng.uniform() : 0.3f * loose * rng.uniform();
     // And under it all the arm breathes once or twice over a long note.
@@ -316,7 +317,7 @@ class RightArm {
   // notes. How long a note takes to open goes with the pace of the line. A finger
   // that presses on the glass does this itself, and then the arm keeps out of it.
   float shape(const Asked& ask, float dt) {
-    const float open = clamp((0.12f + 0.62f * clamp(ask.pace, 0.1f, 1.7f)) * peak_at_, 0.09f, 2.4f);
+    const float open = clamp((0.12f + 0.48f * clamp(ask.pace, 0.1f, 1.7f)) * peak_at_, 0.09f, 2.4f);
     const float t = max(note_, 0.0f);
     const float opened = smooth_step(0.1f + 0.9f * t / open);
     const float gone = smooth_step((t - 1.05f * open) / (0.7f + 1.2f * open));
@@ -325,7 +326,7 @@ class RightArm {
     if (breath_ >= 1.0f) breath_ -= 1.0f;
     const float dying = min(dies_ * max(0.0f, t - 1.3f * open), 15.0f);
     const float swings = breath_db_ * (0.4f + 0.8f * SineTable::lookup(breath_)) * smooth_step(t * 0.8f - 0.2f);
-    const float down = 2.0f * ask.swell * hold * (from_db_ * (1.0f - opened) + falls_db_ * gone + dying + swings - 1.6f * ask.tension * min(3.3333f * ask.hand, 1.0f));
+    const float down = 2.0f * ask.swell * hold * (from_db_ * (1.0f - opened) + falls_db_ * gone + dying + swings - 3.0f * ask.tension * min(3.3333f * ask.hand, 1.0f));
     // The arm has weight: it goes from where the last note left it.
     down_ += (down - down_) * (fresh_ ? 1.0f : min(1.0f, dt * 17.0f));
     fresh_ = false;
