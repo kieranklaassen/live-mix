@@ -148,6 +148,7 @@ import { SPRING_REVERB_DESCRIPTOR, SPRING_REVERB_DEVICE } from './spring-reverb.
 import { SPUN_WIRE_DESCRIPTOR, SPUN_WIRE_DEVICE } from './spun-wire.gen'
 import { STAIRCASE_DESCRIPTOR, STAIRCASE_DEVICE } from './staircase.gen'
 import { STANDING_WATER_DESCRIPTOR, STANDING_WATER_DEVICE } from './standing-water.gen'
+import { STEP_LINE_DESCRIPTOR, STEP_LINE_DEVICE } from './step-line.gen'
 import { STEREO_DETUNE_DESCRIPTOR, STEREO_DETUNE_DEVICE } from './stereo-detune.gen'
 import { STILL_POINT_DESCRIPTOR, STILL_POINT_DEVICE } from './still-point.gen'
 import { STOPS_DESCRIPTOR, STOPS_DEVICE } from './stops.gen'
@@ -338,6 +339,7 @@ export * from './spring-reverb.gen'
 export * from './spun-wire.gen'
 export * from './staircase.gen'
 export * from './standing-water.gen'
+export * from './step-line.gen'
 export * from './stereo-detune.gen'
 export * from './still-point.gen'
 export * from './stops.gen'
@@ -530,6 +532,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   SPUN_WIRE_DESCRIPTOR,
   STAIRCASE_DESCRIPTOR,
   STANDING_WATER_DESCRIPTOR,
+  STEP_LINE_DESCRIPTOR,
   STEREO_DETUNE_DESCRIPTOR,
   STILL_POINT_DESCRIPTOR,
   STOPS_DESCRIPTOR,
@@ -723,6 +726,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   SPUN_WIRE_DEVICE,
   STAIRCASE_DEVICE,
   STANDING_WATER_DEVICE,
+  STEP_LINE_DEVICE,
   STEREO_DETUNE_DEVICE,
   STILL_POINT_DEVICE,
   STOPS_DEVICE,
@@ -937,6 +941,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'spun-wire', instrument: true, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'staircase', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'standing-water', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'step-line', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'stereo-detune', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'still-point', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'stops', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },

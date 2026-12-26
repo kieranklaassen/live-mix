@@ -298,6 +298,8 @@ build_generated_devices() {
     cpp/devices/staircase/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device standing-water \
     cpp/devices/standing-water/device_api.gen.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device step-line \
+    cpp/devices/step-line/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device stereo-detune \
     cpp/devices/stereo-detune/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device still-point \
@@ -683,6 +685,8 @@ test_generated_devices() {
     cpp/test/staircase_test.cpp
   native_test standing_water_test \
     cpp/test/standing_water_test.cpp
+  native_test step_line_test \
+    cpp/test/step_line_test.cpp
   native_test stereo_detune_test \
     cpp/test/stereo_detune_test.cpp
   native_test still_point_test \

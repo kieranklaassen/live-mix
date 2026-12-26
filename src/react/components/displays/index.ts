@@ -122,6 +122,7 @@ import { CHANNEL_STRIP_FACES } from './channel-strip'
 import { RIBBON_FACES } from './ribbon'
 import { STRUCK_FILTERS_FACES } from './struck-filters'
 import { ENSEMBLE_POLY_FACES } from './ensemble-poly'
+import { STEP_LINE_FACES } from './step-line'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -245,4 +246,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...RIBBON_FACES,
   ...STRUCK_FILTERS_FACES,
   ...ENSEMBLE_POLY_FACES,
+  ...STEP_LINE_FACES,
 }
