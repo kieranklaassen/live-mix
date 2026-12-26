@@ -41,20 +41,26 @@ class Surface {
     const float seconds = keep * (t.down ? kit::max(struck ? 0.55f * own : 1.9f * ring, struck ? 0.3f : 0.6f) : own);
     const float top = kit::min(12000.0f, 0.43f * sr);
     const float slow = 48000.0f / sr;
-    const float fall = struck ? kit::lerp(1.1f, 0.35f, t.front) : 0.45f;
+    const float fall = struck ? kit::lerp(1.1f, 0.35f, t.front) : t.down ? 1.5f : 0.45f;
     const float hold = struck ? 0.0030f : 0.0042f;  // how much one touch moves the modes
     const float reach = kit::lerp(1.6f, 0.35f, t.tip) * (1.3f - 0.6f * t.front);  // a broad tip lies over the short modes
     // Pressed, a surface bends where it is held, and the short modes speak.
-    const float over = std::exp2((struck ? 1.8f : 2.6f) * (t.press - 0.55f) + (struck ? 5.0f * t.front - 3.2f : 5.6f * t.front - 3.6f));
+    // A nail hears more of them than flesh does.
+    const float over = std::exp2((struck ? 1.8f : 2.6f) * (t.press - 0.55f) + (struck ? 0.0f : 0.5f * (1.0f - t.front) + 2.6f * (t.tip - 0.3f)) + (struck ? 5.0f * t.front - 3.2f - 0.8f * t.front * t.front * t.front * t.front : 5.6f * t.front - 3.6f - 1.6f * t.front * t.front * t.front * t.front));
     for (int k = 0; k < kModes; ++k) {
       const float n = static_cast<float>(k);
       const float ratio = ratio_of(struck, k, t.front);
       const float hz = t.hz * ratio;
       const float heard = kit::clamp((top - hz) * (1.0f / 3000.0f), 0.0f, 1.0f);
       modes_.set(k, kit::min(hz, top), seconds / (1.0f + fall * (ratio - 1.0f)), sr);
-      const float grip = heard * std::exp(-0.12f * reach * (ratio - 1.0f)) * (k == 0 ? 1.0f : struck ? 0.72f : 0.72f - 0.2f * t.front);
-      hold_[k] = grip;
-      push_[k] = hold * slow * std::sqrt(kit::min(t.hz * (1.0f / 110.0f), 4.0f)) * grip;
+      const float grip = heard * std::exp(-0.12f * reach * (ratio - 1.0f)) * (k == 0 ? 1.0f : struck ? 0.72f : 0.55f - 0.35f * t.front);
+      // What rubs lies still on the short modes and hardly takes them along; a
+      // blow reaches them all. The lowest has to win, or the note is another.
+      const float rubs = struck && k > 0 ? grip * (1.0f - 0.65f * t.front) : grip;
+      const float moves = hold * slow * std::sqrt(kit::min(t.hz * (1.0f / 110.0f), 4.0f));
+      hold_[k] = rubs;
+      push_[k] = moves * rubs;
+      hit_[k] = moves * grip;
       const float loud = heard * (struck ? 1.0f / (1.0f + 0.25f * n) : (k == 0 ? 1.0f : 0.9f + 0.22f * t.front * n)) * (k == 0 ? 1.0f : over);
       out_step_[k] = (loud - out_[k]) * kPerChunk;
       if (t.first) {
@@ -63,23 +69,28 @@ class Surface {
       }
     }
     // Wood hardly sings under a finger; a skin does, and a plate.
-    const float held = 0.13f + 0.87f * t.front * std::sqrt(t.front);
+    const float held = 0.08f + 0.92f * t.front * std::sqrt(t.front);
     const float speed = (struck ? 0.95f * kit::min(1.5f * t.press + 0.2f, 1.0f) * held : 1.0f) * t.level;
     // Let go, the finger lifts and does not brake what it has set going.
     const float lifted = t.down ? 1.0f : t.reach;
     const float drawn = t.down ? speed : speed / kit::max(t.reach, 0.05f);
     speed_.aim(drawn, t.first);
-    press_.aim(drawn * lifted * lifted * (1.05f + 2.3f * t.press) * (struck ? 1.0f : 1.0f - 0.55f * t.front * t.front), t.first);
+    // A finger that comes back to a surface that has fallen still grips it
+    // more firmly until it sings again.
+    woken_ = t.first ? 1.0f : woken_ + (t.level - woken_) * kit::min(static_cast<float>(kChunk) / (0.16f * sr), 1.0f);
+    const float bite = t.down ? 1.0f + (struck ? 4.0f : 2.0f) * kit::clamp(1.0f - 1.3f * woken_ / kit::max(t.level, 1.0e-4f), 0.0f, 1.0f) : 1.0f;
+    press_.aim(bite * drawn * lifted * lifted * (1.05f + 2.3f * t.press) * (struck ? 1.0f : 1.0f - 0.55f * t.front * t.front), t.first);
     edge_ = 1.0e-5f + speed * kit::lerp(0.5f, 0.14f, t.tip * (0.4f + 0.6f * t.press));
     const float wide = std::sqrt(sr / 48000.0f);
-    grain_ = t.air * (0.15f + 0.85f * t.air) * wide * (struck ? 1.2f : 0.8f);
+    // No fingertip is quite even, and that is what wakes a surface that lies still.
+    grain_ = (t.air * (0.15f + 0.85f * t.air) * (struck ? 1.2f : 0.8f) + kUneven) * wide;
     // Thin steel sends out its short waves far better than a bowl does.
-    flash_.aim(7.0f * t.front * t.front, t.first);
-    even_.aim(struck ? 2.2f / (1.0f + 9.0f * t.front * t.front) : 1.1f / (1.0f + 8.0f * t.front * t.front * t.front * t.front), t.first);
+    flash_.aim(5.0f * t.front * t.front, t.first);
+    even_.aim(struck ? 1.5f / (1.0f + (5.5f + 3.0f * t.front * t.front) * t.front * t.front) : 1.1f / (1.0f + 1.6f * t.front * t.front * t.front * t.front), t.first);
     thin_ = 1.0f - pole_of(1100.0f + t.hz, sr);
     grain_pole_ = pole_of(700.0f + 2600.0f * t.tip, sr);
     // The skin of the finger is heard as it moves, over whatever it moves on.
-    brush_.aim(kBrush * t.air * t.air * t.air * t.level * wide, t.first);
+    brush_.aim(kBrush * t.air * t.air * t.air * t.air * t.level * wide, t.first);
     rub_ = (struck ? 0.10f : 0.16f) * (0.35f + 1.1f * t.press) * (0.2f + 4.5f * t.front * t.front);
     float moved = 0.0f;
     for (int k = 0; k < kModes; ++k) moved += hold_[k] * push_[k];
@@ -113,10 +124,10 @@ class Surface {
         blow = blow_size_ * (0.5f - 0.5f * kit::SineTable::cos_lookup(static_cast<float>(blow_at_) * blow_step_));
         ++blow_at_;
       }
-      const F4 given = {force + blow, force + blow, force + blow, force + blow};
+      const F4 given = {force, force, force, force}, struck = {blow, blow, blow, blow};
       F4 heard = {0.0f, 0.0f, 0.0f, 0.0f};
       for (int k = 0; k < kModes; k += 4) {
-        const F4 re = load(modes_.re + k) + given * load(push_ + k);
+        const F4 re = load(modes_.re + k) + given * load(push_ + k) + struck * load(hit_ + k);
         store(modes_.re + k, re);
         const F4 gain = load(out_ + k) + load(out_step_ + k);
         store(out_ + k, gain);
@@ -177,13 +188,15 @@ class Surface {
   Modes<kModes> modes_;
   alignas(16) float hold_[kModes] = {};
   alignas(16) float push_[kModes] = {};
+  alignas(16) float hit_[kModes] = {};
   alignas(16) float out_[kModes] = {};
   alignas(16) float out_step_[kModes] = {};
   kit::Rng noise_;
-  static constexpr float kBrush = 0.12f;
+  static constexpr float kBrush = 0.22f, kUneven = 0.006f;
   Line speed_, press_, flash_, even_, brush_;
   float edge_ = 0.1f, grain_ = 0.0f, grain_pole_ = 0.0f, grain_low_ = 0.0f, grain_high_ = 0.0f, rub_ = 0.0f, thud_ = 0.0f, yield_ = 1.0f;
   float low_ = 0.0f, thin_ = 0.1f;
+  float woken_ = 0.0f;
   int blow_at_ = 0, blow_long_ = 0;
   float blow_step_ = 0.0f, blow_size_ = 0.0f;
 };

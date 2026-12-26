@@ -109,12 +109,13 @@ struct Friction {
 
   // `apart`: how much faster the drawn thing goes than the ringing one would
   // by itself. `push`: the pressing force over twice the impedance. `edge`:
-  // the speed over which the hold is lost. Gives what the ringing one gains.
-  float solve(float apart, float push, float edge) {
+  // the speed over which the hold is lost. `grip`: how much more than that it
+  // takes to break the hold. Gives what the ringing one gains.
+  float solve(float apart, float push, float edge, float grip = 1.0f) {
     const float speed = std::fabs(apart);
     const float most = push * kStatic;
     if (!slipping) {
-      if (speed <= most) return apart;
+      if (speed <= most * grip) return apart;
       slipping = true;
     }
     const float b = edge - speed + push * kSliding;

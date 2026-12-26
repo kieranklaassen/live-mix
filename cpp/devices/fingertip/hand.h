@@ -25,7 +25,7 @@
 //   felt (Feel), it takes over, axis by axis, from the moment it moves: its
 //   place for the made one, with no miss and no made vibrato, its pressure for
 //   the key's, its way to the back for the knob's. What a hand sends comes in
-//   steps, and the flesh rounds them over some milliseconds.
+//   steps, which are joined to a line and rounded over some milliseconds.
 
 #include "../../kit/kit.h"
 
@@ -44,24 +44,51 @@ struct Feel {
   float press = 0.0f;  // 0 to 1
   float slide = 0.5f;  // front of the key 0, back 1
   bool bends = false, presses = false, slides = false;
+  bool there = false;  // it has told its place on the key: a finger of its own lies there
 };
 
-// A stepped value rounded twice, and how far it has taken over from the made one.
+// A value that comes in steps, drawn as the finger went: in a straight line to
+// each new one over the time the last one took to come, and that line rounded
+// twice by the flesh. Then how far it has taken over from the made one.
 struct Sense {
-  float middle = 0.0f, value = 0.0f, grip = 0.0f;
+  float asked = 0.0f, line = 0.0f, middle = 0.0f, value = 0.0f, grip = 0.0f;
+  float since = 1.0f, gap = kAlone, left = 0.0f;
   void snap(float to, bool real) {
-    middle = value = to;
+    jump(to);
     grip = real ? 1.0f : 0.0f;
+    since = 1.0f;
+    gap = kAlone;
+  }
+  void jump(float to) {
+    asked = line = middle = value = to;
+    left = 0.0f;
   }
   void step(float to, bool real, float dt, float take_over) {
+    since = kit::min(since + dt, 1.0f);
+    if (to != asked) {
+      // One that comes after a rest is the first of its movement.
+      gap = since > 0.05f ? kAlone : gap + (kit::clamp(since, 0.002f, kSlowest) - gap) * 0.4f;
+      asked = to;
+      left = gap;
+      since = 0.0f;
+    }
+    if (left > dt) {
+      line += (asked - line) * dt / left;
+      left -= dt;
+    } else {
+      line = asked;
+      left = 0.0f;
+    }
     const float k = kit::min(dt / (kFlesh + 0.5f * dt), 1.0f);
-    middle += (to - middle) * k;
+    middle += (line - middle) * k;
     value += (middle - value) * k;
     if (std::fabs(value - to) < 1.0e-6f && std::fabs(middle - to) < 1.0e-6f) middle = value = to;
     grip = real ? kit::min(grip + dt / take_over, 1.0f) : kit::max(grip - dt / take_over, 0.0f);
   }
   float made() const { return 1.0f - ease(grip); }  // what is left of the made finger
-  static constexpr float kFlesh = 0.0026f;  // seconds, twice
+  static constexpr float kFlesh = 0.0032f;   // seconds, twice
+  static constexpr float kAlone = 0.005f;    // seconds for a value with none before it
+  static constexpr float kSlowest = 0.018f;  // seconds between two values of the slowest screen
 };
 
 class Finger {
@@ -99,6 +126,7 @@ class Finger {
     own_rate_ = 1.0f + 0.12f * h.life * rng_.bipolar();
     own_ = rng_.bipolar();
     bend_.snap(0.0f, false);
+    stands_ = 0.0f;
     press_.snap(0.0f, false);
     slide_.snap(0.5f, false);
     waited_ = moving_ = roll_ = tone_ = drift_ = 0.0f;
@@ -114,7 +142,8 @@ class Finger {
   void go(float pitch, const Feel& feel, const Habits& h, bool quick, float hurry, float held, float touch) {
     // It leaves from where it really is.
     x_ += bend_.value - feel.bend;
-    bend_.middle = bend_.value = feel.bend;
+    stands_ += feel.bend - bend_.value;
+    bend_.jump(feel.bend);
     const float way = std::fabs(pitch - x_);
     // The time to reach a place grows with the log of how far it is, counted
     // in widths of a fingertip.
@@ -127,8 +156,9 @@ class Finger {
     turn += 0.3f * kit::clamp(std::log2(kit::max(held, 0.05f) * 1.6f), -1.0f, 1.3f) - 0.5f * (touch - 0.6f);
     turn = kit::min(turn, 1.6f - 1.4f * hurry);
     float seconds = quick ? 0.012f : kit::max(h.slide * effort * climb * (1.0f - 0.45f * hurry) * std::exp2(turn), 0.012f);
-    // Nor does it sit on the way for long when the notes are short.
-    seconds = kit::min(seconds, kit::max(0.33f * held, 0.03f));
+    // Nor does it sit on the way for long when the notes are short, unless a
+    // long way is what was asked for.
+    seconds = kit::min(seconds, kit::max(0.33f * kit::max(3.5f * h.slide, 1.0f) * held, 0.03f));
     if (!quick) breathe(h, seconds, effort, hurry);
     const float side = rng_.uniform() < 0.68f ? -1.0f : 1.0f;  // it mostly stops short
     const float miss = quick ? 0.0f : loose(h) * side * (0.5f + 0.5f * rng_.uniform()) * (5.0f + 7.0f * effort) * kCent;
@@ -148,6 +178,7 @@ class Finger {
   // The finger was there before the note was heard: nothing to round.
   void begin_at(const Feel& feel) {
     bend_.snap(feel.bend, feel.bends);
+    stands_ = feel.bend;
     press_.snap(feel.press, feel.presses);
     slide_.snap(feel.slide, feel.slides);
   }
@@ -157,7 +188,10 @@ class Finger {
     bend_.step(feel.bend, feel.bends, dt, 0.03f);
     press_.step(feel.press, feel.presses, dt, 0.06f);
     slide_.step(feel.slide, feel.slides, dt, 0.03f);
-    bending_ = std::fabs(bend_.value - was) / dt;
+    // How fast it bends, and for a moment after how fast it did: a hand that
+    // shakes stands still twice in every turn.
+    bending_ = kit::max(std::fabs(bend_.value - was) / dt, bending_ * (1.0f - kit::min(dt * 5.0f, 1.0f)));
+    stands_ += (bend_.value - stands_) * kit::min(dt * 6.0f, 1.0f);
     if (at_ < long_) {
       at_ = kit::min(at_ + dt, long_);
       const float u = at_ / long_, t = at_ * (1.0f + kLeaves * (1.0f - u));
@@ -247,7 +281,9 @@ class Finger {
 
   float pitch() const { return pitch_; }        // octaves, with everything
   float goal() const { return goal_; }
-  float place() const { return x_; }
+  float place() const { return x_ + stands_; }  // where it stands, without its shaking
+  float where() const { return goal_ + bend_.asked; }  // where it is going, a real one with its bend
+  bool straight() const { return std::fabs(bend_.value) < 2.0e-4f; }
   float weight() const { return weight_; }      // of the arm, 1 in the middle
   float lift() const { return lift_; }          // how far a join takes it off, 0 to 1
   float moving() const { return moving_; }      // 0 at rest, 1 in full slide
@@ -315,7 +351,7 @@ class Finger {
   kit::Rng rng_;
   kit::Drift wander_, lean_;
   float goal_ = 0.0f, x_ = 0.0f, v_ = 0.0f, a_ = 0.0f, c_[6] = {}, at_ = 0.0f, long_ = 0.0f;
-  float off_ = 0.0f, answer_ = 0.0f, waited_ = 0.0f, wait_ = 1.0f, moving_ = 0.0f, bending_ = 0.0f;
+  float off_ = 0.0f, answer_ = 0.0f, waited_ = 0.0f, wait_ = 1.0f, moving_ = 0.0f, bending_ = 0.0f, stands_ = 0.0f;
   float turn_ = 0.0f, own_rate_ = 1.0f, own_ = 0.0f, pace_ = 1.0f, wide_ = 1.0f, next_wide_ = 1.0f;
   float roll_ = 0.0f, tone_ = 0.0f, drift_ = 0.0f, pitch_ = 0.0f;
   float weight_ = 1.0f, heave_ = 0.0f, to_ = 1.0f, until_ = 0.0f, stiff_ = 4.0f;

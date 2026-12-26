@@ -94,7 +94,7 @@ export const FINGERTIP_PARAMS = {
     unit: '',
     choices: ['Each its own', 'Nearest slides', 'One finger'],
     description:
-      'What a new key does while others are held: lands as a new finger, draws the nearest one to it, or moves the only one. Keys struck together are always a chord.',
+      'What a new key does while others are held: lands as a new finger, draws the nearest one to it, or moves the only one. Nearest leaves a finger that is felt on its key.',
   },
   slide: {
     id: 8,
@@ -302,7 +302,7 @@ export const FINGERTIP_DESCRIPTOR = wasmDeviceDescriptor(FINGERTIP_DEVICE, {
       body: 0.65,
       ring: 0.6,
       release: 0.5,
-      volume: -3,
+      volume: -6,
     },
     'Singing saw': {
       material: 3,
@@ -318,7 +318,7 @@ export const FINGERTIP_DESCRIPTOR = wasmDeviceDescriptor(FINGERTIP_DEVICE, {
       release: 0.8,
       ring: 0.6,
       width: 0.3,
-      volume: -7,
+      volume: -5,
     },
     'Blown bottle': {
       material: 0,
@@ -364,7 +364,7 @@ export const FINGERTIP_DESCRIPTOR = wasmDeviceDescriptor(FINGERTIP_DEVICE, {
       vibrato: 0.6,
       vibratoRate: 3,
       slide: 0.35,
-      volume: -9,
+      volume: -7,
     },
     'Long low slide': {
       front: 0.28,
@@ -449,7 +449,7 @@ export const FINGERTIP_DESCRIPTOR = wasmDeviceDescriptor(FINGERTIP_DEVICE, {
       vibrato: 0,
       air: 0.05,
       swell: 0,
-      volume: -5,
+      volume: -2,
     },
     'Struck plate': {
       material: 4,

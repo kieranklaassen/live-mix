@@ -279,6 +279,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     } else {
       feel.slide = kit::clamp(value, 0.0f, 1.0f);
       feel.slides = feel.slides || std::fabs(feel.slide - 0.5f) > 0.004f;
+      feel.there = true;
     }
   }
 
@@ -298,7 +299,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     int material = 0;
     float late = 0.0f;               // seconds until the finger lands
     float from = 0.0f, at = 0.0f, reached = 0.0f, haste = 1.0f, even = 1.0f;  // how far into its pressure it is
-    float strike = 0.0f, shown = 0.0f, firm = 0.0f, side = 0.0f, caught_gain = 1.0f, hz = 220.0f;
+    float strike = 0.0f, shown = 0.0f, firm = 0.0f, kept = 0.0f, side = 0.0f, caught_gain = 1.0f, hz = 220.0f;
     fingertip::Line left, right, feed;
     float fade = 1.0f, fade_step = 0.0f, follow = 0.0f, loudest = 0.0f;
     int64_t key_at = 0;
@@ -346,14 +347,16 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   }
 
   // The finger that a new key moves, or none. One that a key has only just
-  // brought down is another finger of the same chord.
+  // brought down is another finger of the same chord. One that has said where on
+  // its key it lies is a real one: it is there, and does not go elsewhere unless
+  // there is only one.
   Voice* finger_for(float pitch, int way, int64_t window) {
     Voice* best = nullptr;
     float least = 1.0e9f;
     for (Voice& voice : voices_) {
       if (!voice.sounding || voice.pending || !voice.held || voice.caught) continue;
-      if (way == kNearest && now_ - voice.key_at <= window) continue;
-      const float apart = way == kOne ? -static_cast<float>(voice.stamp) : std::fabs(voice.finger.goal() - pitch);
+      if (way == kNearest && (voice.now.feel.there || now_ - voice.key_at <= window)) continue;
+      const float apart = way == kOne ? -static_cast<float>(voice.stamp) : std::fabs(voice.finger.where() - pitch);
       if (apart < least) {
         least = apart;
         best = &voice;
@@ -379,7 +382,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   Voice& pick(const Key& key, bool* same) {
     const int material = choice(fingertip::kMaterial);
     for (Voice& voice : voices_) {
-      if (voice.sounding && !voice.pending && !voice.held && voice.material == material && voice.finger.resting() &&
+      if (voice.sounding && !voice.pending && !voice.held && voice.material == material && voice.finger.resting() && voice.finger.straight() &&
           std::fabs(voice.finger.goal() - std::log2(key.hz)) < 2.0e-4f) {
         *same = true;
         return voice;
@@ -419,7 +422,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   // --- a note begins ----------------------------------------------------------
 
   static float expected(float gain) { return kLevel * loudness(0.6f * gain) + 1.0e-4f; }
-  static float loudness(float press) { return 0.05f + 0.95f * std::pow(press, 1.35f); }
+  static float loudness(float press) { return kLeast + (1.0f - kLeast) * std::pow(press, 1.35f); }
 
   void take_next(Voice& voice) {
     voice.keys[0] = voice.next;
@@ -445,7 +448,7 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     voice.even = -1.0f;
     voice.looks = 0;
     voice.side = ((voice.stamp & 1) ? 1.0f : -1.0f) * (0.45f + 0.55f * voice.finger.chance());
-    voice.from = voice.reached = voice.shown = 0.0f;
+    voice.from = voice.reached = voice.shown = voice.kept = 0.0f;
     voice.material = choice(fingertip::kMaterial);
     voice.hz = voice.next.hz;
     switch (voice.material) {
@@ -470,6 +473,23 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
   float haste(Voice& voice) const {
     const float life = param(fingertip::kLife);
     return (0.7f + 0.6f * voice.now.gain) * (1.0f + 0.9f * voice.next_hurry) * std::exp2(life * (1.3f * voice.finger.own() + 1.4f * (voice.finger.chance() - 0.5f)));
+  }
+
+  // The pressure of a real finger. One that lifts takes its pressure with it a
+  // moment before its key. So the material gives way a little slower than the
+  // finger does, and what is left as the key goes up is what rings out. What is
+  // caught is to stay: it follows a finger that presses harder at once and one
+  // that eases off slowly, and once the finger has gone it stays as it was.
+  static float pressed(Voice& voice, float dt) {
+    const float real = voice.finger.press().value;
+    float kept = real;
+    if (voice.caught) {
+      kept = voice.kept - (voice.count > 0 ? kTires * dt : 0.0f);
+    } else if (voice.kept > real + 1.0e-4f) {
+      kept = voice.held ? voice.kept - (voice.kept - real) * kit::min(dt / kGives, 1.0f) : voice.kept;
+    }
+    voice.kept = kit::max(kept, real);
+    return voice.kept;
   }
 
   // The same key again while it still rings: the finger comes back to it.
@@ -527,13 +547,15 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     bool fed[kMaterials] = {};
     // A hand that lands with many fingers has one weight to share among them.
     int landing = 0;
-    for (const Voice& voice : voices_) landing += voice.sounding && !voice.pending && voice.strike > 0.0f && voice.late <= 0.0f ? 1 : 0;
-    share_ = landing > 1 ? std::pow(static_cast<float>(landing), -0.3f) : 1.0f;
+    for (const Voice& voice : voices_) landing += voice.sounding && (voice.pending ? voice.fade <= 0.0f : voice.strike > 0.0f && voice.late <= 0.0f) ? 1 : 0;
+    share_ = landing > 1 ? std::pow(static_cast<float>(landing), -0.45f) : 1.0f;
     for (Voice& voice : voices_) {
       if (!voice.sounding) continue;
       step(voice);
       if (!voice.sounding) continue;
-      const float there = voice.held && !voice.pending ? voice.firm : voice.shown;
+      // A real finger takes the room of one that presses as usual, whatever it
+      // does, or it would move the level of all the others as it presses.
+      const float there = voice.held && !voice.pending ? kit::lerp(kUsual, voice.firm, voice.finger.press().made()) : voice.shown;
       crowd += there * there * (voice.caught ? kit::min(voice.caught_gain, 1.0f) : 1.0f);
       fed[voice.material] = true;
     }
@@ -597,8 +619,10 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     const Finger& finger = voice.finger;
     const float life = habits_.life, lift = finger.lift() * (voice.material == kString ? 0.75f : 1.0f);
     const float made_press = finger.press().made(), made_front = finger.slide().made();
-    const float strength = kit::lerp(finger.press().value, kit::lerp(0.72f, voice.now.gain, knob(kTouchKnob)), made_press);
-    float press = strength * (0.2f + 1.27f * knob(kPressKnob));
+    // The more touch counts, the further apart a soft and a hard key lie.
+    const float struck = kUsualKey * std::pow(voice.now.gain * (1.0f / kUsualKey), knob(kTouchKnob) * (0.7f + 0.6f * knob(kTouchKnob)));
+    const float strength = kit::lerp(pressed(voice, dt), struck, made_press);
+    float press = strength * (0.3f + 1.07f * knob(kPressKnob));
     press *= 1.0f + made_press * ((1.0f + life * (0.12f * finger.own() + 0.02f * finger.drift())) * (1.0f - lift) * (1.0f + 0.2f * finger.tone()) * finger.weight() - 1.0f);
     press = kit::max(press, 0.0f);
     press /= std::sqrt(std::sqrt(1.0f + press * press * press * press));
@@ -606,7 +630,9 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     Touch touch;
     // The colour goes further than the level does.
     touch.press = kit::clamp(1.35f * press * (0.3f + 0.7f * std::sqrt(reached)) - 0.18f, 0.0f, 1.2f);
-    touch.loud = loudness(press);
+    // The slightest touch of a key sounds; a real finger that presses no more is
+    // heard no more.
+    touch.loud = loudness(press) - kLeast * (1.0f - made_press) * (1.0f - ease(press * 8.0f));
     touch.reach = reached;
     touch.level = touch.loud * reached;
     voice.firm = press;
@@ -617,18 +643,20 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     touch.front = kit::clamp(touch.front + made_front * (0.09f * finger.tone() + 0.12f * (finger.weight() - 1.0f) + life * (0.05f * finger.own() + 0.008f * finger.drift())), 0.0f, 1.0f);
     touch.tip = knob(kTipKnob);
     // As the finger lifts, the air under it is heard.
-    touch.air = kit::min(knob(kAirKnob) * (1.0f + 0.9f * lift) + 0.15f * lift, 1.0f);
+    // Its first quarter is under the tone and has to come up quickly.
+    const float air = knob(kAirKnob) < 0.38f ? 0.38f * std::pow(knob(kAirKnob) * (1.0f / 0.38f), 0.7f) : knob(kAirKnob);
+    touch.air = kit::min(air * (1.0f + 0.9f * lift) + 0.15f * lift, 1.0f);
     touch.ring = 0.06f * std::exp2(7.6f * knob(kRingKnob));
     if (voice.passed && !voice.held) touch.ring *= 0.3f;
-    touch.strike = strike > 0.0f ? kit::min(strike * (0.25f + 1.5f * knob(kPressKnob)) + 0.02f, 1.2f) : 0.0f;
+    touch.strike = strike > 0.0f ? kit::min(strike * (0.42f + 1.16f * knob(kPressKnob)) + 0.02f, 1.2f) : 0.0f;
     touch.share = share_;
     touch.down = voice.held;
     touch.first = first;
     voice.hz = std::exp2(finger.pitch());
-    const float nyquist = 0.2f * sr;
-    touch.hz = kit::clamp(voice.hz, 16.0f, nyquist);
+    // A note bent past all that sounds stays where the materials still answer.
+    touch.hz = kit::clamp(voice.hz, 16.0f, kit::min(0.2f * sr, 1.1f * kMaxHz));
     if (voice.material != kThroat) {
-      const float sure = voice.held && finger.resting() ? kit::clamp((reached - 0.35f) * 3.0f, 0.0f, 1.0f) * kit::max(1.0f - 2.5f * finger.bending(), 0.0f) : 0.0f;
+      const float sure = voice.held && finger.resting() ? kit::clamp((reached - 0.35f) * 3.0f, 0.0f, 1.0f) * kit::max(1.0f - 2.5f * finger.bending(), 0.1f) : 0.0f;
       voice.ear.correct(voice.hz, dt, sure);
       touch.hz *= std::exp2(voice.ear.trim());
     }
@@ -643,7 +671,8 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     voice.caught_gain += (to - voice.caught_gain) * kit::min(dt / 0.05f, 1.0f);
     // The back of a surface is heard through what carries it, the front from
     // the finger itself.
-    const float close = 0.4f + 1.4f * touch.front, far = 1.25f - 0.6f * touch.front;
+    const float edge = touch.front * touch.front;
+    const float close = 0.4f + 1.4f * touch.front - 0.45f * edge * edge, far = 1.25f - 0.6f * touch.front;
     // The place of the finger, not its shaking: the body has its colour.
     if (first || (++voice.looks & 3) == 0) {
       const float even = bodies_[voice.material].evened(std::exp2(finger.place()), close / far);
@@ -685,13 +714,17 @@ class Fingertip : public kit::DeviceBase<fingertip::kNumParams> {
     voice.loudest = kit::max(voice.loudest, loudest);
   }
 
-  static constexpr float kLevel = 0.13f;
-  static constexpr float kGuard = 0.44f;
+  static constexpr float kLeast = 0.05f;  // how loud a touch without weight is
+  static constexpr float kLevel = 0.115f;
+  static constexpr float kGuard = 0.4f;
   static constexpr float kPassed = 0.14f;  // seconds a finger needs to leave when the hand goes on
+  static constexpr float kUsual = 0.68f, kUsualKey = 0.72f;
+  static constexpr float kGives = 0.045f;  // seconds
+  static constexpr float kTires = 0.4f;   // of the pressure on a caught key a second, as its finger eases off
   static constexpr float kLate = 0.028f;  // seconds the last finger of a chord may be behind
   // How soon each of them speaks.
   static constexpr float kPrompt[kMaterials] = {0.75f, 1.6f, 1.7f, 0.9f, 1.0f};
-  static constexpr float kLoud[kMaterials] = {0.225f, 4.75f, 2.05f, 2.65f, 5.6f};
+  static constexpr float kLoud[kMaterials] = {0.225f, 4.0f, 2.05f, 2.65f, 5.6f};
 
   Voice voices_[kVoices];
   fingertip::Body bodies_[kMaterials];

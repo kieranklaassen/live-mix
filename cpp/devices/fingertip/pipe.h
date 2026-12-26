@@ -28,9 +28,11 @@ class Pipe {
     const float x = kit::clamp((t.front - 0.3f) * (1.0f / 0.55f), 0.0f, 1.0f);
     const float reed = x * x * (3.0f - 2.0f * x);
     // A wide neck swallows all but the lowest; a narrow bore keeps them.
-    const float open = t.hz * std::exp2(-0.9f + 1.8f * t.front + 2.9f * t.press) + 5200.0f * t.front * t.front * std::exp2(1.6f * (t.tip - 0.4f) + 2.2f * (t.press - 0.55f));
+    const float open = t.hz * std::exp2(-1.05f + 1.95f * t.front + 2.9f * t.press) + 5200.0f * t.front * t.front * std::exp2(1.6f * (t.tip - 0.4f) + 2.2f * (t.press - 0.55f));
     const float pole = pole_of(open, sr);
-    const float loss = kit::lerp(0.9f, 0.96f, t.front);
+    // A pipe with hard walls loses less at every turn.
+    const float rings = kit::clamp(std::log2(kit::max(t.ring, 0.01f) * 16.7f) * (1.0f / 7.6f), 0.0f, 1.0f);
+    const float loss = 1.0f - kit::lerp(0.1f, 0.04f, t.front) * std::exp2(0.8f * (0.82f - rings));
     const float reed_pole = pole_of(1900.0f + 5200.0f * t.tip + 0.5f * t.hz, sr);
     const float late = pole_delay(pole, w) + 0.85f * reed * reed * reed * pole_delay(reed_pole, w);
     delay_.aim(kit::clamp(0.5f * period - late, 2.0f, kLongest), t.first);
@@ -42,14 +44,16 @@ class Pipe {
     // The jet: as much of it as there is breath, and it bends more sharply the
     // harder it is blown.
     jet_.aim(0.3f * t.reach, t.first);
-    bend_ = (0.3f + 0.25f * std::exp2(3.6f * t.press)) / kit::max(0.3f * t.reach, 1.0e-3f);
+    // The slightest breath that is heard at all is one that wakes the tone.
+    const float needs = 1.12f / (loss_ * pole_gain(pole, w)) - 1.0f;
+    bend_ = kit::max(0.3f + 0.25f * std::exp2(3.6f * t.press), needs) / kit::max(0.3f * t.reach, 1.0e-3f);
     // The reed: breath over what shuts it, and how much the slit lets through.
     blow_.aim((0.41f + 0.42f * t.press) * kit::min(t.reach * 3.0f, 1.0f), t.first);
     slit_ = 0.34f + 0.3f * t.press + 0.12f * t.tip;
     // A reed gives a smaller wave than a jet does.
     level_.aim(t.loud * (1.0f + 3.6f * reed), t.first);
     reach_.aim(t.reach, t.first);
-    grain_ = t.air * (0.3f + 0.7f * t.air) * std::sqrt(sr / 48000.0f) * kit::lerp(0.5f, 0.12f, reed);
+    grain_ = t.air * (0.3f + 0.7f * t.air) * std::sqrt(sr / 48000.0f) * kit::lerp(0.5f, 0.12f, reed) + kEddies * std::sqrt(sr / 48000.0f);
     hiss_ = kit::lerp(0.85f, 0.1f, reed) * t.air * t.air * std::sqrt(sr / 48000.0f);
     noise_pole_ = pole_of(kit::clamp(2.2f * t.hz + 900.0f + 2500.0f * t.tip, 300.0f, 9000.0f), sr);
     flared_ = 1.0f - pole_of(2000.0f + t.hz, sr);
@@ -93,6 +97,8 @@ class Pipe {
   }
 
  private:
+  // No breath is without eddies, and it is they that wake the pipe.
+  static constexpr float kEddies = 0.004f;
   Wave air_;
   kit::Rng noise_;
   Line delay_, jet_, blow_, reed_, level_, reach_;

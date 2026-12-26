@@ -5,68 +5,9 @@
 // lands, how the shaking comes, what a caught key does, how a held note leans
 // and gives way, what a real finger moves, and the faults instruments have had.
 
-#include "../devices/fingertip/fingertip.h"
-
-#include <initializer_list>
-
-#include "fingertip_measure.h"
-
-using livemix::Fingertip;
-namespace p = livemix::fingertip;
-static Fingertip device;
-static char label[240];
-static const char* kNames[] = {"air", "string", "throat", "glass", "skin"};
-
-static double loudest(const Stereo& s) { return std::max(peak(s.left), peak(s.right)); }
-static float note_hz(float midi) { return 440.0f * std::exp2((midi - 69.0f) / 12.0f); }
-static float num(int choice) { return static_cast<float>(choice); }
-static double cents(double hz, double reference) { return 1200.0 * std::log2(hz / reference); }
-struct Setting { int id; float value; };
-static void set(std::initializer_list<Setting> settings) {
-  for (const Setting& s : settings) device.set_param(s.id, s.value);
-}
-static void check(bool good, const char* what) { EXPECT(good, what); }
-template <typename... Values>
-static void check(bool good, const char* format, Values... values) {
-  std::snprintf(label, sizeof label, format, values...);
-  EXPECT(good, label);
-}
-// The same, with its figures printed either way.
-template <typename... Values>
-static void tell(bool good, const char* format, Values... values) {
-  std::snprintf(label, sizeof label, format, values...);
-  std::printf("%s\n", label);
-  EXPECT(good, label);
-}
-static std::vector<float> play(float hz, float gain, float seconds, int id = 1) {
-  device.note_on(id, hz, gain);
-  return mono(render(device, seconds, kRate));
-}
-// Keys struck together, the first of them under `id`.
-static void strike(std::initializer_list<float> keys, int id = 1, float gain = 0.7f) {
-  for (float key : keys) device.note_on(id++, note_hz(key), gain);
-}
-static void let_go(int from, int to) { for (int id = from; id <= to; ++id) device.note_off(id); }
-static std::vector<float> on(float seconds) { return mono(render(device, seconds, kRate)); }
-// As it comes, but for what lies under the finger.
-static void born(int material) {
-  device.init(kRate);
-  device.set_param(p::kMaterial, num(material));
-}
-static void add(std::vector<float>& x, const std::vector<float>& y) { x.insert(x.end(), y.begin(), y.end()); }
-// A finger that is easy to read: it neither shakes nor wanders nor leans.
-static void plain(int material, float rate = kRate) {
-  device.init(rate);
-  set({{p::kMaterial, num(material)}, {p::kVibrato, 0.0f}, {p::kLife, 0.0f}, {p::kSwell, 0.0f}, {p::kAir, 0.3f},
-       {p::kFront, 0.42f}, {p::kPress, 0.5f}, {p::kTouch, 0.7f}, {p::kTip, 0.4f}, {p::kAttack, 0.09f},
-       {p::kRelease, 0.25f}, {p::kSlide, 0.16f}, {p::kSettle, 1.0f}, {p::kRing, 0.4f}, {p::kBody, 0.5f}, {p::kWidth, 0.6f}, {p::kFingers, num(Fingertip::kNearest)}});
-}
-static Stereo chord(float seconds = 6.0f) {
-  strike({50, 57, 65, 72, 76}, 0, 0.77f);
-  Stereo out = render(device, 0.75f * seconds, kRate);
-  let_go(0, 4);
-  return concat(out, render(device, 0.25f * seconds, kRate));
-}
+#include "fingertip_fingers.h"
+#include "fingertip_play.h"
+#include "fingertip_press.h"
 
 static void test_pitch() {
   for (int m = 0; m < 5; ++m) {
@@ -254,7 +195,6 @@ static void test_vibrato() {
   }
   tell(moves[1] > moves[0] + 1.0, "vibrato colours the tone: %.1f against %.1f dB", moves[1], moves[0]);
 }
-static double tone_of(const std::vector<float>& x, float key) { return db(tone_level(x, note_hz(key), kRate)); }
 static void test_caught() {
   // Keys before, one let go before, one after; then a line on top; then off.
   plain(Fingertip::kAirPipe);
@@ -337,101 +277,6 @@ static void test_arm() {
     render(device, 2.5f, kRate);
   }
   tell(high - low > 0.004, "no two notes start alike: from %.0f to %.0f ms", 1000.0 * low, 1000.0 * high);
-}
-static void test_real_finger() {
-  // No word from a finger, and words that say nothing, change nothing at all.
-  Stereo silent[2];
-  for (int told = 0; told < 2; ++told) {
-    device.init(kRate);
-    strike({57.0f, 64.0f});
-    if (told) device.note_finger(9, 0, 3.0f), device.note_finger(1, 0, std::nanf("")), device.note_finger(1, 5, 1.0f), device.note_finger(1, 0, 0.0f), device.note_finger(2, 2, 0.5f);
-    silent[told] = render(device, 1.5f, kRate);
-  }
-  EXPECT(silent[0].left == silent[1].left && silent[0].right == silent[1].right, "a note no finger moves is the same to the last bit");
-  for (int m = 0; m < 5; ++m) {
-    // An octave down and up again in steps of 5 ms, and where it stops.
-    plain(m), device.set_param(p::kRing, 0.7f);
-    play(440.0f, 0.7f, 0.5f);
-    std::vector<float> x;
-    double off[2] = {};
-    for (int way = 0; way < 2; ++way) {
-      for (int i = 1; i <= 60; ++i) {
-        device.note_finger(1, 0, -12.0f * (way ? 1.0f - num(i) / 60.0f : num(i) / 60.0f));
-        add(x, on(0.005f));
-      }
-      const std::vector<float> rest = on(0.5f), stop = on(0.7f);
-      add(x, rest), add(x, stop);
-      off[way] = cents(pitch_near(stop, way ? 440.0 : 220.0, 0, at(0.6)), way ? 440.0 : 220.0);
-    }
-    plain(m), device.set_param(p::kRing, 0.7f);
-    const std::vector<float> still = play(440.0f, 0.7f, 1.0f);
-    const double moved = corner(x, 0, x.size()), calm = corner(still, at(0.4), at(1.0));
-    tell(std::fabs(off[0]) < 3.0 && std::fabs(off[1]) < 3.0, "%s: a bend stops in tune, %.2f and %.2f cents", kNames[m], off[0], off[1]);
-    check(moved < 3.0 * calm + 0.004, "%s: a bend in 200 steps a second makes no click (%.4f, %.4f)", kNames[m], moved, calm);
-    // Pressure from nothing to all, and the way from the front to the back.
-    plain(m);
-    play(220.0f, 0.7f, 0.5f);
-    double level[2], light[2];
-    for (int hard = 0; hard < 2; ++hard) {
-      device.note_finger(1, 1, hard ? 1.0f : 0.15f);
-      on(0.6f);
-      const std::vector<float> y = on(0.5f);
-      level[hard] = db(rms(y)), light[hard] = above(y, 800.0, 0);
-    }
-    plain(m);
-    play(220.0f, 0.7f, 0.5f);
-    double turned[2];
-    for (int back = 0; back < 2; ++back) {
-      device.note_finger(1, 2, num(back));
-      on(0.6f);
-      turned[back] = above(on(0.5f), 800.0, 0);
-    }
-    tell(level[1] - level[0] > 9.0 && light[1] > light[0] + 2.0, "%s: pressure opens level and tone, %.1f and %.1f dB", kNames[m], level[1] - level[0], light[1] - light[0]);
-    tell(turned[0] > turned[1] + 5.0, "%s: front to back turns the tone by %.1f dB", kNames[m], turned[0] - turned[1]);
-  }
-  // Pressure takes over from the key without a jump.
-  plain(Fingertip::kAirPipe);
-  play(220.0f, 0.7f, 0.6f);
-  std::vector<float> x = on(0.2f);
-  device.note_finger(1, 1, 0.3f);
-  add(x, on(0.25f));
-  double jump = 0.0;
-  for (size_t i = at(0.18); i + at(0.02) < at(0.4); i += at(0.01)) jump = std::max(jump, std::fabs(db(rms(x, i, i + at(0.01))) - db(rms(x, i + at(0.01), i + at(0.02)))));
-  check(jump < 4.0 && corner(x, at(0.19), at(0.4)) < 1.5 * corner(x, 0, at(0.19)) + 0.002, "pressure takes over without a jump, %.1f dB in 10 ms", jump);
-  // In a chord one note alone moves.
-  plain(Fingertip::kGlass);
-  strike({50.0f, 57.0f, 64.0f}, 0);
-  on(0.5f);
-  device.note_finger(1, 0, 2.0f);
-  on(0.5f);
-  x = on(0.6f);
-  check(tone_of(x, 59.0f) > -45.0 && tone_of(x, 57.0f) < tone_of(x, 59.0f) - 20.0 && tone_of(x, 50.0f) > -45.0 && tone_of(x, 64.0f) > -45.0, "one note of a chord bends alone");
-  // One that is let go still bends.
-  plain(Fingertip::kAirPipe);
-  device.set_param(p::kRelease, 4.0f);
-  play(220.0f, 0.7f, 0.5f);
-  device.note_off(1);
-  device.note_finger(1, 0, 3.0f);
-  on(0.3f);
-  x = on(0.5f);
-  const double let_go = cents(pitch_near(x, 220.0 * std::exp2(0.25), 0, at(0.4)), 220.0 * std::exp2(0.25));
-  check(std::fabs(let_go) < 5.0, "a note that rings out bends, %.1f cents off", let_go);
-  // A thousand moves of any size.
-  uint32_t seed = 77;
-  const auto any = [&seed] { return static_cast<float>((seed = seed * 1664525u + 1013904223u) >> 8) / 16777216.0f; };
-  for (int m = 0; m < 5; ++m) {
-    born(m);
-    strike({40.0f, 53.0f, 66.0f, 79.0f}, 0);
-    double top = 0.0;
-    bool whole = true;
-    for (int i = 0; i < 1000; ++i) {
-      device.note_finger(static_cast<int>(4.9f * any()), static_cast<int>(3.0f * any()), i % 50 == 0 ? 1.0e9f * (any() - 0.5f) : 96.0f * any() - 48.0f);
-      if (i % 3 == 0) device.note_finger(1, 1, any());
-      const Stereo out = render(device, 0.004f, kRate);
-      whole = whole && finite(out.left) && finite(out.right), top = std::max(top, loudest(out));
-    }
-    tell(whole && top <= 1.0, "%s: a thousand moves stay whole and in bounds, peak %.2f", kNames[m], top);
-  }
 }
 // Every knob turned at once from end to end under held notes, its corner beside
 // that of the same notes with the knob left at either end.
@@ -561,7 +406,9 @@ int main() {
   spec.tail_seconds = 12.0f;
   spec.max_peak = 1.01f;
   check_instrument(device, spec);
-  for (auto test : {test_pitch, test_touch, test_surface, test_slides, test_vibrato, test_caught, test_arm, test_real_finger, test_knobs, test_level, test_faults}) test();
+  for (auto test : {test_pitch, test_touch, test_surface, test_slides, test_vibrato, test_caught, test_arm,
+                    test_real_finger, test_crossing, test_bent_there, test_steps, test_press, test_others, test_which, test_caught_lift, test_clean, test_no_air,
+                    test_knobs, test_level, test_faults}) test();
   device.init(kRate);
   for (int i = 0; i < 8; ++i) device.note_on(i, 110.0f * std::exp2(num(i) * 0.25f), 0.7f);
   render(device, 1.0f, kRate);

@@ -31,6 +31,7 @@ class Strand {
     friction_.slipping = false;
     bridge_low_ = nut_low_ = grain_low_ = soft_ = under_ = under_under_ = 0.0f;
     for (float& x : late_) x = 0.0f;
+    since_ = 0.0f;
     noise_.seed(seed);
   }
 
@@ -38,14 +39,17 @@ class Strand {
     const float sr = rate * static_cast<float>(steps_);
     const float w = kit::kTwoPi * t.hz / sr;
     const float period = sr / t.hz;
+    per_turn_ = 1.0f / period;
     // Who presses harder goes nearer to the bridge as well.
     const float front = kit::clamp(t.front + 0.3f * (t.press - 0.55f), 0.0f, 1.0f);
     // Bow place: from a fifth of the string to a sixteenth.
     const float place = kit::clamp(0.21f * std::exp2(-1.75f * front), kNearest / period, 0.4f);
     // What the string and the finger lose of its high notes.
     // Nor may they take the note itself, or it would not start.
-    const float dark = kit::max(2.4f * t.hz, (1100.0f + 0.6f * t.hz) * std::exp2(2.6f * front + 1.5f * (t.tip - 0.4f) + 2.2f * (t.press - 0.55f)) /
+    float dark = kit::max(2.4f * t.hz, (1100.0f + 0.6f * t.hz) * std::exp2(2.6f * front + 2.4f * (t.tip - 0.36f) + 2.2f * (t.press - 0.55f)) /
                                                  (1.0f + front * t.hz * t.hz * (1.0f / 2.6e6f)));
+    // Nor has any string more than some thirty of them that it can keep in step.
+    dark /= std::sqrt(1.0f + dark * dark / (900.0f * t.hz * t.hz));
     const float bridge_pole = pole_of(dark * 1.7f, sr);
     const float nut_pole = pole_of(dark * (2.6f + 2.4f * t.tip), sr);
     const float seconds = t.down ? kit::max(t.ring, 1.2f) : t.ring / (1.0f + 0.15f * t.ring) * std::exp2(2.6f * front - 1.0f);
@@ -70,7 +74,7 @@ class Strand {
     const float back = 1.0f - front;
     const float lean = (t.press < 0.55f ? 0.6f : 0.4f + 2.0f * front + 4.5f * back * back * back) * (t.press - 0.55f);
     const float shifted = 2.0f * back * back - 1.0f + 5.0f * back * kit::clamp(std::log2(t.hz * (1.0f / 600.0f)), 0.0f, 1.3f);
-    const float share = 0.03f * std::exp2(0.25f * (middle + lean + shifted));
+    const float share = 0.03f * std::exp2(0.25f * (middle + lean + shifted) - 0.75f * kit::clamp(0.25f + 2.0f * t.press, 0.0f, 1.0f) - 0.5f * kit::max(t.press - 0.55f, 0.0f));
     speed_.aim(speed, t.first);
     // It bites as a note begins, and lets up once the string has caught.
     if (t.first) caught_ = 0.0f;
@@ -78,9 +82,11 @@ class Strand {
     const float bite = 1.2f + kit::clamp(std::log2(t.hz * (1.0f / 140.0f)), -1.0f, 1.0f);  // a long string has a big enough corner
     push_.aim((1.0f + bite * (1.0f - caught_)) * speed * share / (place * (Friction::kStatic - Friction::kSliding)), t.first);
     edge_ = 1.0e-5f + 0.45f * speed;
-    out_.aim(0.575f / (1.0f + 1.7f * kit::max(front - 0.42f, 0.0f)) * std::pow(place, 0.86f) / (kSpeed * static_cast<float>(steps_)), t.first);
+    // It carries further the harder it is pressed; some of that is taken back.
+    out_.aim(0.575f / ((1.0f + 1.7f * kit::max(front - 0.42f, 0.0f)) * (1.0f + 0.9f * kit::max(t.press - 0.55f, 0.0f))) * std::pow(place, 0.86f) / (kSpeed * static_cast<float>(steps_)), t.first);
     mute_ = 1.0f - pole_of((380.0f + 0.8f * t.hz) * std::exp2(1.8f * (front - 0.42f)), rate);
-    bare_.aim(0.02f * std::exp2(8.4f * std::sqrt(front) + 2.0f * (t.press - 0.55f)), t.first);
+    // The scrape before the string has caught stays under the mute.
+    bare_.aim((0.45f + 0.55f * caught_) * 0.017f * std::exp2(8.6f * std::sqrt(front) + (9.0f - 4.8f * kit::min(t.press, 1.2f)) * front * (1.0f - front) + 2.0f * (t.press - 0.55f)), t.first);
     low_cut_ = kit::min(kit::kTwoPi * 0.42f * t.hz / rate, 0.5f);
     static const float kStand[kPlates] = {330.0f, 610.0f, 1050.0f, 1900.0f};
     for (int k = 0; k < kPlates; ++k) plate_[k] = -pole_of(kStand[k] * 1.6f, rate);
@@ -106,7 +112,10 @@ class Strand {
         white = noise_.bipolar();
         grain_low_ = white + (grain_low_ - white) * grain_pole_;
         const float push = kit::max(force * (1.0f + grain_ * grain_low_), 0.0f);
-        const float gained = push > 1.0e-9f ? friction_.solve(speed - a - b, push, edge_) : 0.0f;
+        const bool held = !friction_.slipping;
+        const float gained = push > 1.0e-9f ? friction_.solve(speed - a - b, push, edge_, held ? grip() : 1.0f) : 0.0f;
+        since_ += 1.0f;
+        if (held && friction_.slipping) since_ = 0.0f;
         bridge_.write(b + gained);
         nut_.write(a + gained);
         heard += from_bridge - a;
@@ -135,6 +144,20 @@ class Strand {
   }
 
  private:
+  // How firmly the hair holds, over what its weight gives, by how much of a turn
+  // has gone since the string last slipped. A string that is bowed well slips
+  // once a turn: held too lightly it slips twice, too firmly the corner that
+  // comes round no longer tears it loose. A player feels for the weight between
+  // the two; here the hair holds a little more in between and lets go more
+  // easily as the corner comes, which makes that band of weights a wide one.
+  float grip() const {
+    const float r = since_ * per_turn_;
+    if (r < 0.87f) return kFirm;
+    if (r < 0.97f) return kFirm + (kLoose - kFirm) * (r - 0.87f) * 10.0f;
+    return r < 1.1f ? kLoose : kit::max(kLoose * (2.1f - r), 0.1f);
+  }
+  static constexpr float kFirm = 1.4f, kLoose = 0.6f;
+
   static constexpr float kSpeed = 0.35f;
   static constexpr float kBite = 0.036f;    // seconds, and six turns at the least
   static constexpr float kShort = 200.0f;   // hertz
@@ -147,6 +170,7 @@ class Strand {
   float soft_ = 0.0f, mute_ = 0.1f, under_ = 0.0f, under_under_ = 0.0f, low_cut_ = 0.01f;
   int steps_ = 1;
   float caught_ = 0.0f;
+  float since_ = 0.0f, per_turn_ = 0.01f;
   static constexpr int kPlates = 4;
   float plate_[kPlates] = {}, late_[kPlates] = {};
   float edge_ = 0.1f, hiss_ = 0.0f, grain_ = 0.0f, grain_pole_ = 0.0f, grain_low_ = 0.0f;

@@ -36,10 +36,10 @@ class Throat {
     level_.aim(t.level, t.first);
     // A voice at the back of the mouth is a covered one.
     const float hard = t.press * (0.6f + 0.8f * t.tip) * (0.45f + 0.55f * kit::min(2.4f * t.front, 1.0f));
-    fold_pole_ = pole_of((120.0f + 0.7f * t.hz) * (1.0f + 1.6f * hard) + 9000.0f * hard * hard, sr);
+    fold_pole_ = pole_of((120.0f + 0.7f * t.hz) * (1.0f + 2.4f * hard) + 9000.0f * hard * hard, sr);
     const float wide = std::sqrt(sr * (1.0f / 48000.0f));
     // Lips drawn back let out what rounded ones keep in.
-    above_much_.aim(0.8f * std::exp2(4.0f * t.front + 2.0f * (t.press - 0.55f) + 3.0f * (t.tip - 0.3f)), t.first);
+    above_much_.aim(0.8f * std::exp2(4.0f * t.front + 3.4f * (t.press - 0.55f) + 3.0f * (t.tip - 0.3f)), t.first);
     lips_.aim(6.0f * t.front * std::sqrt(t.front), t.first);
     teeth_ = 0.02f * std::exp2(8.0f * t.front) + 1.2f * t.air * t.air;
     leak_ = t.air * (0.25f + 0.75f * t.air) * (1.25f - 0.75f * t.press) * wide * 1.1f;
@@ -72,7 +72,7 @@ class Throat {
     }
     // What the tube gives this note is taken back in the main, or the
     // loudness would jump about the keys and the vowels.
-    const float cut = (120.0f + 0.7f * t.hz) * (1.0f + 1.6f * hard) + 9000.0f * hard * hard;
+    const float cut = (120.0f + 0.7f * t.hz) * (1.0f + 2.4f * hard) + 9000.0f * hard * hard;
     float power = 0.0f;
     for (int n = 1; n <= 6; ++n) {
       const float f = static_cast<float>(n) * t.hz;
