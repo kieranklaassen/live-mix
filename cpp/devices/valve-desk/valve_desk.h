@@ -92,7 +92,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     sliding_.init(twice);
     supply_.init(sr);
     tolerance_ = kit::strip_tolerance(static_cast<int>(kParamDefault[kStrip]));
-    for (int c = 0; c < 2; ++c) hiss_[c].init(sr, kHissSeed + static_cast<uint64_t>(c));
+    hiss_db_ = -120.0f;
+    own_hiss(true);
     clock_.reset(kControlPeriod);
     idle_.reset(sr, kHoldSeconds);
     for (int id = 0; id < kNumParams; ++id) apply(id);
@@ -189,6 +190,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   static constexpr float kHoldSeconds = 2.0f;
   static constexpr float kCeiling = 16.0f;
   static constexpr uint64_t kHissSeed = 0x6A09E667F3BCC908ull;
+  static constexpr float kHissTilt = -4.0f;
   // What the sliding valves of each place are: the fields in the order of
   // valve_desk_dsp::Lean.
   using Lean = valve_desk_dsp::Lean;
@@ -246,8 +248,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       case kHiss: {
         const float hiss = param(kHiss);
         // As the knob's square, from none to -58 dBFS.
-        const float db = hiss > 0.0f ? -58.0f + 40.0f * std::log10(hiss) : -120.0f;
-        for (kit::Hiss& side : hiss_) side.set(db, -4.0f, primed());
+        hiss_db_ = hiss > 0.0f ? -58.0f + 40.0f * std::log10(hiss) : -120.0f;
+        for (kit::Hiss& side : hiss_) side.set(hiss_db_, kHissTilt, primed());
         if (hiss > 0.0f) hissing_ = true;
         break;
       }
@@ -276,6 +278,18 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   float give_of() const {
     const float sag = param(valve_desk::kSag);
     return kGiveMost * sag * sag * (0.5f + 0.5f * where_.value);
+  }
+
+  // Each side of each strip at each place hisses by itself: many alike would
+  // add up as one and not as a crowd. A new one opens in 30 ms.
+  void own_hiss(bool fresh) {
+    const uint64_t own = 8u * static_cast<uint64_t>(tolerance_.seed) + 2u * static_cast<uint64_t>(param(valve_desk::kPlace) + 0.5f);
+    if (!fresh && own == hiss_of_) return;
+    hiss_of_ = own;
+    for (int c = 0; c < 2; ++c) {
+      hiss_[c].init(sample_rate(), kHissSeed + own + static_cast<uint64_t>(c));
+      hiss_[c].set(hiss_db_, kHissTilt, false);
+    }
   }
 
   // Everything where it is wanted, at once.
@@ -311,6 +325,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   // Every 32 samples while something moves: the pots, and what the valves are.
   void control() {
     if (!turned_) return;
+    own_hiss(false);
     bool moving = false;
     for (kit::Smoother* s : {&boost_, &cut_, &low_at_, &air_, &air_at_, &air_wide_, &glow_, &where_}) {
       s->next();
@@ -419,6 +434,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   valve_desk_dsp::Supply supply_;
   kit::StripTolerance tolerance_;
   kit::Hiss hiss_[2];
+  uint64_t hiss_of_ = 0;
+  float hiss_db_ = -120.0f;
   kit::ControlClock clock_;
   kit::IdleGate idle_;
   bool air_on_ = false, hissing_ = false, turned_ = true, resting_ = true;

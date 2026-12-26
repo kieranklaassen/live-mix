@@ -48,6 +48,13 @@ inline Stereo tone(const Setting& setting, float hz, float level, float seconds 
   return run(desk, sine(hz, seconds, rate, gain(level)));
 }
 
+// A second of the hiss that a strip leaves behind a sound.
+inline std::vector<float> hiss_of(float strip, float place) {
+  start({{livemix::valve_desk::kHiss, 1.0f}, {livemix::valve_desk::kStrip, strip}, {livemix::valve_desk::kPlace, place}});
+  run(desk, sine(200.0f, 0.2f, kRate, 0.1f));
+  return render(desk, 1.0f, kRate).left;
+}
+
 // Harmonic n against the first, in dB.
 inline double harmonic(const std::vector<float>& y, double hz, int n, double rate = kRate) {
   return db(tone_level(y, hz * n, rate, kSettled) / tone_level(y, hz, rate, kSettled));

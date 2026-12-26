@@ -409,6 +409,10 @@ void test_hiss() {
     EXPECT(std::fabs(correlation(after.left, after.right, 24000, 60000)) < 0.05, "each side hisses by itself");
     last = level;
   }
+  // Many that hissed alike would add up as one.
+  const std::vector<float> third = hiss_of(3.0f, 0.0f);
+  EXPECT(std::fabs(correlation(third, hiss_of(4.0f, 0.0f), 12000, 48000)) < 0.05, "each strip hisses by itself");
+  EXPECT(std::fabs(correlation(third, hiss_of(3.0f, 1.0f), 12000, 48000)) < 0.05, "each place hisses by itself");
 }
 
 // --- nothing wrong -----------------------------------------------------------------------------
