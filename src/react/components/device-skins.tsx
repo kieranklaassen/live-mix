@@ -1987,6 +1987,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   'club-mixer': { ...PLATE_PALETTES['club-mixer'], finish: 'gloss', cap: 'dot' },
   'channel-strip': { ...PLATE_PALETTES['channel-strip'], finish: 'brushed', cap: 'pointer' },
   ribbon: { ...PLATE_PALETTES.ribbon, finish: 'gloss', cap: 'pointer' },
+  'struck-filters': { ...PLATE_PALETTES['struck-filters'], finish: 'gloss', cap: 'dot' },
 }
 
 /**

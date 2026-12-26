@@ -122,6 +122,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'club-mixer',
   'channel-strip',
   'ribbon',
+  'struck-filters',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

@@ -100,6 +100,7 @@ import { RETURNING_WAVE_PRESETS } from './returning-wave'
 import { CLIMBING_GONG_PRESETS } from './climbing-gong'
 import { ROSE_WINDOW_PRESETS } from './rose-window'
 import { RIBBON_PRESETS } from './ribbon'
+import { STRUCK_FILTERS_PRESETS } from './struck-filters'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -200,4 +201,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   CLIMBING_GONG_PRESETS,
   ROSE_WINDOW_PRESETS,
   RIBBON_PRESETS,
+  STRUCK_FILTERS_PRESETS,
 ].flat()
