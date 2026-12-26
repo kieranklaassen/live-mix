@@ -1,6 +1,7 @@
 #pragma once
 
 #include "solo_cello_body.h"
+#include "solo_cello_phrase.h"
 #include "solo_cello_string.h"
 
 namespace livemix {
@@ -23,6 +24,7 @@ struct Asked {
   float vibrato = 0.45f, vibrato_rate = 5.3f, vibrato_delay = 0.32f, slide = 0.35f;
   float hand = 0.3f;
   float pace = 1.0f;           // seconds from note to note, as the line has gone lately
+  float tension = 0.0f;        // where the line is: 1 at its goal, -1 where it has let go
   // The rosin, for the law of the two edges.
   float grip_drop = 0.6f, soften = 3.0f, patchy = 0.07f;  // patchy: how unevenly it lies on the hair
 };
@@ -97,8 +99,6 @@ struct Join {
   float dip_at = 0.03f;
   float noise = 0.0f;      // dB the hair is louder at the change
   float level = 0.0f;      // dB the new note finds for itself
-  float roll = 1.0f;       // its vibrato against the usual
-  float rolls_from = 9.0f;  // seconds into its own beginning the roll falls back to, if at all
   float far = 0.0f;
   bool plain = false;      // one bow and one breath over all the notes in it
 
@@ -135,9 +135,6 @@ struct Join {
     noise *= min(loose, 1.0f);
     dip_at = clamp((far < 1.5f ? 0.035f : 0.02f) + 0.03f * loose * rng.gaussian(), 0.004f, 0.12f);
     level = clamp(-0.4f + 1.5f * loose * rng.gaussian(), -4.0f, 3.0f);
-    roll = rng.uniform() < 0.2f * loose ? 0.2f : clamp(std::exp(0.4f * loose * rng.gaussian()), 0.4f, 1.8f);
-    // Two times in three the finger lies still for a moment before it rolls again.
-    rolls_from = rng.uniform() < 0.67f * min(loose, 1.0f) ? 0.16f * rng.uniform() : 9.0f;
   }
 };
 
@@ -149,7 +146,7 @@ class LeftHand {
   void reset() { *this = LeftHand(); }
 
   // Puts a finger down for a note of its own.
-  void place(float semitones, bool open, float miss) {
+  void place(float semitones, bool open, float miss, const Roll& roll) {
     at_ = from_ = to_ = semitones;
     travel_ = 1.0f;
     travel_step_ = 0.0f;
@@ -162,10 +159,13 @@ class LeftHand {
     since_ = 0.0f;
     turn_ = 0.0f;
     rolled_ = 0.0f;
+    plan_ = roll;
+    width_ = roll.width;
+    rate_ = roll.rate;
   }
 
   // Moves the sounding finger along the string, or lets the next one fall.
-  void move(float semitones, bool open, float miss, const Join& join) {
+  void move(float semitones, bool open, float miss, const Join& join, const Roll& roll) {
     from_ = at_;
     to_ = semitones;
     open_ = open;
@@ -177,24 +177,24 @@ class LeftHand {
     falls_in_ = clamp(0.4f * join.seconds, 0.003f, 0.008f);
     travel_step_ = 1.0f / max(join.seconds, 0.012f);
     far_ = join.far;
-    roll_to_ = join.roll;
-    // The roll goes on over the change, or rests and comes again.
-    since_ = min(since_, join.seconds > 0.14f ? min(join.rolls_from, 0.12f) : join.rolls_from);
+    take(roll, join);
   }
 
   // The same hand on another string: the roll goes on.
   void carry(const LeftHand& other, const Join& join) {
-    since_ = min(other.since_, join.rolls_from);
+    const Roll roll = plan_;
     turn_ = other.turn_;
     rolled_ = open_ ? 0.0f : other.rolled_;
-    roll_ = other.roll_;
-    roll_to_ = join.roll;
+    width_ = other.width_;
+    rate_ = other.rate_;
     rate_drift_ = other.rate_drift_;
     depth_drift_ = other.depth_drift_;
+    take(roll, join);
   }
 
   // One control step of `dt` seconds; `hurry` is how fast the hand is being
-  // dragged along, semitones a second, and a hand that travels does not roll. Says where the finger is, in semitones.
+  // dragged along, semitones a second, and a hand that travels does not roll.
+  // Says where the finger is, in semitones.
   float step(const Asked& ask, float strength, float opened, float hurry, float dt, Rng& rng) {
     since_ += dt;
     wait_ -= dt;
@@ -210,24 +210,27 @@ class LeftHand {
         at_ = from_ + (to_ - from_) * smooth_step(std::exp2(0.63f * std::log2(travel_)));
       }
     }
-    roll_ += (roll_to_ - roll_) * min(1.0f, dt * 7.0f);
     miss_ *= 1.0f - dt / (0.11f + 0.1f * ask.hand);
-    // The roll: slow to begin, each turn a little unlike the last.
-    const float delay = ask.vibrato_delay * clamp(0.25f + 0.85f * ask.pace, 0.4f, 1.0f);
-    const float grown = open_ ? 0.0f : smooth_step((since_ - delay) / (0.22f + 1.3f * delay));
-    const float still = 1.0f / (1.0f + 0.12f * hurry * hurry);
+    // The roll: narrow at first, and each turn a little unlike the last.
+    const float grown = open_ ? 0.0f : smooth_step((since_ - plan_.waits) / plan_.grows);
+    // A hand on its way rolls less, and one that is dragged does not.
+    const float still = (1.0f - 0.45f * (travel_ < 1.0f ? 1.0f : 0.0f)) / (1.0f + 0.12f * hurry * hurry);
     rolled_ += (grown * still - rolled_) * min(1.0f, dt * (still < 0.5f ? 40.0f : 14.0f));
+    width_ += (plan_.width - width_) * min(1.0f, dt * 6.0f);
+    rate_ += (plan_.rate - rate_) * min(1.0f, dt * 6.0f);
     if (rolled_ > 1.0e-4f && ask.vibrato > 0.0f) {
-      const float rate = ask.vibrato_rate * (1.0f + rate_drift_ + 0.08f * (strength - 0.7f)) * (0.86f + 0.14f * rolled_);
+      // It widens and quickens as the bow opens the note, and rests as that sinks.
+      const float warm = clamp(1.25f * opened - 0.25f, 0.0f, 1.2f);
+      const float rate = ask.vibrato_rate * rate_ * (1.0f + rate_drift_ + 0.06f * (strength - 0.7f)) * (0.84f + 0.1f * rolled_ + 0.07f * warm);
       turn_ += rate * dt;
       if (turn_ >= 1.0f) {
         turn_ -= 1.0f;
-        rate_drift_ = 0.4f * rate_drift_ + 0.7f * ask.hand * rng.bipolar();
+        rate_drift_ = 0.4f * rate_drift_ + 0.6f * ask.hand * rng.bipolar();
         depth_drift_ = clamp(0.4f * depth_drift_ + 1.5f * ask.hand * rng.bipolar(), -0.7f, 0.8f);
       }
       // A hand is never quite where a clean wave would have it.
       wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
-      const float width = 0.54f * ask.vibrato * rolled_ * roll_ * (1.0f + depth_drift_) * (0.55f + 0.36f * strength) * (0.55f + 0.7f * opened);
+      const float width = 0.54f * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm);
       const float sway = SineTable::lookup(turn_);
       // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);
@@ -238,6 +241,7 @@ class LeftHand {
     }
     return at_ + bend_ + miss_;
   }
+  bool rolling() const { return rolled_ > 0.35f; }
 
   // What the ear heard, in cents over the note; `patience` is the share of it
   // that is mended at once.
@@ -259,10 +263,18 @@ class LeftHand {
   float falls_in() const { return falls_in_; }  // seconds
 
  private:
+  // The roll goes on over the change, or rests and comes again.
+  void take(const Roll& roll, const Join& join) {
+    plan_ = roll;
+    since_ = roll.goes_on && !join.sings ? roll.waits + 0.7f * roll.grows : 0.0f;
+  }
+
+  Roll plan_;
+  float width_ = 1.0f, rate_ = 1.0f;
   float at_ = 0.0f, from_ = 0.0f, to_ = 0.0f, travel_ = 1.0f, travel_step_ = 0.0f, wait_ = 0.0f;
   float miss_ = 0.0f, mend_ = 0.0f, since_ = 0.0f, turn_ = 0.0f, rolled_ = 0.0f, bend_ = 0.0f;
   float rate_drift_ = 0.0f, depth_drift_ = 0.0f;
-  float falls_in_ = 0.01f, far_ = 0.0f, wander_ = 0.0f, roll_ = 1.0f, roll_to_ = 1.0f;
+  float falls_in_ = 0.01f, far_ = 0.0f, wander_ = 0.0f;
   bool fall_ = false, falls_ = false, open_ = true;
 };
 

@@ -7,12 +7,12 @@
 //    2  press: 0..1, default 0.5
 //    3  speed: 0..1, default 0.5
 //    4  place: 0..1, default 0.4
-//    5  attack: 0.02..3 s, default 0.075
+//    5  attack: 0.02..3 s, default 0.12
 //    6  release: 0.03..6 s, default 0.4
 //    7  swell: 0..1, default 0.5
 //    8  vibrato: 0..1, default 0.4
 //    9  vibratoRate: 3..8 Hz, default 5
-//   10  vibratoDelay: 0.03..3 s, default 0.22
+//   10  vibratoDelay: 0.03..3 s, default 0.3
 //   11  leftHand: 0 Sings, 1 Clean slurs, 2 Fresh bow, default 0
 //   12  slide: 0..1, default 0.35
 //   13  string: 0 Nearest, 1 C string, 2 G string, 3 D string, 4 A string, default 0
@@ -21,8 +21,8 @@
 //   16  rosin: 0..1, default 0.35
 //   17  body: 0..1, default 0.86
 //   18  mute: 0..1, default 0
-//   19  room: 0..1, default 0.18
-//   20  touch: 0..1, default 0.6
+//   19  room: 0..1, default 0.28
+//   20  touch: 0..1, default 0.7
 //   21  hand: 0..1, default 0.3
 //   22  volume: -48..6 dB, default -9
 
@@ -60,7 +60,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.03f, 0.0f, 0.0f, 3.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 2.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.075f, 0.4f, 0.5f, 0.4f, 5.0f, 0.22f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.18f, 0.6f, 0.3f, -9.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.12f, 0.4f, 0.5f, 0.4f, 5.0f, 0.3f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.28f, 0.7f, 0.3f, -9.0f};
 
 }  // namespace solo_cello
 }  // namespace livemix

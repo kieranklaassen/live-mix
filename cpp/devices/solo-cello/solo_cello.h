@@ -51,7 +51,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   // Of the readings: those of the newest note alone, those of the wood, and the parts its wave is cut into.
   static constexpr int kNewest = 7, kWoods = 12, kShape = 32;
   static constexpr float kStill = 2.0e-6f;  // metres a second: a string that does not move
-  static constexpr float kRasp = 0.1f, kRumble = 2.0f, kSway = 2.8f, kHair = 0.6f, kAir = 2.8f;
+  static constexpr float kRasp = 0.04f, kRumble = 2.0f, kSway = 2.8f, kHair = 0.6f, kAir = 2.4f;
   static constexpr float kSets = 0.35f;  // of the time a slip takes: how long the rosin needs to set
   // Where the edge of each string begins, in Hz: the thicker it is, the lower.
   static constexpr float kRound[4] = {380.0f, 600.0f, 700.0f, 800.0f};
@@ -116,16 +116,18 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   void wake();
   void control();
   void give_strings();
-  void start(int voice, Key& key, float wait, bool joined, float way);
+  void start(int voice, Key& key, float wait, bool joined, float way, bool rolling);
   void move(int voice, Key& key);
   void step_voice(int voice);
   void feel(Voice& voice, const Key& key);
   float reach(int voice, float hz);
+  float trembles_flat(float hz) const;
   float cost(int voice, float hz, bool can_take_held) const;
   // What each of so many strings gets of one arm.
   static float share_of(int strings) { return strings < 2 ? 1.0f : (strings == 2 ? 0.78f : (strings == 3 ? 0.57f : 0.39f)); }
   static float pulled(Pull& pull, float* flesh);
   float semitones(int voice, float hz) const { return 12.0f * std::log2(hz / makes_[voice].open_hz); }
+  static float note_of(float hz) { return 69.0f + 12.0f * std::log2(hz * (1.0f / 440.0f)); }
   int stroke() const { return static_cast<int>(param(solo_cello::kStroke) + 0.5f); }
   bool sustains() const { return stroke() == solo_cello::kLong || stroke() == solo_cello::kTremolo; }
   Key* find(int id) {
@@ -137,10 +139,10 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
   // C, G, D and A, a pure fifth from one to the next as they are tuned by ear.
   static constexpr solo_cello::BowedString::Make makes_[kVoices] = {
-      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 1900.0f, 1400.0f, -13.0f, 1.3f},
-      {97.778f, 1.0f, 3.8f, 5.61f, 6.0e-5f, 360.0f, 180.0f, 3600.0f, 2700.0f, -5.5f, 0.75f},
-      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 5400.0f, 3700.0f, -1.0f, 0.5f},
-      {220.0f, 0.55f, 3.2f, 5.66f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f, 3.0f, 0.1f}};
+      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 1900.0f, 1400.0f, -8.5f, 1.3f},
+      {97.778f, 1.0f, 3.8f, 5.61f, 6.0e-5f, 360.0f, 180.0f, 3600.0f, 2700.0f, 0.5f, 0.75f},
+      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 5400.0f, 3700.0f, 2.5f, 0.5f},
+      {220.0f, 0.55f, 3.2f, 5.66f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f, 5.0f, 0.1f}};
 
   Voice voices_[kVoices];
   Key keys_[kKeys];
@@ -148,6 +150,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   solo_cello::Body body_;
   solo_cello::Room room_;
   solo_cello::Asked ask_;
+  solo_cello::Phrase line_;
   kit::Halfband2x half_;
   kit::Svf mute_, box_;
   kit::OnePole bare_low_;
@@ -165,7 +168,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   float rough_ = 0.0f, rough_a_ = 0.2f, roughness_ = 0.1f;
   float lowest_hz_ = 26.0f;
   int times_ = 2;
-  long now_ = 0, last_on_ = 0;
+  long now_ = 0, last_on_ = 0, last_up_ = 0;
   uint32_t order_ = 0;
   bool live_ = false, slept_ = false;
   float way_ = -1.0f;

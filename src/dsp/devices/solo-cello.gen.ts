@@ -67,7 +67,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Attack',
     min: 0.02,
     max: 3,
-    default: 0.075,
+    default: 0.12,
     taper: 'log',
     unit: 's',
     description:
@@ -122,7 +122,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Vibrato delay',
     min: 0.03,
     max: 3,
-    default: 0.22,
+    default: 0.3,
     taper: 'log',
     unit: 's',
     description:
@@ -223,7 +223,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Room',
     min: 0,
     max: 1,
-    default: 0.18,
+    default: 0.28,
     taper: 'linear',
     unit: '',
     description:
@@ -234,7 +234,7 @@ export const SOLO_CELLO_PARAMS = {
     name: 'Touch',
     min: 0,
     max: 1,
-    default: 0.6,
+    default: 0.7,
     taper: 'linear',
     unit: '',
     description:
@@ -395,7 +395,7 @@ export const SOLO_CELLO_DESCRIPTOR = wasmDeviceDescriptor(SOLO_CELLO_DEVICE, {
       sympathy: 0.25,
       room: 0.12,
       vibrato: 0.3,
-      volume: -8.5,
+      volume: -6,
     },
     'Ringing pluck': {
       stroke: 4,
@@ -406,7 +406,7 @@ export const SOLO_CELLO_DESCRIPTOR = wasmDeviceDescriptor(SOLO_CELLO_DEVICE, {
       room: 0.5,
       vibrato: 0.45,
       vibratoDelay: 0.08,
-      volume: -8.5,
+      volume: -6,
     },
     'Tremolo cue': {
       stroke: 3,
@@ -485,12 +485,12 @@ export const SOLO_CELLO_DESCRIPTOR = wasmDeviceDescriptor(SOLO_CELLO_DEVICE, {
     },
     'High on the C string': {
       string: 1,
-      press: 0.6,
+      press: 0.66,
       vibrato: 0.55,
       slide: 0.5,
-      place: 0.28,
+      place: 0.18,
       attack: 0.16,
-      volume: -12,
+      volume: -10.5,
     },
     'Rosin and grit': {
       rosin: 0.95,
@@ -502,7 +502,7 @@ export const SOLO_CELLO_DESCRIPTOR = wasmDeviceDescriptor(SOLO_CELLO_DEVICE, {
       vibrato: 0.2,
       leftHand: 1,
       room: 0.08,
-      volume: -11,
+      volume: -9.5,
     },
     'Sliding hand': {
       slide: 1,

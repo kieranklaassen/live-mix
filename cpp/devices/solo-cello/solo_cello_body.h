@@ -163,7 +163,7 @@ class Body {
       modes_.set(k, hz_[k], q, rate);
       left_[k] = there ? sign * gain * (1.0f + side) : 0.0f;
       right_[k] = there ? sign * gain * (1.0f - side) : 0.0f;
-      moves_[k] = clamp((hz - 90.0f) / 320.0f, 0.12f, 1.0f);
+      moves_[k] = clamp((hz - 130.0f) / 480.0f, 0.1f, 1.0f);
     }
     for (int i = 0; i < kHeard; ++i) heard_[i] = measure(kLowest * std::exp2(static_cast<float>(i) / 12.0f));
     silence();
@@ -190,7 +190,7 @@ class Body {
   // Called once a control step of `dt` seconds.
   void sway(float amount, float dt, Rng& rng) {
     // A step for one of them, now one in a few and now a neighbour far off.
-    if ((++turn_ & 1) == 0) goes_[(turn_ * 37 >> 1) % kModes] = clamp(rng.gaussian(), -2.0f, 2.0f);
+    if ((++turn_ & 1) == 0) goes_[(turn_ * 37 >> 1) % kModes] = clamp(rng.gaussian(), -2.0f, 1.5f);
     const float k = min(1.0f, dt * 8.0f);
     for (int m = 0; m < kModes; ++m) {
       sway_[m] += (goes_[m] - sway_[m]) * k;
@@ -242,11 +242,11 @@ class Body {
  private:
   static constexpr int kLearnt = 49;
   static constexpr float kKnown[kLearnt] = {
-      -4.8f, -0.5f, -5.2f, 0.0f, -0.7f, 0.5f, -0.7f, -3.8f, 0.0f, -2.6f, 0.5f, -1.7f,
-      -5.5f, -0.7f, -4.3f, -0.4f, -1.0f, 1.5f, -1.0f, -3.6f, 0.9f, -4.2f, 2.9f, 1.1f,
-      -2.5f, 0.0f, -2.8f, 2.0f, 0.5f, 1.2f, 0.2f, -0.1f, 2.0f, -0.6f, 3.8f, 1.2f,
-      -1.1f, 1.2f, 1.2f, 4.8f, 1.8f, 4.3f, 2.8f, 2.6f, 3.4f, -2.2f, 3.4f, 5.3f,
-      2.2f};
+      -6.0f, -2.2f, -4.1f, -1.7f, -2.3f, -1.3f, -2.4f, -1.9f, -0.8f, -1.7f, -0.1f, -2.1f,
+      -4.5f, -1.1f, -1.9f, -0.7f, -1.4f, 0.5f, -1.4f, -1.9f, 0.4f, -1.7f, 2.0f, 0.6f,
+      -2.1f, -0.4f, -1.1f, 1.5f, 0.1f, 1.0f, 0.5f, 0.1f, 1.5f, -0.0f, 3.3f, 1.1f,
+      -0.9f, 1.1f, 2.1f, 4.3f, 1.9f, 4.6f, 3.0f, 3.0f, 3.5f, -1.6f, 3.5f, 5.4f,
+      2.3f};
   static constexpr int kHeard = 74;
   static constexpr float kLowest = 60.0f;
 
@@ -256,7 +256,7 @@ class Body {
   static float shape(float hz) {
     static constexpr int kPoints = 14;
     static constexpr float at[kPoints] = {60.0f, 97.0f, 138.0f, 204.0f, 300.0f, 450.0f, 600.0f, 800.0f, 1100.0f, 1500.0f, 2100.0f, 2700.0f, 3600.0f, 5200.0f};
-    static constexpr float db[kPoints] = {-44.0f, -9.0f, -6.0f, 0.0f, 1.0f, 0.0f, -2.0f, -4.0f, -5.5f, -2.0f, 6.5f, 2.0f, -5.5f, -17.0f};
+    static constexpr float db[kPoints] = {-44.0f, -9.0f, -6.0f, 0.0f, 1.0f, 0.0f, -2.0f, -3.0f, -3.0f, -0.5f, 5.5f, 1.0f, -8.5f, -20.5f};
     if (hz <= at[0]) return db[0];
     for (int i = 1; i < kPoints; ++i) {
       if (hz < at[i]) return db[i - 1] + (db[i] - db[i - 1]) * std::log2(hz / at[i - 1]) / std::log2(at[i] / at[i - 1]);
@@ -313,7 +313,7 @@ class Room {
   }
 
   void set_size(float amount) {
-    const float seconds = 0.28f + 1.15f * amount * amount;
+    const float seconds = 0.3f + 1.1f * amount * std::sqrt(amount);
     for (int k = 0; k < kLines; ++k) keep_[k] = rt60_gain(static_cast<float>(lengths_[k]), seconds, rate_);
     dull_a_ = std::exp(-kTwoPi * (3000.0f - 600.0f * amount) / rate_);
   }

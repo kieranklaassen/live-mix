@@ -1,118 +1,10 @@
 // Solo Cello: what the player and the instrument have to do, measured.
 
-#include <functional>
+#include "solo_cello_measure.h"
 
-#include "../devices/solo-cello/solo_cello.h"
-#include "support/test_kit.h"
-
-using namespace testkit;
-using namespace livemix;
-using namespace livemix::solo_cello;
+using namespace solo_cello_measure;
 
 namespace {
-
-constexpr float kRate = 48000.0f;
-SoloCello cello;
-
-float midi(float note) { return 440.0f * std::pow(2.0f, (note - 69.0f) / 12.0f); }
-double cents(double a, double b) { return 1200.0 * std::log2(a / b); }
-size_t at(double seconds, float rate = kRate) { return static_cast<size_t>(seconds * rate); }
-
-// Something that happens at a moment: a key, a finger, a knob.
-struct Event {
-  double seconds;
-  std::function<void(SoloCello&)> act;
-};
-Event on(double t, int id, float note, float gain = 0.7f) {
-  return {t, [=](SoloCello& d) { d.note_on(id, midi(note), gain); }};
-}
-Event off(double t, int id) { return {t, [=](SoloCello& d) { d.note_off(id); }}; }
-Event finger(double t, int id, int axis, float value) { return {t, [=](SoloCello& d) { d.note_finger(id, axis, value); }}; }
-Event knob(double t, int id, float value) { return {t, [=](SoloCello& d) { d.set_param(id, value); }}; }
-
-using Knobs = std::vector<std::pair<int, float>>;
-
-// Renders with the events on the grid of the blocks, and reads the meters.
-struct Watch {
-  std::vector<float> slips, finger;
-};
-Stereo play(const Knobs& knobs, const std::vector<Event>& events, double seconds, float rate = kRate, int block = 32,
-            Watch* watch = nullptr) {
-  cello.init(rate);
-  for (const auto& k : knobs) cello.set_param(k.first, k.second);
-  Stereo out;
-  std::vector<bool> done(events.size(), false);
-  const size_t total = at(seconds, rate);
-  while (out.left.size() < total) {
-    const double now = static_cast<double>(out.left.size()) / rate;
-    double next = seconds;
-    for (size_t i = 0; i < events.size(); ++i) {
-      if (done[i]) continue;
-      if (events[i].seconds <= now + 1.0e-9) {
-        events[i].act(cello);
-        done[i] = true;
-      } else {
-        next = std::min(next, events[i].seconds);
-      }
-    }
-    const size_t until = std::max<size_t>(1, static_cast<size_t>(std::ceil((next - now) * rate - 1.0e-6)));
-    const int frames = static_cast<int>(std::min({static_cast<size_t>(block), total - out.left.size(), until}));
-    cello.process(frames);
-    for (int i = 0; i < frames; ++i) {
-      out.left.push_back(cello.out_left()[i]);
-      out.right.push_back(cello.out_right()[i]);
-    }
-    if (watch) {
-      watch->slips.push_back(cello.meter(6));
-      watch->finger.push_back(cello.meter(4));
-    }
-  }
-  return out;
-}
-
-// The pitch over a stretch, from how far the phase of the tone near `hz` turns
-// between its first and its second half.
-double pitch(const std::vector<float>& x, double hz, double from, double to, float rate = kRate) {
-  double found = hz;
-  for (int pass = 0; pass < 3; ++pass) {
-    const size_t a = at(from, rate), b = at(to, rate), half = (b - a) / 2;
-    const double first = tone_phase(x, found, rate, a, a + half), second = tone_phase(x, found, rate, a + half, b);
-    double turned = second - first;
-    while (turned > M_PI) turned -= 2.0 * M_PI;
-    while (turned < -M_PI) turned += 2.0 * M_PI;
-    found += turned / (2.0 * M_PI * half / rate);
-  }
-  return found;
-}
-
-// The first `count` partials, in dB.
-std::vector<double> partials(const std::vector<float>& x, double hz, double from, double to, int count) {
-  std::vector<double> out;
-  for (int n = 1; n <= count; ++n) out.push_back(db(tone_level(x, hz * n, kRate, at(from), at(to))));
-  return out;
-}
-double apart(const std::vector<double>& a, const std::vector<double>& b) {
-  double level = 0.0, sum = 0.0;
-  for (size_t i = 0; i < a.size(); ++i) level += (a[i] - b[i]) / a.size();
-  for (size_t i = 0; i < a.size(); ++i) sum += std::fabs(a[i] - b[i] - level) / a.size();
-  return sum;
-}
-double level(const std::vector<float>& x, double from, double to, float rate = kRate) {
-  return db(rms(x, at(from, rate), at(to, rate)));
-}
-double loudest(const Stereo& s) { return std::max(peak(s.left), peak(s.right)); }
-double middle(std::vector<double> v) {
-  return std::sort(v.begin(), v.end()), v.empty() ? 0.0 : v[v.size() / 2];
-}
-char text[240];
-#define SAY(...) (std::snprintf(text, sizeof text, __VA_ARGS__), text)
-
-// Without what the player's body adds: the instrument alone.
-const Knobs kStill = {{kHand, 0.0f}, {kVibrato, 0.0f}, {kRoom, 0.0f}};
-Knobs with(Knobs base, const Knobs& more) {
-  base.insert(base.end(), more.begin(), more.end());
-  return base;
-}
 
 // One slip in every period: what makes a bowed string sing. Counted while the
 // note is held, over the compass and from soft to hard keys.
@@ -134,11 +26,10 @@ void sings_from_soft_to_hard() {
 
 void is_in_tune() {
   double early = 0.0, late = 0.0;
-  for (float note : {36.0f, 41.0f, 46.0f, 50.0f, 55.0f, 60.0f, 64.0f, 69.0f, 74.0f, 81.0f}) {
+  for (float note : {36.0f, 37.0f, 39.0f, 41.0f, 43.0f, 46.0f, 50.0f, 55.0f, 60.0f, 64.0f, 69.0f, 74.0f, 81.0f}) {
     const Stereo s = play({{kVibrato, 0.0f}, {kRoom, 0.0f}, {kHand, 0.0f}}, {on(0.0, 1, note)}, 1.6);
-    const double hz = midi(note);
-    early = std::max(early, std::fabs(cents(pitch(s.left, hz, 0.3, 0.7), hz)));
-    late = std::max(late, std::fabs(cents(pitch(s.left, hz, 0.7, 1.5), hz)));
+    early = std::max(early, std::fabs(pitch_of(s.left, midi(note), 0.3, 0.7)));
+    late = std::max(late, std::fabs(pitch_of(s.left, midi(note), 0.7, 1.5)));
   }
   EXPECT(early < 3.0 && late < 1.5, SAY("in tune from 0.3 s on: %.2f cents at most, %.2f later", early, late));
 
@@ -223,31 +114,113 @@ void low_strings_settle_and_notes_live() {
       const double t = 0.8 + 0.1 * i, v = db(tone_level(s.left, n * midi(52.0f), kRate, at(t), at(t + 0.1))) - level(s.left, t, t + 0.1);
       sum += v / 30.0, squares += v * v / 30.0;
     }
-    wander += std::sqrt(std::max(0.0, squares - sum * sum)) / 6.0;
+    wander += std::sqrt(std::max(0.0, squares - sum * sum)) / 4.0;
   }
   EXPECT(wander > 1.6 && wander < 7.0, SAY("a partial wanders %.1f dB against the whole while a note is held", wander));
 }
 
-// Two notes to and fro between string and wood at the body's own note.
-double beating(float wolf, float note) {
-  const Stereo s = play({{kHand, 0.0f}, {kVibrato, 0.0f}, {kRoom, 0.0f}, {kSwell, 0.0f}, {kSympathy, 0.0f}, {kString, 2.0f}, {kWolf, wolf}}, {on(0.0, 1, note, 0.6f)}, 3.2);
-  // The level in steps of 10 ms, and how much of it swings 3 to 8 times a second.
-  std::vector<double> v;
-  double mean = 0.0;
-  for (double t = 1.0; t < 3.0; t += 0.01) v.push_back(rms(s.left, at(t), at(t + 0.02)));
-  for (double x : v) mean += x / v.size();
-  double most = 0.0;
-  for (double hz = 3.0; hz <= 8.0; hz += 0.25) {
-    double re = 0.0, im = 0.0;
-    for (size_t i = 0; i < v.size(); ++i) {
-      const double w = 0.5 - 0.5 * std::cos(2.0 * M_PI * i / v.size());
-      re += w * (v[i] / mean - 1.0) * std::cos(2.0 * M_PI * hz * i * 0.01);
-      im += w * (v[i] / mean - 1.0) * std::sin(2.0 * M_PI * hz * i * 0.01);
-    }
-    most = std::max(most, 4.0 * std::sqrt(re * re + im * im) / v.size());
+// A line goes somewhere: the note it goes to is louder and rolled more widely
+// than its keys alone would have it, and what comes behind it less.
+void a_line_has_a_goal() {
+  const std::vector<float> line = {50, 52, 53, 57, 60, 62, 57, 53, 50}, one_touch = {0.65f};
+  double loud = 0.0, wide = 0.0, plain = 0.0;
+  for (int turn = 0; turn < 4; ++turn) {
+    std::vector<float> more(static_cast<size_t>(turn), 50.0f);  // other draws each time
+    more.insert(more.end(), line.begin(), line.end());
+    const auto t = told({{kVibratoDelay, 0.1f}}, more, one_touch, 1.1), flat = told({{kHand, 0.0f}, {kSwell, 0.0f}, {kVibratoDelay, 0.1f}}, more, one_touch, 1.1);
+    auto goal = [&](const std::vector<Told>& v, double Told::*what) { return (v[turn + 4].*what + v[turn + 5].*what) / 2.0 - (v[turn + 7].*what + v[turn + 8].*what) / 2.0; };
+    loud += goal(t, &Told::loud) / 4.0, wide += goal(t, &Told::wide) / 4.0, plain += goal(flat, &Told::loud) / 4.0;
   }
-  return most;
+  EXPECT(loud > plain + 1.5 && wide > 3.0, SAY("the goal of a line is %.1f dB over what follows it, %.1f without a hand, and rolled %.1f cents wider", loud, plain, wide));
 }
+
+// No two long notes are alike: when the roll begins, how wide it is, how the
+// note rises and sinks. With no hand and no swell they are all one.
+void long_notes_are_each_their_own() {
+  const std::vector<float> line = {57, 59, 60, 59, 57, 55, 57, 60, 62, 60, 59, 57, 55, 57}, touch = {0.65f};
+  const auto t = told({}, line, touch, 1.8), still = told({{kVibrato, 0.0f}}, line, touch, 1.8), held = told({{kHand, 0.0f}, {kSwell, 0.0f}}, line, touch, 1.8);
+  std::vector<double> wide, begins, first, last, none, same;
+  for (size_t i = 0; i < line.size(); ++i) {
+    wide.push_back(t[i].wide), first.push_back(t[i].first), last.push_back(t[i].last), none.push_back(still[i].wide), same.push_back(held[i].first);
+    if (t[i].begins < 8.0) begins.push_back(t[i].begins);
+  }
+  EXPECT(begins.size() >= 9 && middle(wide) > 13.0 && middle(wide) < 45.0 && middle(none) < 0.45 * middle(wide),
+         SAY("%d of %d long notes are rolled, %.0f cents wide in the middle, %.1f with the knob at none", static_cast<int>(begins.size()), static_cast<int>(line.size()), middle(wide), middle(none)));
+  EXPECT(middle(begins) > 0.14 && spread(begins) > 0.15 && spread(wide) > 7.0, SAY("the roll begins after %.2f s in the middle, over a span of %.2f, and its width over %.0f cents", middle(begins), spread(begins), spread(wide)));
+  EXPECT(spread(first) > 2.5 && spread(last) > 2.0 && middle(first) < -0.5 && spread(first) > 1.5 * spread(same), SAY("notes begin %.1f dB under themselves over a span of %.1f, %.1f without a hand, and end over one of %.1f", middle(first), spread(first), spread(same), spread(last)));
+}
+
+// A slow note is not laid on an open string, which nobody can roll. A quick one may be.
+void slow_notes_are_stopped() {
+  int open = 0;
+  Watch watch;
+  std::vector<Event> events;
+  for (int i = 0; i < 6; ++i) events.push_back(on(1.2 * i, 1 + i, i & 1 ? 57.0f : 50.0f)), events.push_back(off(1.2 * i + 1.0, 1 + i));
+  play({}, events, 7.2, kRate, 32, &watch);
+  for (int i = 0; i < 6; ++i) open += watch.finger[at(1.2 * i + 0.6) / 32] < 0.01f;
+  EXPECT(open == 0, SAY("D3 and A3 played slowly are stopped with a finger: %d of 6 are open", open));
+}
+
+// The hair is heard as far as the bow is drawn and pressed, more where a hard
+// bow bites, and never without the bow.
+void hair_is_heard_with_the_bow() {
+  const Knobs dry = {{kRoom, 0.0f}, {kVibrato, 0.0f}, {kSympathy, 0.0f}, {kHand, 0.0f}, {kRosin, 0.5f}};
+  auto noise = [&](const Knobs& more, float gain, double from, double to) {
+    double sum = 0.0;
+    for (float note : {50.3f, 55.2f, 59.4f}) sum += hair(play(with(dry, more), {on(0.0, 1, note, gain)}, 1.6).left, midi(note), 2500.0, 9000.0, from, to) / 3.0;
+    return sum;
+  };
+  const double steady = noise({}, 0.7f, 0.8, 1.5), smooth = noise({{kRosin, 0.0f}}, 0.7f, 0.8, 1.5), rough = noise({{kRosin, 1.0f}}, 0.7f, 0.8, 1.5);
+  const double bites = noise({{kAttack, 0.02f}}, 1.0f, 0.02, 0.09), creeps = noise({{kAttack, 0.5f}}, 0.4f, 0.1, 0.17);
+  const Stereo rung = play(with(dry, {{kRelease, 2.0f}}), {on(0.0, 1, 55.2f), off(0.7, 1)}, 3.0);
+  const double after = hair(rung.left, midi(55.2f), 2500.0, 9000.0, 2.3, 2.6) + level(rung.left, 2.3, 2.6), under = hair(rung.left, midi(55.2f), 2500.0, 9000.0, 0.4, 0.65) + level(rung.left, 0.4, 0.65);
+  EXPECT(steady > -72.0 && steady < -46.0 && rough > smooth + 22.0, SAY("the hair between the partials lies at %.1f dB, %.1f with smooth rosin and %.1f with grit", steady, smooth, rough));
+  EXPECT(bites > steady + 8.0 && bites > creeps + 1.0, SAY("a hard start bites at %.1f dB, a soft one at %.1f", bites, creeps));
+  EXPECT(after < under - 30.0, SAY("and it goes with the bow: %.1f dB down when that is off", under - after));
+}
+
+// The bow turns without choking the string, and a trembling one is in tune.
+void turns_of_the_bow() {
+  std::vector<double> dips;
+  for (float note : {45.0f, 52.0f, 59.0f, 66.0f}) {
+    const Stereo s = play({{kRoom, 0.0f}, {kVibrato, 0.0f}, {kSpeed, 0.75f}}, {on(0.0, 1, note, 0.8f)}, 9.0);
+    // The way of the bow is in no meter: a hole that heals within a moment is a turn.
+    double deepest = 0.0;
+    for (double t = 1.0; t < 8.6; t += 0.01) {
+      const double around = std::min(level(s.left, t - 0.16, t - 0.06), level(s.left, t + 0.1, t + 0.2));
+      deepest = std::max(deepest, around - level(s.left, t, t + 0.03));
+    }
+    dips.push_back(deepest);
+  }
+  EXPECT(middle(dips) > 1.0 && middle(dips) < 9.0 && *std::max_element(dips.begin(), dips.end()) < 13.0, SAY("a turn of the bow in a held note is %.1f dB deep in the middle, %.1f at most", middle(dips), *std::max_element(dips.begin(), dips.end())));
+  std::vector<double> off;
+  for (float rate : {5.0f, 8.5f, 12.0f})
+    for (float note : {43.0f, 50.0f, 57.0f, 64.0f, 71.0f}) {
+      const Stereo s = play(with(kStill, {{kStroke, kTremolo}, {kStrokeRate, rate}}), {on(0.0, 1, note)}, 1.6);
+      off.push_back(pitch_of(s.left, midi(note), 0.4, 1.5));
+    }
+  std::sort(off.begin(), off.end());
+  EXPECT(off.front() > -12.0 && off.back() < 12.0 && std::fabs(middle(off)) < 4.0, SAY("a trembling bow is %.1f to %.1f cents off, %.1f in the middle", off.front(), off.back(), middle(off)));
+}
+
+// A finger that shakes on the glass is the roll: the player's own goes under it.
+void a_shaking_finger_leads() {
+  std::vector<Event> shaken = {on(0.0, 1, 57.0f)};
+  for (int i = 0; i < 700; ++i) shaken.push_back(finger(0.8 + 0.004 * i, 1, 0, 0.35f * std::sin(2.0 * M_PI * 3.0 * 0.004 * i)));
+  auto swing = [](const std::vector<Event>& e, double hz) {
+    const Stereo s = play({{kHand, 0.0f}, {kRoom, 0.0f}, {kVibrato, 0.6f}, {kVibratoDelay, 0.1f}}, e, 3.6);
+    double re = 0.0, im = 0.0;
+    int n = 0;
+    for (double t = 1.5; t < 3.4999; t += 0.01, ++n) {
+      const double c = cents(pitch(s.left, 220.0, t - 0.03, t + 0.03), 220.0);
+      re += c * std::cos(2.0 * M_PI * hz * t), im += c * std::sin(2.0 * M_PI * hz * t);
+    }
+    return 4.0 * std::sqrt(re * re + im * im) / n;
+  };
+  const double own = std::max(swing({on(0.0, 1, 57.0f)}, 5.0), swing({on(0.0, 1, 57.0f)}, 5.5)), left = std::max(swing(shaken, 5.0), swing(shaken, 5.5)), led = swing(shaken, 3.0);
+  EXPECT(led > 45.0 && left < 0.75 * own, SAY("a finger's shake of 70 cents is %.0f wide and the player's own falls from %.1f to %.1f", led, own, left));
+}
+
 void wolf_howls_and_is_tamed() {
   double wild = 0.0, tame = 0.0;
   for (float note : {52.6f, 52.8f, 53.0f, 53.2f}) wild = std::max(wild, beating(1.0f, note)), tame = std::max(tame, beating(0.0f, note));
@@ -315,7 +288,13 @@ void other_strokes() {
 
   // A free string is stiff: its high partials run ahead. The bow would lock them.
   const Stereo free = play(with(kStill, {{kStroke, kPlucked}, {kString, 1.0f}}), {on(0.0, 1, 43.0f)}, 1.0);
-  const double base = pitch(free.left, midi(43.0f), 0.1, 0.5), ahead = cents(pitch(free.left, 10.06 * base, 0.1, 0.3) / 10.0, base);
+  const double base = pitch(free.left, midi(43.0f), 0.1, 0.5);
+  // The strongest there is about the tenth partial, while it still sounds.
+  double ahead = 0.0, most = 0.0;
+  for (double c = -40.0; c <= 60.0; c += 0.5) {
+    const double there = tone_level(free.left, 10.0 * base * std::exp2(c / 1200.0), kRate, at(0.02), at(0.2));
+    if (there > most) most = there, ahead = c;
+  }
   EXPECT(ahead > 5.0 && ahead < 40.0, SAY("the tenth partial of a plucked string runs %.1f cents ahead", ahead));
 
   // Tremolo: the level swings at the rate that is asked for.
@@ -396,12 +375,6 @@ void joins_are_all_different() {
          SAY("the breath between two notes: %.1f, %.1f and %.1f dB", dips[n / 10], dips[n / 2], dips[n * 9 / 10]));
 }
 
-double difference(const std::vector<float>& a, const std::vector<float>& b) {
-  double most = 0.0;
-  for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) most = std::max(most, std::fabs(static_cast<double>(a[i]) - b[i]));
-  return most;
-}
-
 void fingers_on_glass() {
   const std::vector<Event> keys = {on(0.0, 1, 50.0f), off(1.2, 1)};
   auto and_then = [&](std::vector<Event> more) {
@@ -464,12 +437,6 @@ void fingers_on_glass() {
   EXPECT(finite(storm.left) && loudest(storm) < 1.0, SAY("a thousand values a note: %.2f at most", loudest(storm)));
 }
 
-// A jump in the wave, against what the same music does where nothing happens.
-double jolt(const std::vector<float>& x, double from, double to) {
-  double most = 0.0;
-  for (size_t i = at(from) + 2; i < at(to) && i < x.size(); ++i) most = std::max(most, std::fabs(static_cast<double>(x[i]) - 2.0 * x[i - 1] + x[i - 2]));
-  return most;
-}
 void nothing_clicks() {
   const Stereo quiet = play({}, {on(0.0, 1, 50.0f), on(0.0, 2, 57.0f)}, 2.0);
   const double usual = jolt(quiet.left, 0.2, 2.0);
@@ -578,6 +545,12 @@ int main() {
   speaks_like_a_string();
   vibrato_comes_late_and_lies_right();
   low_strings_settle_and_notes_live();
+  a_line_has_a_goal();
+  long_notes_are_each_their_own();
+  slow_notes_are_stopped();
+  hair_is_heard_with_the_bow();
+  turns_of_the_bow();
+  a_shaking_finger_leads();
   wolf_howls_and_is_tamed();
   open_strings_ring_along();
   strings_have_their_own_voice();
