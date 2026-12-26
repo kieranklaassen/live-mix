@@ -783,7 +783,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'clock-room', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'closed-eyes', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'club-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'coloured-noise', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'common-air', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'common-tones', instrument: false, samples: false, zones: false, meters: 72, memoryMb: 8 },

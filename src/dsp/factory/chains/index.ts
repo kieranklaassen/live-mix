@@ -9,6 +9,7 @@ import { MOTION_CHAINS } from './motion'
 import { TEXTURE_CHAINS } from './texture'
 import { PITCH_CHAINS } from './pitch'
 import { MASTER_CHAINS } from './master'
+import { CLUB_MIXER_CHAINS } from './club-mixer'
 
 export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   SPACE_CHAINS,
@@ -18,4 +19,5 @@ export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   TEXTURE_CHAINS,
   PITCH_CHAINS,
   MASTER_CHAINS,
+  CLUB_MIXER_CHAINS,
 ].flat()
