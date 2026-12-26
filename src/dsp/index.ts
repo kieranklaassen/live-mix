@@ -112,13 +112,18 @@ export {
 } from './limit-rendered'
 export {
   KEY_TUNINGS,
+  KEY_TUNING_GROUPS,
+  KEY_TUNING_KEYS,
   KEY_TUNING_LABELS,
   KEY_TUNING_SCALES,
   isKeyTuningId,
   tuneKey,
   type KeyTuning,
+  type KeyTuningFrom,
   type KeyTuningId,
-} from './tuning'
+} from '../core/music/tuning'
+export { tuningOf, WHOLE_KEY_INSTRUMENTS } from './tuning-of'
+export { KEY_TUNING_NOTES, type KeyTuningNote } from '../core/music/tuning-notes'
 export {
   DEFAULT_PHRASE_GAIN,
   canRenderPatch,

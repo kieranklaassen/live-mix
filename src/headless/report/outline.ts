@@ -2,13 +2,16 @@
 // time, what each part plays in them, and what its notes show. It takes a
 // moment where a render takes a while, so a piece can be looked at first.
 
+import { type KeyTuningId } from '../../core/music/tuning'
 import { keyName } from '../music'
 import { timelineOf } from '../piece/clock'
-import { type PartSound, type Piece } from '../piece/format'
+import { type PartSound, type Piece, type PiecePart } from '../piece/format'
 import { levelInGroup } from '../piece/levels'
 import { perform, type PlayedPart } from '../piece/perform'
 import { asItComes } from '../piece/sounds'
 import { type Timeline } from '../piece/timeline'
+import { tuningOfPart } from '../piece/tuned'
+import { tuningName } from '../tunings'
 import { bareIn } from './bare'
 import { groovesIn, lockedIn, roundIn } from './groove'
 import { handsIn } from './hands'
@@ -111,6 +114,7 @@ export function outlineOf(
     bars: form.reduce((sum, { bars }) => sum + bars, 0),
     tempo: [rounded(form[0].tempo[0], 2), rounded(form[form.length - 1].tempo[1], 2)],
     key: key ? keyName(key) : null,
+    ...(piece.tuning && { tuning: tuningName(piece.tuning) }),
     loop,
     asked: { loudness: mix.loudness, peak: mix.peak },
     ...(through && { through }),
@@ -126,11 +130,21 @@ export function outlineOf(
       ...presetOf(played.part.sound),
       ...{ role: played.part.role, level: levelInGroup(played.part, groups) },
       ...countNotes(played, timeline, key),
+      ...ownTuning(played.part, piece.tuning),
       ...roundIn(played, timeline),
       ...whereUp(played, timeline),
     })),
     ...strangeNotes(parts, timeline),
   }
+}
+
+/** The tuning of a part, where that is not the one of its piece. */
+function ownTuning(part: PiecePart, piece: KeyTuningId = 'equal'): Pick<PartOutline, 'tuning'> {
+  const { sound, tuning } = part
+  const its = tuningOfPart(part, piece)
+  if (its !== undefined) return its === piece ? {} : { tuning: tuningName(its) }
+  const said = tuning ?? (sound.plays.kind === 'instrument' ? sound.plays.patch.tuning : undefined)
+  return said === 'equal' && piece !== 'equal' ? { tuning: tuningName(said) } : {}
 }
 
 function presetOf({ plays }: PartSound): Pick<PartOutline, 'preset'> {

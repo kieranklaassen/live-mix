@@ -4,6 +4,7 @@
 
 import { canonicalJson, type JsonValue } from '../../core/json'
 import { type Patch, patchDeviceParams } from '../../core/devices/patch'
+import { type KeyTuningFrom } from '../../core/music/tuning'
 import { type PatchMove } from '../../dsp/patch-render'
 import { describeStockWasmDevice } from '../../dsp/registry'
 import { livesInContext } from './chain'
@@ -52,7 +53,7 @@ const RELEASED = 1 + AFTER_RELEASE
 
 /** The work of one part. `lapSec` is how long a piece that loops is. */
 export function workOf(
-  { part, notes, held, pedal, swell = [] }: PlayedPart,
+  { part, notes, held, pedal, swell = [], tunings }: PlayedPart,
   courses: readonly Course[],
   { sampleRate, seed, lapSec }: { sampleRate: number; seed: number; lapSec?: number },
 ): Work[] {
@@ -60,6 +61,7 @@ export function workOf(
   const { id, plays, content, role } = part.sound
   const ofSound = plays.kind === 'instrument' ? plays.patch : undefined
   const effects = [...(ofSound?.effects ?? []), ...part.effects]
+  // A tuning of its own is in its notes by now, or in `tunings`.
   const patch: Patch = {
     ...{ id, name: '', category: '', description: '', effects },
     ...(ofSound && { instrument: ofSound.instrument, maker: ofSound.maker }),
@@ -169,6 +171,9 @@ export function workOf(
           : []),
       ],
       hands: ofSound && ways.map(({ notes, settings }): Hand => ({ notes, settings })),
+      ...(tunings && {
+        tunings: tuningsFrom(tunings, begins / sampleRate, ends / sampleRate, lapSec),
+      }),
       range,
       swell: between(
         { base: 1, points: swell },
@@ -202,6 +207,39 @@ export function workOf(
 /** The seed, where an effect takes anything from chance: only those that live in an audio context do. */
 export const seedFor = (effects: Patch['effects'], seed: number): number =>
   effects.some(livesInContext) ? seed : 0
+
+/** A hand can play this much before the chord it plays, in seconds, and is in that chord. */
+export const STRAYS_SEC = 0.03
+
+/**
+ * The tunings that stand between two seconds of a piece, each from a second
+ * after the first of them on. A piece that loops has them again in every round.
+ */
+function tuningsFrom(
+  tunings: readonly KeyTuningFrom[],
+  fromSec: number,
+  untilSec: number,
+  lapSec?: number,
+): KeyTuningFrom[] {
+  const rounds =
+    lapSec === undefined
+      ? [0]
+      : Array.from(
+          { length: Math.floor(untilSec / lapSec) - Math.floor(fromSec / lapSec) + 2 },
+          (_, n) => (Math.floor(fromSec / lapSec) - 1 + n) * lapSec,
+        )
+  const all = rounds.flatMap((round) =>
+    tunings.map((each) => ({ ...each, fromSec: each.fromSec + round - STRAYS_SEC - fromSec })),
+  )
+  const stands = all.filter((each) => each.fromSec <= 0).length
+  return all
+    .slice(Math.max(0, stands - 1))
+    .filter((each) => each.fromSec < untilSec - fromSec)
+    .map((each) => ({
+      ...each,
+      fromSec: Math.round(Math.max(0, each.fromSec) / SAME_SEC) * SAME_SEC,
+    }))
+}
 
 /** Where a control of a part goes while a stretch plays. Nothing where it rests. */
 function moveOf({ target }: Course, points: PatchMove['points']): PatchMove[] {

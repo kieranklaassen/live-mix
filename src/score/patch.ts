@@ -83,14 +83,16 @@ export function patchEffectOps(
  * its instrument with its settings in place of the track's own device
  * (`device.replace`), and its effects in place of the track's inserts. The
  * strip's level, pan and sends stay, and a track already playing the
- * preset's instrument keeps that instance and the state it holds. Apply them
+ * preset's instrument keeps that instance and the state it holds. A tuning of
+ * the patch's own goes with its instrument (`ScoreDevice.tuning`), and one that
+ * was there before goes with the instrument before. Apply them
  * as one `batch` and the load is one undo step. Throws when the patch has no
  * instrument or the score has no such instrument track.
  */
 export function patchInstrumentOps(
   score: Score,
   track: string,
-  patch: Pick<Patch, 'instrument' | 'effects'>,
+  patch: Pick<Patch, 'instrument' | 'effects' | 'tuning'>,
   options: PatchEffectOpsOptions = {},
 ): Operation[] {
   if (!patch.instrument) throw new Error('live-mix: the patch has no instrument')
@@ -110,6 +112,7 @@ export function patchInstrumentOps(
   // instance that stays still holds it: dropping it here would take a hosted
   // sample or program out of the document while it goes on sounding.
   if (kept && host.device.state !== undefined) device.state = host.device.state
+  if (patch.tuning !== undefined) device.tuning = patch.tuning
   return [
     {
       type: 'device.replace',

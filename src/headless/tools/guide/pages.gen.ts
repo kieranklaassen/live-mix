@@ -12,12 +12,12 @@ You write a piece as a JSON document, and \`make_music\` plays it, mixes it and 
 ## How to work
 
 1. **Ask** what it is for, how long, how it should feel and where their sounds are. See what \`make_profile\` with \`{}\` lists: the recordings they gave before. If some are of the kind they want, send their name as \`profile\` with the piece. If none are, ask for three or more of that kind (topic "beside"). What they said of earlier pieces \`keep_verdict\` with \`{}\` tells (topic "learned", topic "said-before"), and a \`taste.md\` beside their music, which no tool finds. If it should tell a story or go somewhere, follow the steps of topic "make-music-from-a-story" in place of these: it names those here that it needs. Other kinds: topic "short-forms" for a commercial or a video, topic "sound-logos", topic "orchestra", topic "styles".
-2. **Write what happens**: one sentence, then a short film in words, scene by scene, and a tune one can hum: topic "composing". If a recording is to have the tune, do step 3 first, and the film comes out of what it plays. The tune comes back, told differently each time, glitches too: topic "variation". Where a drum machine goes round, chords and bass stay one figure each to the end, without \`performing\`: topic "grooves". Who fills them: topic "layers", what comes when: topic "arranging". Where a chord is held or a synth plays, each scene says what opens and what stops: topic "movement".
+2. **Write what happens**: one sentence, then a short film in words, by scenes, and a tune one can hum: topic "composing". If a recording is to have the tune, do step 3 first, and the film comes out of what it plays. The tune comes back, told differently each time, glitches too: topic "variation". Where a drum machine goes round, chords and bass stay one figure each to the end, without \`performing\`: topic "grooves". Who fills them: topic "layers", what comes when: topic "arranging". Where a chord is held or a synth plays, each scene says what opens and what stops: topic "movement". Other tunings: topic "tunings".
 3. **Find what leads**: a recording in which somebody plays, first of all one that they made themselves, or one instrument of theirs, whichever is more alive. How to ask for their folders and search them: topic "use-sound-libraries". Then others from beside it: topic "recordings". Single notes they recorded become an instrument: topic "make-instruments-from-samples". What comes with Live Mix is computed: it is for a deep bass or a pad behind them. In music for synths the one with the tune leads. With no recordings, or none in which somebody plays, say so and begin, with an instrument that was recorded key by key if they have one. If a computed one must have the tune: over C5 \`tine-piano\` has hardly an overtone, and whistles (topic "notation").
 4. **Know what each of them plays** before two sound together. \`read_notes\` says it of a recording: topic "lining-up". Of an instrument you learn it key by key: topic "notation". Whether a take fits a machine or a loop, and how it is laid on the beat: topic "glue".
 5. **Write** four bars with two or three parts and send them with \`"check": true\`, which only tells what is wrong and which notes rub: topic "document". A piano, and all that is struck and should ring, has a foot: topic "pedal", before its notes. Then a hand plays them with \`"performing": true\`: topic "performing". Beside a drum machine it goes on each part that a hand plays, the bass too, not on the machine, nor on a figure of bass or chords that goes round with it. Where bass and kick strike together, the bass rests for a quarter beat before: topic "mixing".
 6. **Make it**, and read topic "checking" beside the report. Stay at \`"loudness": -24\` until step 7, or a limiter evens out what you compare. Then read the pages of steps 2 to 5 again: much of it was passed over.
-7. **Mix** when the notes are right: topic "mixing". What comes from several recordings is still several records: topic "glue" makes one of them. Then a ready chain on the whole, by its name: \`{"mix": {"preset": "Breaks with strings"}}\` takes the place of the -24 too, and the piece comes out at -14. Which one for which music, and how to set it: topic "mastering". Before the last render: the list in topic "checking".
+7. **Mix** when the notes are right: topic "mixing". What comes from several recordings is still several records: topic "glue" makes one of them. Then a ready chain on the whole: \`{"mix": {"preset": "Breaks with strings"}}\` takes the place of the -24 too, and the piece comes out at -14. Which one, and how to set it: topic "mastering". Before the last render: the list in topic "checking".
 8. **Let the person listen**, and before them somebody who does not know its story (topic "checking"). You cannot hear it, and no number says it is good. Send its path and one question about one place, or the seconds that you doubt, cut out: topic "by-ear". Who writes music gets its notes too: topic "lining-up". Change what they name and leave the rest.
 9. **Pass on word for word** what the report wants "to be said wherever it is heard". Whether music made of bought recordings may be shared, their licence says.
 
@@ -1359,6 +1359,75 @@ The low end moves by 2 dB: the sub stands still.
 ## Then compare
 
 \`measure_audio\` with \`from\` and \`to\` in seconds, four bars at a time. Here \`highs\` went -55, -34, -15, -6 at nearly one loudness, then -3 with the arrival. Where a step is missing, nothing opens.`,
+  },
+  {
+    topic: 'tunings',
+    text: `# Tunings
+
+A piece, or one instrument of it, in another tuning than the twelve even steps of a piano.
+
+\`"tuning"\` stands on the piece, on a part, or on both: that of a part goes first. Notes are written as ever, and only what sounds is moved.
+
+\`\`\`json piece
+{
+  "title": "Low lamp",
+  "tempo": 60,
+  "key": "D major",
+  "tuning": "Just",
+  "parts": {
+    "reeds": { "sound": "organ", "role": "drone", "send": "room" },
+    "pipe": { "sound": "clarinet", "role": "lead", "tuning": "Rast", "send": "room" }
+  },
+  "spaces": {
+    "room": { "device": "expanse", "params": { "size": 0.3, "decay": 2, "lowCut": 280 } }
+  },
+  "sections": {
+    "A": {
+      "bars": 4,
+      "play": {
+        "reeds": { "hold": ["D3", "A3"] },
+        "pipe": "D4:1.5 E4:.5 F#4:2 | G4:1.5 F#4:.5 E4:2 | A4:1 G4 F#4:2 | E4:1 D4:3"
+      }
+    }
+  },
+  "mix": { "loudness": -24 }
+}
+\`\`\`
+
+- It stands on the root of the \`key\`, which sounds as it always does, or on that of a section with a \`key\` of its own. Without one it stands on C, and the answer says so.
+- \`By ear\` needs \`chords\` on its sections: each note is pure over the root of the chord it begins in, and keeps that pitch while it is held.
+- Most can be heard where notes are long, plain and few: an organ, a pad, bowls, a low drone. A chorus, a vibrato or a detuned synth hides them.
+- Drums and loops keep their pitch, so a loop with chords in it rubs against a part that is tuned far from it.
+- \`felt-piano\` and \`thesis\` have whole keys alone. For a piano that is to be tuned take one of the library, or \`tine-piano\`. In \`tines-over-felt\` the tines alone are tuned.
+- One bell or one drone in a tuning of its own, over a band that has none, is often enough. \`"tuning": "Equal"\` keeps a part out of that of the piece.
+
+## Which one
+
+For chords:
+
+- \`By ear\`: slow chords that change. \`Just\`: one chord, over a drone, that stands still.
+- \`Meantone\`, \`Sixth comma\`: sweet thirds in keys near the root. \`Third comma\`: soft minor chords. \`Old organ\`: every key can be played, and each has a colour.
+- \`Overtones\`: bright chords that melt into one tone over a drone. \`Undertones\`: the same turned upside down, dark.
+- \`Blue\`: riffs, and seventh chords that stand still.
+
+For lines, patterns and long tones:
+
+- \`Pythagorean\`: open fifths and single lines, with bright thirds.
+- \`Long piano\`: patterns that turn slowly over a low root.
+- \`Sevens\`: clusters and long tones. Its keys are not in order of pitch: the one five half steps over the root sounds under the one that is four over it, and the tenth under the ninth.
+- \`Neutral\`: a slow melody, neither bright nor dark.
+- \`Five equal\`, \`Seven equal\`: even steps for bells, bars and patterns.
+
+Sets that are laid on some of the keys. Write for those alone, counted in half steps over the root. Any other key takes the tone nearest to it, so two can sound the same:
+
+- \`Slendro\`, and \`Five equal\`: 0 2 4 7 9. \`Pelog\`: 0 2 3 5 7 8 10. \`Seven equal\`: 0 2 4 5 7 9 11. The two of the gamelan are for gongs, bars and bells.
+- \`Sikah\`: 0 2 3 5 7 8 10. \`Shur\`: the same and 6.
+
+Over a drone, for a melody. Their own notes are on these keys, and the others are those of a piano:
+
+- \`Rast\`: 0 2 4 5 7 9 11. \`Bayati\`: 0 2 3 5 7 8 10. \`Hijaz\`: 0 1 4 5 7 8 10. \`Saba\`: 0 2 3 4 7 8 10.
+
+The sets of gamelan, maqam and dastgah are one of many each: every gamelan has its own, and players differ. Say so where the person knows that music, and ask what they play.`,
   },
   {
     topic: 'recordings',
@@ -4577,13 +4646,13 @@ What every layer takes besides, and how these lines are read, is in topic "sound
 - \`played\` takes notes on an instrument, or on a sound of the bank that is one with settings of its own, such as \`short-wood-marimba\`. For a button take one that is struck: \`fm-glass\`, \`twin-bars\`, \`handpan\` and \`mallets\` are at their height within 10 ms, and \`ice\` takes 60.
 - \`recorded\` takes all that is no instrument: a sound of the library by its name, a WAV file by its path, a recipe such as \`door-creak\` as it comes, and what you made. \`bell@1-2\` is the second variation of the first \`bell\`, and is made anew where its file is gone. What was made in another folder is named by the path of its file.
 - A name that is not there is refused, with the names that come nearest. Plain words take the nearest recording, and the answer says which.
-- In a loop a recording is best a quarter of a second longer than the loop, or a loop of exactly that length. A shorter one is heard once in each round, with a gap before the next, and the answer tells you so.
+- In a loop a recording is best a quarter of a second longer than the loop, or a loop of exactly that length. A shorter one is heard once in each round, with a gap before the next.
 
 ## Where it is heard
 
 \`space\` at the top of the recipe puts the whole sound in a place: \`box\`, \`car\`, \`closet\`, \`small room\`, \`living room\`, \`tiled room\`, \`corridor\`, \`workshop\`, \`wooden barn\`, \`garage\`, \`stone cellar\`, \`hall\`, \`church\`, \`cathedral\`, \`tunnel\`, \`cave\`, \`sewer\`, \`street\`, \`forest\`, \`outdoors\` or \`canyon\`.
 
-\`{ "name": "hall", "wet": 0.1, "decaySec": 1.5 }\` says how much of it is heard, a quarter to a half if you say nothing, and how long it rings. Where the recipe has \`seconds\` the place ends with them, and the answer says so. For a sound of a length that somebody asked for, let all of it die away by then: \`"seconds": 6, "fade": [0, 2]\`. For any other give the layers their \`seconds\`, and the recipe none.
+\`{ "name": "hall", "wet": 0.1, "decaySec": 1.5 }\` says how much of it is heard, a quarter to a half if you say nothing, and how long it rings. Where the recipe has \`seconds\` the place ends with them. For a sound of a length that somebody asked for, let all of it die away by then: \`"seconds": 6, "fade": [0, 2]\`. For any other give the layers their \`seconds\`, and the recipe none.
 
 ## cymbal
 
@@ -4656,6 +4725,7 @@ Notes on an instrument of the package. It ends by itself.
 - sound, the id of an instrument, needed: the id of the instrument, or of a sound of the bank
 - preset, the name of a preset: one of its presets
 - params, a map: its controls by name
+- tuning, the name of a tuning: the tuning of its notes, on C
 - notes, a line of notes, needed: what it plays, where :1 is one second: C5:0.1 E5:0.1 G5:0.4
 
 ## recorded

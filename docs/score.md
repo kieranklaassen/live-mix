@@ -62,7 +62,7 @@ Score
 
 ScoreDestination  { kind: 'master' } | { kind: 'group', id }
 ScoreStrip        { level, pan, inputGain, mute, solo, soloSafe, inserts: ScoreDevice[], sends: ScoreSend[] }
-ScoreDevice       { id, deviceId (registry id), preset?, params: { name: number }, bypass, state? }
+ScoreDevice       { id, deviceId (registry id), preset?, params: { name: number }, bypass, state?, tuning? }
 ScoreSend         { target: returnId, level: number | null }   null = direct connection
 ParamTarget       { kind: 'strip', owner: id | 'master', param: 'level' | 'pan' | 'inputGain' }
                 | { kind: 'device', device: instanceId, param: name }
@@ -240,6 +240,10 @@ load an instrument preset as one undo step.
 parameters: `ScoreDevice.state`, opaque text only the device can read (a
 hosted plug-in's own chunk as base64, see [`docs/native.md`](./native.md)).
 A device is created from its state with its `params` on top.
+
+`ScoreDevice.tuning` is the tuning of its own that an instrument is played in, as a patch has it
+([the tunings](./tuning.md)), and `patchInstrumentOps` puts it there. The score only keeps it:
+whoever gives the instrument its notes tunes them, by `tuningOf` and `tuneKey`.
 
 ### A whole mix on one desk
 

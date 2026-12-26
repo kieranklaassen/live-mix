@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { asAudioContext, createMockContext } from '../../../testing'
+import { KEY_TUNINGS } from '../../music/tuning'
 import { type Device } from '../Device'
 import { NODE_DEVICES } from '../native'
 import { DELAY_DESCRIPTOR } from '../native/Delay'
@@ -129,6 +130,23 @@ describe('patch', () => {
     expect(made).toEqual([{ p7: 0.3 }])
   })
 
+  it('has a tuning of its own where it plays notes, and only one that there is', () => {
+    const played: Patch = { ...CHAIN, instrument: { deviceId: 'voice' } }
+    for (const tuning of KEY_TUNINGS) {
+      expect(validatePatch({ ...played, tuning }, registry()), tuning).toEqual([])
+    }
+    const unknown = { ...played, tuning: 'wobbly' } as unknown as Patch
+    expect(validatePatch(unknown, registry())).toEqual([
+      {
+        path: 'tuning',
+        message: `unknown tuning "wobbly", which is one of ${KEY_TUNINGS.join(', ')}`,
+      },
+    ])
+    expect(validatePatch({ ...CHAIN, tuning: 'just' }, registry())).toEqual([
+      { path: 'tuning', message: 'a tuning needs an instrument to play' },
+    ])
+  })
+
   it('resolves a device to defaults, then its preset, then its own params', () => {
     const params = patchDeviceParams(DELAY_DESCRIPTOR, CHAIN.effects[0])
     const preset = DELAY_DESCRIPTOR.presets?.['Long tail'] ?? {}
@@ -226,6 +244,19 @@ describe('patch', () => {
     expect(delay.getParam('timeSec')).toBe(effects[0].getParam('timeSec'))
   })
 
+  it('keeps the tuning of what it captures, where that plays notes', async () => {
+    const [reg, ctx] = [registry(), context()]
+    const instrument = await reg.create('voice', ctx, {})
+    const mine = { id: 'mine', name: 'Mine', effects: [], tuning: 'slendro' } as const
+    const captured = capturePatch({ ...mine, instrument })
+    expect(captured.tuning).toBe('slendro')
+    expect(validatePatch(captured, reg)).toEqual([])
+    const back: unknown = JSON.parse(JSON.stringify(captured))
+    expect(isPatch(back) && back.tuning).toBe('slendro')
+    expect('tuning' in capturePatch({ ...mine, tuning: undefined, instrument })).toBe(false)
+    expect('tuning' in capturePatch(mine)).toBe(false)
+  })
+
   it('tells a patch from other JSON', () => {
     expect(isPatch(CHAIN)).toBe(true)
     expect(isPatch({ ...CHAIN, effects: [{ deviceId: 7 }] })).toBe(false)
@@ -233,6 +264,7 @@ describe('patch', () => {
       false,
     )
     expect(isPatch({ ...CHAIN, instrument: 'voice' })).toBe(false)
+    expect(isPatch({ ...CHAIN, tuning: 7 })).toBe(false)
     expect(isPatch({ id: 'x', name: 'X' })).toBe(false)
     expect(isPatch(null)).toBe(false)
   })

@@ -23,6 +23,7 @@ import { type ModPolarity } from '../core/automation/ModMatrix'
 import { type Breakpoint, type LaneCurve } from '../core/automation/ParamLane'
 import { hasPreset } from '../core/devices/presets'
 import { type DeviceRegistry } from '../core/devices/registry'
+import { KEY_TUNINGS, type KeyTuningId } from '../core/music/tuning'
 import { isFollowAction, normaliseFollowAction } from '../core/session/followActions'
 import {
   DEFAULT_LAUNCH_QUANTIZE,
@@ -68,6 +69,13 @@ export interface ScoreDevice {
    * device with nothing of the kind.
    */
   state?: string
+  /**
+   * The tuning of its own that an instrument is played in (`Patch.tuning`).
+   * The library carries it with the instrument, and whoever plays the notes
+   * tunes them (`tuningOf`, `tuneKey`). Optional field of format 3; absent for
+   * one that is played in the piece's.
+   */
+  tuning?: KeyTuningId
 }
 
 export interface ScoreSend {
@@ -651,6 +659,7 @@ function checkDevice(raw: unknown, path: string, ctx: Context): void {
   }
   if (raw.preset !== undefined) check.string(raw.preset, `${path}.preset`)
   if (raw.state !== undefined) check.string(raw.state, `${path}.state`, false)
+  if (raw.tuning !== undefined) check.oneOf(raw.tuning, `${path}.tuning`, KEY_TUNINGS)
   if (!ctx.devices || !knownDevice || typeof deviceId !== 'string') return
   const descriptor = ctx.devices.get(deviceId)
   if (!descriptor) {
@@ -1308,6 +1317,7 @@ function normaliseDevice(device: ScoreDevice): ScoreDevice {
   }
   if (device.preset !== undefined) out.preset = device.preset
   if (device.state !== undefined) out.state = device.state
+  if (device.tuning !== undefined) out.tuning = device.tuning
   return out
 }
 

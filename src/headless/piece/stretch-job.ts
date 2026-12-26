@@ -4,6 +4,7 @@
 
 import { type Breakpoint } from '../../core/automation/ParamLane'
 import { type Patch } from '../../core/devices/patch'
+import { type KeyTuningFrom } from '../../core/music/tuning'
 import { type PlanarAudio } from '../../core/render/encode'
 import {
   type PatchMove,
@@ -70,6 +71,8 @@ export interface StretchJob {
   /** How far it goes from pp to ff. Absent: as far as it does. */
   readonly range?: AskedOf
   readonly recordings?: Recordings
+  /** The tunings of what its note maker makes, each from a second of the render on. Its other notes are at their pitches already. */
+  readonly tunings?: readonly KeyTuningFrom[]
   readonly moves: readonly PatchMove[]
   /** How the instrument grows and falls while its notes are held, as gains. Absent or empty where it does not. */
   readonly swell?: readonly Breakpoint[]
@@ -168,11 +171,9 @@ function intoEffects({ channels, sampleRate }: PlanarAudio, ring?: Ring): number
 }
 
 /** What plays, before any effect hears it. */
-async function playing(
-  { sampleRate, patch, recordings, moves, hands = [], range, swell: points = [] }: StretchJob,
-  total: number,
-  run: JobRun,
-): Promise<PlanarAudio> {
+async function playing(job: StretchJob, total: number, run: JobRun): Promise<PlanarAudio> {
+  const { sampleRate, patch, recordings, tunings, moves, range } = job
+  const { hands = [], swell: points = [] } = job
   let audio = recordings && layRecordings(recordings, total, sampleRate)
   const { instrument } = patch
   if (instrument) {
@@ -191,7 +192,7 @@ async function playing(
           { ...patch, effects: [], instrument: { ...instrument, params } },
           {
             ...{ sampleRate, ...run, durationSec: frames / sampleRate, alignLatency: true },
-            ...{ zones, moves: how.moves },
+            ...{ zones, moves: how.moves, keyTunings: tunings },
             phrase: { notes: notes.map((each) => inSeconds(each, sampleRate)) },
           },
         )
@@ -199,7 +200,7 @@ async function playing(
       const { deviceId } = instrument
       // All that `play` goes by but for the notes. An instrument that has a range plays no recordings.
       const known =
-        range && !zones ? JSON.stringify([instrument, patch.maker, settings]) : undefined
+        range && !zones ? JSON.stringify([instrument, patch.maker, settings, tunings]) : undefined
       const turned: Turned[] = range
         ? await broughtTo(range, all, { deviceId, sampleRate, known }, play)
         : [{ notes: all, gains: [] }]

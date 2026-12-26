@@ -53,9 +53,10 @@ import { Reporter } from './report-support'
  */
 type GivenOfReport = 'format' | 'title'
 type HasRows = 'problems' | 'remarks' | 'whole' | 'piece' | 'stretches'
-type GivenOfPiece = 'bars' | 'tempo' | 'key' | 'loop' | 'asked' | 'through' | 'sections' | 'parts'
+type GivenOfPiece =
+  ('bars' | 'tempo' | 'key' | 'tuning' | 'loop') | ('asked' | 'through' | 'sections' | 'parts')
 type GivenOfSection = 'name' | 'bar' | 'bars' | 'startSec' | 'endSec'
-type GivenOfPart = 'name' | 'sound' | 'preset' | 'role' | 'level'
+type GivenOfPart = 'name' | 'sound' | 'preset' | 'role' | 'level' | 'tuning'
 type GivenOfNote = 'part' | 'section'
 type GivenOfStretch = 'startSec'
 /** What a problem or a remark is of, and what answers it, which `report-answers.test.ts` holds. */

@@ -10,6 +10,7 @@ import { scoreOf, type SetPart, type Setting, tickOf } from '../piece/compile'
 import { overAt, rungOut } from '../piece/ends'
 import { type Path, rounds } from '../piece/lanes'
 import { type PlacedStretch, type SoundingPart } from '../piece/mix'
+import { type PlayedPart } from '../piece/perform'
 import { type Maker } from '../piece/render'
 import { underFoot } from '../piece/ringing'
 import { TAIL_SEC } from '../piece/stretches'
@@ -85,12 +86,12 @@ export function phraseMixer(
     overSec: number,
     round: boolean,
   ): Work[] => {
-    const { swell = [], pedal } = playedBy(part.name) ?? {}
+    const { swell = [], pedal, tunings } = playedBy(part.name) ?? {}
     const keys = [...notes, ...held]
     const ends = keys.map(({ atSec, durSec, ringsSec = durSec }) => atSec + ringsSec)
     const lasts = ends.reduce((most, end) => Math.max(most, end), 0) + 2 * TAIL_SEC
     const its = round
-      ? { courses, swell, pedal }
+      ? { courses, swell, pedal, tunings }
       : {
           courses: courses.map((each) => ({
             ...each,
@@ -98,9 +99,18 @@ export function phraseMixer(
           })),
           swell: onFrom(swell, startSec, lasts),
           pedal: pedal && footFrom(pedal, keys, [startSec, overSec], seconds),
+          // One that goes over the end of a piece that loops is at its start again.
+          tunings:
+            tunings &&
+            (lapSec === undefined ? [0] : [0, lapSec]).flatMap((lap) =>
+              tunings.map((each) => ({ ...each, fromSec: each.fromSec + lap - startSec })),
+            ),
         }
     const how = { sampleRate, seed, lapSec: round ? lapSec : undefined }
-    const all = { part, notes, held, swell: its.swell, pedal: its.pedal }
+    const all: PlayedPart = {
+      ...{ part, notes, held, swell: its.swell, pedal: its.pedal },
+      ...(its.tunings && { tunings: its.tunings }),
+    }
     const playing = round ? ([all, courses] as const) : downAlready(all, its.courses, piece.moves)
     const { sounds } = setOf(part.name)
     return workOf(...underFoot(...playing, how.lapSec), how).map((work) => {

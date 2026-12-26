@@ -223,6 +223,7 @@ brought in stays there as you wrote it, so each later version tells it again.
 | `tempo`      | 20 to 300                                                        | `100`                                            | refused      | Quarter notes a minute. A section can have its own                                                                                                    |
 | `meter`      | text: `"4/4"`, `"3/4"`, `"7/8"`                                  | `"4/4"`                                          | refused      | The second number is 1, 2, 4, 8 or 16, and a bar lasts 0.5 to 16 beats                                                                                |
 | `key`        | text: `"D minor"`, `"Bb"` ([keys](#keys))                        | none                                             | refused      | What `up` and `flip` of a motif move in, which note `"hold": true` holds, and what a loop is brought to. No written note or chord is changed by it    |
+| `tuning`     | text: `"Just"`, `"by-ear"` ([tunings](#tunings))                 | twelve even steps                                | refused      | What it is tuned in, on the root of its key                                                                                                           |
 | `feel`       | fields of its own ([feel](#feel))                                | the values there                                 |              | How every part is played that does not say otherwise                                                                                                  |
 | `performing` | `true`, a hand, or fields of its own ([performing](#performing)) | nobody: each part keeps to its [feel](#feel)     |              | Who plays it, and how far ([performing](./performing.md))                                                                                             |
 | `parts`      | names, up to 32                                                  | needed                                           | refused      | What plays ([parts](#parts))                                                                                                                          |
@@ -256,6 +257,7 @@ A part that is a text is its sound and nothing else: `"bass": "string-bass"` is
 | `duck`       | the name of a part, a list of names, or fields of its own ([duck](#duck))                                     | none                                | refused      | What it steps back for                                                                                                          |
 | `feel`       | fields of its own ([feel](#feel))                                                                             | as the piece has it, field by field |              | How it is played                                                                                                                |
 | `range`      | 3 to 40                                                                                                       | as what plays it has it             | brought in   | How many dB louder it is at `ff` than at `pp` ([range](#range))                                                                 |
+| `tuning`     | text: `"Pelog"`, `"equal"` ([tunings](#tunings))                                                              | as the piece has it                 | refused      | What it is tuned in, whatever the piece is                                                                                      |
 | `pedal`      | a word, a number of beats from 0.5 to 32, a list of beats, or fields of its own ([pedal](#the-sustain-pedal)) | none                                | refused      | How it uses the sustain pedal                                                                                                   |
 | `moves`      | what changes over the whole piece, by the name of the control ([moves](#over-the-whole-piece))                | none                                | refused      | A filter that opens from the first bar to the last, a sound that goes from side to side                                         |
 | `performing` | the same as the piece's ([performing](#performing))                                                           | as the piece has it                 |              | Who plays this part, where another hand plays it than its sound says, or nobody (`false`)                                       |
@@ -1245,6 +1247,24 @@ note is major.
 | major pentatonic | C D E G A          |                                |
 | minor pentatonic | C Eb F G Bb        |                                |
 | blues            | C Eb F Gb G Bb     |                                |
+
+## Tunings
+
+`"tuning": "Just"` plays a piece in another tuning than the twelve even steps of a piano, and on
+a part it plays that part alone in one: a bell in `"Slendro"` over a band that is in none, or a
+piano that stays `"Equal"` in a piece that is tuned. The name is that in the
+[list of tunings](./tuning.md#the-tunings), where each is told with what it suits, or its id.
+
+- A tuning stands on the root of the `key`, and in a section with a key of its own on that. The
+  root sounds as it always does. Without a key it stands on C, and that is told.
+- `"By ear"` tunes each note pure over the root of the chord that stands when it begins, so it
+  needs `chords`. A note that is held on over the next chord keeps its pitch.
+- Notes are written as ever, and stay whole keys in the MIDI file and in what is said of the
+  harmony. The report names the tuning, and that of each part with another one.
+- Drums keep their pitch, and so does a loop. A recording that is played by its notes is tuned
+  as an instrument is. One in the role of a drum is tuned only where its part says so.
+- `felt-piano` and `thesis` have whole keys alone, and go to the nearest, also where one of them
+  plays with another instrument, as in `tines-over-felt`. That is told too.
 
 ## Moves
 

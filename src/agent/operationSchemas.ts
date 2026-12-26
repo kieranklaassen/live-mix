@@ -7,6 +7,7 @@
 // model gets ranges, enums and required fields up front.
 
 import { FOLLOW_ACTION_KINDS } from '../core/session/followActions'
+import { KEY_TUNINGS } from '../core/music/tuning'
 import { LAUNCH_MODES } from '../core/session/Slot'
 import { OPERATION_TYPES, type OperationType } from '../score/operations'
 import { STRIP_PARAMS } from '../score/schema'
@@ -121,6 +122,11 @@ export const OPERATION_DEFS: Record<string, JsonSchema> = {
         type: 'string',
         description:
           "What the device holds besides its parameters, as its own getState() gave it (a hosted plug-in's chunk). Opaque: copy it, never write it.",
+      },
+      tuning: {
+        type: 'string',
+        enum: [...KEY_TUNINGS],
+        description: "An instrument's own tuning, over the piece's.",
       },
     },
     required: ['id', 'deviceId', 'params', 'bypass'],

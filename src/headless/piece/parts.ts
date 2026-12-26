@@ -9,6 +9,7 @@ import { FieldReader, type Fields, inside, shareOver, unreadIn } from '../fields
 import { type HandName, type Performing, readPerforming } from '../music/performing'
 import { isName, nearestNames, plainName } from '../names'
 import { amount, quoted, quotedName, shown } from '../say'
+import { readTuning } from '../tunings'
 import { meansTight } from './cut-ways'
 import { drumCalled } from './drums'
 import { readDuck } from './duck'
@@ -31,7 +32,7 @@ import {
 export const MOST_PARTS = 32
 const FIELDS = [
   ...['sound', 'preset', 'params', 'role', 'group', 'level', 'pan', 'effects', 'send'],
-  ...['duck', 'feel', 'performing', 'moves', 'pedal', 'range'],
+  ...['duck', 'feel', 'performing', 'moves', 'pedal', 'range', 'tuning'],
 ]
 const LEVEL = { what: 'a level in dB', least: -40, most: 12, bring: true } as const
 /** How much goes to a space that is named with nothing said about it, in dB. */
@@ -132,6 +133,7 @@ async function readPart(
     context.performing && { ...context.performing, hand: undefined },
   )
   const pedal = readPedal(fields.pedal, inside(path, 'pedal'), undefined, reader)
+  const tuning = readTuning(fields.tuning, inside(path, 'tuning'), reader)
   const effects = readEffects(fields.effects, inside(path, 'effects'), devices, reader)
   const sends = readSends(fields.send, inside(path, 'send'), context)
   const level = reader.number(fields.level, inside(path, 'level'), LEVEL) ?? 0
@@ -150,7 +152,7 @@ async function readPart(
   const isDrum = sound.drums !== undefined || groupOf(is) === groupOf('drums')
   const part: PiecePart = {
     ...{ name, sound, role: is, group },
-    ...{ level, pan, effects, sends, feel, ...(pedal && { pedal }) },
+    ...{ level, pan, effects, sends, feel, ...(pedal && { pedal }), ...(tuning && { tuning }) },
     performing: isDrum ? performing : handedOn(performing, context.performing?.hand),
   }
   if (asked === undefined && fields.level === undefined) tellDrum(part, path, reader)

@@ -7,6 +7,7 @@
 import { noteFrequency } from '../../dsp/note-frequency'
 import { type PlayedNote } from '../piece/perform'
 import { type RenderedPiece } from '../piece/render'
+import { soundingNote } from '../piece/tuned'
 import { ownSound, powerGainAt, roomFor } from './own-sound'
 import { type PartRows } from './rows'
 import { Spectrum } from './spectrum'
@@ -35,11 +36,11 @@ export function partialsIn(rendered: RenderedPiece): Partials {
   const { sampleRate } = rendered.audio
   const size = 2 ** Math.floor(Math.log2(LOOK * sampleRate))
   const [seen, room] = [new Spectrum(size), roomFor(sampleRate, size)]
-  return (rows, { atSec, durSec, note }) => {
+  return (rows, { atSec, durSec, ...its }) => {
     const held = Math.min(MOST, Math.max(LOOK, durSec - AFTER))
     const from = Math.round((atSec + AFTER + (held - LOOK) / 2) * sampleRate)
     const powers = seen.look(ownSound(rows, rendered, from, room), 0)
-    const [hz, step] = [noteFrequency(note), sampleRate / size]
+    const [hz, step] = [noteFrequency(soundingNote(its)), sampleRate / size]
     const wide = Math.max(WIDE * hz, STEPS * step)
     const gain = powerGainAt(rows, atSec + AFTER)
     const count = Math.min(PARTIALS, Math.floor((Math.min(HIGHEST, sampleRate / 2) - wide) / hz))

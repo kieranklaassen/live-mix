@@ -7,8 +7,10 @@
 // nothing to look up.
 
 import { type Patch, type PatchDevice } from '../../../core/devices/patch'
+import { isKeyTuningId, tuneKey } from '../../../core/music/tuning'
 import { isKitInstrument } from '../../../dsp/factory/kits'
 import { type PhraseNote, renderPatch } from '../../../dsp/patch-render'
+import { tuningOf } from '../../../dsp/tuning-of'
 import { deviceNamed, namedDevice, readSettings } from '../../devices'
 import { type FieldReader, type Fields, inside } from '../../fields'
 import { at } from '../../issues'
@@ -16,6 +18,7 @@ import { type Phrase, readPhrase, type Reading } from '../../music'
 import { NEAR } from '../../music/bars'
 import { bankPreset } from '../../piece/sounds'
 import { amount, counted, quoted } from '../../say'
+import { readTuning } from '../../tunings'
 import { effectOf, needsSound, RENDERED_DEVICES } from '../devices'
 import { ringsOut } from '../effects'
 import { MOST_EFFECTS, type SoundEffectDevice } from '../types'
@@ -31,6 +34,7 @@ export const played = defineKind({
     ),
     preset: text('one of its presets', 'the name of a preset', false),
     params: map('its controls by name'),
+    tuning: text('the tuning of its notes, on C', 'the name of a tuning', false),
     notes: text(
       'what it plays, where :1 is one second: C5:0.1 E5:0.1 G5:0.4',
       'a line of notes',
@@ -46,6 +50,8 @@ export const played = defineKind({
   check(layer, path, reader, longest) {
     const { sound, notes } = layer
     const kept: Record<string, unknown> = {}
+    const tuning = readTuning(layer.tuning, inside(path, 'tuning'), reader)
+    if (tuning !== undefined) kept.tuning = tuning
     if (typeof sound === 'string') {
       const where = inside(path, 'sound')
       const bank = ofBank(sound)
@@ -57,7 +63,8 @@ export const played = defineKind({
           `${bank ? `${quoted(sound)} is played by ${device.id}, which` : device.id} plays a sound it is given, and a recipe gives it none. A layer of the kind "recorded" plays a sound`,
         )
       } else if (device && bank) {
-        Object.assign(kept, writtenOut(bank, layer, path, reader))
+        // A tuning that the layer says itself goes over that of the sound.
+        Object.assign(kept, { ...writtenOut(bank, layer, path, reader), ...kept })
       } else if (device) {
         const { preset, params } = readSettings(device, layer, path, reader)
         Object.assign(kept, { sound: device.id }, preset && { preset }, params && { params })
@@ -85,13 +92,19 @@ export const played = defineKind({
     return kept
   },
   async make({ take, span, shift, sliceMs, signal }) {
-    const { sound, preset, params, notes } = take
+    const { sound, preset, params, tuning, notes } = take
     const { rate } = span
     // The keys of a kit pick drums: one key up is another drum and not a higher one.
     const up = isKitInstrument(sound) ? 0 : 12 * Math.log2(shift)
     const line = lineOf(notes).value
+    // A note is tuned as it is written, and goes up from there with all of its sound.
+    const context = tuningOf({
+      instrument: { deviceId: sound },
+      ...(isKeyTuningId(tuning) && { tuning }),
+    })
+    const pitchOf = (note: number): number => (context ? tuneKey(note, context) : note)
     const phrase: PhraseNote[] = line.notes.map(({ beat, beats, note, velocity }) => {
-      return { atSec: beat, durSec: beats, note: note + up, gain: velocity }
+      return { atSec: beat, durSec: beats, note: pitchOf(note) + up, gain: velocity }
     })
     const patch = {
       id: 'played',
@@ -132,7 +145,7 @@ function ofBank(asked: string): OfBank | undefined {
 
 /** What a layer has of a sound of the bank, with the settings and the effects of its own over and after those of that. */
 function writtenOut(
-  { name, maker, instrument, effects }: OfBank,
+  { name, maker, instrument, effects, tuning }: OfBank,
   layer: Fields,
   path: string,
   reader: FieldReader,
@@ -162,6 +175,7 @@ function writtenOut(
     sound,
     ...(preset !== undefined && { preset }),
     params: { ...params, ...own },
+    ...(tuning !== undefined && { tuning }),
     effects: [...its, ...after],
   }
 }

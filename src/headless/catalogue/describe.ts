@@ -3,6 +3,7 @@
 // of what it finds is not taken.
 
 import { type PatchDevice, type PatchMaker } from '../../core/devices/patch'
+import { type KeyTuningId } from '../../core/music/tuning'
 import { defaultPreset, presetParams, resolvePreset } from '../../core/devices/presets'
 import { type ParamSpec } from '../../core/params'
 import { factoryChain, type FactoryPreset, factoryPreset } from '../../dsp/factory'
@@ -56,6 +57,8 @@ export interface DescribedPreset {
   readonly effects: readonly SoundEffectDevice[]
   /** What writes notes of its own from those that are played. */
   readonly maker?: PatchMaker
+  /** The tuning of its own that it is played in, whatever the piece's is. */
+  readonly tuning?: KeyTuningId
   readonly drums?: readonly string[]
 }
 
@@ -127,6 +130,7 @@ const ofPreset = (entry: CatalogueEntry, preset: FactoryPreset): DescribedPreset
   instrument: asWritten(preset.instrument),
   effects: preset.effects.map(asWritten),
   ...(preset.maker && { maker: preset.maker }),
+  ...(preset.tuning && { tuning: preset.tuning }),
   ...drumsOf(preset.instrument.deviceId),
 })
 

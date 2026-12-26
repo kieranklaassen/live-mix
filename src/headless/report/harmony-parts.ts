@@ -10,13 +10,15 @@ import { type JobRun, type Workers } from '../jobs'
 import { MIX, type PiecePart } from '../piece/format'
 import { duckingOf, strokesFor, valueOver } from '../piece/lanes'
 import { type SoundingPart } from '../piece/mix'
-import { ownSec, type PlayedNote, type PlayedPart } from '../piece/perform'
+import { type HeldNote, ownSec, type PlayedNote, type PlayedPart } from '../piece/perform'
 import { type PreparedPiece } from '../piece/prepare'
 import { type RenderedPiece } from '../piece/render'
 import { type Key, ringsIn } from '../piece/ringing'
 import { groupOf } from '../piece/roles'
 import { gainOf } from '../piece/series'
 import { type Timeline } from '../piece/timeline'
+import { keyIn, soundingNote } from '../piece/tuned'
+import { STRAYS_SEC } from '../piece/work'
 import { cymbalsIn, isCalledCymbal, playsCymbal, surelyPlays } from '../sheet/cymbals'
 import { voicesOf } from '../sheet/voices'
 import { type PartHeard } from './harmony-scene'
@@ -70,7 +72,8 @@ export async function partsHeard(
   /** The part that comes next, which is made ready while those before it are heard: no thread waits for it. */
   let ahead: { readonly part: SoundingPart; readonly asked: AskedPart } | undefined
   const hear = async (part: SoundingPart, index: number): Promise<void> => {
-    const { key, gain, job } = ahead?.part === part ? ahead.asked : askedOf(rendered, part, tunes)
+    const { key, gain, job, keys } =
+      ahead?.part === part ? ahead.asked : askedOf(rendered, part, tunes)
     const hearing = Promise.resolve(
       held.get(key) ?? workers.run('tones', job, { ...run, gives: job.sides }),
     )
@@ -83,7 +86,8 @@ export async function partsHeard(
     held.delete(key)
     held.set(key, tones)
     own.add(key)
-    const its = { ...tones, tones: lessCymbals(part, tones.tones) }
+    const all = { ...tones, tones: lessCymbals(part, tones.tones) }
+    const its = job.notes && keys ? onTheirKeys(all, job.notes, keys) : all
     heard[index] = {
       ...{ name: part.part.name, struck: isStruck(part) },
       ...(goesOver(part) && { goesOver: true }),
@@ -138,6 +142,8 @@ interface AskedPart {
   readonly job: TonesJob
   readonly key: string
   readonly gain: number
+  /** The keys that its notes are written on, where a tuning has them sound elsewhere. */
+  readonly keys?: readonly number[]
 }
 
 function askedOf(
@@ -146,13 +152,67 @@ function askedOf(
   tunes: ReadonlySet<SoundingPart>,
 ): AskedPart {
   const struck = isStruck(part)
-  const notes = struck ? undefined : knownOf(rendered, part)
+  const known = struck ? undefined : knownOf(rendered, part)
+  const notes = known?.map(({ key: _, ...note }) => note)
   const cymbal = playsCymbal(part.part) && !tunes.has(part)
   const { sides, gain } = sidesOf(rendered, part)
   const how = JSON.stringify([struck, notes ?? null, cymbal])
   const key = soundId(sides, TONES_RATE) + idOfText(how)
-  return { job: { sides, struck, cymbal, ...(notes && { notes }) }, key, gain }
+  const isTuned = known?.some((each) => each.key !== each.note) ?? false
+  return {
+    ...{ job: { sides, struck, cymbal, ...(notes && { notes }) }, key, gain },
+    ...(isTuned && { keys: known?.map((each) => each.key) }),
+  }
 }
+
+/** What was heard of a part in a tuning, with each tone moved back by as much as the tuning moves its key: whether notes go together is asked of the keys. */
+function onTheirKeys<Heard extends PartTones>(
+  heard: Heard,
+  notes: readonly GivenNote[],
+  keys: readonly number[],
+): Heard {
+  const ways = [0, ...heard.adds.map(({ by }) => by)]
+  /** How far a pitch lies beside a note, or beside what the instrument adds to it. */
+  const beside = (pitch: number, { note }: GivenNote): number =>
+    Math.min(...ways.map((by) => Math.abs(pitch - note - by)))
+  /** The place of the note that lies at a pitch and is struck nearest to a second. */
+  const placeOf = (pitch: number, atSec: number, among = (_: number): boolean => true): number => {
+    let [best, place] = [Infinity, -1]
+    notes.forEach((given, i) => {
+      const [off, late] = [beside(pitch, given), Math.abs(given.atSec - atSec)]
+      if (off < ITS_OWN && 100 * off + late < best && among(i)) {
+        ;[best, place] = [100 * off + late, i]
+      }
+    })
+    return place
+  }
+  const movedAt = (place: number): number => (place < 0 ? 0 : notes[place].note - keys[place])
+  return {
+    ...heard,
+    tones: heard.tones.map((tone) => {
+      if (tone.key === undefined) return tone
+      const atSec = tone.from * TONE_FRAME
+      const own = placeOf(tone.key, atSec)
+      if (own < 0) return tone
+      // Two instruments on one key can lie apart, where one of them has whole keys alone. What is heard is the louder.
+      const louder = placeOf(
+        tone.note,
+        atSec,
+        (i) => keys[i] === keys[own] && Math.abs(notes[i].atSec - notes[own].atSec) < TOGETHER_SEC,
+      )
+      const off = movedAt(louder < 0 ? own : louder)
+      return { ...tone, note: tone.note - off, key: tone.key - movedAt(own) }
+    }),
+    added: heard.added.map((each) => {
+      const off = movedAt(placeOf(each.note, each.atSec))
+      return { ...each, note: each.note - off, key: each.key - off }
+    }),
+  }
+}
+/** Notes on one key that begin this near to each other are struck together, in seconds. */
+const TOGETHER_SEC = 0.05
+/** A tone this near to a note is that note, in half steps. */
+const ITS_OWN = 0.1
 
 /** What begins no later than this before a tone may have struck it, in seconds. */
 const STRUCK_BY = TONE_FRAME
@@ -234,22 +294,39 @@ export const isStruck = ({ part: { sound, role } }: Pick<SoundingPart, 'part'>):
 export const goesOver = ({ notes }: Pick<PlayedPart, 'notes'>): boolean =>
   notes.some(({ carried }) => carried)
 
+/** A note at the pitch that it sounds at in the tuning of its part, with the key it is written on. */
+interface KnownNote extends GivenNote {
+  readonly key: number
+}
+
 /** The notes that a part is known to play. Undefined for a recording of which only an ear can tell. */
 function knownOf(
   { prepared: { timeline, piece } }: RenderedPiece,
   part: SoundingPart,
-): GivenNote[] | undefined {
+): KnownNote[] | undefined {
   const { plays } = part.part.sound
   if (plays.kind === 'recording') {
     const isAsItWas = plays.note === null || plays.loop !== undefined || part.held.length > 0
     if (isAsItWas || part.notes.some(({ cut }) => cut)) return undefined
   }
   const end = timeline.loop ? timeline.seconds : Infinity
+  // What a note maker writes is tuned as it begins, and the notes of others are by now.
+  const pitchOn =
+    ({ part: { sound } }: PlayedPart) =>
+    <Note extends PlayedNote | HeldNote>(each: Note): Note => {
+      const stands = part.tunings
+        ?.filter(({ fromSec }) => fromSec <= each.atSec + STRAYS_SEC)
+        .at(-1)
+      return stands ? { ...each, tuned: keyIn(sound, each.note, stands) } : each
+    }
   return voicesOf(part, timeline, piece.seed)
-    .flatMap((voice) => soundingIn(voice, [...voice.notes, ...voice.held], timeline))
-    .flatMap(({ atSec, durSec, note, ringsSec }) =>
-      goingRound({ atSec, durSec, note, ...(ringsSec !== undefined && { ringsSec }) }, end),
+    .flatMap((voice) =>
+      soundingIn(voice, [...voice.notes, ...voice.held].map(pitchOn(voice)), timeline),
     )
+    .flatMap(({ atSec, durSec, note, tuned, ringsSec }) => {
+      const its = { atSec, durSec, note: soundingNote({ note, tuned }), key: note }
+      return goingRound({ ...its, ...(ringsSec !== undefined && { ringsSec }) }, end)
+    })
     .sort((a, b) => a.atSec - b.atSec || a.note - b.note)
 }
 

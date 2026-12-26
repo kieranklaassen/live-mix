@@ -3,6 +3,7 @@
 // document is written is in `docs/pieces.md`; `check.ts` reads one into this.
 
 import { type Patch, type PatchDevice } from '../../core/devices/patch'
+import { type KeyTuningId } from '../../core/music/tuning'
 import { type PlanarAudio } from '../../core/render/encode'
 import { type PreparedZoneLoad } from '../../dsp/zones/zone-map'
 import { type LoopFacts } from '../../library/fit'
@@ -233,6 +234,8 @@ export interface PiecePart {
   readonly performing?: Performing
   /** How it uses the sustain pedal, where its section does not say. Absent: not at all. */
   readonly pedal?: Pedalling
+  /** The tuning it is played in, over that of its sound and of the piece. Absent: as those have it. */
+  readonly tuning?: KeyTuningId
   /** It sounds one note at a time, and the piece sets its `release`: each note rings on for as long as that says. */
   readonly ringsAsSaid?: boolean
 }
@@ -402,6 +405,8 @@ export interface Piece {
   readonly title: string
   readonly seed: number
   readonly key?: MusicKey
+  /** The tuning it is played in, on the root of its key. Absent: Equal. */
+  readonly tuning?: KeyTuningId
   readonly parts: readonly PiecePart[]
   readonly groups: readonly PieceGroup[]
   readonly spaces: readonly PieceSpace[]
