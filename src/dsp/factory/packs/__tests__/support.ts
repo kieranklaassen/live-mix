@@ -117,6 +117,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'climbing-gong',
   'rose-window',
   'two-echoes',
+  'punch-desk',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

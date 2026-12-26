@@ -377,6 +377,7 @@ describe('the stock devices', () => {
       'pulses.fill',
       'pulses.shift',
       'pulses.steps',
+      'punch-desk.strip',
       'ridge-lines.repeats',
       'ring.octave',
       'ringing-order.ringers',

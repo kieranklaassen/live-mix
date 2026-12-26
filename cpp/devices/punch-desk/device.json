@@ -1,0 +1,323 @@
+{
+  "id": "punch-desk",
+  "name": "Punch Desk",
+  "category": "drive",
+  "description": "A quick mixing desk for drums and guitars: a supply that gives way slowly lets the front of a stroke jump out while its body is held and thickens.",
+  "class": "PunchDesk",
+  "header": "punch_desk.h",
+  "sources": [],
+  "vector": true,
+  "latencySamples": 31,
+  "meters": [
+    {
+      "key": "reserve",
+      "name": "Supply given way",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "core",
+      "name": "Core filled",
+      "display": true
+    },
+    {
+      "key": "turn",
+      "name": "What the supply leaves",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "lean",
+      "name": "Amplifier filled",
+      "display": true
+    },
+    {
+      "key": "lift",
+      "name": "Front on top",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "ring",
+      "name": "Ring of the iron",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "place",
+      "name": "Place",
+      "choices": ["Channel", "Group", "Sum"],
+      "default": 0,
+      "description": "Where the sound stands on the desk. A channel is quick and keeps the stick, a group holds the body furthest, and the sum is steadier and hits its iron hardest."
+    },
+    {
+      "key": "strip",
+      "name": "Strip",
+      "min": 1,
+      "max": 32,
+      "default": 1,
+      "step": 1,
+      "description": "Which strip of the desk this is. Each differs a little in level, corners and where it bends, and the same number is always the same strip."
+    },
+    {
+      "key": "gain",
+      "name": "Gain",
+      "min": -6,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level into the desk, given back after it. Up draws more on the supply and drives the amplifier and the iron harder, so loud passages are held and thicken."
+    },
+    {
+      "key": "amount",
+      "name": "Amount",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "description": "How much of the desk is there. None is the clean sound with only the equaliser; high is every part of it run hot."
+    },
+    {
+      "key": "low",
+      "name": "Low",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Boost or cut of the lows. Small moves are broad and gentle; large ones narrow and grip the place that Low at names."
+    },
+    {
+      "key": "lowAt",
+      "name": "Low at",
+      "choices": ["50 Hz", "100 Hz", "200 Hz", "300 Hz", "400 Hz"],
+      "default": 1,
+      "description": "Where the low band works: the floor of a kick at the bottom, the wood of a drum or the box of a guitar at the top."
+    },
+    {
+      "key": "middle",
+      "name": "Middle",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Boost or cut of the middle. Broad when little is asked and narrow when much is, so a big cut takes out one thing only."
+    },
+    {
+      "key": "middleAt",
+      "name": "Middle at",
+      "choices": ["400 Hz", "800 Hz", "1.5 kHz", "3 kHz", "5 kHz"],
+      "default": 3,
+      "description": "Where the middle band works: body and boxiness low, the nose of a voice in between, the stick and the pick high."
+    },
+    {
+      "key": "high",
+      "name": "High",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Boost or cut of the highs, with the same width law as the other two: gentle at first, then gripping."
+    },
+    {
+      "key": "highAt",
+      "name": "High at",
+      "choices": ["5 kHz", "7 kHz", "10 kHz", "12.5 kHz", "20 kHz"],
+      "default": 2,
+      "description": "Where the high band works: the crack of a snare low, the shine of cymbals in the middle, only air at the top."
+    },
+    {
+      "key": "shelves",
+      "name": "Shelves",
+      "choices": ["Bells", "Shelves"],
+      "default": 0,
+      "description": "The shape of the low and the high band. Bells lift one place; shelves lift everything under the low one and over the high one."
+    },
+    {
+      "key": "snap",
+      "name": "Snap",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far a stroke's front stands over its body. The front has the whole supply and the ring of the iron; the body then uses it up and is held."
+    },
+    {
+      "key": "iron",
+      "name": "Iron",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How hard the output iron is hit. Up fills its core with the lows, which grow shorter and gain overtones, and lets fronts ring more; none leaves the iron out."
+    },
+    {
+      "key": "hiss",
+      "name": "Hiss",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The noise of the amplifiers. It opens with the first sound, stays through short gaps and fades away in a silence."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 24,
+      "default": 0,
+      "unit": "dB",
+      "description": "Level after the desk, to give back what hard driving takes away."
+    }
+  ],
+  "presets": {
+    "Straight in": {},
+    "Kick up front": {
+      "gain": 6,
+      "low": 7,
+      "lowAt": 0,
+      "middle": -8,
+      "middleAt": 0,
+      "high": 5,
+      "highAt": 0,
+      "snap": 0.8
+    },
+    "Snare crack": {
+      "gain": 7,
+      "low": 5,
+      "lowAt": 2,
+      "middle": 7,
+      "middleAt": 3,
+      "high": 4,
+      "highAt": 1,
+      "snap": 0.9
+    },
+    "Drums as one": {
+      "place": 1,
+      "gain": 10,
+      "low": 3,
+      "lowAt": 1,
+      "middle": -3,
+      "middleAt": 0,
+      "high": 3,
+      "highAt": 3,
+      "shelves": 1,
+      "snap": 0.75
+    },
+    "Dirty drums": {
+      "place": 1,
+      "gain": 18,
+      "amount": 1.4,
+      "middle": 5,
+      "middleAt": 1,
+      "snap": 0.6,
+      "iron": 0.75,
+      "output": 3
+    },
+    "Guitar in front": {
+      "gain": 8,
+      "low": -7,
+      "lowAt": 1,
+      "middle": 7,
+      "middleAt": 2,
+      "high": -4,
+      "highAt": 2,
+      "shelves": 1,
+      "snap": 0.4
+    },
+    "Dark guitar": {
+      "gain": 8,
+      "low": 4,
+      "lowAt": 2,
+      "middle": -4,
+      "middleAt": 3,
+      "high": -9,
+      "highAt": 0,
+      "shelves": 1,
+      "iron": 0.6
+    },
+    "Tight bass": {
+      "gain": 6,
+      "low": -5,
+      "lowAt": 2,
+      "middle": 6,
+      "middleAt": 1,
+      "high": -8,
+      "highAt": 1,
+      "snap": 0.3,
+      "iron": 0.85
+    },
+    "Voice, close": {
+      "gain": 3,
+      "low": -8,
+      "lowAt": 2,
+      "middle": 4,
+      "middleAt": 3,
+      "high": 7,
+      "highAt": 2,
+      "shelves": 1
+    },
+    "Air on top": { "low": -3, "lowAt": 3, "high": 9, "highAt": 3, "shelves": 1 },
+    "Small speaker": {
+      "gain": 12,
+      "low": -12,
+      "lowAt": 4,
+      "middle": 7,
+      "middleAt": 2,
+      "high": -12,
+      "highAt": 0,
+      "shelves": 1,
+      "snap": 0.2,
+      "output": 2
+    },
+    "Thick keys": {
+      "gain": 7,
+      "low": 6,
+      "lowAt": 3,
+      "middle": 3,
+      "middleAt": 1,
+      "high": -3,
+      "highAt": 1,
+      "snap": 0.1,
+      "iron": 0.7,
+      "output": -2
+    },
+    "Sum, a little hot": { "place": 2, "gain": 7, "high": 3, "highAt": 3, "snap": 0.8 },
+    "Sum, pushed": {
+      "place": 2,
+      "gain": 8,
+      "low": 4,
+      "lowAt": 1,
+      "middle": 3,
+      "middleAt": 1,
+      "high": -4,
+      "highAt": 3,
+      "shelves": 1,
+      "snap": 0.2,
+      "iron": 0.7
+    },
+    "Sum, wide smile": {
+      "place": 2,
+      "gain": 2,
+      "low": 5,
+      "lowAt": 1,
+      "middle": -5,
+      "middleAt": 1,
+      "high": 6,
+      "highAt": 2,
+      "shelves": 1
+    },
+    "Dirty old desk": {
+      "strip": 23,
+      "gain": 13,
+      "amount": 2,
+      "middle": 6,
+      "middleAt": 0,
+      "high": -8,
+      "highAt": 2,
+      "snap": 0,
+      "hiss": 0.45,
+      "output": 1
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on the parts of a desk in the kit. The supply that gives way under a long tone and the ring of a step-up winding are its own."
+  }
+}

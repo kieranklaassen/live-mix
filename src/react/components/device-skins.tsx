@@ -1982,6 +1982,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   'climbing-gong': { ...PLATE_PALETTES['climbing-gong'], finish: 'hammered', cap: 'disc' },
   'rose-window': { ...PLATE_PALETTES['rose-window'], finish: 'gloss', cap: 'pointer' },
   'two-echoes': { ...PLATE_PALETTES['two-echoes'], finish: 'gloss', cap: 'pointer' },
+  'punch-desk': { ...PLATE_PALETTES['punch-desk'], finish: 'gloss', cap: 'dot' },
 }
 
 /**
