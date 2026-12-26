@@ -34,7 +34,11 @@ struct Mixer {
   float pulse = 0.0f;
   float sub = 0.0f;
   int sub_shift = 1;     // octaves down: 1 or 2
-  float corners = 1.0f;  // how much of the pulse's way it goes in a tick: 1 is sharp
+  // The pulse on its way to the mixer: as it is, and what a resistor and a
+  // capacitor hold of it. A square is all held, a thin pulse is what they miss.
+  float sharp = 1.0f;
+  float held = 0.0f;
+  float corner = 1.0f;  // how far the capacitor follows in a tick
 };
 
 class VoiceBank {
@@ -50,7 +54,7 @@ class VoiceBank {
     poles_.prepare(inner_rate, glide_ticks);
     for (int n = 0; n < kLanes; ++n) {
       count_[n] = 0;
-      charge_[n] = edged_[n] = wire_[n] = 0.0f;
+      charge_[n] = held_[n] = wire_[n] = 0.0f;
       width_[n] = 0.5f;
       width_step_[n] = 0.0f;
       amp_[n] = amp_step_[n] = 0.0f;
@@ -112,16 +116,16 @@ class VoiceBank {
       const float after = phase - width;
       const float since = after < 0.0f ? after + 1.0f : after;
       const float square = (after < 0.0f ? 1.0f : -1.0f) + top - step_at(since, per);
-      // The square comes from a slow comparator: its edges are slopes.
-      const float edged = edged_[n] + mixer.corners * (square - (2.0f * width - 1.0f) - edged_[n]);
-      edged_[n] = edged;
+      const float pulse = square - (2.0f * width - 1.0f);
+      const float held = held_[n] + mixer.corner * (pulse - held_[n]);
+      held_[n] = held;
 
       const float half = beneath - 0.5f;
       const float since_half = half < 0.0f ? half + 1.0f : half;
       const float sub = (half < 0.0f ? 1.0f : -1.0f) + step_at(beneath, per_below) -
                         step_at(since_half, per_below);
 
-      const float mixed = mixer.saw * saw + mixer.pulse * edged + mixer.sub * sub;
+      const float mixed = mixer.saw * saw + mixer.pulse * (mixer.sharp * pulse + mixer.held * held) + mixer.sub * sub;
       // The mixer's transistor: straight in the middle, less and less of what
       // comes in towards its ends, one way a little sooner than the other.
       const float given = mixed / std::sqrt(1.0f + kGives * mixed * mixed);
@@ -178,7 +182,7 @@ class VoiceBank {
   float width_[kLanes] = {};
   float width_step_[kLanes] = {};
   float charge_[kLanes] = {};
-  float edged_[kLanes] = {};
+  float held_[kLanes] = {};
   float wire_[kLanes] = {};
   float amp_[kLanes] = {};
   float amp_step_[kLanes] = {};

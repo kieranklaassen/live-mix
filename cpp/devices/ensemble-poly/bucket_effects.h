@@ -45,6 +45,10 @@ class BucketEffects {
       low.reset();
       low.set_cutoff(170.0f, sample_rate);
     }
+    for (kit::OnePole& dull : dull_) {
+      dull.reset();
+      dull.set_cutoff(1500.0f, sample_rate);
+    }
     kind_ = wanted_ = kNone;
     fade_ = 0.0f;
     wait_ = 0.0f;
@@ -61,6 +65,7 @@ class BucketEffects {
   void wake() {
     line_.reset();
     for (kit::OnePole& low : low_) low.reset();
+    for (kit::OnePole& dull : dull_) dull.reset();
     amount_.snap(amount_.target);
     kind_ = wanted_;
     fade_ = 1.0f;
@@ -93,7 +98,7 @@ class BucketEffects {
       case kChorus: chorus(amount); break;
       case kPhase: phase(amount); break;
       case kEnsemble: ensemble(amount); break;
-      default: aim(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f); break;
+      default: aim(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f); break;
     }
   }
 
@@ -110,14 +115,16 @@ class BucketEffects {
     const float c = line_.tap(2) * out_of_;
     const float middle = gain_[kMiddle].next() * b;
     const float near = gain_[kNear].next();
-    const float wet_left = near * a + middle + gain_[kFar].next() * c;
+    const float wet_left = near * a + middle;
     const float wet_right =
         gain_[kTurned].next() * a + gain_[kFarRight].next() * b + near * c * keeps_c_ + middle;
-    // The way out of the lines is thin: the bottom stays in the middle, and an
-    // ensemble leaves room for a bass.
+    // Chorus and phase leave the bottom to the voices, which stand in the middle.
     const float thin = gain_[kThin].next();
-    *left = dry + wet_left - thin * low_[0].lowpass(wet_left);
-    *right = dry + wet_right - thin * low_[1].lowpass(wet_right);
+    // What the buckets of an ensemble lose of the top is made up for after them,
+    // and a little more: that is the bow in it.
+    const float bow = gain_[kBow].next();
+    *left = dry + wet_left - thin * low_[0].lowpass(wet_left) + bow * (wet_left - dull_[0].lowpass(wet_left));
+    *right = dry + wet_right - thin * low_[1].lowpass(wet_right) + bow * (wet_right - dull_[1].lowpass(wet_right));
   }
 
   // Where the slow sweep is, 0 to 1, for a display.
@@ -128,7 +135,7 @@ class BucketEffects {
   // The lines are fed low, where the buckets are straight: a chord comes out of
   // them as the chord that went in.
   static constexpr float kInto = 0.4f;
-  static constexpr float kFadeSeconds = 0.012f;
+  static constexpr float kFadeSeconds = 0.018f;
   static constexpr float kFillSeconds = 0.012f;
 
   static float triangle(float turns) {
@@ -145,10 +152,7 @@ class BucketEffects {
 
   // What holds for as long as an effect is wired. Phase wants a quick clock.
   void wire() {
-    for (kit::OnePole& low : low_) {
-      low.reset();
-      low.set_cutoff(kind_ == kEnsemble ? 340.0f : 170.0f, rate_);
-    }
+    for (kit::OnePole& low : low_) low.reset();
     line_.set_stages(kind_ == kPhase ? 512 : 1024);
     line_.set_tone(kind_ == kPhase ? 12000.0f : kind_ == kChorus ? 9000.0f : 7500.0f);
     // Phase feeds itself, so less goes in.
@@ -161,9 +165,9 @@ class BucketEffects {
     turn(0.42f + 0.4f * amount, 0.0f);
     const float swing = (0.5f + 1.9f * amount) * triangle(slow_);
     line_.set_delay(0.001f * (5.2f + swing));
-    const float wet = heard() * std::sqrt(amount) * 0.74f;
+    const float wet = heard() * std::sqrt(amount) * 0.7f;
     const float whole = 1.0f / std::sqrt(1.0f + 0.8f * wet * wet);
-    aim(whole, 0.0f, wet * whole, -wet * whole, 0.0f, 0.0f, 0.0f, 0.85f);
+    aim(whole, 0.0f, wet * whole, -wet * whole, 0.0f, 0.0f, 0.85f);
   }
 
   void phase(float amount) {
@@ -178,7 +182,7 @@ class BucketEffects {
     const float round = 0.12f + 0.46f * amount;
     const float wet = heard() * std::sqrt(amount) * (1.0f + round);
     const float whole = 1.0f / (1.0f + 0.95f * wet);
-    aim(whole, heard() * round, wet * whole, 0.0f, 0.0f, 0.0f, wet * whole, 0.0f);
+    aim(whole, heard() * round, wet * whole, 0.0f, 0.0f, wet * whole, 0.0f);
   }
 
   void ensemble(float amount) {
@@ -191,16 +195,20 @@ class BucketEffects {
                           quick * kit::SineTable::lookup(quick_ + third);
       line_.set_delay(t, 0.001f * (6.4f + swing));
     }
-    // The bass that is taken away is made up for by the rest.
-    const float wet = heard() * kit::SineTable::lookup(0.25f * amount) * (1.0f + 0.35f * amount);
-    const float dry = kit::SineTable::cos_lookup(0.25f * amount * heard());
-    aim(dry, 0.0f, 0.95f * wet, -0.24f * wet, 0.42f * wet, -0.24f * wet, 0.0f,
-        0.3f + 0.65f * amount);
+    // Amount moves the players apart. At first all are heard through the middle
+    // line; then each side gets one of its own, and the middle one only holds
+    // them together: no partial can go out on a side, and none stands turned
+    // over for long. The bottom is alike in all three and stays in the middle.
+    const float cross = 0.25f * kit::min(amount * (1.0f / 0.15f), 1.0f) * heard();
+    const float wet = kit::SineTable::lookup(cross);
+    const float dry = kit::SineTable::cos_lookup(cross);
+    const float own = 0.96f * kit::SineTable::lookup(0.25f * amount);
+    aim(dry, 0.0f, own * wet, 0.0f, (1.0f + 0.14f * amount - own) * wet, 0.0f, 0.0f, 1.1f * amount);
   }
 
-  void aim(float dry, float back, float near, float turned, float middle, float far,
-           float far_right, float thin) {
-    const float to[kGains] = {dry, back, near, turned, middle, far, far_right, thin};
+  void aim(float dry, float back, float near, float turned, float middle,
+           float far_right, float thin, float bow = 0.0f) {
+    const float to[kGains] = {dry, back, near, turned, middle, far_right, thin, bow};
     for (int i = 0; i < kGains; ++i) gain_[i].set_target(to[i]);
   }
 
@@ -214,14 +222,15 @@ class BucketEffects {
     kNear,      // first tap to the left; third to the right, where there are three
     kTurned,    // first tap to the right
     kMiddle,    // second tap to both
-    kFar,       // third tap to the left
     kFarRight,  // second tap to the right alone
     kThin,      // how much of the lows is taken off what comes out of the lines
+    kBow,       // how much more of the top
     kGains,
   };
 
   kit::BucketLine<2048, 3> line_;
   kit::OnePole low_[2];
+  kit::OnePole dull_[2];
   kit::Smoother amount_;
   kit::LinearRamp gain_[kGains];
   float rate_ = 48000.0f;

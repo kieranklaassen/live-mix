@@ -92,7 +92,9 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
     saw_.set_time(kSmoothingSeconds, sr);
     pulse_.set_time(kSmoothingSeconds, sr);
     sub_.set_time(kSmoothingSeconds, sr);
-    corners_.set_time(kSmoothingSeconds, sr);
+    corner_.set_time(kSmoothingSeconds, sr);
+    sharp_.set_time(kSmoothingSeconds, sr);
+    held_.set_time(kSmoothingSeconds, sr);
     gated_.set_time(0.01f, sr);
     volume_.set_time(kSmoothingSeconds, sr);
     open_ = 1.0f - kit::time_to_coeff(0.002f, sr);
@@ -176,7 +178,9 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
       mixer_.saw = saw_.next();
       mixer_.pulse = pulse_.next();
       mixer_.sub = sub_.next();
-      mixer_.corners = corners_.next();
+      mixer_.corner = corner_.next();
+      mixer_.sharp = sharp_.next();
+      mixer_.held = held_.next();
       if (sub_shift_ != mixer_.sub_shift && mixer_.sub < 1.0e-4f) {
         // The other octave comes in once the first has gone.
         mixer_.sub_shift = sub_shift_;
@@ -492,7 +496,7 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
     bank.set_pitch(lane, std::exp2(octave));
 
     const float swing = width_phase_[v] < 0.5f ? 4.0f * width_phase_[v] - 1.0f : 3.0f - 4.0f * width_phase_[v];
-    bank.set_width(lane, knob(kWidthKnob) + knob(kMovingKnob) * (0.235f + 0.215f * swing), at_once);
+    bank.set_width(lane, knob(kWidthKnob) + knob(kMovingKnob) * 0.19f * (1.0f + swing), at_once);
 
     const float corner = knob(kCutoffKnob) + knob(kFollowKnob) * (octave - kMiddleOctave) +
                          kContourOctaves * knob(kContourKnob) * voice.contour.level() +
@@ -565,7 +569,7 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
     for (kit::Smoother& smoother : slow_knobs_) smoother.snap(smoother.target);
     mixer_.sub_shift = sub_shift_;
     aim_sub();
-    kit::Smoother* const fast[] = {&saw_, &pulse_, &sub_, &gated_, &volume_, &corners_};
+    kit::Smoother* const fast[] = {&saw_, &pulse_, &sub_, &gated_, &volume_, &corner_, &sharp_, &held_};
     for (kit::Smoother* smoother : fast) smoother->snap(smoother->target);
     down_.reset();
     offset_.reset();
@@ -576,7 +580,8 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
 
   void aim_sub() {
     const bool changing = sub_shift_ != mixer_.sub_shift;
-    sub_.set_target(changing ? 0.0f : kSubInto * param(ensemble_poly::kSub));
+    const float knob = param(ensemble_poly::kSub);
+    sub_.set_target(changing ? 0.0f : kSubInto * knob * (0.7f + 0.6f * knob));
   }
 
   void apply(int id) {
@@ -586,9 +591,14 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
       case kWave: {
         const int wave = choice(value);
         saw_.set_target(wave == kSaw ? kSawInto : 0.0f);
-        pulse_.set_target(wave == kSaw ? 0.0f : wave == kThin ? 1.25f * kPulseInto : kPulseInto);
-        slow_knobs_[kWidthKnob].set_target(wave == kThin ? 0.08f : 0.5f);
-        corners_.set_target(wave == kSquare ? 1.0f - kit::time_to_coeff(1.0f / (kit::kTwoPi * 1800.0f), inner_rate()) : 1.0f);
+        pulse_.set_target(wave == kSaw ? 0.0f : wave == kThin ? 1.45f * kPulseInto : kPulseInto);
+        slow_knobs_[kWidthKnob].set_target(wave == kThin ? 0.07f : 0.5f);
+        // The square comes from a slow comparator, so its edges are slopes. The
+        // thin pulse comes through a small capacitor, which leaves it no body.
+        sharp_.set_target(wave == kSquare ? 0.0f : 1.0f);
+        held_.set_target(wave == kSquare ? 1.0f : wave == kThin ? -0.85f : 0.0f);
+        const float corner = wave == kSquare ? 1300.0f : 700.0f;
+        corner_.set_target(1.0f - kit::time_to_coeff(1.0f / (kit::kTwoPi * corner), inner_rate()));
         slow_knobs_[kMovingKnob].set_target(wave == kMoving ? 1.0f : 0.0f);
         break;
       }
@@ -645,7 +655,7 @@ class EnsemblePoly : public kit::DeviceBase<ensemble_poly::kNumParams> {
   kit::Halfband2x down_;
   kit::DcBlocker offset_;
   kit::Smoother slow_knobs_[kSlowKnobs];
-  kit::Smoother saw_, pulse_, sub_, gated_, volume_, corners_;
+  kit::Smoother saw_, pulse_, sub_, gated_, volume_, corner_, sharp_, held_;
   kit::Drift uneven_;
   kit::Rng chance_;
   kit::ControlClock clock_;

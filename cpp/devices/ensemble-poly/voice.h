@@ -76,7 +76,7 @@ class Contour {
         break;
       }
       case kStaying:  // the knob is followed at the pace of a hand
-        level_ += follow_ * (stay_ - level_);
+        level_ = flush_denormal(level_ + follow_ * (stay_ - level_));
         break;
       default:
         level_ -= empty_ * level_;
@@ -87,7 +87,6 @@ class Contour {
   }
 
   float level() const { return level_; }
-  int stage() const { return stage_; }
 
   static constexpr float kSupply = 1.3f;
   static constexpr float kNothing = 1.0e-5f;
@@ -159,7 +158,6 @@ struct Voice {
   float weight = 1.0f;   // its share where several voices play one key
   float share = 1.0f;    // the same, on its way
   float struck = 0.0f;   // octaves, log2 of hertz: the pitch it was given
-  float aim = 0.0f;      // that, with what holds while the note lasts
   float pitch = 0.0f;    // on its way there
   float slide_pace = 1.0f;
   float bend = 0.0f;     // octaves
@@ -217,7 +215,6 @@ class Keys {
     }
     return false;
   }
-  bool full() const { return count_ == kMost; }
 
  private:
   void remove(int i) {
