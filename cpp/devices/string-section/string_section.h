@@ -31,6 +31,8 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   static constexpr int kVoices = 10;
   // Keys that go down within this long of each other are one chord.
   static constexpr float kChordSeconds = 0.06f;
+  // How long those whose key was let go wait before they join a key still held.
+  static constexpr float kReturnSeconds = 0.4f;
 
   void init(float sample_rate);
   void set_param(int id, float value);
@@ -51,6 +53,8 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   static constexpr int kPlayers = string_section::kRowsInAll * 4;
   static constexpr int kMostUnits = 10;
   static constexpr float kOutput = 0.053f;
+  // Basses set an octave under the others play no higher than this.
+  static constexpr float kBassesEnd = 50.0f;
 
   // Some players who are given a key together, the lower unit before the higher.
   struct Unit {
@@ -65,6 +69,8 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   void seat();
   void begin_again();
   float likes(int group, float note) const;
+  bool takes(int index, float note, float* shift) const;
+  static float deeper(float note) { return note - 12.0f > 23.5f ? -12.0f : 0.0f; }
   float moves(const Unit& unit, int key) const;
   string_section::Gesture gesture(int group, const string_section::Key& key, float goes);
   void cue(string_section::Player& player, int key, const string_section::Gesture& gesture);
@@ -94,6 +100,7 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   float swells_[string_section::kGroups] = {};
   float dt_ = 1.0f / 750.0f, pace_ = 1.0f, usual_ = 0.65f;
   float muted_ = 0.0f, seats_gain_ = 1.0f;
+  float returns_in_ = 0.0f;  // seconds until the keys that are held are dealt again, or 0
   long now_ = 0, last_on_ = 0;
   uint32_t count_ = 0;
   bool live_ = false, dealt_ = true, again_ = false, slept_ = true;

@@ -174,8 +174,8 @@ class Room {
 
  private:
   static constexpr int kEarly = 4;
-  DelayLine<8192> lines_[kLines];
-  DelayLine<4096> early_[2];
+  DelayLine<16384> lines_[kLines];
+  DelayLine<8192> early_[2];
   int lengths_[kLines] = {}, left_at_[kEarly] = {}, right_at_[kEarly] = {};
   Four keep_near_ = {}, keep_far_ = {}, dull_near_ = {}, dull_far_ = {};
   float soft_[2] = {}, dull_a_ = 0.5f, early_a_ = 0.5f, rate_ = 48000.0f;

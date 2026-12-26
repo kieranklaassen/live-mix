@@ -92,7 +92,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   strings.rub[lane] = on_ && !plucked ? rub_ : 0.0f;
 
   const float bridge = clamp(place_ * period, 2.0f, 0.5f * period);
-  const float nut = clamp(period - bridge - lag_, 2.0f, static_cast<float>(Strings::kLine - 8));
+  const float nut = clamp(period - bridge - lag_, 2.0f, strings.longest());
   if (still) {
     strings.nut_delay[lane] = nut;
     strings.bridge_delay[lane] = bridge;

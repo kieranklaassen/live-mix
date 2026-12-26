@@ -24,7 +24,7 @@ inline void StringSection::note_on(int note_id, float frequency, float gain) {
   // A place nobody plays for any more, or else the oldest key gives up its own.
   int place = -1, oldest = 0;
   for (int k = 0; k < kKeys && place < 0; ++k) {
-    if (keys_[k].id < 0 && keys_[k].players == 0) place = k;
+    if (keys_[k].id < 0 && keys_[k].players == 0 && !keys_[k].deals) place = k;
     if (keys_[k].id >= 0 && (keys_[oldest].id < 0 || keys_[k].order < keys_[oldest].order)) oldest = k;
   }
   if (place < 0) {
@@ -45,6 +45,7 @@ inline void StringSection::note_on(int note_id, float frequency, float gain) {
   key.order = ++count_;
   key.deals = true;
   dealt_ = false;
+  returns_in_ = 0.0f;
 }
 
 inline void StringSection::note_off(int note_id) {
@@ -55,10 +56,14 @@ inline void StringSection::note_off(int note_id) {
   key.id = -1;
   if (key.deals) return;  // it goes on being dealt, and is played as short as it was
   // A line: where the next key came while this one was still held, the players who
-  // had not gone over with the others go now.
+  // had not gone over with the others go now. Where this one came over a key that is
+  // still held, they go back to it: at once if nobody has it, and else when no other
+  // key has come for a while, so that a tune over a held chord does not fall back
+  // into it between its notes.
   int next = -1;
   if (sustains()) {
     float nearest = 13.0f;
+    int under = -1;
     for (int j = 0; j < kKeys; ++j) {
       const string_section::Key& other = keys_[j];
       if (other.id < 0 || other.deals) continue;
@@ -68,6 +73,13 @@ inline void StringSection::note_off(int note_id) {
         nearest = far;
         next = j;
       }
+      if (-after > kChordSeconds && (under < 0 || other.order > keys_[under].order)) under = j;
+    }
+    if (next < 0 && under >= 0) {
+      bool alone = true;
+      for (int i = 0; i < kPlayers; ++i) alone = alone && (player(i).wanted_key() != under || player(i).free());
+      if (alone) next = under;
+      if (!alone) returns_in_ = kReturnSeconds;
     }
   }
   string_section::Gesture together[string_section::kGroups];
@@ -77,10 +89,13 @@ inline void StringSection::note_off(int note_id) {
     if (one.key == k && one.rings()) one.hush();
     if (one.wanted_key() != k || (!one.sounds() && !one.waits())) continue;
     const int group = (i >> 2) / string_section::kRowsOfGroup;
-    if (next >= 0 && likes(group, keys_[next].note) < 9.0f) {
+    float shift = 0.0f;
+    if (next >= 0 && takes(i, keys_[next].note, &shift)) {
       if (!drawn[group]) together[group] = gesture(group, keys_[next], keys_[next].note - key.note);
       drawn[group] = true;
-      cue(one, next, together[group]);
+      string_section::Gesture mine = together[group];
+      mine.shift = shift;
+      cue(one, next, mine);
     } else {
       one.stop((0.006f + 0.07f * ask_.apart) * (0.4f * one.late() + 0.6f * hands_.uniform()));
     }
@@ -134,6 +149,20 @@ inline float StringSection::likes(int group, float note) const {
   return cost;
 }
 
+// Whether somebody may be handed a note in the middle of a line: who is seated, and
+// where the basses are set apart, how far under the note they play it.
+inline bool StringSection::takes(int index, float note, float* shift) const {
+  bool seated = false;
+  for (int i = 0; i < playing_ && !seated; ++i) seated = order_[i] == index;
+  if (!seated) return false;
+  if (static_cast<int>(param(string_section::kPart) + 0.5f) != 0) return true;
+  const int group = (index >> 2) / string_section::kRowsOfGroup, basses = static_cast<int>(param(string_section::kBasses) + 0.5f);
+  if (group != 0 || basses == 0) return likes(group, note) < 9.0f;
+  if (basses == 2 || note - 12.0f >= kBassesEnd) return false;
+  *shift = deeper(note);
+  return true;
+}
+
 inline float StringSection::moves(const Unit& unit, int k) const {
   float cost = 0.0f;
   for (int i = 0; i < unit.count; ++i) {
@@ -183,46 +212,59 @@ inline void StringSection::deal() {
     for (int i = out; i + 1 < count; ++i) held[i] = held[i + 1];
     --count;
   }
-  unit_count_ = most;
-  for (int u = 0; u < most; ++u) {
-    const int from = players * u / most, to = players * (u + 1) / most;
-    units_[u] = {apart + from, to - from, (order_[apart + from] >> 2) / kRowsOfGroup};
-  }
+  // In smaller rows where a whole one would have to play what its instrument has not got.
+  int given[kMostUnits];
+  for (bool within = false; !within;) {
+    for (int u = 0; u < most; ++u) {
+      const int from = players * u / most, to = players * (u + 1) / most;
+      units_[u] = {apart + from, to - from, (order_[apart + from] >> 2) / kRowsOfGroup};
+    }
 
-  // The cheapest way up to each unit with each key as the last one given out.
-  static constexpr float kNever = 1.0e9f, kRests = 7.0f;
-  float best[kMostUnits + 1][kVoices + 1];
-  int came[kMostUnits + 1][kVoices + 1];  // the key before, and whether this unit rests
-  bool rests[kMostUnits + 1][kVoices + 1];
-  for (int k = 0; k <= count; ++k) best[0][k] = k == 0 ? 0.0f : kNever;
-  for (int u = 1; u <= most; ++u) {
-    const Unit& unit = units_[u - 1];
-    for (int k = 0; k <= count; ++k) {
-      // At rest: nothing new is given out.
-      best[u][k] = best[u - 1][k] + kRests + (all ? 0.0f : 100.0f);
-      came[u][k] = k;
-      rests[u][k] = true;
-      if (k == 0) continue;
-      const float cost = likes(unit.group, keys_[held[k - 1]].note) * (all ? 1.0f : 0.0f) + moves(unit, held[k - 1]);
-      const bool torn = u > 1 && units_[u - 2].group == unit.group;
-      const float same = best[u - 1][k] + cost + (torn ? 0.0f : 0.5f), up = best[u - 1][k - 1] + cost + (torn && all ? 1.5f : 0.0f);
-      const float least = same < up ? same : up;
-      if (least < best[u][k]) {
-        best[u][k] = least;
-        came[u][k] = same < up ? k : k - 1;
-        rests[u][k] = false;
+    // The cheapest way up to each unit with each key as the last one given out.
+    static constexpr float kNever = 1.0e9f, kRests = 7.0f;
+    float best[kMostUnits + 1][kVoices + 1];
+    int came[kMostUnits + 1][kVoices + 1];  // the key before, and whether this unit rests
+    bool rests[kMostUnits + 1][kVoices + 1];
+    for (int k = 0; k <= count; ++k) best[0][k] = k == 0 ? 0.0f : kNever;
+    for (int u = 1; u <= most; ++u) {
+      const Unit& unit = units_[u - 1];
+      for (int k = 0; k <= count; ++k) {
+        // At rest: nothing new is given out.
+        best[u][k] = best[u - 1][k] + kRests + (all ? 0.0f : 100.0f);
+        came[u][k] = k;
+        rests[u][k] = true;
+        if (k == 0) continue;
+        const float cost = likes(unit.group, keys_[held[k - 1]].note) * (all ? 1.0f : 0.0f) + moves(unit, held[k - 1]);
+        const bool torn = u > 1 && units_[u - 2].group == unit.group;
+        const float same = best[u - 1][k] + cost + (torn ? 0.0f : 0.5f), up = best[u - 1][k - 1] + cost + (torn && all ? 1.5f : 0.0f);
+        const float least = same < up ? same : up;
+        if (least < best[u][k]) {
+          best[u][k] = least;
+          came[u][k] = same < up ? k : k - 1;
+          rests[u][k] = false;
+        }
       }
     }
+    for (int u = most, k = count; u > 0; --u) {
+      given[u - 1] = rests[u][k] ? -1 : held[k - 1];
+      k = came[u][k];
+    }
+    // A group alone shares its keys out evenly, and what is over goes to the top.
+    if (!all) {
+      for (int u = 0; u < most; ++u) given[u] = held[count - 1 - (most - 1 - u) * count / most];
+    }
+    within = true;
+    for (int u = 0; u < most; ++u) {
+      const Kind& kind = kKinds[units_[u].group];
+      if (all && given[u] >= 0 && (keys_[given[u]].note < kind.low - 0.5f || keys_[given[u]].note > kind.high + 0.5f)) within = false;
+    }
+    if (size == 1 || players / (size / 2) > kMostUnits) within = true;
+    if (!within) {
+      size /= 2;
+      most = players / size;
+    }
   }
-  int given[kMostUnits];
-  for (int u = most, k = count; u > 0; --u) {
-    given[u - 1] = rests[u][k] ? -1 : held[k - 1];
-    k = came[u][k];
-  }
-  // A group alone shares its keys out evenly, and what is over goes to the top.
-  if (!all) {
-    for (int u = 0; u < most; ++u) given[u] = held[count - 1 - (most - 1 - u) * count / most];
-  }
+  unit_count_ = most;
 
   // Down and up by turns, all of a group the same way.
   Gesture together[kGroups][kVoices];
@@ -254,9 +296,9 @@ inline void StringSection::deal() {
   }
   if (apart > 0 && basses == 1) {
     // Under the lowest note, where the instrument goes that deep.
-    const float under = keys_[held[0]].note - 12.0f;
-    if (under < 50.0f) {
-      for (int i = 0; i < apart; ++i) give(order_[i], held[0], under > 23.5f ? -12.0f : 0.0f);
+    const float note = keys_[held[0]].note;
+    if (note - 12.0f < kBassesEnd) {
+      for (int i = 0; i < apart; ++i) give(order_[i], held[0], deeper(note));
     }
   }
   for (int k = 0; k < kKeys; ++k) {

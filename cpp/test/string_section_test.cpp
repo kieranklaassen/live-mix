@@ -56,6 +56,72 @@ void keys_are_dealt() {
   EXPECT(std::count_if(five.begin(), five.end(), [](double n) { return n > 0.0; }) == 5, "one each is a band of five");
 }
 
+// How many of a group want a note near this one.
+int wants(int group, double note) {
+  int count = 0;
+  for (int i = group * kPlayersOfGroup; i < (group + 1) * kPlayersOfGroup; ++i) {
+    const Player& one = section.chair(i);
+    count += plays(i) && !one.lifting() && std::fabs(one.goal() - note) < 0.5;
+  }
+  return count;
+}
+
+// Who a key let go leaves over, and to whom a line is handed on.
+void keys_are_handed_on() {
+  const Knobs firsts = {{kPart, 1.0f}, {kSeats, 0.0f}};
+  play(firsts, {on(0.0, 1, 72), on(0.6, 2, 74), off(0.8, 2)}, 1.2);
+  const bool back = wants(4, 72) == 1;
+  // Over a chord that others hold they wait, and then come back to it.
+  std::vector<Event> taps = {on(0.0, 1, 60)};
+  for (int i = 0; i < 8; ++i) taps.push_back(on(0.8 + 0.3 * i, 2 + i, 64)), taps.push_back(off(0.95 + 0.3 * i, 2 + i));
+  play({}, taps, 3.15);
+  const int soon = wants(4, 60);
+  play({}, taps, 4.6);
+  const int later = wants(4, 60);
+  EXPECT(back && soon == 0 && later == 8, SAY("a key held under a passing one gets its players back: %d of the firsts just after, %d a second later", soon, later));
+
+  // A chord let go one key after the other does not run together.
+  play({}, {on(0.0, 1, 60), on(0.01, 2, 64), on(0.02, 3, 67), off(1.0, 3)}, 2.0);
+  EXPECT(wants(4, 60) + wants(4, 64) == 0, "those whose key of a chord is let go rest while the others hold");
+
+  auto line = [](std::vector<float> notes) {
+    std::vector<Event> out;
+    for (int i = 0; i < static_cast<int>(notes.size()); ++i) out.push_back(on(0.5 * i, i + 1, notes[i])), out.push_back(off(0.5 * i + 0.6, i + 1));
+    out.pop_back();
+    return out;
+  };
+  const std::vector<Event> tune = line({67, 69, 71, 72, 71, 69});
+  auto left = [&](int id, float value) {
+    play({}, tune + std::vector<Event>{knob(0.2, id, value)}, 3.4);
+    int sound = 0;
+    for (int i = 0; i < kGroups * kPlayersOfGroup; ++i) sound += plays(i);
+    return sound;
+  };
+  const int part = left(kPart, 1.0f), seats = left(kSeats, 0.0f);
+  play({}, line({40, 43, 45}) + std::vector<Event>{knob(0.2, kBasses, 2.0f)}, 1.9);
+  int resting = 0;
+  for (int i = 0; i < kPlayersOfGroup; ++i) resting += plays(i);
+  EXPECT(part == 8 && seats <= 5 && resting == 0, SAY("who is to play can be changed in a line: %d firsts alone, %d with one each, %d basses at rest", part, seats, resting));
+  play({{kBasses, 1.0f}}, line({40, 43, 45}), 1.9);
+  EXPECT(wants(0, 33) == 8, "basses an octave below stay there when a line goes up");
+
+  // Two keys in one block, the first let go before anybody had it.
+  auto quick = [](bool second) {
+    return play({{kWay, static_cast<float>(kPlucked)}}, second ? std::vector<Event>{on(0.0, 1, 60), off(0.0, 1), on(0.0, 2, 79)} : std::vector<Event>{on(0.0, 1, 60), off(0.0, 1)}, 0.5);
+  };
+  const double alone = tone_level(quick(false).left, midi(60), kRate, 0, at(0.4)), beside = tone_level(quick(true).left, midi(60), kRate, 0, at(0.4));
+  EXPECT(beside > 0.2 * alone, SAY("a key that is let go at once is played beside the next one: %.4f of %.4f", beside, alone));
+
+  int outside = 0;
+  for (float basses : {1.0f, 2.0f}) {
+    for (float chairs : {1.0f, 2.0f}) {
+      const auto who = dealt({{kBasses, basses}, {kSeats, chairs}}, chord(0.0, {36, 43, 48, 52}, 9.0), 0.5);
+      for (int i = 0; i < static_cast<int>(who.size()); ++i) outside += who[i] > 0.0 && who[i] < kKinds[group_of(i)].low;
+    }
+  }
+  EXPECT(outside == 0, SAY("with the basses apart %d players have a note under their lowest string", outside));
+}
+
 // The moment each of them is first heard to bow.
 std::vector<double> starts(const Knobs& knobs, float gain, double before) {
   std::vector<Event> events;
@@ -573,6 +639,7 @@ int main() {
   check_instrument(section, spec);
 
   keys_are_dealt();
+  keys_are_handed_on();
   nobody_starts_together();
   eight_are_not_one_copied();
   bows_are_heard_to_turn();

@@ -20,8 +20,12 @@ namespace string_section {
 // the bow goes, how heavily it lies and where it stands.
 class Strings {
  public:
-  static constexpr int kLine = 4096;
-  static constexpr int kMask = kLine - 1;
+  // Long enough for the lowest bass at 192 kHz. At half that rate and under only half
+  // of a line is gone round, so that no more of it has to stay near at hand.
+  static constexpr int kLine = 8192;
+
+  void set_rate(float rate) { mask_ = (rate > 100000.0f ? kLine : kLine / 2) - 1; }
+  float longest() const { return static_cast<float>(mask_ - 7); }
 
   void silence() {
     for (int p = 0; p < 4; ++p) {
@@ -31,6 +35,9 @@ class Strings {
     loss = stiff_x1 = stiff_y1 = edge = heat = turned_ = z;
     speed = speed_step = weight = weight_step = push = push_step = fade = fade_step = z;
     loss_a = loss_gain = stiff_a = edge_a = nut_step = bridge_step = z;
+    // Nor does a player who has not begun yet keep anything of the note they had before.
+    twist = springs = warm = extra = heats = cools = grain = rough = rub = z;
+    a = both = inverse = four(1.0f);
     nut_delay = old_nut = four(100.0f);
     bridge_delay = four(10.0f);
     write_ = 0;
@@ -55,14 +62,15 @@ class Strings {
          pu = push, fd = fade, tw = turned_;
     Chance chance = hair;
     int at = write_;
+    const int mask = mask_;
     const Four one = four(1.0f), tiny = four(1.0e-20f), zero = four(0.0f);
     for (int i = 0; i < n; ++i) {
-      Four came = read(bridge_, bd, at);
+      Four came = read(bridge_, bd, at, mask);
       ed = came + (ed - came) * edge_a;
       wave[i] = ed;
-      Four x = read(nut_, nd, at);
+      Four x = read(nut_, nd, at, mask);
       if (kFalls) {
-        x += (read(nut_, old_nut, at) - x) * fd;
+        x += (read(nut_, old_nut, at, mask) - x) * fd;
         fd = most(fd - fade_step, zero);
       }
       ls = loss_gain * x + ls * loss_a + tiny;
@@ -80,9 +88,9 @@ class Strings {
       tw += springs * (pull * twist - tw);
       hiss[i] = noise * (slip + rub);
       const Four f = (pull + pu) * a;
-      put(nut_, at, from_bridge + f);
-      put(bridge_, at, from_nut + f);
-      at = (at + 1) & kMask;
+      put(nut_, at, mask, from_bridge + f);
+      put(bridge_, at, mask, from_nut + f);
+      at = (at + 1) & mask;
       v += speed_step;
       w += weight_step;
       nd += nut_step;
@@ -108,11 +116,11 @@ class Strings {
  private:
   // The lines carry their first samples once more behind their end, so that four
   // in a row can be read from anywhere.
-  static Four read(const float (*line)[kLine + 4], Four delay, int at) {
+  static Four read(const float (*line)[kLine + 4], Four delay, int at, int mask) {
 #if defined(__wasm_simd128__)
     const v128_t whole = wasm_i32x4_trunc_sat_f32x4((v128_t)delay);
     const Four t = delay - (Four)wasm_f32x4_convert_i32x4(whole);
-    const v128_t from = wasm_v128_and(wasm_i32x4_sub(wasm_i32x4_splat(at - 2), whole), wasm_i32x4_splat(kMask));
+    const v128_t from = wasm_v128_and(wasm_i32x4_sub(wasm_i32x4_splat(at - 2), whole), wasm_i32x4_splat(mask));
     const Taps y = turned(line[0] + wasm_i32x4_extract_lane(from, 0), line[1] + wasm_i32x4_extract_lane(from, 1), line[2] + wasm_i32x4_extract_lane(from, 2),
                           line[3] + wasm_i32x4_extract_lane(from, 3));
 #else
@@ -122,8 +130,8 @@ class Strings {
       whole[p] = static_cast<int>(delay[p]);
       t[p] = delay[p] - static_cast<float>(whole[p]);
     }
-    const Taps y = turned(line[0] + ((at - 2 - whole[0]) & kMask), line[1] + ((at - 2 - whole[1]) & kMask), line[2] + ((at - 2 - whole[2]) & kMask),
-                          line[3] + ((at - 2 - whole[3]) & kMask));
+    const Taps y = turned(line[0] + ((at - 2 - whole[0]) & mask), line[1] + ((at - 2 - whole[1]) & mask), line[2] + ((at - 2 - whole[2]) & mask),
+                          line[3] + ((at - 2 - whole[3]) & mask));
 #endif
     // y.d is the newest of the four, y.c the one the delay names.
     const Four half = four(0.5f);
@@ -132,7 +140,7 @@ class Strings {
     const Four c3 = half * (y.a - y.d) + four(1.5f) * (y.c - y.b);
     return ((c3 * t + c2) * t + c1) * t + y.c;
   }
-  static void put(float (*line)[kLine + 4], int at, Four x) {
+  static void put(float (*line)[kLine + 4], int at, int mask, Four x) {
 #if defined(__wasm_simd128__)
     wasm_v128_store32_lane(line[0] + at, (v128_t)x, 0);
     wasm_v128_store32_lane(line[1] + at, (v128_t)x, 1);
@@ -142,13 +150,13 @@ class Strings {
     for (int p = 0; p < 4; ++p) line[p][at] = x[p];
 #endif
     if (at < 4) {
-      for (int p = 0; p < 4; ++p) line[p][kLine + at] = x[p];
+      for (int p = 0; p < 4; ++p) line[p][mask + 1 + at] = x[p];
     }
   }
 
   float nut_[4][kLine + 4] = {}, bridge_[4][kLine + 4] = {};
   Four loss = {}, stiff_x1 = {}, stiff_y1 = {}, edge = {}, heat = {}, turned_ = {};
-  int write_ = 0;
+  int write_ = 0, mask_ = kLine / 2 - 1;
 };
 
 // The wood of four instruments, no two alike: a few low resonances of its own for

@@ -13,6 +13,7 @@ class Row {
   void init(int group, int number, float rate) {
     group_ = group;
     rate_ = rate;
+    strings_.set_rate(rate);
     Rng rng;
     rng.seed(0x51E7u + 977u * static_cast<uint32_t>(group * kRowsOfGroup + number));
     const Kind& kind = kKinds[group];
@@ -52,7 +53,7 @@ class Row {
   void clear() {
     strings_.silence();
     wood_.silence();
-    round_ = was_ = hair_ = four(0.0f);
+    round_ = was_ = hair_ = hoarse_ = four(0.0f);
     gain_ = sharp_ = rasp_ = gain_to_ = sharp_to_ = rasp_to_ = four(0.0f);
     re_ = im_ = last_re_ = last_im_ = four(0.0f);
     phase_re_ = four(1.0f);
@@ -61,7 +62,7 @@ class Row {
       listened_[p] = 0.0f;
       heard_[p] = 0;
     }
-    seen_ = 0.0f;
+    seen_ = peak_ = 0.0f;
     clean_ = true;
   }
 

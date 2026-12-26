@@ -25,6 +25,7 @@ inline void StringSection::init(float sample_rate) {
   live_ = false;
   dealt_ = true;
   again_ = false;
+  returns_in_ = 0.0f;
   slept_ = true;
   muted_ = -1.0f;
   idle_.reset(rate, 0.3f);
@@ -90,6 +91,7 @@ inline void StringSection::wake() {
   usual_ = 0.0f;
   last_on_ = now_ - static_cast<long>(sample_rate());
   again_ = false;
+  returns_in_ = 0.0f;
   for (int g = 0; g < kGroups; ++g) {
     middle_[g] = 0.0f;
     ways_[g] = -1.0f;
@@ -106,6 +108,10 @@ inline void StringSection::wake() {
 
 inline void StringSection::control() {
   using namespace string_section;
+  if (returns_in_ > 0.0f) {
+    returns_in_ -= dt_;
+    if (returns_in_ <= 0.0f) dealt_ = false;
+  }
   deal();
   stage_.step();
   if (again_) begin_again();
