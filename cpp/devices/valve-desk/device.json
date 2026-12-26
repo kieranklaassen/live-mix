@@ -19,6 +19,11 @@
       "name": "Supply sag",
       "unit": "dB",
       "display": true
+    },
+    {
+      "key": "lean",
+      "name": "Valves filled",
+      "display": true
     }
   ],
   "params": [

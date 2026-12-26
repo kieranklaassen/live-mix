@@ -94,6 +94,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     tolerance_ = kit::strip_tolerance(static_cast<int>(kParamDefault[kStrip]));
     hiss_db_ = -120.0f;
     own_hiss(true);
+    level_fall_ = std::exp(-1.0f / (0.12f * sr));
+    lean_ = 0.0f;
     clock_.reset(kControlPeriod);
     idle_.reset(sr, kHoldSeconds);
     for (int id = 0; id < kNumParams; ++id) apply(id);
@@ -130,10 +132,12 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       const float sag = supply_.process(l, r, all_.in, give_.next() * all_.share);
       const double slide = slide_.next() * all_.share;
       bool first = true;
+      float most = 0.0f;
       twice_.process(&l, &r, [&](float* a, float* b) {
         float low, right_low;
         if (at_input_.in != 0.0f) {
           input_load_.take(a, b, &low, &right_low);
+          most = larger(most, low, right_low, at_input_.in);
           input_.process(&low, &right_low, at_input_);
           input_load_.give(low, right_low, a, b);
         }
@@ -149,6 +153,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
           sliding_.process(a, b, all_, slide, first);
           if (at_sum_.in != 0.0f) bleed_.process(a, b, at_sum_);
           load_.take(a, b, &low, &right_low);
+          most = larger(most, low, right_low, all_.in);
           fader_.process(&low, &right_low, at_fader_);
           adding_.process(&low, &right_low, at_sum_);
           load_.give(low, right_low, a, b);
@@ -158,6 +163,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
         *b *= sag;
         iron_.process(a, b, at_iron_);
       });
+      most *= 1.0f / kRail;
+      lean_ = most > lean_ ? most : settle_to_zero(lean_ * level_fall_);
 
       const float output = output_.next() * (1.0f + all_.share * lift_.next());
       l *= output * (1.0f + all_.share * own_gain_[0].next());
@@ -174,13 +181,14 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   }
 
   // 0: by how much the sliding valves hold the sound down now, in dB, the
-  // side that is held more. 1: by how much the supply gives way, in dB. Both
-  // are 0 at rest.
+  // side that is held more. 1: by how much the supply gives way, in dB. 2: how
+  // near the lows came to the rail of a valve a moment ago (1 is there; it
+  // bends from the first volt on). All are 0 at rest.
   float meter(int index) const {
     if (idle_.asleep()) return 0.0f;
     if (index == 0) return -kit::gain_to_db(kit::min(sliding_.gain(0), sliding_.gain(1)));
     if (index == 1) return -kit::gain_to_db(supply_.gain());
-    return 0.0f;
+    return index == 2 ? lean_ : 0.0f;
   }
 
  private:
@@ -201,10 +209,16 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   // The input valve has more room than the others: it is the one the gain
   // stands in front of.
   static constexpr float kInputDrive = 0.7f;
+  // Where a channel's valves stop, in full scale.
+  static constexpr float kRail = 2.4f;
 
   static float guard(float x) {
     if (x >= -kCeiling && x <= kCeiling) return x;
     return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
+  }
+  // The most a valve was handed so far, for a reading.
+  static float larger(float most, float left, float right, float in) {
+    return kit::max(most, in * kit::max(std::fabs(left), std::fabs(right)));
   }
   static float low_hz(int choice) { return choice == 0 ? 30.0f : choice == 1 ? 60.0f : 100.0f; }
   static float air_hz(int choice) { return choice == 0 ? 8000.0f : choice == 1 ? 12000.0f : 16000.0f; }
@@ -319,6 +333,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     lows_.reset();
     air_of_.reset();
     for (kit::Hiss& side : hiss_) side.reset();
+    lean_ = 0.0f;
     resting_ = true;
   }
 
@@ -361,7 +376,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     const float at_sum = where_.value;
     const float lop = std::pow(glow_.value, 1.6f);
     kit::StageSpec valve;
-    const float rail = 2.4f + 0.4f * kit::min(2.0f * at_sum, 1.0f);
+    const float rail = kRail + 0.4f * kit::min(2.0f * at_sum, 1.0f);
     valve.up = rail - 0.3f * lop, valve.down = rail + 0.3f * lop, valve.knee = 1.0f;
     valve.shift = 1.0f, valve.conduct = 0.35f, valve.recover = 0.1f;
     // The two stages of a place share the second harmonic between them. On
@@ -439,6 +454,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   kit::ControlClock clock_;
   kit::IdleGate idle_;
   bool air_on_ = false, hissing_ = false, turned_ = true, resting_ = true;
+  float lean_ = 0.0f, level_fall_ = 0.0f;
 };
 
 }  // namespace livemix

@@ -193,6 +193,7 @@ export type ValveDeskParamName = keyof typeof VALVE_DESK_PARAMS
 export const VALVE_DESK_METERS = {
   softening: { id: 0, name: 'Softening', unit: 'dB' },
   supply: { id: 1, name: 'Supply sag', unit: 'dB', display: true },
+  lean: { id: 2, name: 'Valves filled', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const VALVE_DESK_DEVICE = defineWasmDevice({
