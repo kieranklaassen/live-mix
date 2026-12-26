@@ -238,7 +238,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike.',
+      'How far the strength of a key reaches: a soft one is hardly a breath, a hard one all the bow there is. At none every key is alike.',
   },
   hand: {
     id: 21,
@@ -388,6 +388,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       touch: 0.85,
       release: 0.22,
       place: 0.5,
+      volume: -10,
     },
     'Village fiddle': {
       wood: 1,
@@ -403,7 +404,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       place: 0.56,
       release: 0.14,
       hand: 0.45,
-      volume: -12.5,
+      volume: -13.5,
     },
     'Glass at the bridge': {
       place: 1,
@@ -414,7 +415,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       release: 0.7,
       room: 0.42,
       hand: 0.45,
-      volume: -10,
+      volume: -11,
     },
     'Over the board': {
       place: 0,
@@ -425,7 +426,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       vibratoDelay: 0.5,
       release: 0.6,
       room: 0.36,
-      volume: -14.5,
+      volume: -12.5,
     },
     'Practice mute': {
       mute: 1,
@@ -436,7 +437,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       rosin: 0.12,
       release: 0.6,
       room: 0.3,
-      volume: -13,
+      volume: -11,
     },
     'Plucked, dry': {
       stroke: 4,
@@ -478,7 +479,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       release: 1.1,
       room: 0.45,
       rosin: 0.6,
-      volume: -6.5,
+      volume: -8,
     },
     'Dark on the low': {
       wood: 2,
@@ -490,7 +491,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       slide: 0.5,
       attack: 0.16,
       speed: 0.56,
-      volume: -10.5,
+      volume: -10,
     },
     'Thrown bow': { stroke: 2, strokeRate: 8, leftHand: 2, press: 0.52, release: 0.7, room: 0.25 },
     'Short and firm': {
@@ -502,7 +503,7 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       room: 0.2,
       place: 0.55,
       wood: 1,
-      volume: -7,
+      volume: -7.5,
     },
     'Whistling harmonics': {
       leftHand: 3,
@@ -512,7 +513,6 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       sympathy: 0.8,
       room: 0.5,
       press: 0.44,
-      volume: -13.5,
     },
     'Drone of two': {
       leftHand: 2,
@@ -526,7 +526,6 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
       place: 0.32,
       rosin: 0.55,
       room: 0.4,
-      volume: -10.5,
     },
   },
 })

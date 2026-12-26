@@ -23,7 +23,7 @@ constexpr bowed::Instrument a_violin() {
   it.turns_soft = 5.6f, it.turns_loud = 2.1f;
   it.soft_far = 20.6f, it.loud_far = 3.3f, it.leans_press = 0.1f, it.leans_roll = 1.0f;
   it.touches = 0.052f, it.touches_more = 9.0f, it.rings = 4.0f, it.springs = true;
-  it.moves = 0.65f, it.rustles = 1.2f, it.opens = 0.6f, it.sways_least = 0.5f, it.roll_floats = 1.7f;
+  it.moves = 0.65f, it.rustles = 1.2f, it.opens = 0.6f, it.settles = 6.0f, it.sways_least = 0.5f, it.roll_floats = 1.7f;
   it.plain_edge = 24.0f, it.thins = 0.75f, it.pads = 0.5f;
 
   it.spans = 5.0f, it.easy_up = 10.0f, it.board_up = 30.0f, it.high_costs = 0.9f, it.high_costs_top = 0.05f, it.open_costs = 32.0f;
@@ -49,7 +49,7 @@ constexpr bowed::Instrument a_violin() {
   it.low_q = 12.0f, it.low_q_more = 2.0f, it.space = 18.0f, it.space_more = 0.009f;
   it.crowd_q = 46.0f, it.crowd_q_loose = 24.0f, it.crowd_q_more = 0.005f, it.crowd_uneven = 5.0f;
   const float at[] = {120.0f, 196.0f, 240.0f, 290.0f, 400.0f, 560.0f, 840.0f, 1250.0f, 1750.0f, 2350.0f, 3050.0f, 3900.0f, 5100.0f, 9000.0f};
-  const float db[] = {-40.0f, -22.0f, -9.0f, -3.3f, -4.3f, -0.4f, 0.1f, -15.5f, -17.0f, -9.5f, -3.8f, -5.0f, -8.0f, -14.0f};
+  const float db[] = {-40.0f, -22.0f, -9.0f, -3.3f, -4.3f, -0.4f, -0.3f, -18.5f, -19.0f, -11.0f, -4.3f, -5.0f, -8.0f, -14.0f};
   for (int k = 0; k < bowed::Instrument::kOutline; ++k) it.outline_hz[k] = at[k], it.outline_db[k] = db[k];
   it.woods = 3, it.tilts_low = 420.0f, it.tilts_high = 2000.0f;
   it.wood[0] = {1.0f, 0x0F1DD1u, 0.0f, 0.0f, 0.0f};
@@ -64,21 +64,21 @@ constexpr bowed::Instrument a_violin() {
   it.heard_from = 180.0f, it.heard_to = 9000.0f, it.learnt_hz = 195.998f;
   // One row for each wood.
   const float learnt[3][49] = {
-      {-6.0f, -3.0f, -1.7f, -2.8f, -1.1f, -1.5f, 2.5f, -0.4f, -3.3f, -2.9f, -1.9f, 0.3f,
-       -3.0f, -1.1f, 0.3f, -2.8f, -2.9f, -1.4f, 2.3f, -2.3f, -3.7f, -2.8f, -1.5f, 1.0f,
-       -4.5f, -1.1f, -2.5f, -4.8f, -9.2f, -3.4f, -6.1f, -3.0f, -9.6f, -6.2f, -3.9f, -5.4f,
-       -3.4f, -4.9f, -4.8f, -5.1f, -6.6f, -6.0f, -8.3f, -2.5f, -11.7f, -6.3f, -2.4f, -9.9f,
-       -2.1f},
-      {-6.8f, -5.0f, -3.0f, -0.6f, -2.6f, -3.9f, -1.1f, 0.1f, -2.2f, -3.0f, -2.6f, -1.7f,
-       -4.8f, -3.8f, -2.3f, 0.7f, -2.9f, -3.9f, -1.0f, -2.6f, -4.2f, -2.0f, -3.3f, -2.0f,
-       -5.3f, -7.4f, -4.7f, -0.6f, -8.0f, -6.2f, -2.2f, -7.0f, -6.0f, -7.2f, -7.1f, -4.0f,
-       -9.9f, -7.1f, -5.9f, -4.6f, -12.1f, -8.7f, -5.8f, -9.2f, -9.8f, -8.5f, -7.6f, -5.4f,
+      {-5.9f, -2.9f, -1.5f, -2.6f, -1.0f, -1.3f, 2.7f, -0.3f, -3.1f, -2.8f, -1.8f, 0.4f,
+       -2.9f, -1.1f, 0.5f, -2.7f, -2.8f, -1.3f, 2.5f, -2.3f, -3.7f, -2.8f, -1.3f, 1.1f,
+       -4.3f, -1.2f, -2.4f, -4.8f, -9.9f, -3.3f, -5.8f, -3.1f, -8.9f, -6.2f, -3.7f, -5.3f,
+       -3.0f, -5.2f, -4.9f, -5.6f, -7.1f, -6.0f, -7.5f, -1.9f, -10.5f, -6.2f, -2.3f, -9.7f,
+       -2.0f},
+      {-6.5f, -4.8f, -2.9f, -0.4f, -2.4f, -3.7f, -0.9f, 0.4f, -2.1f, -2.8f, -2.5f, -1.7f,
+       -4.6f, -3.7f, -2.2f, 0.9f, -2.8f, -3.8f, -1.0f, -2.4f, -4.2f, -1.9f, -3.2f, -2.0f,
+       -5.1f, -7.2f, -4.7f, -0.6f, -7.9f, -6.9f, -2.4f, -6.9f, -6.5f, -7.5f, -7.0f, -4.1f,
+       -9.4f, -7.0f, -6.2f, -4.9f, -12.2f, -9.5f, -5.4f, -9.4f, -10.0f, -8.6f, -7.6f, -5.7f,
        -8.7f},
-      {-5.4f, -1.1f, -1.3f, 0.6f, -1.4f, 2.7f, 0.3f, -1.4f, -1.1f, -0.9f, 1.6f, -2.7f,
-       -1.7f, -0.1f, -0.1f, -1.3f, -1.2f, 3.2f, -2.3f, -3.9f, -0.6f, -0.7f, 3.8f, -4.6f,
-       -2.2f, -3.2f, -1.1f, -4.0f, -3.2f, -1.8f, -5.6f, -4.9f, -2.2f, 1.1f, 0.1f, -9.1f,
-       -6.3f, -8.1f, -1.4f, -0.2f, -0.9f, -3.4f, -4.8f, 0.6f, -2.8f, -6.5f, -0.3f, -13.8f,
-       -7.9f}};
+      {-5.2f, -1.0f, -1.3f, 0.7f, -1.2f, 2.8f, 0.5f, -1.2f, -0.9f, -0.8f, 1.7f, -2.6f,
+       -1.6f, 0.0f, -0.1f, -1.2f, -1.0f, 3.3f, -2.2f, -3.8f, -0.6f, -0.7f, 3.9f, -4.4f,
+       -2.2f, -3.0f, -1.0f, -3.9f, -3.0f, -1.8f, -5.8f, -3.9f, -2.2f, 0.0f, 0.2f, -7.8f,
+       -6.1f, -7.6f, -1.7f, -0.4f, -1.1f, -2.9f, -3.8f, 0.9f, -2.5f, -6.1f, -0.4f, -13.6f,
+       -7.8f}};
   it.learnt_count = 49;
   for (int w = 0; w < it.woods; ++w) {
     for (int k = 0; k < it.learnt_count; ++k) it.wood[w].learnt[k] = learnt[w][k];

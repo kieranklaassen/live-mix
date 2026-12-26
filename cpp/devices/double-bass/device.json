@@ -568,7 +568,7 @@
       "min": 0,
       "max": 1,
       "default": 0.7,
-      "description": "How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike."
+      "description": "How far the strength of a key reaches: a soft one is hardly a breath, a hard one all the bow there is. At none every key is alike."
     },
     {
       "key": "hand",
@@ -605,7 +605,7 @@
       "sympathy": 0.2,
       "vibrato": 0.25,
       "room": 0.12,
-      "volume": -6.0
+      "volume": -5.0
     },
     "Long warm pluck": {
       "stroke": 4,
@@ -617,7 +617,7 @@
       "vibratoDelay": 0.08,
       "room": 0.35,
       "wood": 2,
-      "volume": -6.0
+      "volume": -4.0
     },
     "Snap near the end": {
       "stroke": 4,
@@ -628,7 +628,7 @@
       "vibrato": 0.1,
       "room": 0.1,
       "wood": 1,
-      "volume": -13.0
+      "volume": -10.5
     },
     "Foundation": {
       "vibrato": 0.06,
@@ -639,7 +639,8 @@
       "place": 0.32,
       "speed": 0.42,
       "release": 0.4,
-      "room": 0.18
+      "room": 0.18,
+      "volume": -8.0
     },
     "Low drone": {
       "leftHand": 2,
@@ -654,7 +655,7 @@
       "place": 0.2,
       "wood": 2,
       "room": 0.44,
-      "volume": -8.0
+      "volume": -7.5
     },
     "High solo song": {
       "string": 4,
@@ -666,8 +667,7 @@
       "press": 0.58,
       "attack": 0.12,
       "room": 0.34,
-      "place": 0.45,
-      "volume": -10.5
+      "place": 0.45
     },
     "Chamber bass": {
       "wood": 1,
@@ -677,7 +677,8 @@
       "release": 0.26,
       "swell": 0.35,
       "room": 0.12,
-      "slide": 0.2
+      "slide": 0.2,
+      "volume": -8.0
     },
     "Gravel": {
       "rosin": 1,
@@ -689,7 +690,7 @@
       "swell": 0.15,
       "room": 0.08,
       "leftHand": 1,
-      "volume": 0.0
+      "volume": 2.5
     },
     "Iron at the bridge": {
       "place": 1,
@@ -699,7 +700,8 @@
       "vibrato": 0,
       "release": 1,
       "room": 0.46,
-      "hand": 0.5
+      "hand": 0.5,
+      "volume": -12.5
     },
     "Fog over the board": {
       "place": 0,
@@ -709,7 +711,7 @@
       "vibrato": 0.12,
       "release": 1.1,
       "room": 0.42,
-      "volume": -10.0
+      "volume": -12.0
     },
     "Muted night": {
       "mute": 0.8,
@@ -720,7 +722,7 @@
       "release": 1,
       "wood": 2,
       "room": 0.3,
-      "volume": -10.5
+      "volume": -7.0
     },
     "Thunder tremolo": {
       "stroke": 3,
@@ -737,7 +739,8 @@
       "leftHand": 2,
       "press": 0.56,
       "release": 1,
-      "room": 0.22
+      "room": 0.22,
+      "volume": -7.5
     },
     "Short march": {
       "stroke": 1,
@@ -747,7 +750,7 @@
       "release": 0.3,
       "room": 0.14,
       "rosin": 0.55,
-      "volume": -4.5
+      "volume": -3.5
     },
     "Far harmonics": {
       "leftHand": 3,
@@ -757,7 +760,7 @@
       "sympathy": 0.9,
       "room": 0.52,
       "press": 0.44,
-      "volume": -3.5
+      "volume": -3.0
     }
   },
   "origin": {

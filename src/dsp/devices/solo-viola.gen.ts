@@ -238,7 +238,7 @@ export const SOLO_VIOLA_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike.',
+      'How far the strength of a key reaches: a soft one is hardly a breath, a hard one all the bow there is. At none every key is alike.',
   },
   hand: {
     id: 21,
@@ -362,7 +362,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
   name: 'Solo Viola',
   category: 'instrument',
   description:
-    'One viola and one player: a box that is small for its strings, so the low ones are veiled and dark and the top one speaks a little through the nose.',
+    'One viola and one player: a box that is small for its strings, so the low ones are veiled and dark and the top one is clear and slender.',
   fingers: true,
   experimental: true,
   presets: {
@@ -377,7 +377,6 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       touch: 0.85,
       release: 0.28,
       rosin: 0.2,
-      volume: -7,
     },
     'Autumn song': {
       wood: 2,
@@ -399,6 +398,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       attack: 0.2,
       release: 0.7,
       speed: 0.5,
+      volume: -10.5,
     },
     'Plain and old': {
       vibrato: 0,
@@ -411,7 +411,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       room: 0.1,
       wood: 1,
       sympathy: 0.8,
-      volume: -10,
+      volume: -10.5,
     },
     'Near the bridge': {
       place: 0.8,
@@ -421,7 +421,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       attack: 0.1,
       release: 0.4,
       room: 0.24,
-      volume: -11,
+      volume: -7,
     },
     'Broken glass': {
       place: 1,
@@ -432,7 +432,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       release: 1,
       room: 0.5,
       hand: 0.5,
-      volume: -10,
+      volume: -4,
     },
     'Breath on the board': {
       place: 0,
@@ -442,7 +442,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       vibrato: 0.15,
       release: 0.9,
       room: 0.4,
-      volume: -10.5,
+      volume: -12.5,
     },
     'Lullaby with a mute': {
       mute: 0.7,
@@ -476,7 +476,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       wood: 1,
       attack: 0.02,
       vibrato: 0.1,
-      volume: -11,
+      volume: -6,
     },
     Shiver: {
       stroke: 3,
@@ -487,7 +487,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       mute: 0.35,
       room: 0.45,
       release: 0.35,
-      volume: -6,
+      volume: -6.5,
     },
     'Thrown bow': {
       stroke: 2,
@@ -496,7 +496,6 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       press: 0.54,
       release: 0.8,
       room: 0.24,
-      volume: -6.5,
     },
     'Dry short bows': {
       stroke: 1,
@@ -507,7 +506,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       room: 0.06,
       rosin: 0.6,
       place: 0.56,
-      volume: -3.5,
+      volume: -5,
     },
     'Pale harmonics': {
       leftHand: 3,
@@ -517,7 +516,7 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       sympathy: 0.9,
       room: 0.52,
       press: 0.42,
-      volume: -12.5,
+      volume: -11.5,
     },
     'Open drone': {
       leftHand: 2,
@@ -531,14 +530,13 @@ export const SOLO_VIOLA_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLA_DEVICE, {
       place: 0.24,
       rosin: 0.6,
       room: 0.42,
-      volume: -10,
     },
   },
 })
 
 export type SoloViola = WasmDevice<typeof SOLO_VIOLA_PARAMS>
 
-/** One viola and one player: a box that is small for its strings, so the low ones are veiled and dark and the top one speaks a little through the nose. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
+/** One viola and one player: a box that is small for its strings, so the low ones are veiled and dark and the top one is clear and slender. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
 export function createSoloViola(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof SOLO_VIOLA_PARAMS> = {},

@@ -136,6 +136,7 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
     bool plucked = false;   // the last hand on it was a finger and not a bow
     float light = 0.0f;     // how lightly the finger touches it: 1 on the string's own nodes, less over a stop
     float rasp = 0.0f, rasp_step = 0.0f;  // the hair's own noise
+    float settling = 0.0f;                // and its low part while the string settles
     float hang = 0.0f, hang_step = 0.0f;  // how firmly it hangs on the bridge
     float ear_time = 0.0f;
     float evened = 1.0f, evened_to = 1.0f, evened_for = 0.0f;  // what the player gives a note the wood answers badly
@@ -208,6 +209,7 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
   float dull_a_[kStrings] = {};
   float scrape_ = 0.0f, scrape_a_ = 0.4f, grit_ = 1.0f;
   float rumble_ = 0.0f, rumble_a_ = 0.03f;
+  float breath_ = 0.0f, breath_a_ = 0.03f;
   float loud_ = 0.0f, loud_up_ = 0.01f, loud_down_ = 1.0e-4f;
   float rough_ = 0.0f, rough_a_ = 0.2f, roughness_ = 0.1f;
   float lowest_hz_ = 26.0f;

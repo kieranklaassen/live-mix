@@ -20,6 +20,7 @@ inline void Bowed<Of>::init(float sample_rate) {
   for (int v = 0; v < kStrings; ++v) dull_a_[v] = std::exp(-kit::kTwoPi * Of::kIs.strings[v].round / inner_rate_);
   scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
   rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * Of::kIs.rumble_hz / inner_rate_);
+  breath_a_ = 1.0f - std::exp(-kit::kTwoPi * 600.0f / inner_rate_);
   rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 105.0f / inner_rate_);
   loud_up_ = 1.0f - std::exp(-1.0f / (0.0005f * rate));
   loud_down_ = 1.0f - std::exp(-1.0f / (0.25f * rate));
@@ -168,8 +169,8 @@ inline void Bowed<Of>::wake() {
     voice.level = voice.seen = voice.bowed = voice.ear_time = 0.0f;
     voice.place = 0.1f;
     voice.speed = voice.speed_step = voice.weight = voice.weight_step = 0.0f;
-    rough_ = scrape_ = rumble_ = 0.0f;
-    voice.rasp = voice.rasp_step = 0.0f;
+    rough_ = scrape_ = rumble_ = breath_ = 0.0f;
+    voice.rasp = voice.rasp_step = voice.settling = 0.0f;
     voice.sharp = voice.sharp_step = voice.dull = voice.thin = 0.0f;
     voice.gain = voice.gain_step = voice.hang = voice.hang_step = 0.0f;
     voice.runs = false;
@@ -400,6 +401,7 @@ inline void Bowed<Of>::step_voice(int v) {
   const float rasp = Of::kIs.rasp * grit_ * std::sqrt(moving) * (0.4f + 6.0f * moving) * voice.arm.scratch() * evened * grain_scale_ * std::sqrt(voice.arm.quiet()) * (1.0f + 0.8f * voice.light) *
                      (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f)) * std::exp2(Of::kIs.rasp_climbs * std::log2(hz / Of::kIs.strings[0].open_hz));
   voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
+  voice.settling = Of::kIs.rumble * rasp / kit::max(voice.arm.scratch(), 0.1f) * voice.arm.settling();
   voice.sharp_step = (sharp - voice.sharp) * n * (voice.arm.blends() ? 0.022f : 0.2f);
   voice.thin += ((plucked || voice.free ? 0.0f : Of::kIs.thins * kit::max(0.0f, knob - 0.6f) * 2.5f) - voice.thin) * 0.2f;
   const float hang = voice.free ? 2.2f * sympathy * (0.15f + 0.85f * sympathy) : 1.0f;
@@ -450,7 +452,7 @@ inline void Bowed<Of>::process(int frames) {
         }
         const float speed = bridge_.move(pull, load);
         const float grain = hair_.bipolar();
-        float rasp = 0.0f;
+        float rasp = 0.0f, breath = 0.0f;
         rough_ += (grain - rough_) * rough_a_;
         const float hiss = rough_ * roughness_;
         for (int v = 0; v < kStrings; ++v) {
@@ -460,11 +462,16 @@ inline void Bowed<Of>::process(int frames) {
           if (voice.pull.left > 0) push = pulled(voice.pull, &flesh);
           voice.string.tick(speed * voice.hang, voice.speed, voice.weight, push, flesh, grain * voice.arm.scratch(), hiss * voice.speed);
           rasp += voice.rasp * (0.15f + 2.7f * voice.string.slides());
+          breath += voice.settling;
         }
         // The hair goes by with a noise of its own, louder while the string slips.
         rumble_ += (grain - rumble_) * rumble_a_;
         scrape_ += (rasp * (grain + Of::kIs.rumble * rumble_) - scrape_) * scrape_a_;
         inner[k] = out + scrape_;
+        if (Of::kIs.settles > 0.0f) {
+          breath_ += (breath * rumble_ - breath_) * breath_a_;
+          inner[k] += breath_;
+        }
       }
       for (int v = 0; v < kStrings; ++v) {
         Voice& voice = voices_[v];

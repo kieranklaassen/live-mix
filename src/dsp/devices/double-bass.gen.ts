@@ -238,7 +238,7 @@ export const DOUBLE_BASS_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike.',
+      'How far the strength of a key reaches: a soft one is hardly a breath, a hard one all the bow there is. At none every key is alike.',
   },
   hand: {
     id: 21,
@@ -375,7 +375,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       sympathy: 0.2,
       vibrato: 0.25,
       room: 0.12,
-      volume: -6,
+      volume: -5,
     },
     'Long warm pluck': {
       stroke: 4,
@@ -387,7 +387,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       vibratoDelay: 0.08,
       room: 0.35,
       wood: 2,
-      volume: -6,
+      volume: -4,
     },
     'Snap near the end': {
       stroke: 4,
@@ -398,7 +398,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       vibrato: 0.1,
       room: 0.1,
       wood: 1,
-      volume: -13,
+      volume: -10.5,
     },
     Foundation: {
       vibrato: 0.06,
@@ -410,6 +410,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       speed: 0.42,
       release: 0.4,
       room: 0.18,
+      volume: -8,
     },
     'Low drone': {
       leftHand: 2,
@@ -424,7 +425,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       place: 0.2,
       wood: 2,
       room: 0.44,
-      volume: -8,
+      volume: -7.5,
     },
     'High solo song': {
       string: 4,
@@ -437,7 +438,6 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       attack: 0.12,
       room: 0.34,
       place: 0.45,
-      volume: -10.5,
     },
     'Chamber bass': {
       wood: 1,
@@ -448,6 +448,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       swell: 0.35,
       room: 0.12,
       slide: 0.2,
+      volume: -8,
     },
     Gravel: {
       rosin: 1,
@@ -459,7 +460,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       swell: 0.15,
       room: 0.08,
       leftHand: 1,
-      volume: 0,
+      volume: 2.5,
     },
     'Iron at the bridge': {
       place: 1,
@@ -470,6 +471,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       release: 1,
       room: 0.46,
       hand: 0.5,
+      volume: -12.5,
     },
     'Fog over the board': {
       place: 0,
@@ -479,7 +481,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       vibrato: 0.12,
       release: 1.1,
       room: 0.42,
-      volume: -10,
+      volume: -12,
     },
     'Muted night': {
       mute: 0.8,
@@ -490,7 +492,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       release: 1,
       wood: 2,
       room: 0.3,
-      volume: -10.5,
+      volume: -7,
     },
     'Thunder tremolo': {
       stroke: 3,
@@ -501,7 +503,15 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       release: 0.5,
       room: 0.46,
     },
-    'Thrown bow': { stroke: 2, strokeRate: 6, leftHand: 2, press: 0.56, release: 1, room: 0.22 },
+    'Thrown bow': {
+      stroke: 2,
+      strokeRate: 6,
+      leftHand: 2,
+      press: 0.56,
+      release: 1,
+      room: 0.22,
+      volume: -7.5,
+    },
     'Short march': {
       stroke: 1,
       leftHand: 2,
@@ -510,7 +520,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       release: 0.3,
       room: 0.14,
       rosin: 0.55,
-      volume: -4.5,
+      volume: -3.5,
     },
     'Far harmonics': {
       leftHand: 3,
@@ -520,7 +530,7 @@ export const DOUBLE_BASS_DESCRIPTOR = wasmDeviceDescriptor(DOUBLE_BASS_DEVICE, {
       sympathy: 0.9,
       room: 0.52,
       press: 0.44,
-      volume: -3.5,
+      volume: -3,
     },
   },
 })

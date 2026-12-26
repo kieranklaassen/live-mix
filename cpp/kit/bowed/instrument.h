@@ -83,6 +83,7 @@ struct Instrument {
   // how many semitones) it rolls narrower and slower.
   float roll = 0.0f, roll_low = 0.0f, roll_low_span = 1.0f, roll_narrows = 0.0f, roll_slows = 0.0f;
   float rustles = 0.0f;      // how much of the hair is heard where any note of its own begins
+  float settles = 0.0f;      // and how much of it is heard for a while where a joined one does
   float roll_floats = 1.0f;  // how unlike the last each turn of it comes
   // What a bow takes off the pitch: cents, more for each hertz, less under a note.
   float flat = 0.0f, flat_hz = 0.0f, flat_low = 0.0f, flat_low_note = 0.0f;

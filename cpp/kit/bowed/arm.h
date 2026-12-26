@@ -181,6 +181,8 @@ class RightArm {
   float speed() const { return speed_; }
   float weight() const { return weight_; }
   // While a joined note takes its place: all of it is there at once.
+  // How far the string still is from running smoothly after another note of the same bow.
+  float settling() const { return settling_; }
   bool slurred() const { return slurred_ && note_ < 0.08f; }
   // A joined note takes on its own colour little by little.
   bool blends() const { return slurred_ && note_ < 0.2f; }
@@ -271,6 +273,12 @@ class RightArm {
                (1.0f + noise_ * smooth_step(t * 120.0f) * (1.0f - smooth_step((t - 0.02f) * 16.0f)));
     // The hair is heard to take hold, however softly.
     if (ask.is->rustles > 0.0f && stroke_ == kLong && !joined_) scratch_ += ask.is->rustles * dig_ * (0.6f + strength_) * std::exp(-max(since_ - 0.02f, 0.0f) * 14.0f);
+    // On a string that has just been given another length it takes a while to run smoothly again.
+    settling_ = 0.0f;
+    if (ask.is->settles > 0.0f && stroke_ == kLong && (joined_ || slurred_)) {
+      settling_ = ask.is->settles * smooth_step(t * 12.0f) * std::exp(-t * 4.0f);
+      scratch_ += 0.12f * settling_;
+    }
     if (!turning_) caught_ -= caught_ * min(1.0f, dt * 22.0f);
     changing_ -= changing_ * min(1.0f, dt * (t < 0.008f ? 0.0f : 55.0f));
     own_ += (own_to_ - own_) * min(1.0f, dt * (slurred() ? 90.0f : 12.0f));
@@ -632,6 +640,7 @@ class RightArm {
   float turns_at_ = 1.0f, eased_ = 0.3f, caught_ = 0.0f, lasts_ = 1.0f;  // when it turns next, the bite of that, and how long a stroke is against the usual
   bool springs_ = false, sprung_ = false, stopped_ = false;
   float slows_ = 1.0f, turns_least_ = 0.027f, heals_ = 0.03f;
+  float settling_ = 0.0f;
   bool slurred_ = false;     // it goes on from the note before
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;
