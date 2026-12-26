@@ -198,8 +198,8 @@ void turns_of_the_bow() {
   std::vector<double> off;
   for (float rate : {5.0f, 8.5f, 12.0f})
     for (float note : {43.0f, 50.0f, 57.0f, 64.0f, 71.0f}) {
-      const Stereo s = play(with(kStill, {{kStroke, kTremolo}, {kStrokeRate, rate}}), {on(0.0, 1, note)}, 1.6);
-      off.push_back(pitch_of(s.left, midi(note), 0.4, 1.5));
+      const Stereo s = play(with(kStill, {{kStroke, kTremolo}, {kStrokeRate, rate}}), {on(0.0, 1, note)}, 4.4);
+      off.push_back(pitch_of(s.left, midi(note), 0.4, 4.3));
     }
   std::sort(off.begin(), off.end());
   EXPECT(off.front() > -12.0 && off.back() < 12.0 && std::fabs(middle(off)) < 4.0, SAY("a trembling bow is %.1f to %.1f cents off, %.1f in the middle", off.front(), off.back(), middle(off)));
@@ -364,11 +364,11 @@ void levels_are_kept() {
   }
   EXPECT(least > -24.0 && most < -8.0, SAY("one note peaks between %.1f and %.1f dB", least, most));
   EXPECT(high - low < 5.0, SAY("the notes of one touch lie within %.1f dB", high - low));
-  // A key's strength is the bow's, and changes more than the level.
+  // A key's strength is the bow's: it is loud or soft, and hardly another colour.
   const Stereo soft = play(kStill, {on(0.0, 1, 50.0f, 0.3f)}, 1.5), hard = play(kStill, {on(0.0, 1, 50.0f, 1.0f)}, 1.5);
   const double louder = level(hard.left, 0.5, 1.4) - level(soft.left, 0.5, 1.4);
   const double colour = apart(partials(soft.left, midi(50.0f), 0.5, 1.4, 20), partials(hard.left, midi(50.0f), 0.5, 1.4, 20));
-  EXPECT(louder > 6.0 && colour > 1.5, SAY("a hard key is %.1f dB louder and another colour by %.1f", louder, colour));
+  EXPECT(louder > 6.0 && colour < 3.0, SAY("a hard key is %.1f dB louder and of nearly the same colour, %.1f dB apart", louder, colour));
 }
 
 }  // namespace

@@ -72,7 +72,18 @@ inline void fingers_on_glass() {
   const Stereo hard = play(kStill, {on(0.0, 1, up + 50.0f), finger(0.4, 1, 1, 1.0f)}, 1.6);
   const double louder = level(hard.left, 0.8, 1.5) - level(soft.left, 0.8, 1.5);
   const double brighter = db(energy_above(hard.left, 1500.0, kRate, at(0.8), at(1.5))) - db(energy_above(soft.left, 1500.0, kRate, at(0.8), at(1.5)));
-  EXPECT(louder > 14.0 && brighter > 1.5, SAY("a hard finger is %.1f dB louder than a soft one and %.1f brighter", louder, brighter));
+  EXPECT(louder > 14.0 && std::fabs(brighter) < 4.0, SAY("a hard finger is %.1f dB louder than a soft one and of nearly the same colour, %.1f dB", louder, brighter));
+
+  // What one finger pressed is not left to the note that comes after it.
+  for (float stroke : {static_cast<float>(kLong), static_cast<float>(kPlucked)}) {
+    double b[2];
+    for (int k : {0, 1}) {
+      std::vector<Event> two = {on(0.0, 1, up + 50.0f), on(0.9, 2, up + 52.0f), off(0.95, 1)};
+      if (k == 1) two.push_back(finger(0.4, 1, 1, 0.0f));
+      b[k] = level(play({{kStroke, stroke}, {kHand, 0.0f}, {kLeftHand, 0.0f}}, two, 1.8).left, 1.1, 1.6);
+    }
+    EXPECT(std::fabs(b[1] - b[0]) < 1.0, SAY("after a note let down to nothing the next is itself again: %.1f against %.1f dB", b[1], b[0]));
+  }
   const Stereo taken = play(kStill, {on(0.0, 1, up + 50.0f), finger(0.8, 1, 1, 0.7f)}, 1.4), left = play(kStill, {on(0.0, 1, up + 50.0f)}, 1.4);
   EXPECT(max_step(taken.left, at(0.79), at(0.85)) < 1.5 * max_step(left.left, at(0.7), at(0.9)), "the finger takes over without a jump");
 

@@ -344,6 +344,7 @@ inline void Bowed<Of>::move(int v, Key& key) {
     voices_[to].arm.carry(voice.arm);
     voices_[to].comes = 0.999f;
     voices_[to].taken = sustains();
+    voices_[to].sharp = voice.sharp;
     voices_[to].hand.carry(voice.hand, join);
     voices_[to].arm.take(ask_, join, hands_);
     for (Key& other : keys_) {
@@ -365,7 +366,11 @@ inline void Bowed<Of>::move(int v, Key& key) {
     way_ = -way_;
     voice.arm.begin(ask_, stroke(), way_, key.gain, 0.0f, false, hands_);
   }
-  if (voice.felt.pressed) voice.arm.feed(voice.felt.press);
+  if (voice.felt.pressed) {
+    voice.arm.feed(voice.felt.press);
+  } else {
+    voice.arm.unfeed();
+  }
 }
 
 }  // namespace bowed

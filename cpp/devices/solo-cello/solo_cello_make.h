@@ -28,7 +28,7 @@ constexpr bowed::Instrument a_cello() {
   it.slide_least = 0.1f, it.slide_more = 0.12f, it.slide_far = 0.012f;
   it.roll = 0.54f, it.roll_low = 50.0f, it.roll_low_span = 13.0f, it.roll_narrows = 0.55f, it.roll_slows = 0.17f;
   it.flat = 10.0f, it.flat_hz = 0.023f, it.flat_low = 0.2f, it.flat_low_note = 52.0f;
-  it.trembles = 16.5f, it.trembles_low = 1.0f, it.trembles_low_note = 50.0f, it.trembles_high = 0.035f, it.trembles_high_hz = 350.0f;
+  it.trembles = 13.5f, it.trembles_low = 1.0f, it.trembles_low_note = 50.0f, it.trembles_high = 0.035f, it.trembles_high_hz = 350.0f;
 
   const float coupled[3][bowed::Instrument::kCoupled] = {{97.0f, 138.0f, 174.0f, 219.0f, 292.0f, 368.0f, 455.0f, 570.0f},
                                                          {14.0f, 18.0f, 60.0f, 26.0f, 26.0f, 28.0f, 30.0f, 30.0f},

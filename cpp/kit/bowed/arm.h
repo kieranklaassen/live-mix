@@ -79,10 +79,13 @@ class RightArm {
   // A finger that lies on the key and presses feeds the stroke from now on, in
   // place of the strength the key was struck with.
   void feed(float press) {
-    if (!fed_) fed_now_ = strength_;
+    if (!fed_ && fed_share_ == 0.0f) fed_now_ = strength_;
     fed_ = true;
     fed_to_ = press;
   }
+  // The next key has no finger that presses: the stroke goes back to the
+  // strength it was struck with.
+  void unfeed() { fed_ = false; }
 
   // Another note in the same stroke, joined to the last as `join` has it. When
   // enough hair has gone by the bow turns there, where it is least heard.
@@ -95,6 +98,7 @@ class RightArm {
     if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > hair_long_ * (0.36f + 0.5f * hand * rng.bipolar())) {
       turn(rng, hand);
       turns_in_ *= 0.75f;
+      caught_ = 0.2f;
       sunk_ *= 0.3f;  // the turn is breath enough
       noise_ = max(noise_, 0.5f);
     }
@@ -177,6 +181,8 @@ class RightArm {
   float weight() const { return weight_; }
   // While a joined note takes its place: all of it is there at once.
   bool slurred() const { return slurred_ && note_ < 0.08f; }
+  // A joined note takes on its own colour little by little.
+  bool blends() const { return slurred_ && note_ < 0.2f; }
   float share() const { return share_; }
   float hair() const { return way_ > 0.0f ? hair_ / hair_long_ : 1.0f - hair_ / hair_long_; }
   float way() const { return way_; }
@@ -235,10 +241,11 @@ class RightArm {
     float touch = lerp(0.7f, strength_, ask.touch);
     float loud = 0.95f * (touch - 0.7f);
     if (ask.is->soft_far > 0.0f) loud = kInSpeed * reaches(*ask.is, touch - 0.7f);
-    if (fed_) {
+    if (fed_ || fed_share_ > 0.0f) {
       // Speed and weight grow together, from a bow that hardly moves.
       const float k = min(1.0f, dt * 150.0f);
-      fed_share_ += (1.0f - fed_share_) * k;
+      fed_share_ += ((fed_ ? 1.0f : 0.0f) - fed_share_) * k;
+      if (!fed_ && fed_share_ < 1.0e-4f) fed_share_ = 0.0f;
       fed_now_ += (fed_to_ - fed_now_) * k;
       touch = lerp(touch, fed_now_, fed_share_);
       loud = lerp(loud, 1.35f * (fed_now_ - 0.7f), fed_share_);
@@ -261,6 +268,8 @@ class RightArm {
     const float t = max(note_, 0.0f);
     scratch_ = (0.45f + 1.6f * bite + (turning_ ? 0.6f : 0.0f) + 2.2f * caught_ + (stroke_ == kTremolo ? 0.8f : 0.0f)) *
                (1.0f + noise_ * smooth_step(t * 120.0f) * (1.0f - smooth_step((t - 0.02f) * 16.0f)));
+    // The hair is heard to take hold, however softly.
+    if (ask.is->rustles > 0.0f && stroke_ == kLong && !joined_) scratch_ += ask.is->rustles * dig_ * (0.6f + strength_) * std::exp(-max(since_ - 0.02f, 0.0f) * 14.0f);
     if (!turning_) caught_ -= caught_ * min(1.0f, dt * 22.0f);
     changing_ -= changing_ * min(1.0f, dt * (t < 0.008f ? 0.0f : 55.0f));
     own_ += (own_to_ - own_) * min(1.0f, dt * (slurred() ? 90.0f : 12.0f));

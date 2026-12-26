@@ -284,7 +284,7 @@ class Body {
         q = is.crowd_q + is.crowd_q_loose * rng.uniform() + is.crowd_q_more * hz;
         // As many as lie under one another make the level, not the one alone.
         const float crowd = hz / (q * space);
-        gain = db_to_gain(shape(wood, hz) + 3.0f * rng.bipolar()) / (q * std::sqrt(max(crowd, 0.3f)));
+        gain = db_to_gain(shape(wood, hz) + is.crowd_uneven * rng.bipolar()) / (q * std::sqrt(max(crowd, 0.3f)));
       }
       const bool there = hz < 0.42f * rate;
       // Low down a box this size throws everywhere alike; higher up each part of
@@ -410,7 +410,7 @@ class Room {
  private:
   static constexpr int kEarly = 4;
   DelayLine<8192> lines_[kLines];
-  DelayLine<4096> early_;
+  DelayLine<8192> early_;
   int lengths_[kLines] = {}, early_left_[kEarly] = {}, early_right_[kEarly] = {};
   float keep_[kLines] = {}, dull_[kLines] = {}, dull_a_ = 0.5f, rate_ = 48000.0f, edge_hz_ = 3000.0f;
   DcBlocker low_cut_;

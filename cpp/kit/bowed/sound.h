@@ -19,7 +19,7 @@ inline void Bowed<Of>::init(float sample_rate) {
   grain_scale_ = std::sqrt(inner_rate_ / 96000.0f);
   for (int v = 0; v < kStrings; ++v) dull_a_[v] = std::exp(-kit::kTwoPi * Of::kIs.strings[v].round / inner_rate_);
   scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
-  rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * 420.0f / inner_rate_);
+  rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * Of::kIs.rumble_hz / inner_rate_);
   rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 105.0f / inner_rate_);
   loud_up_ = 1.0f - std::exp(-1.0f / (0.0005f * rate));
   loud_down_ = 1.0f - std::exp(-1.0f / (0.25f * rate));
@@ -279,7 +279,11 @@ inline void Bowed<Of>::step_voice(int v) {
     if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, Of::kIs.springs && sustains() ? 0.12f + 2.0f * ask_.pace : 9.0f);
     if (voice.key < 0 && !voice.arm.on()) ring = kit::min(ring, 0.2f + (Of::kIs.springs && !sustains() ? 7.0f : 3.2f) * ask_.release);
     // A plucked string cannot be fed: the finger that presses less lets it die.
-    if (voice.felt.pressed && !bow_on) voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
+    if (!voice.felt.pressed) {
+      voice.held += (1.0f - voice.held) * follow;
+    } else if (!bow_on) {
+      voice.held += (0.12f + 1.1f * voice.felt.press - voice.held) * follow;
+    }
     ring *= voice.held;
     if (voice.left && !voice.arm.on()) ring = kit::min(ring, 0.22f);
     if (voice.arm.chokes()) ring = kit::min(ring, 0.35f);
@@ -396,7 +400,7 @@ inline void Bowed<Of>::step_voice(int v) {
   const float rasp = Of::kIs.rasp * grit_ * std::sqrt(moving) * (0.4f + 6.0f * moving) * voice.arm.scratch() * evened * grain_scale_ * std::sqrt(voice.arm.quiet()) * (1.0f + 0.8f * voice.light) *
                      (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f)) * std::exp2(Of::kIs.rasp_climbs * std::log2(hz / Of::kIs.strings[0].open_hz));
   voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
-  voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
+  voice.sharp_step = (sharp - voice.sharp) * n * (voice.arm.blends() ? 0.022f : 0.2f);
   voice.thin += ((plucked || voice.free ? 0.0f : Of::kIs.thins * kit::max(0.0f, knob - 0.6f) * 2.5f) - voice.thin) * 0.2f;
   const float hang = voice.free ? 2.2f * sympathy * (0.15f + 0.85f * sympathy) : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;

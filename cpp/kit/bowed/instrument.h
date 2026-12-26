@@ -82,6 +82,7 @@ struct Instrument {
   // How wide a finger rolls at the full, in semitones, and from which note down (over
   // how many semitones) it rolls narrower and slower.
   float roll = 0.0f, roll_low = 0.0f, roll_low_span = 1.0f, roll_narrows = 0.0f, roll_slows = 0.0f;
+  float rustles = 0.0f;      // how much of the hair is heard where any note of its own begins
   float roll_floats = 1.0f;  // how unlike the last each turn of it comes
   // What a bow takes off the pitch: cents, more for each hertz, less under a note.
   float flat = 0.0f, flat_hz = 0.0f, flat_low = 0.0f, flat_low_note = 0.0f;
@@ -98,7 +99,7 @@ struct Instrument {
   int lows = 0;
   float low_hz[kMostLows] = {};
   float low_q = 0.0f, low_q_more = 0.0f, space = 0.0f, space_more = 0.0f;
-  float crowd_q = 0.0f, crowd_q_loose = 0.0f, crowd_q_more = 0.0f;
+  float crowd_q = 0.0f, crowd_q_loose = 0.0f, crowd_q_more = 0.0f, crowd_uneven = 3.0f;
   float outline_hz[kOutline] = {}, outline_db[kOutline] = {};
   int woods = 1;
   Wood wood[kMostWoods] = {};  // no two trees are alike
@@ -109,7 +110,7 @@ struct Instrument {
   float bare_low = 0.0f, bare_high = 0.0f;     // the strings by themselves
   float near_hz = 0.0f, near = 0.0f, air_hz = 0.0f, air = 0.0f;  // over the last resonance
   float saddle_hz = 0.0f;    // the edge a wave loses over the bridge
-  float rasp = 0.0f, rumble = 0.0f;            // the hair's own noise, and by which
+  float rasp = 0.0f, rumble = 0.0f, rumble_hz = 420.0f;            // the hair's own noise, and by which
   float rasp_climbs = 0.0f;                    // power of the pitch it is more higher up
   float mute_hz = 0.0f, mute_range = 0.0f;
   float evens = 0.0f;        // by which power of its impedance a string is louder

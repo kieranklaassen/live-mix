@@ -59,7 +59,7 @@ constexpr bowed::Instrument a_viola() {
   it.box_hz = 185.0f, it.box_q = 0.8f, it.bare_low = 4000.0f, it.bare_high = 250.0f;
   it.near_hz = 3800.0f, it.near = 0.4f, it.air_hz = 9500.0f, it.air = 1.4f, it.saddle_hz = 12000.0f;
   it.rasp = 0.04f, it.rumble = 1.8f, it.rasp_climbs = 0.4f, it.mute_hz = 6500.0f, it.mute_range = 0.115f;
-  it.evens = 0.55f, it.output = 0.5f, it.enough = 2.1f;
+  it.evens = 0.55f, it.output = 0.5f, it.enough = 1.5f;
 
   it.heard_from = 120.0f, it.heard_to = 7500.0f, it.learnt_hz = 130.813f;
   // One row for each wood.
