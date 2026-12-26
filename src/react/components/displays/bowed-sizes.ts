@@ -148,7 +148,7 @@ export const VIOLIN: BowedSize = {
   words: ['tl', 'br'],
   body: { ...SHOULDERED, broad: 150, scroll: true },
   lies(field) {
-    const [bridge, nut] = [at(field, 0.42, 0.62), at(field, 0.9, 0.17)]
+    const [bridge, nut] = [at(field, 0.4, 0.62), at(field, 0.85, 0.19)]
     const turn = Math.atan2(bridge[1] - nut[1], nut[0] - bridge[0])
     return { ...between(bridge, nut), turn, mirrored: true }
   },
