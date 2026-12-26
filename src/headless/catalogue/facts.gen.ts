@@ -4147,23 +4147,23 @@ breath|-22 270 .01 -1
  Held then let go|-21 280 .005 0
  Straight lines|-21 270 0 -1
  Deep water|-20 300 .075 1
-broadcast-desk|
- Voice for the evening|
- Warmer keys|
- Drums with weight|
- Soft master|
- Radio hour|
- Old line|
- Thin and near|
- Dark room|
- Pushed iron|
- Clean and wide|
- Bass that is heard|
- Strings put back|
- Guitar in front|
- The bus breathes|
- Held flat|
- Air over the top|
+broadcast-desk|-21 320 .01 1
+ Voice for the evening|-21 430 .01 6
+ Warmer keys|-21 230 .01 -6
+ Drums with weight|-18 240 .01 3
+ Soft master|-22 390 .01 5
+ Radio hour|-23 400 .01 5
+ Old line|-21 440 .01 0
+ Thin and near|-20 850 .01 11
+ Dark room|-21 230 .01 -11
+ Pushed iron|-21 230 .01 -1
+ Clean and wide|-20 360 .01 3
+ Bass that is heard|-22 430 .01 0
+ Strings put back|-22 310 .01 -3
+ Guitar in front|-21 410 .01 4
+ The bus breathes|-20 300 .01 0
+ Held flat|-24 420 .01 4
+ Air over the top|-20 690 .01 10
 buzzing-bridge|-20 320 .01 1
  Open bridge|-20 320 .01 1
  Harp on a bridge|-20 300 .01 0
@@ -4223,23 +4223,23 @@ cascade|-21 350 2.2 3
  Faint halo|-20 290 1.4 0
  Backwards stack|-21 410 3.3 5
  Only the echoes|-23 580 7.2 9
-cassette-desk|
- Voice on track two|
- Crunch with no tape|
- Crunched drum room|
- Drums on cassette|
- Copied four times|
- Seasick keys|
- Left in the sun|
- The hiss breathes|
- Open and steady|
- Loud highs go soft|
- Round bass|
- Small and near|
- Pads that sway|
- Desk and no tape|
- A mix on cassette|
- Nearly one speaker|
+cassette-desk|-19 310 .01 1
+ Voice on track two|-20 390 .01 3
+ Crunch with no tape|-21 350 .16 -1
+ Crunched drum room|-21 320 .01 -2
+ Drums on cassette|-21 250 .01 0
+ Copied four times|-19 250 .01 -7
+ Seasick keys|-19 300 .01 0
+ Left in the sun|-20 290 .01 -8
+ The hiss breathes|-20 350 .2 3
+ Open and steady|-19 320 .01 2
+ Loud highs go soft|-20 350 .01 3
+ Round bass|-20 240 .01 -3
+ Small and near|-21 390 .01 2
+ Pads that sway|-19 220 .01 -6
+ Desk and no tape|-20 300 .01 0
+ A mix on cassette|-20 290 .01 0
+ Nearly one speaker|-20 300 .01 -6
 channel-strip|-19 290 .01 0
  Master glue|-18 260 .01 -1
  Warm bus|-18 210 .01 -5
@@ -4274,23 +4274,23 @@ chorus|-23 270 .02 0
  Fast flutter|-24 320 .015 1
  Voices only|-20 290 .025 0
  Warped tape|-22 310 .07 0
-club-mixer|
- Warm floor|
- All night long|
- Full house|
- The bass drops out|
- Only the floor|
- Voices only|
- Hats and air|
- Hollow|
- Next room|
- Under water|
- Rising|
- From a telephone|
- Drums with weight|
- Keys run warm|
- Bass that stays|
- Old booth|
+club-mixer|-20 300 .01 1
+ Warm floor|-19 150 .01 -8
+ All night long|-20 170 .01 -1
+ Full house|-20 180 .01 -2
+ The bass drops out|-23 570 .01 6
+ Only the floor|-16 89 .01 -38
+ Voices only|-20 460 .01 -2
+ Hats and air|-19 5200 .01 20
+ Hollow|-19 160 .01 0
+ Next room|-21 240 .01 -29
+ Under water|-22 260 .01 -38
+ Rising|-20 460 .01 1
+ From a telephone|-23 530 .01 -4
+ Drums with weight|-18 170 .01 -1
+ Keys run warm|-21 250 .01 -2
+ Bass that stays|-21 210 .01 -14
+ Old booth|-20 170 .01 -6
 common-tones|-22 250 1.6 0
  Common tones|-22 250 1.6 0
  Only what stays|-26 260 .56 -7
@@ -4546,23 +4546,23 @@ glitch|-20 260 .11 -1
  Flickering octaves|-21 330 .4 -2
  Buzzing stutter|-21 260 .13 0
  Total collapse|-20 270 .5 -1
-glue-desk|
- Channel with some air|
- Voice, held close|
- Kick that knocks|
- Snare that cracks|
- Bass, every note even|
- Guitar in its place|
- Room squashed to dirt|
- Surgery|
- Drum group, breathing|
- Drum group with dirt|
- Voices as one|
- Through a small speaker|
- Sum, a hand on it|
- Sum, held as one|
- Sum, loud and firm|
- Sum, opened|
+glue-desk|-21 310 .01 2
+ Channel with some air|-19 460 .01 6
+ Voice, held close|-22 640 .01 9
+ Kick that knocks|-16 190 .01 4
+ Snare that cracks|-20 380 .015 7
+ Bass, every note even|-20 300 .01 -6
+ Guitar in its place|-22 540 .01 6
+ Room squashed to dirt|-21 450 .01 4
+ Surgery|-20 260 .01 2
+ Drum group, breathing|-20 280 .01 2
+ Drum group with dirt|-20 250 .01 0
+ Voices as one|-20 730 .01 9
+ Through a small speaker|-22 680 .01 8
+ Sum, a hand on it|-20 320 .01 3
+ Sum, held as one|-19 230 .01 -1
+ Sum, loud and firm|-20 240 .01 0
+ Sum, opened|-19 290 .01 5
 grain-cloud|-20 270 2.7 -1
  Soft cloud|-20 270 2.7 -1
  Octave rain|-22 340 4.7 1
@@ -4665,23 +4665,23 @@ imprint|-20 410 .01 6
  Faint vowel|-20 280 .01 -1
  Distant pipe|-20 710 .02 10
  Remembered notes|-18 370 .015 -10
-iron-desk|
- Bass that holds|
- Kick with a floor|
- Snare body|
- Overheads|
- Guitar up front|
- Voice close by|
- Warm keys|
- Open strings|
- Pad behind the rest|
- Drum group|
- Music group|
- Choir of voices|
- Thick sum|
- Airy sum|
- All of it hot|
- Small speaker|
+iron-desk|-19 300 .01 0
+ Bass that holds|-20 320 .01 -2
+ Kick with a floor|-20 260 .01 3
+ Snare body|-20 290 .01 1
+ Overheads|-22 570 .01 7
+ Guitar up front|-20 390 .01 4
+ Voice close by|-21 440 .01 4
+ Warm keys|-19 240 .01 -5
+ Open strings|-19 240 .01 1
+ Pad behind the rest|-20 320 .01 -4
+ Drum group|-21 260 .01 2
+ Music group|-23 390 .01 2
+ Choir of voices|-23 430 .01 5
+ Thick sum|-18 210 .01 -3
+ Airy sum|-20 270 .01 2
+ All of it hot|-21 300 .01 1
+ Small speaker|-21 540 .01 4
 late-vibrato|-20 290 .01 0
  Late vibrato|-20 290 .01 0
  Singer|-20 290 .01 0
@@ -4971,23 +4971,23 @@ pulses|-21 230 .01 -5
  Flutter|-21 280 .01 -1
  Loose stitches|-22 220 .01 -4
  Hard chop|-20 230 0 -1
-punch-desk|
- Straight in|
- Kick up front|
- Snare crack|
- Drums as one|
- Dirty drums|
- Guitar in front|
- Dark guitar|
- Tight bass|
- Voice, close|
- Air on top|
- Small speaker|
- Thick keys|
- Sum, a little hot|
- Sum, pushed|
- Sum, wide smile|
- Dirty old desk|
+punch-desk|-20 320 .01 1
+ Straight in|-20 320 .01 1
+ Kick up front|-19 290 .01 5
+ Snare crack|-19 360 .01 5
+ Drums as one|-20 270 .01 2
+ Dirty drums|-21 380 .01 2
+ Guitar in front|-21 390 .01 2
+ Dark guitar|-19 230 .01 -7
+ Tight bass|-20 390 .01 -1
+ Voice, close|-22 540 .01 7
+ Air on top|-22 410 .01 4
+ Small speaker|-22 530 .01 5
+ Thick keys|-20 340 .01 -4
+ Sum, a little hot|-21 350 .01 3
+ Sum, pushed|-19 290 .01 0
+ Sum, wide smile|-20 250 .01 2
+ Dirty old desk|-20 360 .01 -4
 radio|-24 980 8 12
  Night shortwave|-24 980 8 12
  Kitchen radio|-21 500 8 0
@@ -5568,23 +5568,23 @@ underwater|-20 300 .01 -10
  A toe in|-20 290 .015 0
  Big slow bubbles|-19 300 .33 -38
  Far below|-20 240 .05 -2
-valve-desk|
- Round voice|
- Tight kick|
- Deep bass|
- Glowing keys|
- Silk strings|
- Drums run hot|
- Drum group|
- Voices as one|
- Leaning sum|
- Gentle master|
- Old recording|
- Under a blanket|
- Breath up close|
- Swells back|
- Thin and near|
- Weight and space|
+valve-desk|-19 300 .01 -1
+ Round voice|-21 440 .01 6
+ Tight kick|-19 250 .01 0
+ Deep bass|-21 200 .01 -9
+ Glowing keys|-20 260 .01 -8
+ Silk strings|-20 690 .01 9
+ Drums run hot|-20 210 .01 -5
+ Drum group|-21 380 .01 5
+ Voices as one|-22 360 .01 4
+ Leaning sum|-21 290 .01 -1
+ Gentle master|-20 280 .01 1
+ Old recording|-21 390 .01 2
+ Under a blanket|-20 230 .01 -13
+ Breath up close|-22 860 .01 11
+ Swells back|-21 260 .01 -3
+ Thin and near|-19 1100 .01 12
+ Weight and space|-21 220 .01 2
 vessel|-19 330 .075 -4
  Inside a pipe|-19 330 .075 -4
  Blown bottle|-18 190 .42 -4
@@ -6136,54 +6136,54 @@ two-echoes-worn-lullaby|-21 340 8 -8
 two-echoes-dotted-throw|-20 310 4.1 -1
 two-echoes-woven-cloud|-22 300 5.2 -5
 two-echoes-amp-and-spring|-17 280 .67 -3
-punch-desk-drum-room|
-punch-desk-snare-slap|
-punch-desk-guitar-front|
-punch-desk-worn-loop|
-punch-desk-mix-on-its-feet|
-punch-desk-low-end-hit|
-broadcast-desk-voice-by-the-lamp|
-broadcast-desk-guitar-down-the-line|
-broadcast-desk-song-through-a-wall|
-broadcast-desk-keys-at-dusk|
-broadcast-desk-drums-on-the-iron|
-broadcast-desk-evening-programme|
-club-mixer-late-floor|
-club-mixer-bass-waits|
-club-mixer-through-the-wall|
-club-mixer-diver|
-club-mixer-hot-keys|
-club-mixer-booth-tape|
+punch-desk-drum-room|-20 270 .32 2
+punch-desk-snare-slap|-21 410 .095 7
+punch-desk-guitar-front|-22 400 .04 2
+punch-desk-worn-loop|-21 280 .01 -5
+punch-desk-mix-on-its-feet|-22 440 .01 6
+punch-desk-low-end-hit|-20 290 .01 0
+broadcast-desk-voice-by-the-lamp|-23 420 .35 6
+broadcast-desk-guitar-down-the-line|-21 390 .46 4
+broadcast-desk-song-through-a-wall|-20 420 .01 -3
+broadcast-desk-keys-at-dusk|-19 200 .01 2
+broadcast-desk-drums-on-the-iron|-18 240 .01 3
+broadcast-desk-evening-programme|-22 640 .01 10
+club-mixer-late-floor|-20 100 .01 -16
+club-mixer-bass-waits|-22 540 8 5
+club-mixer-through-the-wall|-22 240 1.4 -22
+club-mixer-diver|-22 350 .065 -37
+club-mixer-hot-keys|-21 280 .04 -2
+club-mixer-booth-tape|-22 310 .01 -2
 channel-strip-whole-mix|-19 260 .01 -1
 channel-strip-voice-slap|-19 440 .095 5
 channel-strip-torn-cone|-20 310 .47 0
 channel-strip-singing-drift|-20 350 .02 -26
 channel-strip-swell-hall|-23 250 1.6 -2
 channel-strip-dark-tape|-18 220 .01 -20
-valve-desk-close-voice|
-valve-desk-glowing-keys|
-valve-desk-swell-echo|
-valve-desk-found-reel|
-valve-desk-breathing-sum|
-valve-desk-silk-ceiling|
-iron-desk-bass-and-its-shadow|
-iron-desk-voice-in-the-stairwell|
-iron-desk-guitar-swings-round|
-iron-desk-kitchen-table|
-iron-desk-keys-in-warm-dark|
-iron-desk-mix-on-iron|
-cassette-desk-bedroom-voice|
-cassette-desk-copy-of-a-copy|
-cassette-desk-slow-belt|
-cassette-desk-garage-slap|
-cassette-desk-swaying-pad|
-cassette-desk-mix-to-tape|
-glue-desk-voice-across-the-table|
-glue-desk-choir-in-one-breath|
-glue-desk-bass-on-a-dark-string|
-glue-desk-echo-between-the-strokes|
-glue-desk-radio-down-the-corridor|
-glue-desk-one-hand-on-the-mix|
+valve-desk-close-voice|-21 720 .47 10
+valve-desk-glowing-keys|-20 260 .01 -8
+valve-desk-swell-echo|-21 270 1.1 -3
+valve-desk-found-reel|-21 320 .01 -2
+valve-desk-breathing-sum|-24 290 .01 -1
+valve-desk-silk-ceiling|-21 300 .015 2
+iron-desk-bass-and-its-shadow|-22 280 .02 -5
+iron-desk-voice-in-the-stairwell|-21 430 1.7 4
+iron-desk-guitar-swings-round|-21 310 .01 2
+iron-desk-kitchen-table|-21 510 .01 2
+iron-desk-keys-in-warm-dark|-22 260 1.5 -5
+iron-desk-mix-on-iron|-19 140 .025 -2
+cassette-desk-bedroom-voice|-21 370 .65 3
+cassette-desk-copy-of-a-copy|-19 140 .015 -25
+cassette-desk-slow-belt|-20 370 .01 2
+cassette-desk-garage-slap|-21 320 .1 -2
+cassette-desk-swaying-pad|-20 220 1.3 -7
+cassette-desk-mix-to-tape|-22 250 .01 -2
+glue-desk-voice-across-the-table|-23 610 1.3 9
+glue-desk-choir-in-one-breath|-22 700 .035 9
+glue-desk-bass-on-a-dark-string|-22 350 .49 -11
+glue-desk-echo-between-the-strokes|-22 310 1 3
+glue-desk-radio-down-the-corridor|-23 650 .01 7
+glue-desk-one-hand-on-the-mix|-21 350 .01 6
 `,
   recipe: `
 ui-click|-20 3500 0 .16 .16
