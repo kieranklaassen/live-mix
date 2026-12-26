@@ -114,6 +114,7 @@ import { NIGHT_DRUM_FACES } from './night-drum'
 import { RETURNING_WAVE_FACES } from './returning-wave'
 import { CLIMBING_GONG_FACES } from './climbing-gong'
 import { ROSE_WINDOW_FACES } from './rose-window'
+import { CHANNEL_STRIP_FACES } from './channel-strip'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -229,4 +230,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...RETURNING_WAVE_FACES,
   ...CLIMBING_GONG_FACES,
   ...ROSE_WINDOW_FACES,
+  ...CHANNEL_STRIP_FACES,
 }

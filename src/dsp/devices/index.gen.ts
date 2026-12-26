@@ -774,7 +774,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'channel-strip', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'channel-strip', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-clock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-harp', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
