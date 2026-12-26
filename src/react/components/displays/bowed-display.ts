@@ -35,6 +35,7 @@ import { bowedAtRest, feelCello, type CelloState } from './solo-cello-play'
 import { drawBead, drawString, stringPlace } from './solo-cello-strings'
 import {
   bowedView,
+  type CelloView,
   drawBoard,
   drawBridge,
   drawHoles,
@@ -48,10 +49,30 @@ const PLUCKED = 4
 const TYPE = 11
 /** Under this width its words stand over the instrument. */
 const NARROW = 150
+/** The room a handle keeps to the edge of the window. */
+const EDGE = 5
 /** How much varnish lies on each of the three woods: warm, clear and dark. */
 const VARNISH = [0.8, 0.35, 1] as const
 
 const plucks = (view: DisplayView): boolean => Math.round(view.value('stroke')) === PLUCKED
+
+/** The nearest point to a height on a line across the strings that a finger can still take hold of. */
+function within(view: CelloView, x: number, y: number): Point {
+  const { window } = view
+  const [start, end] = [view.onWindow([x, 0]), view.onWindow([x, 1])]
+  let [from, to] = [-Infinity, Infinity]
+  for (const [n, low, long] of [
+    [0, window.x, window.w],
+    [1, window.y, window.h],
+  ] as const) {
+    const way = end[n] - start[n]
+    if (Math.abs(way) < 1e-6) continue
+    const ends = [low + EDGE - start[n], low + long - EDGE - start[n]].map((far) => far / way)
+    from = Math.max(from, Math.min(...ends))
+    to = Math.min(to, Math.max(...ends))
+  }
+  return [x, from < to ? clamp(y, from, to) : y]
+}
 
 function handlesOf(frame: DisplayView, of: BowedSize): [DisplayHandle, DisplayHandle] {
   const view = bowedView(frame, of)
@@ -59,7 +80,7 @@ function handlesOf(frame: DisplayView, of: BowedSize): [DisplayHandle, DisplayHa
   const bowX = view.x(bowStands(frame.value('place'), plucked, of))
   // Not nearer to the edge than a finger that takes hold of it needs.
   const up = of.grip === null ? 0 : Math.min(of.grip, view.y(0, 0) - view.field.y - 8)
-  const grip: Point = [bowX, of.grip === null ? view.field.y + 8 : view.y(0, 0) - up]
+  const grip = within(view, bowX, of.grip === null ? view.field.y + 8 : view.y(0, 0) - up)
   const [x, y] = view.onWindow(grip)
   const mute = view.onWindow(muteAt(view, frame.value('mute')))
   const across = (px: number, py: number) => view.ofWindow([px, py])[0]
@@ -112,10 +133,7 @@ function drawWords(frame: DisplayFrame<CelloState>, of: BowedSize): void {
     }
     text(frame, words, x, y, { ...style, colour: colours.accent })
   }
-  if (live) {
-    const { last } = state.strings[state.newest]
-    write(pitchName(of.openHz[state.newest] / last), of.words[0])
-  }
+  if (live) write(pitchName(state.strings[state.newest].hz), of.words[0])
   write(string >= 0 ? `${of.letters[string]} string` : 'Any string', of.words[1])
 }
 
@@ -140,14 +158,17 @@ function drawInstrument(frame: DisplayFrame<CelloState>, of: BowedSize, plucked:
   for (const n of order) drawString(frame, view, state, n)
   for (const n of [0, 1, 2, 3]) {
     const one = state.strings[n]
-    const along = one.lay
-    drawFinger(
-      frame,
-      [view.x(along), view.y(along, view.off(n))],
-      of.hands * (0.62 + 0.5 * view.size(along)),
-      one.roll,
-      one.finger,
-    )
+    const finger = (along: number, light: number) =>
+      drawFinger(
+        frame,
+        [view.x(along), view.y(along, view.off(n))],
+        of.hands * (0.62 + 0.5 * view.size(along)),
+        one.roll,
+        one.finger,
+        light,
+      )
+    finger(one.lay, one.light)
+    if (one.touch > 0) finger(one.touch, 1)
   }
   drawBridge(frame, view, state.gives * of.hands, frame.value('mute'))
   const newest = state.strings[state.newest]
@@ -191,7 +212,7 @@ export function bowedDisplay(of: BowedSize, { info, reads = [] }: Said): PlateDi
   return plateDisplay<CelloState>({
     place: 'window',
     columns: 2,
-    params: ['stroke', 'press', 'place', 'string', 'rosin', 'body', 'mute', ...reads],
+    params: ['stroke', 'press', 'place', 'leftHand', 'string', 'rosin', 'body', 'mute', ...reads],
     live: { meters: true, signal: true, notes: true, fps: 60 },
     info,
     init: () => bowedAtRest(of),

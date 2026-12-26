@@ -22,10 +22,16 @@ export function rgbOf(colour: string): Rgb | null {
 
 const light = ([r, g, b]: Rgb): number => 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2
 
+/** The pair asked about last and its answer, for a frame asks a hundred times about one plate. */
+let known = { ink: '', plate: '', light: false }
+
 /** Whether a plate's words are lighter than the plate they stand on. */
 export function inkIsLight({ ink, plate }: Pick<DisplayColours, 'ink' | 'plate'>): boolean {
-  const [a, b] = [rgbOf(ink), rgbOf(plate)]
-  return a !== null && b !== null && light(a) > light(b)
+  if (ink !== known.ink || plate !== known.plate) {
+    const [a, b] = [rgbOf(ink), rgbOf(plate)]
+    known = { ink, plate, light: a !== null && b !== null && light(a) > light(b) }
+  }
+  return known.light
 }
 
 interface Paint {

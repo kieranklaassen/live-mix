@@ -140,6 +140,26 @@ export function partialShared(openHz: number, noteHz: number): number | null {
   return null
 }
 
+/** The partials of an open string that a finger wakes by touching it, up to the sixth. */
+const NODES = [2, 3, 4, 5, 6]
+
+export interface Touched {
+  /** Where the finger that only touches lies, as a share of the open string from the bridge. */
+  at: number
+  /** Where the sounding string ends: at the nut, or at a second finger that holds it down. */
+  end: number
+}
+/**
+ * How a string is touched for a harmonic whose own period takes `stop` of it:
+ * at a node of the open string, or two octaves over a finger that stops it.
+ * Null where it gives none there, and the finger presses as it always does.
+ */
+export function touchedAt(stop: number): Touched | null {
+  const near = (share: number) => Math.abs(12 * Math.log2(share)) < 0.35
+  if (NODES.some((node) => near(node * stop))) return { at: stop, end: 1 }
+  return 4 * stop < 1.024 ? { at: 3 * stop, end: Math.min(1, 4 * stop) } : null
+}
+
 /** Seconds the display takes for one period: a low string goes round more slowly than a high one. */
 export const roundSeconds = (hz: number): number => 1.65 * (clamp(hz, 40, 2000) / 65) ** -0.26
 

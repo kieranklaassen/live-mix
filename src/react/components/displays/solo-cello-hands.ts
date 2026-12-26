@@ -144,7 +144,8 @@ export function glow(
 /**
  * A fingertip on a string: flesh in the colour of the wood, with the light on
  * its rim. `roll` is how far it is rolled from the middle of its place, -1 to
- * 1: it leans, and the light goes over to the other side.
+ * 1: it leans, and the light goes over to the other side. One that only
+ * touches, `light` of 1, is a ring the string is seen through.
  */
 export function drawFinger(
   { ctx, colours }: Paint,
@@ -152,16 +153,18 @@ export function drawFinger(
   size: number,
   roll: number,
   there: number,
+  light = 0,
 ): void {
   if (there < 0.02) return
-  const [wide, high] = [6.1 * size, 7.6 * size]
+  const firm = there * (1 - 0.86 * light)
+  const [wide, high] = [(6.1 - 0.9 * light) * size, (7.6 - 1.1 * light) * size]
   const lean = 0.42 * roll
   ctx.beginPath()
   ctx.ellipse(x + 1.5, y + 2, wide * 1.1, high * 1.05, lean, 0, 2 * Math.PI)
-  shade({ ctx, colours }, 0.5 * there)
+  shade({ ctx, colours }, 0.5 * firm)
   glow({ ctx }, [x, y], 15 * size, colours.accent, 0.22 * there)
   ctx.fillStyle = colours.plate
-  ctx.globalAlpha = there
+  ctx.globalAlpha = firm
   ctx.beginPath()
   ctx.ellipse(x, y, wide, high, lean, 0, 2 * Math.PI)
   ctx.fill()
@@ -169,6 +172,7 @@ export function drawFinger(
   ctx.lineWidth = 1.1
   ctx.globalAlpha = 0.95 * there
   ctx.stroke()
+  if (light > 0.5) return
   // The light on the flesh lies where it is rolled away from.
   ctx.fillStyle = colours.accent
   ctx.globalAlpha = 0.55 * there

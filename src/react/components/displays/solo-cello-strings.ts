@@ -8,8 +8,8 @@ import { clamp, type Point } from '../display-kit'
 import { type DisplayFrame } from '../plate-display'
 import { shade } from './bowed-paint'
 import { glow } from './solo-cello-hands'
-import { aside, cornerAt, cornersOf, wrap } from './solo-cello-law'
-import { WAY_SEC, type CelloState, type StringSeen } from './solo-cello-play'
+import { aside, cornerAt, cornersOf, wrap, type Corner } from './solo-cello-law'
+import { WAY_SEC, partsOf, type CelloState, type StringSeen } from './solo-cello-play'
 import { type CelloView } from './solo-cello-wood'
 
 type Frame = Pick<DisplayFrame<CelloState>, 'ctx' | 'colours' | 'now'>
@@ -24,7 +24,7 @@ export function swung(
   along: number,
   phase = one.phase,
 ): number {
-  if (along <= 0 || along >= (one.own ? one.stop : 1)) return 0
+  if (along <= 0 || along >= (one.own ? one.end : 1)) return 0
   if (one.own) return one.scale * aside(one.sum, along / one.stop, phase)
   return (
     0.4 *
@@ -35,18 +35,25 @@ export function swung(
   )
 }
 
+/** Where a corner is in one of the like parts of a string, as a share of the open string; each goes against the one beside it. */
+const cornerOn = (one: StringSeen, corner: Corner, part: number, phase: number): number => {
+  const there = cornerAt(corner, phase + part / 2)
+  return Math.min(one.end, one.stop * (part + there))
+}
+
 /** The string from the nut to behind the bridge, as it stands now. */
 function placesOf(
   view: CelloView,
   one: StringSeen,
   n: number,
 ): [along: number, x: number, y: number][] {
-  const alongs = [1.05, one.own ? one.stop : 1]
+  const alongs = [1.05, one.own ? one.end : 1]
   const from = view.x(alongs[1])
   const steps = Math.max(2, Math.ceil((view.x(0) - from) / STEP))
   for (let k = 1; k < steps; k++) alongs.push(view.along(from + ((view.x(0) - from) * k) / steps))
   if (one.own)
-    for (const corner of cornersOf(one.wave)) alongs.push(one.stop * cornerAt(corner, one.phase))
+    for (const corner of cornersOf(one.wave))
+      for (let k = 0; k < partsOf(one); k++) alongs.push(cornerOn(one, corner, k, one.phase))
   alongs.push(0, -0.07)
   return alongs
     .sort((a, b) => b - a)
@@ -78,8 +85,8 @@ function ribbon(
 /** What the eye sees of a string at full speed: all the places it is at in one period. */
 function drawSpindle(frame: Frame, view: CelloView, one: StringSeen, n: number): void {
   const { ctx, colours } = frame
-  const from = view.x(one.stop)
-  const steps = Math.max(3, Math.ceil((view.x(0) - from) / 7))
+  const from = view.x(one.end)
+  const steps = Math.max(partsOf(one) > 1 ? 8 * partsOf(one) : 3, Math.ceil((view.x(0) - from) / 7))
   const over: Point[] = []
   const under: Point[] = []
   for (let k = 0; k <= steps; k++) {
@@ -183,35 +190,37 @@ export function drawBead(frame: Frame, view: CelloView, state: CelloState, n: nu
   const { ctx, colours } = frame
   const one = state.strings[n]
   if (!one.own || one.wide < 0.16) return
-  const strong = clamp(2.2 * (one.wide - 0.12), 0, 1)
-  const place = (corner: Parameters<typeof cornerAt>[0], phase: number): Point => {
-    const along = one.stop * cornerAt(corner, phase)
-    return [view.x(along), view.y(along, view.off(n) + swung(view, one, along, phase))]
+  const parts = partsOf(one)
+  // Each part of a string that is touched has lights of its own, and none the light of them all.
+  const strong = clamp(2.2 * (one.wide - 0.12), 0, 1) / Math.sqrt(parts)
+  const place = (corner: Corner, part: number, phase: number): [along: number, at: Point] => {
+    const along = cornerOn(one, corner, part, phase)
+    return [along, [view.x(along), view.y(along, view.off(n) + swung(view, one, along, phase))]]
   }
-  for (const corner of cornersOf(one.wave)) {
-    const lit = strong * corner.share
-    ctx.strokeStyle = colours.accent
-    ctx.lineCap = 'butt'
-    let last = place(corner, one.phase)
-    for (let k = 1; k <= 14; k++) {
-      const next = place(corner, wrap(one.phase - 0.011 * k))
-      ctx.globalAlpha = 0.8 * lit * (1 - k / 15) ** 1.6
-      ctx.lineWidth = 3.4 * (0.4 + 0.6 * view.of.hands) * (1 - k / 16)
+  for (const corner of cornersOf(one.wave))
+    for (let part = 0; part < parts; part++) {
+      const lit = strong * corner.share
+      ctx.strokeStyle = colours.accent
+      ctx.lineCap = 'butt'
+      const [along, at] = place(corner, part, one.phase)
+      let last = at
+      for (let k = 1; k <= 14; k++) {
+        const [, next] = place(corner, part, wrap(one.phase - 0.011 * k))
+        ctx.globalAlpha = 0.8 * lit * (1 - k / 15) ** 1.6
+        ctx.lineWidth = 3.4 * (0.4 + 0.6 * view.of.hands) * (1 - k / 16)
+        ctx.beginPath()
+        ctx.moveTo(...last)
+        ctx.lineTo(...next)
+        ctx.stroke()
+        last = next
+      }
+      const size = (0.7 + 0.45 * view.size(along)) * (0.4 + 0.6 * view.of.hands)
+      glow(frame, at, (13 * size) / Math.sqrt(parts), colours.accent, 0.75 * lit)
+      ctx.fillStyle = colours.accent
+      ctx.globalAlpha = lit
       ctx.beginPath()
-      ctx.moveTo(...last)
-      ctx.lineTo(...next)
-      ctx.stroke()
-      last = next
+      ctx.arc(at[0], at[1], 2.5 * size, 0, 2 * Math.PI)
+      ctx.fill()
     }
-    const at = place(corner, one.phase)
-    const size =
-      (0.7 + 0.45 * view.size(one.stop * cornerAt(corner, one.phase))) * (0.4 + 0.6 * view.of.hands)
-    glow(frame, at, 13 * size, colours.accent, 0.75 * lit)
-    ctx.fillStyle = colours.accent
-    ctx.globalAlpha = lit
-    ctx.beginPath()
-    ctx.arc(at[0], at[1], 2.5 * size, 0, 2 * Math.PI)
-    ctx.fill()
-  }
   ctx.globalAlpha = 1
 }
