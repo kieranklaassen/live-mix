@@ -20,8 +20,9 @@ page, and all of it runs in Node.
 
 An instrument takes them in `noteFinger(noteId, axis, value)`. The bend is always
 the pitch. What a press and a slide do is the instrument's own affair, and its
-page says so. An instrument without fingers has no `noteFinger` and plays the
-notes as they were struck.
+page says so. An instrument without fingers takes no notice and plays the notes as
+they were struck. Every compiled device has the method, so ask its descriptor
+whether it has fingers ([which instruments](#which-instruments)).
 
 `noteFinger` has a meaning only for a note that sounds. A finger that begins
 bent, pressed or off the middle is told right after the `noteOn`.
@@ -174,7 +175,9 @@ every press and slide (`FINGER_TOLERANCE`). `FingerTake` thins as it writes.
 tracks hold devices, and its clips hold sound. The saved form and its `format` are
 unchanged. An app that keeps a phrase in a score puts it in the free `meta` of a
 clip or of the score, and `fingers` is plain JSON that goes with it. The notes of a
-game's bank are read strictly and have no fingers either.
+game's bank are read strictly and have no fingers either. Neither has a
+[piece](./pieces.md): a part of one is played by its ways of playing and its moves,
+and nothing there writes a finger for one note.
 
 ## Which instruments
 

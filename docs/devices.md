@@ -545,7 +545,8 @@ What the table does not show:
   eight voices, and its four bows cost 4.6 to 6.4 % by the load on the machine.
   Ensemble Poly uses vector instructions, which the native build does without:
   that is why its native figure is twice its wasm one. Channel Strip reports 78
-  samples of latency; the others here report none.
+  samples of latency, Cassette Desk 191 and the other six desks 31. The rest here
+  report none.
 - **Memory** is the module's fixed linear memory (`memoryMb`), which holds the
   delay and sample buffers: 20 to 24 MB for the long loops and the sampler,
   64 MB for the zone sampler's pool of sounds ([zone-sampler.md](./zone-sampler.md)).
