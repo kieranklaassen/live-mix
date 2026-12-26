@@ -926,7 +926,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'tremolo', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'turned-time', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'twin-bars', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'two-gates', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'two-gates', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'undervoice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'underwater', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'unsung-voice', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
