@@ -1,0 +1,515 @@
+{
+  "id": "glow-organ",
+  "name": "Glow Organ",
+  "category": "instrument",
+  "description": "A small home organ of twelve oscillators and glowing tubes, whose keys share one amplifier and rub against each other in it.",
+  "class": "GlowOrgan",
+  "header": "glow_organ.h",
+  "vector": true,
+  "fingers": true,
+  "sources": [],
+  "params": [
+    {
+      "key": "eight",
+      "name": "Eight foot",
+      "min": 0,
+      "max": 1,
+      "default": 0.85,
+      "description": "Level of the stop at the pitch of the key. It carries the sound; take it away and only the higher stops are left."
+    },
+    {
+      "key": "four",
+      "name": "Four foot",
+      "min": 0,
+      "max": 1,
+      "default": 0.65,
+      "description": "Level of the stop an octave above the key. It opens the sound, more so under a hard touch."
+    },
+    {
+      "key": "two",
+      "name": "Two foot",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "Level of the stop two octaves above the key, for a glint on top. The highest keys repeat their last octave."
+    },
+    {
+      "key": "tab",
+      "name": "Tab",
+      "choices": ["Soft", "Hollow", "Reed", "Bright", "Full"],
+      "default": 1,
+      "description": "The voice of the hands: a round flute, a hollow pipe, a nasal reed, thin bright strings, or everything at once."
+    },
+    {
+      "key": "lower",
+      "name": "Lower keys",
+      "choices": ["Off", "Bass", "Bass and chord"],
+      "default": 0,
+      "description": "What the keys below the C under middle C do: play like the others, play a bass, or add a whole chord to it from one finger."
+    },
+    {
+      "key": "chord",
+      "name": "Chord",
+      "choices": ["Major", "Minor", "Seventh"],
+      "default": 0,
+      "description": "The chord a single lower key plays on its root when Lower keys is set to Bass and chord."
+    },
+    {
+      "key": "lowerLevel",
+      "name": "Lower level",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "description": "Level of the bass and the chords of the lower keys against the hands. It is heard once Lower keys is on."
+    },
+    {
+      "key": "vibrato",
+      "name": "Vibrato",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How far the vibrato bends the pitch. One slow wave moves all twelve oscillators together, so chords stay in tune with themselves."
+    },
+    {
+      "key": "vibratoRate",
+      "name": "Vibrato rate",
+      "min": 2,
+      "max": 9,
+      "default": 5.7,
+      "unit": "Hz",
+      "taper": "log",
+      "description": "How fast the vibrato swings. Slow is a wide sway; fast is a nervous shiver."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.002,
+      "max": 4,
+      "default": 0.012,
+      "unit": "s",
+      "taper": "log",
+      "description": "How long a note takes to come up once its contact is closed. Short speaks at once; long lets a cluster grow out of nothing."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.01,
+      "max": 6,
+      "default": 0.12,
+      "unit": "s",
+      "taper": "log",
+      "description": "How long a note takes to die away once its key is let go."
+    },
+    {
+      "key": "click",
+      "name": "Click",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "The jump of the contacts as they close, bounce and open. It is drawn anew for each key, so no two are the same."
+    },
+    {
+      "key": "age",
+      "name": "Age",
+      "min": 0,
+      "max": 1,
+      "default": 0.18,
+      "description": "How far the parts have crept with the years: each of the twelve a little off, some notes weaker, some tubes letting the octave above through."
+    },
+    {
+      "key": "rub",
+      "name": "Rub",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How much the keys disturb each other. A new key dims and bends the held ones for a moment; further up, each pair also adds its sum and its difference."
+    },
+    {
+      "key": "drive",
+      "name": "Drive",
+      "min": 0,
+      "max": 1,
+      "default": 0.12,
+      "description": "How hard the last tubes are pushed. It thickens chords first and growls at the end, at about the same loudness."
+    },
+    {
+      "key": "tone",
+      "name": "Tone",
+      "min": 500,
+      "max": 12000,
+      "default": 2000,
+      "unit": "Hz",
+      "taper": "log",
+      "description": "The tone control of the amplifier. Low is muffled; high lets the upper partials of the tabs and the click through."
+    },
+    {
+      "key": "spring",
+      "name": "Spring",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "Level of the small spring in the case. It adds a splash and a short tail behind the notes."
+    },
+    {
+      "key": "cabinet",
+      "name": "Cabinet",
+      "choices": ["Line", "Small box", "Large box"],
+      "default": 2,
+      "description": "What the organ is heard through: a wire, the small box it is carried in, or a wide piece of furniture on the floor."
+    },
+    {
+      "key": "hum",
+      "name": "Hum",
+      "min": 0,
+      "max": 1,
+      "default": 0.1,
+      "description": "The hum of the supply. It grows with the number of keys down, trembles in the notes and fades out behind the last one."
+    },
+    {
+      "key": "swell",
+      "name": "Swell",
+      "min": 0,
+      "max": 1,
+      "default": 0.8,
+      "description": "The pedal. It opens level and brightness together and decides how hard the last tubes are pushed."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -10,
+      "unit": "dB",
+      "description": "Output level of the instrument. A soft clip after it rounds off the peaks when many keys are down."
+    }
+  ],
+  "meters": [
+    {
+      "key": "supply",
+      "name": "Supply sag",
+      "display": true
+    },
+    {
+      "key": "glowC",
+      "name": "Tubes of C",
+      "display": true
+    },
+    {
+      "key": "glowCis",
+      "name": "Tubes of C sharp",
+      "display": true
+    },
+    {
+      "key": "glowD",
+      "name": "Tubes of D",
+      "display": true
+    },
+    {
+      "key": "glowDis",
+      "name": "Tubes of D sharp",
+      "display": true
+    },
+    {
+      "key": "glowE",
+      "name": "Tubes of E",
+      "display": true
+    },
+    {
+      "key": "glowF",
+      "name": "Tubes of F",
+      "display": true
+    },
+    {
+      "key": "glowFis",
+      "name": "Tubes of F sharp",
+      "display": true
+    },
+    {
+      "key": "glowG",
+      "name": "Tubes of G",
+      "display": true
+    },
+    {
+      "key": "glowGis",
+      "name": "Tubes of G sharp",
+      "display": true
+    },
+    {
+      "key": "glowA",
+      "name": "Tubes of A",
+      "display": true
+    },
+    {
+      "key": "glowAis",
+      "name": "Tubes of A sharp",
+      "display": true
+    },
+    {
+      "key": "glowB",
+      "name": "Tubes of B",
+      "display": true
+    }
+  ],
+  "presets": {
+    "Parlour evening": {},
+    "Slow cluster": {
+      "eight": 0.79,
+      "four": 0.34,
+      "two": 0.19,
+      "tab": 1,
+      "attack": 2.6,
+      "release": 3.2,
+      "click": 0,
+      "vibrato": 0.12,
+      "vibratoRate": 4.2,
+      "rub": 0.45,
+      "spring": 0.5,
+      "cabinet": 2,
+      "age": 0.35,
+      "volume": -6.5,
+      "tone": 4500
+    },
+    "Boogie left hand": {
+      "eight": 0.93,
+      "four": 0.61,
+      "two": 0.4,
+      "tab": 4,
+      "attack": 0.003,
+      "release": 0.03,
+      "click": 0.75,
+      "drive": 0.35,
+      "vibrato": 0.1,
+      "spring": 0.12,
+      "tone": 6000,
+      "cabinet": 1,
+      "volume": -12.5
+    },
+    "Little chapel": {
+      "eight": 0.83,
+      "four": 0.61,
+      "two": 0.36,
+      "tab": 1,
+      "attack": 0.07,
+      "release": 0.5,
+      "click": 0.08,
+      "vibrato": 0,
+      "spring": 0.72,
+      "cabinet": 2,
+      "rub": 0.15,
+      "drive": 0,
+      "hum": 0.05,
+      "tone": 5500,
+      "volume": -11
+    },
+    "Beating fifths": {
+      "eight": 0.86,
+      "four": 0.68,
+      "two": 0.5,
+      "tab": 2,
+      "vibrato": 0,
+      "attack": 0.25,
+      "release": 0.9,
+      "click": 0.1,
+      "age": 0.05,
+      "rub": 0.7,
+      "spring": 0.35,
+      "cabinet": 0,
+      "volume": -11,
+      "tone": 4500
+    },
+    "One finger waltz": {
+      "lower": 2,
+      "chord": 0,
+      "lowerLevel": 0.75,
+      "tab": 3,
+      "eight": 0.79,
+      "four": 0.54,
+      "attack": 0.004,
+      "release": 0.05,
+      "click": 0.5,
+      "vibrato": 0.45,
+      "vibratoRate": 6.4,
+      "spring": 0.35,
+      "volume": -12,
+      "two": 0.15,
+      "cabinet": 1,
+      "tone": 4500
+    },
+    "Two foot drone": {
+      "eight": 0,
+      "four": 0.21,
+      "two": 0.8,
+      "tab": 0,
+      "attack": 1.8,
+      "release": 4,
+      "click": 0,
+      "vibrato": 0.3,
+      "vibratoRate": 3.2,
+      "spring": 0.65,
+      "rub": 0.5,
+      "tone": 7000,
+      "age": 0.4,
+      "cabinet": 1,
+      "volume": -9
+    },
+    "Reed solo": {
+      "tab": 2,
+      "eight": 1,
+      "four": 0.24,
+      "two": 0,
+      "vibrato": 0.6,
+      "vibratoRate": 6.1,
+      "attack": 0.02,
+      "release": 0.09,
+      "click": 0.3,
+      "drive": 0.25,
+      "rub": 0.3,
+      "spring": 0.45,
+      "volume": -7.5,
+      "cabinet": 1,
+      "tone": 4500
+    },
+    "Hot comping": {
+      "tab": 4,
+      "eight": 0.93,
+      "four": 0.54,
+      "two": 0.27,
+      "drive": 0.45,
+      "rub": 0.45,
+      "click": 0.6,
+      "attack": 0.003,
+      "release": 0.04,
+      "vibrato": 0.15,
+      "spring": 0.2,
+      "cabinet": 2,
+      "swell": 1,
+      "volume": -10,
+      "tone": 4500
+    },
+    "Hum and dust": {
+      "tab": 0,
+      "eight": 0.79,
+      "four": 0.29,
+      "two": 0,
+      "hum": 0.85,
+      "age": 0.95,
+      "click": 0.6,
+      "rub": 0.6,
+      "tone": 2600,
+      "vibrato": 0.2,
+      "vibratoRate": 4.6,
+      "swell": 0.65,
+      "volume": -7.5,
+      "cabinet": 1,
+      "spring": 0.3,
+      "release": 0.07
+    },
+    "Soft carol": {
+      "tab": 0,
+      "eight": 0.86,
+      "four": 0.24,
+      "two": 0.27,
+      "attack": 0.05,
+      "release": 0.3,
+      "click": 0.05,
+      "vibrato": 0.35,
+      "vibratoRate": 5.2,
+      "rub": 0.15,
+      "drive": 0,
+      "cabinet": 2,
+      "tone": 3200,
+      "spring": 0.4,
+      "volume": -10.5
+    },
+    "Glass whistles": {
+      "tab": 3,
+      "eight": 0.22,
+      "four": 0.54,
+      "two": 0.74,
+      "attack": 0.03,
+      "release": 0.4,
+      "click": 0.1,
+      "vibrato": 0.4,
+      "vibratoRate": 6.6,
+      "spring": 0.5,
+      "cabinet": 0,
+      "tone": 9000,
+      "rub": 0.1,
+      "volume": -16
+    },
+    "Minor accompanist": {
+      "lower": 2,
+      "chord": 1,
+      "lowerLevel": 0.9,
+      "tab": 0,
+      "eight": 0.5,
+      "four": 0.75,
+      "attack": 0.006,
+      "release": 0.12,
+      "vibrato": 0.35,
+      "vibratoRate": 5,
+      "spring": 0.4,
+      "cabinet": 1,
+      "rub": 0.3,
+      "two": 0.45,
+      "volume": -12,
+      "tone": 3500,
+      "click": 0.3
+    },
+    "Tired attic organ": {
+      "tab": 4,
+      "eight": 0.79,
+      "four": 0.39,
+      "two": 0.36,
+      "age": 1,
+      "rub": 0.6,
+      "vibrato": 0.5,
+      "vibratoRate": 3.6,
+      "hum": 0.5,
+      "click": 0.7,
+      "tone": 2200,
+      "swell": 0.7,
+      "spring": 0.2,
+      "volume": -3.5,
+      "cabinet": 1,
+      "release": 0.07
+    },
+    "Dry plucks": {
+      "tab": 2,
+      "eight": 0.67,
+      "four": 0.74,
+      "two": 0.5,
+      "attack": 0.002,
+      "release": 0.012,
+      "click": 1,
+      "vibrato": 0,
+      "spring": 0,
+      "cabinet": 1,
+      "drive": 0.25,
+      "tone": 7500,
+      "rub": 0.2,
+      "volume": -11
+    },
+    "Furniture bass": {
+      "lower": 1,
+      "lowerLevel": 1,
+      "tab": 0,
+      "eight": 1,
+      "four": 0,
+      "two": 0,
+      "cabinet": 2,
+      "drive": 0.2,
+      "click": 0.35,
+      "vibrato": 0,
+      "spring": 0,
+      "tone": 1500,
+      "rub": 0.35,
+      "release": 0.07,
+      "volume": -8.5
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for this package. Dividers are relaxation oscillators given by their spectrum in closed form, octaves share one phase, contacts bounce by a seeded draw, and the bent stage, the supply and the box are modelled as parts that all keys share."
+  }
+}

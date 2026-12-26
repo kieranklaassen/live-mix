@@ -72,6 +72,7 @@ import { GLIMMER_DESCRIPTOR, GLIMMER_DEVICE } from './glimmer.gen'
 import { GLINTS_DESCRIPTOR, GLINTS_DEVICE } from './glints.gen'
 import { GLITCH_DESCRIPTOR, GLITCH_DEVICE } from './glitch.gen'
 import { GLITCH_KIT_DESCRIPTOR, GLITCH_KIT_DEVICE } from './glitch-kit.gen'
+import { GLOW_ORGAN_DESCRIPTOR, GLOW_ORGAN_DEVICE } from './glow-organ.gen'
 import { GRAFT_DESCRIPTOR, GRAFT_DEVICE } from './graft.gen'
 import { GRAIN_CLOUD_DESCRIPTOR, GRAIN_CLOUD_DEVICE } from './grain-cloud.gen'
 import { GRAIN_DELAY_DESCRIPTOR, GRAIN_DELAY_DEVICE } from './grain-delay.gen'
@@ -268,6 +269,7 @@ export * from './glimmer.gen'
 export * from './glints.gen'
 export * from './glitch.gen'
 export * from './glitch-kit.gen'
+export * from './glow-organ.gen'
 export * from './graft.gen'
 export * from './grain-cloud.gen'
 export * from './grain-delay.gen'
@@ -466,6 +468,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   GLINTS_DESCRIPTOR,
   GLITCH_DESCRIPTOR,
   GLITCH_KIT_DESCRIPTOR,
+  GLOW_ORGAN_DESCRIPTOR,
   GRAFT_DESCRIPTOR,
   GRAIN_CLOUD_DESCRIPTOR,
   GRAIN_DELAY_DESCRIPTOR,
@@ -665,6 +668,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   GLINTS_DEVICE,
   GLITCH_DEVICE,
   GLITCH_KIT_DEVICE,
+  GLOW_ORGAN_DEVICE,
   GRAFT_DEVICE,
   GRAIN_CLOUD_DEVICE,
   GRAIN_DELAY_DEVICE,
@@ -871,6 +875,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'glints', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'glitch', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
   { id: 'glitch-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'glow-organ', instrument: true, samples: false, zones: false, meters: 13, memoryMb: 4 },
   { id: 'graft', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'grain-cloud', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 10 },
   { id: 'grain-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },

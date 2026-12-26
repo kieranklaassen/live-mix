@@ -106,6 +106,7 @@ import { STEP_LINE_PRESETS } from './step-line'
 import { TWO_GATES_PRESETS } from './two-gates'
 import { THREE_WAVES_PRESETS } from './three-waves'
 import { FINGERTIP_PRESETS } from './fingertip'
+import { GLOW_ORGAN_PRESETS } from './glow-organ'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -212,4 +213,5 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   TWO_GATES_PRESETS,
   THREE_WAVES_PRESETS,
   FINGERTIP_PRESETS,
+  GLOW_ORGAN_PRESETS,
 ].flat()
