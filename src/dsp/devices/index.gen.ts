@@ -921,7 +921,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'tape-loop', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 24 },
   { id: 'tape-orchestra', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'thesis', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
-  { id: 'three-waves', instrument: true, samples: false, zones: false, meters: 6, memoryMb: 4 },
+  { id: 'three-waves', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'tierce-bells', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'tine-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'tremolo', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
