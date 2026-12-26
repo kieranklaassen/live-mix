@@ -17,6 +17,7 @@ import { CHANNEL_STRIP_CHAINS } from './channel-strip'
 import { VALVE_DESK_CHAINS } from './valve-desk'
 import { IRON_DESK_CHAINS } from './iron-desk'
 import { CASSETTE_DESK_CHAINS } from './cassette-desk'
+import { GLUE_DESK_CHAINS } from './glue-desk'
 
 export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   SPACE_CHAINS,
@@ -34,4 +35,5 @@ export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   VALVE_DESK_CHAINS,
   IRON_DESK_CHAINS,
   CASSETTE_DESK_CHAINS,
+  GLUE_DESK_CHAINS,
 ].flat()

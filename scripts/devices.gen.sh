@@ -150,6 +150,8 @@ build_generated_devices() {
     cpp/devices/glitch-kit/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device glow-organ \
     cpp/devices/glow-organ/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device glue-desk \
+    cpp/devices/glue-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device graft \
     cpp/devices/graft/device_api.gen.cpp
   MEMORY_BYTES=10485760 EXTRA_EXPORTS=",_device_meter" build_device grain-cloud \
@@ -551,6 +553,8 @@ test_generated_devices() {
     cpp/test/glitch_kit_test.cpp
   native_test glow_organ_test \
     cpp/test/glow_organ_test.cpp
+  native_test glue_desk_test \
+    cpp/test/glue_desk_test.cpp
   native_test graft_test \
     cpp/test/graft_test.cpp
   native_test grain_cloud_test \
