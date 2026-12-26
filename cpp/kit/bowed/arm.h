@@ -25,6 +25,7 @@ class RightArm {
     const float hand = ask.hand;
     hair_long_ = ask.is->hair;
     turns_least_ = ask.is->turns_in;
+    slows_ = ask.is->turn_eases;
     stroke_ = stroke;
     way_ = way;
     strength_ = strength;
@@ -98,7 +99,7 @@ class RightArm {
     if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > hair_long_ * (0.36f + 0.5f * hand * rng.bipolar())) {
       turn(rng, hand);
       turns_in_ *= 0.75f;
-      caught_ = 0.2f;
+      caught_ = 0.1f;
       sunk_ *= 0.3f;  // the turn is breath enough
       noise_ = max(noise_, 0.5f);
     }
@@ -302,7 +303,7 @@ class RightArm {
     }
 
     // From whatever the bow was doing to what is asked of it now.
-    speed_ = full * draw * (1.0f + waver_speed_ + 0.2f * walk_[0] + kFlutter * ask.patchy * patch_) * (1.0f - 0.08f * easing);
+    speed_ = full * draw * (1.0f + waver_speed_ + (walk_[0] > 0.0f && springs_ ? 0.1f : 0.2f) * walk_[0] + kFlutter * ask.patchy * patch_) * (1.0f - 0.08f * easing);
 
     // Rosin lies on the hair in patches of a few millimetres, and they go by as
     // fast as the bow does: no two periods are quite alike.
@@ -380,7 +381,7 @@ class RightArm {
     turns_in_ = turns_least_ * std::exp(min(3.3333f * hand, 2.0f) * 0.4f * clamp(rng.gaussian(), -1.1f, 1.7f));
     odd_ = 1.0f + 0.5f * hand * rng.bipolar();
     turns_at_ = 1.0f + 0.9f * hand * rng.bipolar();
-    eased_ = 0.1f + 0.22f * rng.uniform();
+    eased_ = slows_ * (0.1f + 0.22f * rng.uniform());
     // It never comes back quite as it went: a little nearer or farther, and rosin bites.
     walk_to_[2] = walk_mid_[2] = clamp(rng.gaussian(), -1.6f, 1.6f) * min(3.3333f * hand, 1.5f);
     caught_ = 1.0f;
@@ -630,7 +631,7 @@ class RightArm {
   bool runs_ = false;
   float turns_at_ = 1.0f, eased_ = 0.3f, caught_ = 0.0f, lasts_ = 1.0f;  // when it turns next, the bite of that, and how long a stroke is against the usual
   bool springs_ = false, sprung_ = false, stopped_ = false;
-  float turns_least_ = 0.027f, heals_ = 0.03f;
+  float slows_ = 1.0f, turns_least_ = 0.027f, heals_ = 0.03f;
   bool slurred_ = false;     // it goes on from the note before
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;

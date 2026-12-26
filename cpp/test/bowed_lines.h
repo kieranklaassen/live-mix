@@ -153,11 +153,11 @@ inline void the_levels() {
 
 template <class Spec>
 inline int all_of(const Spec& spec) {
-  least_of = spec.mins, most_of = spec.maxs, hardly_heard = -58.0;
+  least_of = spec.mins, most_of = spec.maxs, hardly_heard = -60.0;
   check_instrument(player, spec);
   sings(), in_tune(), from_a_breath_to_all(), thrown_notes(), ends_of_the_place();
   joined_notes_are_there(), quick_lines(), chords_and_harmonics(), held_notes_live(), plucks_ring(), wood_and_strings(), the_levels();
-  every_note_speaks(), fingers_on_glass(), nothing_clicks(), the_same_in_every_block(), keys_come_and_go();
+  every_note_speaks(), fingers_on_glass(), the_bow_turns(), nothing_clicks(), the_same_in_every_block(), keys_come_and_go();
   player.init(kRate);
   for (int i = 0; i < 8; ++i) player.note_on(1 + i, midi(kin.open[0] + 2.0f + 5.0f * i), 0.8f);
   report_cost(kin.name, 4.0f, kRate, [] { render(player, 4.0f, kRate); });

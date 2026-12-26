@@ -48,7 +48,7 @@ struct Instrument {
   // Seconds in which a hard finger lets go and what a soft one takes over that, the
   // share of a period it takes besides, and how much more of its edge a string keeps when no hair lies on it.
   float pluck_quick = 0.0f, pluck_soft = 0.0f, pluck_lags = 0.0f, pluck_edge = 1.0f;
-  float turns_in = 0.0f, turn_floats = 0.0f;   // seconds a turn takes, and how much of the weight goes meanwhile
+  float turns_in = 0.0f, turn_floats = 0.0f, turn_eases = 1.0f;  // seconds a turn takes, how much of the weight goes meanwhile, how far the arm slows into it
   // Seconds after which a bow turns under a held note, very soft and very loud, however
   // much hair is left: nobody draws one to its end.
   float turns_soft = 0.0f, turns_loud = 0.0f;

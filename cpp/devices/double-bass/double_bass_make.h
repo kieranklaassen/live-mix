@@ -21,15 +21,15 @@ constexpr bowed::Instrument a_double_bass() {
   it.pluck_quick = 0.0003f, it.pluck_soft = 0.0025f, it.pluck_lags = 0.006f, it.pluck_edge = 2.4f;
   it.turns_in = 0.024f, it.turn_floats = 0.97f;
   it.turns_soft = 5.6f, it.turns_loud = 2.1f;
-  it.soft_far = 20.0f, it.loud_far = 3.0f, it.leans_press = 0.1f, it.leans_roll = 1.9f;
+  it.soft_far = 20.0f, it.loud_far = 3.0f, it.leans_press = 0.1f, it.leans_roll = 2.8f;
   it.touches = 0.05f, it.touches_more = 2.6f, it.rings = 2.6f, it.springs = true;
   it.moves = 0.8f, it.opens = 1.0f, it.sways_least = 0.5f, it.roll_floats = 1.7f;
   it.plain_edge = 24.0f, it.thins = 0.75f, it.pads = 0.3f;
 
   it.spans = 3.0f, it.easy_up = 7.0f, it.board_up = 26.0f, it.high_costs = 1.3f, it.high_costs_top = 0.2f, it.open_costs = 14.0f;
-  it.way_near = 0.038f, it.way_step = 0.032f, it.way_leap = 0.018f;
+  it.way_near = 0.046f, it.way_step = 0.04f, it.way_leap = 0.018f;
   it.slide_least = 0.13f, it.slide_more = 0.14f, it.slide_far = 0.014f;
-  it.roll = 0.5f, it.roll_low = 43.0f, it.roll_low_span = 14.0f, it.roll_narrows = 0.45f, it.roll_slows = 0.15f;
+  it.roll = 0.62f, it.roll_low = 43.0f, it.roll_low_span = 14.0f, it.roll_narrows = 0.45f, it.roll_slows = 0.15f;
   it.flat = 9.0f, it.flat_hz = 0.04f, it.flat_low = 0.2f, it.flat_low_note = 45.0f;
   it.trembles = 17.0f, it.trembles_low = 1.0f, it.trembles_low_note = 43.0f, it.trembles_high = 0.05f, it.trembles_high_hz = 200.0f;
 
@@ -65,19 +65,19 @@ constexpr bowed::Instrument a_double_bass() {
   // One row for each wood.
   const float learnt[3][49] = {
       {1.7f, 2.6f, 2.6f, 2.8f, -0.5f, 2.0f, 1.7f, 2.8f, 3.4f, 4.6f, 6.2f, 6.6f,
-       5.4f, 3.9f, 3.2f, 2.9f, 3.8f, 4.4f, 2.7f, 3.4f, 3.1f, 3.7f, 5.2f, 4.9f,
-       2.8f, 1.6f, 3.5f, 3.3f, 4.3f, 6.8f, 4.0f, 1.9f, 3.5f, 4.2f, 4.0f, 7.0f,
+       5.4f, 3.9f, 3.2f, 2.9f, 3.7f, 4.4f, 2.7f, 3.4f, 3.1f, 3.7f, 5.2f, 4.9f,
+       2.8f, 1.6f, 3.4f, 3.3f, 4.3f, 6.9f, 4.0f, 1.9f, 3.5f, 4.2f, 4.0f, 7.0f,
        5.4f, 2.8f, 3.9f, 3.9f, 3.8f, 7.8f, 3.7f, 0.3f, 2.1f, 3.5f, 1.0f, 6.6f,
        13.1f},
       {1.6f, 2.6f, 1.5f, 1.9f, -0.8f, 0.6f, 0.8f, 0.2f, 2.1f, 1.5f, 3.2f, 4.0f,
        5.0f, 3.4f, 1.3f, 1.7f, 1.1f, 3.1f, 3.1f, 1.6f, 0.9f, 2.2f, 3.5f, 3.6f,
-       3.0f, 0.2f, 0.4f, 2.2f, 2.3f, 3.5f, 5.0f, 3.1f, -0.4f, 2.4f, 4.0f, 4.1f,
-       6.0f, 2.3f, 2.0f, 0.6f, 2.5f, 3.5f, 5.6f, 2.4f, -5.2f, 3.4f, 1.4f, 4.5f,
+       3.0f, 0.2f, 0.4f, 2.2f, 2.3f, 3.5f, 5.0f, 3.1f, -0.4f, 2.3f, 4.0f, 4.1f,
+       6.0f, 2.3f, 2.0f, 0.6f, 2.5f, 3.5f, 5.6f, 2.4f, -5.3f, 3.4f, 1.4f, 4.5f,
        2.4f},
       {1.4f, 3.3f, 3.2f, 2.9f, 0.8f, 3.3f, 4.8f, 4.5f, 6.1f, 6.8f, 8.3f, 5.9f,
        5.0f, 4.9f, 3.9f, 4.5f, 4.4f, 3.4f, 5.1f, 4.5f, 4.9f, 4.6f, 4.7f, 2.5f,
        2.5f, 4.5f, 4.2f, 4.8f, 6.7f, 3.3f, 3.1f, 4.5f, 4.3f, 4.6f, 7.1f, 4.3f,
-       2.6f, 6.2f, 4.1f, 4.3f, 6.6f, 0.9f, 2.2f, 3.5f, 5.0f, 4.8f, 3.4f, 6.9f,
+       2.6f, 6.3f, 4.1f, 4.3f, 6.6f, 0.9f, 2.2f, 3.5f, 5.0f, 4.8f, 3.4f, 6.9f,
        4.3f}};
   it.learnt_count = 49;
   for (int w = 0; w < it.woods; ++w) {

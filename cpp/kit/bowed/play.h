@@ -124,8 +124,9 @@ inline float Bowed<Of>::cost(int v, float hz, bool can_take_held) const {
     sum += 0.7f * away + kit::max(0.0f, up - Of::kIs.easy_up) * (v == 3 ? Of::kIs.high_costs_top : Of::kIs.high_costs) + kit::max(0.0f, up - Of::kIs.board_up) * 4.0f;
   }
   if (light <= 0.0f && static_cast<int>(param(kLeftHand) + 0.5f) == kLightly) sum += 20.0f;
-  // A string that is asked for gets the note, let down when the note lies under it.
-  if (v == chosen && up > -15.0f) sum -= 90.0f;
+  // A string that is asked for gets the note, let down when the note lies under it. Past
+  // the end of the board there is nothing to press it on.
+  if (v == chosen && up > -15.0f && (!Of::kIs.springs || up < Of::kIs.board_up)) sum -= 90.0f;
   if (voice.key >= 0) {
     sum += can_take_held ? 70.0f : 1000.0f;
   } else if (voice.arm.on()) {
@@ -344,7 +345,6 @@ inline void Bowed<Of>::move(int v, Key& key) {
     voices_[to].arm.carry(voice.arm);
     voices_[to].comes = 0.999f;
     voices_[to].taken = sustains();
-    voices_[to].sharp = voice.sharp;
     voices_[to].hand.carry(voice.hand, join);
     voices_[to].arm.take(ask_, join, hands_);
     for (Key& other : keys_) {

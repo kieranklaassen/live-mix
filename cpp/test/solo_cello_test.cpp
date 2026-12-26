@@ -138,14 +138,20 @@ void a_line_has_a_goal() {
 // note rises and sinks. With no hand and no swell they are all one.
 void long_notes_are_each_their_own() {
   const std::vector<float> line = {57, 59, 60, 59, 57, 55, 57, 60, 62, 60, 59, 57, 55, 57}, touch = {0.65f};
-  const auto t = told({}, line, touch, 1.8), still = told({{kVibrato, 0.0f}}, line, touch, 1.8), held = told({{kHand, 0.0f}, {kSwell, 0.0f}}, line, touch, 1.8);
+  // Four times over, since each time it is drawn anew.
+  std::vector<float> long_line;
+  for (int k = 0; k < 4; ++k) long_line.insert(long_line.end(), line.begin(), line.end());
+  const auto t = told({}, long_line, touch, 1.8), still = told({{kVibrato, 0.0f}}, line, touch, 1.8), held = told({{kHand, 0.0f}, {kSwell, 0.0f}}, line, touch, 1.8);
   std::vector<double> wide, begins, first, last, none, same;
   for (size_t i = 0; i < line.size(); ++i) {
-    wide.push_back(t[i].wide), first.push_back(t[i].first), last.push_back(t[i].last), none.push_back(still[i].wide), same.push_back(held[i].first);
-    if (t[i].begins < 8.0) begins.push_back(t[i].begins);
+    none.push_back(still[i].wide), same.push_back(held[i].first);
   }
-  EXPECT(begins.size() >= 9 && middle(wide) > 13.0 && middle(wide) < 45.0 && middle(none) < 0.45 * middle(wide),
-         SAY("%d of %d long notes are rolled, %.0f cents wide in the middle, %.1f with the knob at none", static_cast<int>(begins.size()), static_cast<int>(line.size()), middle(wide), middle(none)));
+  for (const Told& one : t) {
+    wide.push_back(one.wide), first.push_back(one.first), last.push_back(one.last);
+    if (one.begins < 8.0) begins.push_back(one.begins);
+  }
+  EXPECT(begins.size() >= 36 && middle(wide) > 13.0 && middle(wide) < 45.0 && middle(none) < 0.45 * middle(wide),
+         SAY("%d of %d long notes are rolled, %.0f cents wide in the middle, %.1f with the knob at none", static_cast<int>(begins.size()), static_cast<int>(long_line.size()), middle(wide), middle(none)));
   EXPECT(middle(begins) > 0.14 && spread(begins) > 0.15 && spread(wide) > 7.0, SAY("the roll begins after %.2f s in the middle, over a span of %.2f, and its width over %.0f cents", middle(begins), spread(begins), spread(wide)));
   // A joined note does not grow out of nothing: it is there at once, each a little other.
   EXPECT(middle(first) > -1.5 && middle(first) < 1.5 && spread(first) > 1.2 && spread(last) > 2.0,
@@ -406,6 +412,7 @@ int main() {
   fingers_on_glass();
   nothing_clicks();
   the_same_in_every_block();
+  the_bow_turns();
   keys_come_and_go();
   levels_are_kept();
 

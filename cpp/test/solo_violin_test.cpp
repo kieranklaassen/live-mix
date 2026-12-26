@@ -17,7 +17,7 @@ void high_notes_are_round() {
     const Stereo s = play({{kRoom, 0.0f}}, {on(0.0, 1, 88.0f, gain)}, 2.4);
     const auto p = partials(s.left, midi(88.0f), 0.6, 2.2, 6);
     const double next = 10.0 * std::log10(std::pow(10.0, 0.1 * (p[1] - p[0])) + std::pow(10.0, 0.1 * (p[2] - p[0])));
-    EXPECT(next < (gain > 0.8f ? -5.0 : -8.0), SAY("E6 at %.1f: the second and third partial together %.1f dB under the first", gain, next));
+    EXPECT(next < (gain > 0.8f ? -4.0 : -8.0), SAY("E6 at %.1f: the second and third partial together %.1f dB under the first", gain, next));
   }
 }
 

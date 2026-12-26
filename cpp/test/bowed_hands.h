@@ -104,6 +104,12 @@ inline void fingers_on_glass() {
   const Stereo tail = play(with(kStill, {{kRelease, 3.0f}}), {on(0.0, 1, up + 57.5f), off(0.8, 1), finger(0.9, 1, 0, -2.0f)}, 1.8);
   EXPECT(tone_level(tail.left, midi(up + 55.5f), kRate, at(1.1), at(1.6)) > 5.0 * tone_level(tail.left, midi(up + 57.5f), kRate, at(1.1), at(1.6)), "a ringing note bends");
 
+  // The finger lifts to nothing and the next key of the line has no finger: it sings as if none had been.
+  const Stereo after = play(kStill, {on(0.0, 1, up + 50.0f), finger(0.3, 1, 1, 0.6f), finger(0.5, 1, 1, 0.0f), on(0.6, 2, up + 55.0f), off(0.62, 1)}, 2.0);
+  const Stereo alone = play(kStill, {on(0.0, 1, up + 50.0f), on(0.6, 2, up + 55.0f), off(0.62, 1)}, 2.0);
+  const double lower = level(alone.left, 1.0, 1.9) - level(after.left, 1.0, 1.9);
+  EXPECT(std::fabs(lower) < 1.0, SAY("a note after a pressed one is as loud as ever: %.2f dB apart", lower));
+
   kit::Rng rng;
   rng.seed(77u);
   std::vector<Event> wild = {on(0.0, 1, up + 45.0f), on(0.0, 2, up + 60.0f)};
@@ -115,11 +121,44 @@ inline void fingers_on_glass() {
   EXPECT(finite(storm.left) && loudest(storm) < 1.0, SAY("a thousand values a note: %.2f at most", loudest(storm)));
 }
 
+// Under a held key the bow turns by itself: seldom when it is soft, often when it is loud,
+// and each time the level gives for a moment.
+inline void the_bow_turns() {
+  int turns[2] = {}, k = 0;
+  std::vector<double> dips;
+  for (float gain : {0.15f, 1.0f}) {
+    for (float note : {up + 43.0f, up + 50.0f, up + 57.0f}) {
+      player.init(kRate);
+      player.set_param(kVibrato, 0.0f), player.set_param(kRoom, 0.0f);
+      player.note_on(1, midi(note), gain);
+      std::vector<double> now, hair;
+      for (int i = 0; i < 1600; ++i) {
+        now.push_back(level(render(player, 0.01f, kRate).left, 0.0, 0.01));
+        hair.push_back(player.meter(0));
+      }
+      // The hair under the string goes one way, and at a turn the other.
+      for (size_t i = 50; i + 30 < hair.size(); ++i) {
+        if ((hair[i] - hair[i - 1]) * (hair[i + 1] - hair[i]) >= 0.0) continue;
+        ++turns[k];
+        const double before = middle({now.begin() + i - 25, now.begin() + i - 8}), after = middle({now.begin() + i + 9, now.begin() + i + 26});
+        dips.push_back(std::min(before, after) - *std::min_element(now.begin() + i - 5, now.begin() + i + 9));
+      }
+    }
+    ++k;
+  }
+  EXPECT(turns[0] >= 4 && turns[0] <= 10 && turns[1] >= 14 && turns[1] <= 28 && middle(dips) > 2.0 && middle(dips) < 11.0,
+         SAY("in three times sixteen seconds the bow turns %d times when it is soft and %d when it is loud, %.1f dB deep", turns[0], turns[1], middle(dips)));
+}
+
 inline void nothing_clicks() {
   const Stereo quiet = play({}, {on(0.0, 1, up + 50.0f), on(0.0, 2, up + 57.0f)}, 2.0);
   const double usual = jolt(quiet.left, 0.2, 2.0);
   std::vector<Event> steals;
   for (int i = 0; i < 12; ++i) steals.push_back(on(0.15 * i, 1 + i, up + 45.0f + 5.0f * (i % 6)));
+  // The higher the note the sharper its own corners: the same keys, each let go before the next, say how sharp.
+  std::vector<Event> apart_from = steals;
+  for (int i = 0; i < 12; ++i) apart_from.insert(apart_from.begin() + 2 * i + 1, off(0.15 * i + 0.14, 1 + i));
+  const double high = std::max(usual, jolt(play({}, apart_from, 2.0).left, 0.2, 2.0));
   const double stolen = jolt(play({}, steals, 2.0).left, 0.2, 2.0);
   std::vector<Event> again;
   for (int i = 0; i < 12; ++i) again.push_back(on(0.12 * i, 1, up + (i % 3 == 1 ? 53.0f : 50.0f)));
@@ -127,7 +166,7 @@ inline void nothing_clicks() {
   std::vector<Event> choices = {on(0.0, 1, up + 50.0f), on(0.0, 2, up + 57.0f)};
   for (int i = 0; i < 12; ++i) choices.push_back(knob(0.2 + 0.1 * i, i % 3 == 0 ? kStroke : (i % 3 == 1 ? kString : kLeftHand), static_cast<float>(i % 3)));
   const double chosen = jolt(play({}, choices, 1.8).left, 0.2, 1.8);
-  EXPECT(stolen < 4.0 * usual && struck < 4.0 * usual && chosen < 4.0 * usual, SAY("no clicks: %.3f as it sounds, %.3f stealing, %.3f striking again, %.3f choosing", usual, stolen, struck, chosen));
+  EXPECT(stolen < std::max(4.0 * usual, 2.0 * high) && struck < 4.0 * usual && chosen < 4.0 * usual, SAY("no clicks: %.3f as it sounds and %.3f key by key, %.3f stealing, %.3f striking again, %.3f choosing", usual, high, stolen, struck, chosen));
 
   // Every knob from end to end while two strings sound.
   double worst = 0.0;
