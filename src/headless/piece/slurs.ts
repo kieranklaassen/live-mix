@@ -8,6 +8,8 @@ import { type PlayedNote } from './perform'
 
 /** The shortest a note can be, in seconds. */
 export const SHORTEST_SEC = 0.001
+/** How long a key is held on over the next one where the instrument goes from the one to the other, in seconds. */
+export const TIED_SEC = 0.05
 /** How long a bow or a breath lasts, in seconds. After that the next note on a beat is a new one. */
 const LASTS = 6
 /** A note that is held for more than this many times its own place goes on under what comes after it, and is not tied to it. */
@@ -81,7 +83,9 @@ export function onEachBeat<T>(all: readonly T[], beatOf: (each: T) => number): T
 
 /**
  * Notes of which some go on from others: those that do, with what they go on
- * from let go where they begin. `lapSec` is how long the piece is.
+ * from let go where they begin, or `tiedSec` after that for an instrument that
+ * has to feel both keys to go from the one to the other. `lapSec` is how long
+ * the piece is.
  */
 export function slurred<
   Played extends {
@@ -93,6 +97,7 @@ export function slurred<
   played: readonly Played[],
   slurs: ReadonlyMap<BeatNote, readonly BeatNote[]>,
   lapSec: number,
+  tiedSec = 0,
 ): Played[] {
   /** When the first of those begins that go on from each note. */
   const next = new Map<BeatNote, number>()
@@ -108,7 +113,8 @@ export function slurred<
     const then = next.get(of)
     // What goes on from the end of a piece that loops is in the round after.
     const at = then !== undefined && then < note.atSec ? then + lapSec : then
-    const durSec = at === undefined ? note.durSec : Math.max(SHORTEST_SEC, at - note.atSec)
+    const durSec =
+      at === undefined ? note.durSec : Math.max(SHORTEST_SEC, at + tiedSec - note.atSec)
     return {
       ...each,
       note: {

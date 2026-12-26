@@ -145,15 +145,27 @@ export const playerOf = ({ name, role, sound, feel, performing }: PiecePart): Pl
     hand: sound.hand,
     // What grows while it is held has its phrases in that, and is not struck harder for them.
     ...(!swells && { shape: feel.shape }),
-    ...(plays.kind === 'instrument' && keysOn(plays)),
+    ...(plays.kind === 'instrument' && keysOn(plays, sound.hand)),
   }
 }
 
-/** What a hand has to know of an instrument: how long it takes for a chord, and what it does while a key is held. */
-function keysOn(sound: InstrumentSound): Pick<PlayerAt, 'chordSec' | 'joins'> {
-  const { deviceId } = sound.patch.instrument
-  return { chordSec: chordSecOf(deviceId), joins: joinsHeld(deviceId, controlsOf(sound)) }
+/**
+ * What a hand has to know of an instrument: how long it takes for a chord, and what it
+ * does while a key is held. A slide is a thing of its own, so a hand on keys strikes each
+ * note by itself. To a bow it is how a line is played, and there every note is held into
+ * the next.
+ */
+function keysOn(
+  sound: InstrumentSound,
+  hand: PartSound['hand'],
+): Pick<PlayerAt, 'chordSec' | 'joins'> {
+  const joins = hand !== 'strings' && joinsHeldOn(sound)
+  return { chordSec: chordSecOf(sound.patch.instrument.deviceId), joins }
 }
+
+/** Whether what plays a part goes from a key that is still held to the next one, as it is set. */
+export const joinsHeldOn = (plays: PartSound['plays']): boolean =>
+  plays.kind === 'instrument' && joinsHeld(plays.patch.instrument.deviceId, controlsOf(plays))
 
 /** Whether a foot holds what a part lets go all the way from one second to another. Nothing for a part with no pedal. */
 function holdsOf(

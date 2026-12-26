@@ -522,6 +522,23 @@ ember|-18 820 0 .13 4.1 24 108
  Noise Sweep|-22 1500 .1 .85 4.9 24 108
  Bell|-35 950 0 0 1 24 108
  Brass|-30 650 .01 .15 4.1 24 108
+ensemble-poly|-23 700 .12 1.3 5.3 24 108
+ Evening strings|-22 580 .055 .82 4.8 24 108
+ Brass that opens|-28 560 .025 .2 4.2 24 108
+ Slow score|-21 440 1.1 3.6 7.6 48 108
+ One sweet third|-21 500 .015 .38 4.4 24 108
+ Wide arpeggio|-22 1400 .005 .62 4.6 24 108
+ Six on one key|-23 1000 .005 .2 4.2 24 108
+ Hollow keys|-30 390 0 .13 4.1 24 108
+ Phase organ|-23 220 0 .035 4 24 108
+ Bright pluck|-32 640 .005 0 .71 24 108
+ Dark drone|-29 67 1.1 5.7 9.7 24 102
+ Falling drops|-23 660 .005 .72 4.7 24 102
+ Singing filter|-20 1100 .095 1.5 5.5 24 108
+ Closing reeds|-22 1000 .095 1.3 5.3 24 108
+ Trembling keys|-28 390 0 .12 4.1 24 108
+ Another music|-22 1300 0 .035 4 24 108
+ Seasick choir|-19 990 .15 1.8 5.8 24 108
 feedback|-28 570 .25 1.1 5.1 24 108
  Singing string|-28 570 .25 1.1 5.1 24 108
  Plucked and gone|-34 490 0 0 1.7 24 108
@@ -539,6 +556,23 @@ feedback|-28 570 .25 1.1 5.1 24 108
  Open amp|-24 730 .25 1.2 5.2 24 108
  Long sink|-29 570 .44 6.1 10 24 108
  Reed tone|-25 390 .055 .25 4.2 24 108
+fingertip|-23 700 .085 .63 4.6 24 108
+ First touch|-23 700 .085 .63 4.6 24 108
+ Solo over a chord|-20 890 .05 8 12 24 108
+ Singing saw|-27 1100 .12 1 5 36 108
+ Blown bottle|-22 450 .12 .83 4.8 36 108
+ Rim of glass|-23 390 .7 5.1 9.1 24 108
+ Open throat|-21 800 .03 .61 4.6 24 102
+ Pressed skin|-25 520 0 1.5 5.5 24 108
+ Long low slide|-24 860 .13 .65 4.7 24 108
+ Slow swarm|-19 1000 .2 1.7 5.7 24 66
+ Whispered touch|-21 1900 .07 .87 4.9 24 108
+ Breath bass|-27 540 .04 .13 4.1 24 108
+ Small reed|-23 1200 .065 .025 4 24 108
+ Nail on wood|-27 380 0 .63 4.6 24 108
+ Struck plate|-20 870 .14 3 7 36 108
+ Raw bow|-23 2500 .02 .24 4.2 24 108
+ Far voices|-21 450 .18 2 6 24 108
 flame-organ|-24 610 .35 .96 5 24 108
  Warm flame pad|-24 610 .35 .96 5 24 108
  Candle flute|-25 370 .36 .36 4.4 24 108
@@ -641,6 +675,23 @@ glitch-kit|-29 1300 0 0 .015
  Tight centre|-30 1700 0 0 .015
  Coarse and low|-29 850 0 0 .015
  Bright dust|-26 2800 0 0 .015
+glow-organ|-23 1000 0 .46 4.5 24 96
+ Parlour evening|-23 1000 0 .46 4.5 24 96
+ Slow cluster|-24 840 .76 2.2 6.2 24 96
+ Boogie left hand|-23 1400 0 .03 4 54 78
+ Little chapel|-23 1100 .02 1.1 5.1 24 96
+ Beating fifths|-20 1300 .06 .67 4.7 30 78
+ One finger waltz|-23 2100 0 .42 4.4 24 108
+ Two foot drone|-11 330 .51 2.9 6.9 24 48
+ Reed solo|-22 1200 .005 .65 4.6 24 108
+ Hot comping|-22 300 0 .28 4.3 42 108
+ Hum and dust|-21 420 .005 .72 4.7 60 90
+ Soft carol|-21 470 .015 .78 4.8 42 90
+ Glass whistles|-20 2300 .01 .54 4.5 30 72
+ Minor accompanist|-20 410 0 .98 5 24 90
+ Tired attic organ|-21 770 .005 .45 4.5 60 108
+ Dry plucks|-21 1400 0 .02 4 24 60
+ Furniture bass|-18 100 .005 .06 4.1 24 90
 graft|-24 380 .09 .76 4.8 24 108
  Blown string|-24 380 .09 .76 4.8 24 108
  Bowed string|-25 560 .075 .34 4.3 24 108
@@ -1014,6 +1065,23 @@ rewind|-31 500 1.4 0 2.3 24 108
  Soft return|-32 350 1.1 0 2.7 24 108
  Mirror note|-34 440 .93 .46 4.5 24 108
  Wide drift|-30 370 4 .4 4.4 24 108
+ribbon|-21 1400 .14 1.4 5.4 24 96
+ Wordless singer|-21 1400 .14 1.4 5.4 24 96
+ Slow score line|-23 930 .48 1.9 5.9 36 108
+ Octave pedal lead|-22 1600 .02 .77 4.8 24 108
+ Long dive|-22 460 .1 1.8 5.8 30 108
+ Open fifths|-22 1400 .18 1.5 5.5 24 108
+ Low growl|-23 890 .035 .24 4.2 24 108
+ Whistle|-20 850 .12 .29 4.3 24 102
+ Siren row|-23 1500 .14 .66 4.7 24 108
+ Beating pair|-24 740 .29 1.5 5.5 30 108
+ Far lament|-24 770 .49 2.2 6.2 30 102
+ Leaning in|-22 1400 .53 1.8 5.8 24 108
+ Wet glass|-21 1100 .21 1.7 5.7 24 108
+ Worn pedal|-20 1100 .12 .91 4.9 24 108
+ Dark bow|-26 680 .3 1.7 5.7 24 108
+ Quick fingers|-21 1900 0 .04 4 24 108
+ Two fingers|-22 330 .36 1.9 5.9 24 108
 ridge-lines|-24 1200 .12 .88 4.9 24 108
  Slow train|-21 1800 .66 2.9 6.9 24 108
  Bowed cliffs|-24 1200 .12 .88 4.9 24 108
@@ -1150,6 +1218,23 @@ slow-accord|-31 740 0 1.9 5.9 24 108
  Cooling plate|-29 1700 .51 3.2 7.2 24 108
  Ticking tones|-32 610 0 .51 4.5 24 108
  Dark bars|-32 380 .24 2 6 36 108
+solo-cello|-24 980 .12 .65 4.7 24 108
+ Slow solo|-24 980 .12 .65 4.7 24 108
+ Low drone|-27 400 .15 2.3 6.3 24 108
+ Bridge whisper|-25 1400 .21 .82 4.8 24 66
+ Over the board|-25 370 .18 1 5 24 96
+ Plucked bass|-23 190 .02 0 1.7 24 84
+ Ringing pluck|-20 340 .02 0 1.3 24 84
+ Tremolo cue|-21 1400 .13 .41 4.4 30 108
+ Short strokes|-27 870 .01 0 .72 24 108
+ Thrown bow|-25 1100 .015 0 1 24 108
+ Double stops|-25 690 .14 .83 4.8 24 108
+ Muted lullaby|-26 380 .21 1.1 5.1 24 96
+ Wolf let loose|-24 990 .045 1.3 5.3 24 108
+ Broad song|-28 910 .12 .78 4.8 24 108
+ High on the C string|-28 560 .12 .5 4.5 24 108
+ Rosin and grit|-27 2100 .16 .63 4.6 24 108
+ Sliding hand|-27 750 .19 .75 4.8 24 108
 spun-wire|-27 770 .01 3.6 7.6 24 108
  Spun wire|-27 770 .01 3.6 7.6 24 108
  Feather wheel|-29 490 .005 6.1 10 24 108
@@ -1201,6 +1286,23 @@ standing-water|-25 860 .005 1.4 5.4 24 108
  Canal reeds|-24 820 .02 .45 4.5 24 108
  Alternate squares|-26 1200 .1 .67 4.7 24 108
  Boulder|-31 1200 0 1.7 5.7 24 108
+step-line|-25 160 0 .46 4.5 24 48
+ Walking bass|-25 340 0 .075 4.1 24 108
+ Rubber bass|-28 90 0 .085 4.1 24 108
+ Squelching row|-27 1100 0 .07 4.1 24 108
+ Glass arpeggio|-25 520 0 .66 4.7 24 108
+ Sub only|-28 33 .02 .13 4.1 24 108
+ Hats in a row|-24 7600 0 0 3.9 24 108
+ Slow solo|-22 190 .01 .41 4.4 24 108
+ Wants mending|-23 250 0 .33 4.3 24 108
+ Plastic organ|-17 770 0 .045 4 24 108
+ Long held row|-23 180 .07 1.2 5.2 24 108
+ Whistler|-17 440 .075 .26 4.3 24 108
+ Slow wah|-20 210 .005 .46 4.5 24 108
+ Shuffle down|-29 200 0 .095 4.1 24 108
+ Now and then|-29 270 0 1.4 5.4 24 108
+ Opens late|-22 250 .015 .2 4.2 24 108
+ All four growling|-23 150 0 .17 4.2 24 48
 still-point|-24 92 .37 1.6 5.6 30 108
  Half minute pass|-24 90 .56 2 6 30 108
  One minute pass|-24 88 .8 3.2 7.2 24 108
@@ -1259,6 +1361,23 @@ string-machine|-23 650 .34 1.2 5.2 24 78
  Detuned strings|-22 650 .34 1.8 5.8 24 84
  Muted violins|-23 600 .59 1.3 5.3 24 96
  Bowed bass|-34 140 .035 .46 4.5 24 84
+struck-filters|-34 280 0 0 .55 24 108
+ Deep kick|-34 170 0 0 .92 24 108
+ Round toms|-35 200 0 0 .94 24 108
+ Wooden clave|-37 1700 0 0 .12 24 108
+ Hands on skin|-39 490 0 0 .36 24 108
+ Metal drops|-35 880 0 0 .83 24 108
+ Dripping cave|-30 990 0 0 3.2 24 108
+ Walking drums|-31 200 0 .015 4 24 108
+ Breath for hats|-36 2100 0 .22 4.2 24 108
+ Broken machine|-31 540 0 0 4 24 108
+ Heartbeat|-35 110 0 .28 4.3 24 108
+ Chord as a kit|-31 210 0 .59 4.6 24 108
+ Low gongs|-41 290 0 0 3.1 24 108
+ Brushed skin|-34 450 0 0 .56 24 108
+ Glass beads|-29 1300 0 .38 4.4 24 108
+ Talking skin|-39 130 0 0 1.3 24 108
+ Torn cone|-36 420 0 0 .8 24 108
 sub-bass|-17 76 0 .27 4.3 24 108
  Soft sub|-17 76 0 .27 4.3 24 108
  Pure sine|-17 74 .01 .4 4.4 24 108
@@ -1327,6 +1446,23 @@ thesis|-25 580 .32 2 6 24 108
  Chromatic whistle|-29 410 .24 1.5 5.5 36 108
  Harmonic minor tide|-26 600 1.4 4.9 8.9 24 108
  Melodic minor lift|-25 690 2.3 5.9 9.9 24 108
+three-waves|-24 890 0 .82 4.8 24 108
+ Three together|-24 890 0 .82 4.8 24 108
+ Round bass|-30 67 .005 .88 4.9 24 108
+ Growling lead|-23 2100 .015 .4 4.4 24 108
+ Whistling solo|-24 2200 .045 .3 4.3 24 78
+ Funk pluck|-25 460 0 .3 4.3 24 108
+ Slow drone of three|-31 240 1.1 5.7 9.7 24 108
+ Brass line|-24 580 .095 .17 4.2 24 108
+ Hollow flute|-23 600 .06 .36 4.4 24 108
+ Bent bells|-24 750 0 .47 4.5 30 108
+ Sub with a thump|-25 52 0 1.2 5.2 24 108
+ Torn loop|-24 2900 .78 .63 4.6 24 108
+ Slow wah|-24 1300 .04 .58 4.6 24 108
+ Two-note trill|-23 2300 0 .64 4.6 24 108
+ Wind in a pipe|-25 2800 .21 1.1 5.1 24 108
+ Open fifths|-24 1200 .005 .66 4.7 24 108
+ Rattling bass|-27 190 .01 .52 4.5 24 108
 tierce-bells|-34 800 0 2.2 6.2 24 108
  Tower in C major|-34 800 0 2.2 6.2 24 108
  Four to three|-33 780 0 8 12 24 108
@@ -1412,6 +1548,23 @@ twin-bars|-32 720 0 0 3.8 24 108
  Twenty, rough|-34 800 0 0 1.9 24 108
  Half a hertz|-29 990 0 3.5 7.5 24 108
  Ten, wood in air|-35 590 0 0 1.4 24 108
+two-gates|-20 490 0 0 1.5 24 108
+ Wooden pluck|-25 440 0 0 .24 24 108
+ Two players|-23 380 0 0 2.3 24 108
+ Folded brass|-20 940 .03 .17 4.2 24 108
+ Hand drum row|-27 360 0 0 4 24 108
+ Metal bells|-24 780 .01 0 2.4 24 108
+ Quick lamp|-22 410 0 .36 4.4 24 108
+ Calls at dawn|-24 400 .14 .69 4.7 24 108
+ Slow folds|-24 430 .28 1.8 5.8 24 108
+ Spring drips|-22 520 0 0 1.1 24 108
+ Random garden|-24 940 .01 0 3.7 24 108
+ Round bass|-24 63 0 0 2.1 24 108
+ Growling pair|-22 850 .035 .19 4.2 24 108
+ Hollow reed|-21 520 .015 .47 4.5 24 108
+ Glass keys|-20 630 .005 0 1.7 24 108
+ Beating lantern|-23 370 .075 .88 4.9 24 108
+ Five step slide|-27 330 0 .46 4.5 36 108
 undervoice|-23 550 .1 1.6 5.6 42 108
  Slow door|-25 600 .53 2.4 6.4 24 108
  Cave chant|-26 350 .38 2.7 6.7 24 108
@@ -3499,6 +3652,186 @@ rose-window-choir-whirling|-24 730 .86 2.8 6.8 24 108
 rose-window-choir-closed-mouths|-27 570 1.3 2.2 6.2 24 108
 rose-window-lace-of-dust|-25 3300 3 2.3 6.3 24 108
 rose-window-lace-broken-panes|-26 1400 1.5 2.1 6.1 24 108
+ribbon-hum-at-the-window|-24 1100 .15 1.4 5.4 24 96
+ribbon-aria-without-words|-22 1600 .2 5.3 9.3 24 108
+ribbon-snow-on-the-pass|-25 740 .47 1.9 5.9 36 108
+ribbon-the-last-reel|-25 490 .29 1.7 5.7 24 108
+ribbon-two-storeys-up|-24 1100 .025 1.1 5.1 24 108
+ribbon-alley-at-two|-24 1000 .01 .89 4.9 24 108
+ribbon-stone-in-the-well|-24 760 .1 1.8 5.8 30 108
+ribbon-kite-with-no-string|-26 550 .21 2.3 6.3 24 108
+ribbon-two-old-friends|-25 210 .38 2 6 24 108
+ribbon-reeds-in-fifths|-23 770 .2 1.3 5.3 24 108
+ribbon-bear-in-the-cellar|-27 180 .02 .29 4.3 24 108
+ribbon-rubber-stairs|-27 250 .02 .22 4.2 24 108
+ribbon-walking-home-late|-28 780 .48 .94 4.9 30 108
+ribbon-glass-blown-softly|-25 1200 .18 1.6 5.6 24 108
+ribbon-harbour-at-noon|-25 790 .4 4.6 8.6 24 108
+ribbon-seesaw-in-the-yard|-26 350 .57 1.5 5.5 24 108
+ribbon-two-lamps-beating|-26 480 .3 1.5 5.5 30 108
+ribbon-wool-and-wire|-24 630 .49 2 6 24 108
+ribbon-over-the-far-ridge|-26 520 .96 2.8 6.8 30 102
+ribbon-the-leaning-gate|-24 1100 .55 1.6 5.6 24 108
+struck-filters-one-foot-low-floor|-32 56 0 0 1 24 108
+struck-filters-velvet-thud|-31 47 0 0 1.5 24 108
+struck-filters-toms-down-the-stairs|-29 140 0 0 .97 24 108
+struck-filters-felt-on-five-skins|-31 240 0 0 1.8 24 108
+struck-filters-two-sticks-at-noon|-28 1500 0 0 .15 24 108
+struck-filters-log-that-talks-back|-31 420 0 0 .78 24 108
+struck-filters-palms-and-fingertips|-32 400 0 0 .61 24 108
+struck-filters-hands-in-the-yard|-29 230 0 0 .83 24 108
+struck-filters-coins-in-a-pool|-30 1100 0 0 1.1 24 108
+struck-filters-rain-on-thin-tin|-26 1400 0 .29 4.3 24 108
+struck-filters-cave-with-one-lamp|-30 700 0 0 4 24 108
+struck-filters-first-day-of-thaw|-30 360 0 .94 4.9 24 108
+struck-filters-drums-that-walk|-29 170 0 .025 4 24 108
+struck-filters-three-against-the-floor|-31 91 .015 0 3.9 24 108
+struck-filters-breath-off-the-beat|-25 2000 0 .28 4.3 24 108
+struck-filters-lazy-gourd|-27 1200 0 0 3.9 24 108
+struck-filters-loose-belt|-30 120 0 0 4 24 108
+struck-filters-motor-with-a-limp|-31 260 0 0 4 24 108
+struck-filters-pulse-under-a-coat|-32 47 0 .29 4.3 24 108
+struck-filters-second-heart|-31 78 0 .49 4.5 24 108
+ensemble-poly-evening-section|-23 580 .06 .83 4.8 24 108
+ensemble-poly-low-section-on-tape|-28 110 .14 4.5 8.5 24 108
+ensemble-poly-gold-doors|-24 520 .025 .63 4.6 24 108
+ensemble-poly-far-horns-at-dusk|-22 520 .33 .81 4.8 24 108
+ensemble-poly-before-the-title|-21 460 1.2 3.5 7.5 48 108
+ensemble-poly-door-left-ajar|-23 510 .29 2 6 24 108
+ensemble-poly-the-third-comes-home|-23 450 .015 .48 4.5 24 108
+ensemble-poly-a-quarter-tone-away|-25 1100 0 .79 4.8 24 108
+ensemble-poly-braided-stairs|-25 1300 .005 1 5 24 108
+ensemble-poly-drops-from-the-gutter|-24 630 .005 .83 4.8 24 102
+ensemble-poly-six-as-one|-23 600 .005 1.7 5.7 24 108
+ensemble-poly-low-six-abreast|-25 150 0 .16 4.2 24 108
+ensemble-poly-hollow-keys-by-window|-27 400 0 .37 4.4 24 108
+ensemble-poly-trembling-keys-amp|-25 360 0 .12 4.1 24 108
+ensemble-poly-organ-through-a-shell|-25 230 0 .66 4.7 24 108
+ensemble-poly-small-organ-turning|-24 220 0 .5 4.5 36 90
+ensemble-poly-sun-on-wire|-28 620 .005 0 1.3 24 108
+ensemble-poly-plucks-over-water|-26 1600 .005 .06 4.1 24 108
+ensemble-poly-under-the-house|-29 68 1.1 5.7 9.7 24 102
+ensemble-poly-slow-animal|-28 120 1.7 5.6 9.6 24 90
+step-line-walks-home-late|-25 90 .005 .12 4.1 24 108
+step-line-stairs-in-soft-shoes|-31 120 0 .045 4 24 108
+step-line-rubber-band-low|-26 90 0 .11 4.1 24 108
+step-line-bends-by-itself|-29 120 0 .39 4.4 24 108
+step-line-wet-boots|-26 690 .005 .16 4.2 24 108
+step-line-frogs-by-the-lock|-26 380 .42 2.4 6.4 24 108
+step-line-crystal-stairs|-21 1700 0 1.3 5.3 24 108
+step-line-drips-off-the-eaves|-19 3100 .005 3.7 7.7 24 108
+step-line-under-the-cellar-floor|-28 75 0 .14 4.1 24 108
+step-line-heavy-gate-opens|-27 120 0 .15 4.2 24 108
+step-line-sand-in-a-tin|-23 7500 0 0 4 24 108
+step-line-broom-on-the-porch|-24 1900 .01 .085 4.1 24 108
+step-line-alone-on-the-pier|-25 790 .01 1.8 5.8 24 108
+step-line-whistle-over-water|-21 2300 .03 4.5 8.5 24 108
+step-line-left-in-the-attic|-23 440 0 .67 4.7 24 108
+step-line-toy-left-in-the-rain|-23 1100 0 .44 4.4 24 108
+step-line-organ-under-the-arm|-25 240 0 .045 4 24 108
+step-line-chapel-of-tin|-24 460 0 8 12 24 108
+step-line-one-long-breath|-25 240 .075 2.8 6.8 24 108
+step-line-tide-under-the-jetty|-26 110 .27 7.9 12 24 108
+two-gates-box-of-walnut|-25 340 0 0 .24 24 108
+two-gates-cork-and-gut|-25 320 0 0 1.2 24 108
+two-gates-two-at-one-table|-23 270 0 0 2.3 24 108
+two-gates-left-hand-right-hand|-25 340 0 0 1.6 24 108
+two-gates-horn-of-folded-tin|-24 860 .03 .9 4.9 24 108
+two-gates-mute-in-the-bell|-24 390 .03 3.3 7.3 24 108
+two-gates-five-taps-on-a-skin|-28 230 0 .13 4.1 24 108
+two-gates-gallop-on-clay-pots|-25 280 0 .7 4.7 24 96
+two-gates-bells-that-disagree|-26 640 .01 0 2.4 24 108
+two-gates-spoon-on-a-lamp|-24 720 0 0 1.7 24 108
+two-gates-lamp-that-counts|-23 240 0 .44 4.4 24 108
+two-gates-slow-heart-low-light|-25 90 0 4.2 8.2 24 108
+two-gates-first-bird-of-the-day|-25 750 .14 3.9 7.9 24 108
+two-gates-owl-in-the-boathouse|-25 280 .075 1.9 5.9 24 108
+two-gates-tide-in-a-sine|-26 160 .2 4.1 8.1 24 108
+two-gates-wall-of-warm-dust|-26 190 .1 2.2 6.2 24 108
+two-gates-tap-left-running|-28 480 0 0 1.1 24 108
+two-gates-gutter-after-rain|-30 450 0 0 1.6 24 108
+two-gates-garden-with-no-paths|-26 540 .01 0 3.7 24 108
+two-gates-beetles-under-glass|-28 1800 0 .49 4.5 24 96
+three-waves-old-carpet-slippers|-25 71 .01 1 5 24 108
+three-waves-plum-coloured-bass|-27 160 0 3.7 7.7 24 108
+three-waves-bear-with-a-tune|-22 1500 .015 .77 4.8 24 108
+three-waves-smoke-in-the-throat|-23 1100 .21 .68 4.7 24 108
+three-waves-postman-on-a-hill|-24 1400 .39 .39 4.4 24 78
+three-waves-saw-and-a-bow|-24 1500 .17 1.8 5.8 24 96
+three-waves-elbow-grease|-26 330 0 .3 4.3 24 108
+three-waves-corner-shop-strut|-27 230 0 .42 4.4 24 108
+three-waves-slow-water-old-posts|-28 180 .74 5.3 9.3 24 108
+three-waves-low-lamp-long-wick|-28 140 .55 6.2 10 24 108
+three-waves-band-on-the-green|-25 360 .67 .23 4.2 24 108
+three-waves-one-muted-horn|-26 640 .11 .86 4.9 24 108
+three-waves-reed-by-the-ditch|-24 720 .06 .44 4.4 24 108
+three-waves-moth-and-lampshade|-23 620 .08 .97 5 36 108
+three-waves-bent-spoons|-25 520 0 .53 4.5 30 108
+three-waves-clock-under-a-pillow|-28 450 0 0 2 30 108
+three-waves-sofa-down-the-stairs|-25 100 0 1.3 5.3 24 108
+three-waves-heavy-sole|-27 84 0 .68 4.7 24 108
+three-waves-torn-curtain|-23 1800 .79 .54 4.5 24 108
+three-waves-kettle-of-wasps|-26 530 .8 2.8 6.8 24 108
+fingertip-three-keys-asleep|-24 1000 .05 8 12 24 108
+fingertip-choir-stays-behind|-25 850 .045 8 12 24 102
+fingertip-rain-off-the-porch|-25 1500 .11 1 5 36 108
+fingertip-blade-in-the-loft|-25 880 .08 2.7 6.7 24 108
+fingertip-green-bottle|-28 390 .18 .9 4.9 42 108
+fingertip-shelf-of-jars|-25 380 .09 .36 4.4 24 108
+fingertip-six-wet-glasses|-25 430 .7 5 9 24 108
+fingertip-window-in-february|-24 530 .23 3.4 7.4 24 108
+fingertip-nobody-knows-the-words|-26 730 .03 .63 4.6 24 102
+fingertip-voices-two-fields-off|-25 460 .33 2.3 6.3 24 108
+fingertip-bench-of-planks|-28 210 0 .63 4.6 24 108
+fingertip-palm-on-the-drum|-26 410 0 1.5 5.5 24 108
+fingertip-last-boat-leaves|-26 370 .13 .65 4.7 24 108
+fingertip-rosin-and-wire|-24 1200 .025 .3 4.3 24 108
+fingertip-bees-at-dusk|-23 1000 .2 1.7 5.7 24 66
+fingertip-moths-round-a-lamp|-24 440 .29 8 12 24 66
+fingertip-said-to-the-pillow|-25 3500 .07 .88 4.9 24 108
+fingertip-back-of-the-hand|-25 320 .09 1.1 5.1 24 108
+fingertip-lungs-of-the-ship|-25 410 .04 .13 4.1 24 108
+fingertip-foghorn-lullaby|-26 510 .055 .18 4.2 24 108
+glow-organ-seven-keys-at-dusk|-24 830 .67 2.5 6.5 24 96
+glow-organ-lamps-under-the-ice|-22 1600 .53 3.2 7.2 24 90
+glow-organ-boogie-in-the-front-room|-26 2000 0 .03 4 54 78
+glow-organ-stride-on-a-rug|-24 220 0 .065 4.1 36 90
+glow-organ-chapel-behind-the-shop|-24 900 .02 1.1 5.1 24 96
+glow-organ-sunday-with-the-door-open|-24 210 .04 1.6 5.6 24 108
+glow-organ-two-lamps-a-fifth-apart|-24 1200 .085 .87 4.9 24 78
+glow-organ-fifths-gone-a-little-off|-24 610 .18 1.9 5.9 24 96
+glow-organ-waltz-for-a-tin-roof|-22 1500 0 .58 4.6 24 108
+glow-organ-last-dance-by-the-sink|-23 600 .005 4.2 8.2 24 90
+glow-organ-wire-above-the-field|-27 450 1.5 2.5 6.5 24 48
+glow-organ-whistle-in-the-chimney|-23 1000 .42 8 12 24 72
+glow-organ-reed-at-the-window|-25 1300 .01 .82 4.8 36 102
+glow-organ-old-song-on-the-wireless|-22 1200 .04 8 12 36 96
+glow-organ-hot-tubes-late-set|-26 240 0 .21 4.2 42 108
+glow-organ-short-words-small-room|-26 1300 0 .14 4.1 24 60
+glow-organ-attic-with-one-window|-24 330 .005 8 12 60 90
+glow-organ-left-on-since-morning|-24 350 .01 4.3 8.3 60 108
+glow-organ-carol-by-the-stove|-24 410 .02 .76 4.8 42 90
+glow-organ-snow-on-the-organ-lid|-24 490 .015 1.4 5.4 30 66
+solo-cello-one-slow-line|-31 510 .12 .62 4.6 24 108
+solo-cello-played-to-oneself|-31 680 .08 .41 4.4 24 108
+solo-cello-bow-on-the-open-c|-29 310 .14 2.7 6.7 24 108
+solo-cello-song-over-the-c|-27 380 .19 1.7 5.7 24 108
+solo-cello-thin-ice|-24 1600 .12 .85 4.9 24 108
+solo-cello-hair-and-breath|-25 1100 .25 .87 4.9 30 96
+solo-cello-floating-bow|-30 380 .18 1 5 24 96
+solo-cello-last-row-of-the-hall|-26 650 .51 1.6 5.6 24 108
+solo-cello-walking-fingers|-28 220 .02 0 1.7 24 84
+solo-cello-plucked-and-left|-28 230 .02 0 1.3 24 84
+solo-cello-holding-its-breath|-26 560 .15 .38 4.4 24 108
+solo-cello-weather-from-below|-27 650 .11 .43 4.4 24 108
+solo-cello-light-and-quick|-24 960 .015 0 .7 24 96
+solo-cello-heel-of-the-bow|-26 860 .015 0 .7 24 108
+solo-cello-two-strings-at-once|-26 430 .14 .81 4.8 24 108
+solo-cello-finger-beside-open|-26 800 .1 .95 4.9 24 108
+solo-cello-cradle-song|-28 350 .18 1.2 5.2 24 102
+solo-cello-practice-next-door|-31 230 .35 1.3 5.3 24 78
+solo-cello-wolf-at-the-door|-29 320 .045 1.3 5.3 24 108
+solo-cello-half-tamed|-29 220 .12 .49 4.5 24 108
 `,
   effect: `
 plate-reverb|-22 280 1.8 -1
@@ -3814,6 +4147,23 @@ breath|-22 270 .01 -1
  Held then let go|-21 280 .005 0
  Straight lines|-21 270 0 -1
  Deep water|-20 300 .075 1
+broadcast-desk|
+ Voice for the evening|
+ Warmer keys|
+ Drums with weight|
+ Soft master|
+ Radio hour|
+ Old line|
+ Thin and near|
+ Dark room|
+ Pushed iron|
+ Clean and wide|
+ Bass that is heard|
+ Strings put back|
+ Guitar in front|
+ The bus breathes|
+ Held flat|
+ Air over the top|
 buzzing-bridge|-20 320 .01 1
  Open bridge|-20 320 .01 1
  Harp on a bridge|-20 300 .01 0
@@ -3873,6 +4223,40 @@ cascade|-21 350 2.2 3
  Faint halo|-20 290 1.4 0
  Backwards stack|-21 410 3.3 5
  Only the echoes|-23 580 7.2 9
+cassette-desk|
+ Voice on track two|
+ Crunch with no tape|
+ Crunched drum room|
+ Drums on cassette|
+ Copied four times|
+ Seasick keys|
+ Left in the sun|
+ The hiss breathes|
+ Open and steady|
+ Loud highs go soft|
+ Round bass|
+ Small and near|
+ Pads that sway|
+ Desk and no tape|
+ A mix on cassette|
+ Nearly one speaker|
+channel-strip|-19 290 .01 0
+ Master glue|-18 260 .01 -1
+ Warm bus|-18 210 .01 -5
+ Drums crushed beside|-18 350 .01 1
+ Singing corner|-20 350 .02 -25
+ Telephone|-17 530 .01 3
+ Upside-down pump|-19 410 .01 3
+ Bass weight|-19 150 .01 -6
+ Broken speaker|-17 330 .02 0
+ Voice up front|-18 440 .01 5
+ Air on top|-21 440 .01 6
+ Fuzz under clean|-21 360 .02 -2
+ Dark and close|-19 230 .01 -18
+ Every breath|-20 460 .01 5
+ Swells after the hit|-21 250 .01 -1
+ Punch through|-20 330 .01 4
+ Destroyed|-18 320 .02 1
 chorus|-23 270 .02 0
  Wide chorus|-23 270 .02 0
  Classic chorus|-23 280 .02 0
@@ -3890,6 +4274,23 @@ chorus|-23 270 .02 0
  Fast flutter|-24 320 .015 1
  Voices only|-20 290 .025 0
  Warped tape|-22 310 .07 0
+club-mixer|
+ Warm floor|
+ All night long|
+ Full house|
+ The bass drops out|
+ Only the floor|
+ Voices only|
+ Hats and air|
+ Hollow|
+ Next room|
+ Under water|
+ Rising|
+ From a telephone|
+ Drums with weight|
+ Keys run warm|
+ Bass that stays|
+ Old booth|
 common-tones|-22 250 1.6 0
  Common tones|-22 250 1.6 0
  Only what stays|-26 260 .56 -7
@@ -4145,6 +4546,23 @@ glitch|-20 260 .11 -1
  Flickering octaves|-21 330 .4 -2
  Buzzing stutter|-21 260 .13 0
  Total collapse|-20 270 .5 -1
+glue-desk|
+ Channel with some air|
+ Voice, held close|
+ Kick that knocks|
+ Snare that cracks|
+ Bass, every note even|
+ Guitar in its place|
+ Room squashed to dirt|
+ Surgery|
+ Drum group, breathing|
+ Drum group with dirt|
+ Voices as one|
+ Through a small speaker|
+ Sum, a hand on it|
+ Sum, held as one|
+ Sum, loud and firm|
+ Sum, opened|
 grain-cloud|-20 270 2.7 -1
  Soft cloud|-20 270 2.7 -1
  Octave rain|-22 340 4.7 1
@@ -4247,6 +4665,23 @@ imprint|-20 410 .01 6
  Faint vowel|-20 280 .01 -1
  Distant pipe|-20 710 .02 10
  Remembered notes|-18 370 .015 -10
+iron-desk|
+ Bass that holds|
+ Kick with a floor|
+ Snare body|
+ Overheads|
+ Guitar up front|
+ Voice close by|
+ Warm keys|
+ Open strings|
+ Pad behind the rest|
+ Drum group|
+ Music group|
+ Choir of voices|
+ Thick sum|
+ Airy sum|
+ All of it hot|
+ Small speaker|
 late-vibrato|-20 290 .01 0
  Late vibrato|-20 290 .01 0
  Singer|-20 290 .01 0
@@ -4536,6 +4971,23 @@ pulses|-21 230 .01 -5
  Flutter|-21 280 .01 -1
  Loose stitches|-22 220 .01 -4
  Hard chop|-20 230 0 -1
+punch-desk|
+ Straight in|
+ Kick up front|
+ Snare crack|
+ Drums as one|
+ Dirty drums|
+ Guitar in front|
+ Dark guitar|
+ Tight bass|
+ Voice, close|
+ Air on top|
+ Small speaker|
+ Thick keys|
+ Sum, a little hot|
+ Sum, pushed|
+ Sum, wide smile|
+ Dirty old desk|
 radio|-24 980 8 12
  Night shortwave|-24 980 8 12
  Kitchen radio|-21 500 8 0
@@ -5082,6 +5534,23 @@ tremolo|-23 290 .01 0
  Tilting tone|-23 300 .01 0
  Wide wobble|-20 290 .01 0
  Drifting comb|-23 290 .01 0
+two-echoes|-20 300 2.5 -1
+ One on each side|-20 300 2.5 -1
+ Slap pair|-18 300 .42 -3
+ Dub that sings|-18 290 8 -4
+ Ping across|-19 290 4.3 0
+ Worn lullaby|-20 290 7.8 -3
+ Crisp dotted|-19 330 1.9 1
+ Crossed cloud|-20 280 4.8 -3
+ Chorus and spring|-18 280 .63 -2
+ Short room of heads|-19 310 1.2 -1
+ Runaway, held|-22 300 8 -2
+ Thick old mono|-18 280 2.6 -4
+ Two against three|-18 320 3.4 -2
+ Same time, two tapes|-18 260 3.1 -3
+ Thin and far off|-18 370 3.8 0
+ Long and low|-20 270 8 -3
+ Swimming double|-19 250 .64 -2
 underwater|-20 300 .01 -10
  Under|-20 300 .01 -10
  Just under|-20 290 .01 -1
@@ -5099,6 +5568,23 @@ underwater|-20 300 .01 -10
  A toe in|-20 290 .015 0
  Big slow bubbles|-19 300 .33 -38
  Far below|-20 240 .05 -2
+valve-desk|
+ Round voice|
+ Tight kick|
+ Deep bass|
+ Glowing keys|
+ Silk strings|
+ Drums run hot|
+ Drum group|
+ Voices as one|
+ Leaning sum|
+ Gentle master|
+ Old recording|
+ Under a blanket|
+ Breath up close|
+ Swells back|
+ Thin and near|
+ Weight and space|
 vessel|-19 330 .075 -4
  Inside a pipe|-19 330 .075 -4
  Blown bottle|-18 190 .42 -4
@@ -5644,6 +6130,60 @@ firm-low-wide-air|-20 300 .015 1
 tails-brought-up|-19 320 .01 1
 closer-and-wider|-19 320 .015 1
 tails-open-outward|-20 370 .055 4
+two-echoes-one-each-side|-19 290 2.8 -2
+two-echoes-singing-dub|-18 280 8 -6
+two-echoes-worn-lullaby|-21 340 8 -8
+two-echoes-dotted-throw|-20 310 4.1 -1
+two-echoes-woven-cloud|-22 300 5.2 -5
+two-echoes-amp-and-spring|-17 280 .67 -3
+punch-desk-drum-room|
+punch-desk-snare-slap|
+punch-desk-guitar-front|
+punch-desk-worn-loop|
+punch-desk-mix-on-its-feet|
+punch-desk-low-end-hit|
+broadcast-desk-voice-by-the-lamp|
+broadcast-desk-guitar-down-the-line|
+broadcast-desk-song-through-a-wall|
+broadcast-desk-keys-at-dusk|
+broadcast-desk-drums-on-the-iron|
+broadcast-desk-evening-programme|
+club-mixer-late-floor|
+club-mixer-bass-waits|
+club-mixer-through-the-wall|
+club-mixer-diver|
+club-mixer-hot-keys|
+club-mixer-booth-tape|
+channel-strip-whole-mix|-19 260 .01 -1
+channel-strip-voice-slap|-19 440 .095 5
+channel-strip-torn-cone|-20 310 .47 0
+channel-strip-singing-drift|-20 350 .02 -26
+channel-strip-swell-hall|-23 250 1.6 -2
+channel-strip-dark-tape|-18 220 .01 -20
+valve-desk-close-voice|
+valve-desk-glowing-keys|
+valve-desk-swell-echo|
+valve-desk-found-reel|
+valve-desk-breathing-sum|
+valve-desk-silk-ceiling|
+iron-desk-bass-and-its-shadow|
+iron-desk-voice-in-the-stairwell|
+iron-desk-guitar-swings-round|
+iron-desk-kitchen-table|
+iron-desk-keys-in-warm-dark|
+iron-desk-mix-on-iron|
+cassette-desk-bedroom-voice|
+cassette-desk-copy-of-a-copy|
+cassette-desk-slow-belt|
+cassette-desk-garage-slap|
+cassette-desk-swaying-pad|
+cassette-desk-mix-to-tape|
+glue-desk-voice-across-the-table|
+glue-desk-choir-in-one-breath|
+glue-desk-bass-on-a-dark-string|
+glue-desk-echo-between-the-strokes|
+glue-desk-radio-down-the-corridor|
+glue-desk-one-hand-on-the-mix|
 `,
   recipe: `
 ui-click|-20 3500 0 .16 .16
