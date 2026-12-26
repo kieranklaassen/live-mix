@@ -769,7 +769,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'bowls', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'breath', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'breath-pacer', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
-  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 4 },
   { id: 'bronze-vowels', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
