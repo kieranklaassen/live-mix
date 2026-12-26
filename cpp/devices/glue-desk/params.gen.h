@@ -18,11 +18,11 @@
 //   13  high: -15..15 dB, default 0
 //   14  highAt: 1500..16000 Hz, default 8000
 //   15  ends: 0 Shelves, 1 Bells, default 0
-//   16  threshold: -36..12 dB, default -9
-//   17  ratio: 1.5..12 :1, default 4
-//   18  attack: 0.3..40 ms, default 10
-//   19  release: 0.05..1.2 s, default 0.25
-//   20  auto: 0..1, default 0.4
+//   16  threshold: -36..12 dB, default -8
+//   17  ratio: 1.5..12 :1, default 2.5
+//   18  attack: 0.3..40 ms, default 15
+//   19  release: 0.05..1.2 s, default 0.3
+//   20  auto: 0..1, default 0.6
 //   21  makeup: 0..18 dB, default 0
 //   22  hiss: 0..1, default 0
 //   23  output: -24..12 dB, default 0
@@ -62,7 +62,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 1.0f, -12.0f, 0.0f, 16.0f, -15.0f, 30.0f, -15.0f, 100.0f, 0.2f, -15.0f, 600.0f, 0.2f, -15.0f, 1500.0f, 0.0f, -36.0f, 1.5f, 0.3f, 0.05f, 0.0f, 0.0f, 0.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 32.0f, 24.0f, 2.0f, 350.0f, 15.0f, 450.0f, 15.0f, 2500.0f, 3.0f, 15.0f, 10000.0f, 3.0f, 15.0f, 16000.0f, 1.0f, 12.0f, 12.0f, 40.0f, 1.2f, 1.0f, 18.0f, 1.0f, 12.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 16.0f, 0.0f, 90.0f, 0.0f, 400.0f, 1.2f, 0.0f, 3000.0f, 1.2f, 0.0f, 8000.0f, 0.0f, -9.0f, 4.0f, 10.0f, 0.25f, 0.4f, 0.0f, 0.0f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 1.0f, 0.0f, 1.0f, 16.0f, 0.0f, 90.0f, 0.0f, 400.0f, 1.2f, 0.0f, 3000.0f, 1.2f, 0.0f, 8000.0f, 0.0f, -8.0f, 2.5f, 15.0f, 0.3f, 0.6f, 0.0f, 0.0f, 0.0f};
 
 }  // namespace glue_desk
 }  // namespace livemix

@@ -54,9 +54,11 @@ inline void test_how_far_it_holds() {
   // One gain for both sides: the loud one does not move the picture.
   const std::vector<float> loud = sine(300.0f, 1.0f, kRate, 0.5f), soft = sine(500.0f, 1.0f, kRate, 0.01f);
   for (int place = 0; place < 3; ++place) {
-    const Stereo y = through(Stereo{loud, soft}, only_hold(place, -24.0f, 4.0f, 5.0f, 0.3f, 0.0f));
-    const double left = db(tone_level(y.left, 300.0, kRate, 24000) / 0.5), right = db(tone_level(y.right, 500.0, kRate, 24000) / 0.01);
-    EXPECT(desk().meter(0) < -6.0f && std::fabs(left - right) < 0.6, SAY("both sides of a %s are held alike (%.1f and %.1f dB)", place_name(place), left, right));
+    for (const bool turned : {false, true}) {
+      const Stereo y = through(turned ? Stereo{soft, loud} : Stereo{loud, soft}, only_hold(place, -24.0f, 4.0f, 5.0f, 0.3f, 0.0f));
+      const double hard = db(tone_level(turned ? y.right : y.left, 300.0, kRate, 24000) / 0.5), light = db(tone_level(turned ? y.left : y.right, 500.0, kRate, 24000) / 0.01);
+      EXPECT(desk().meter(0) < -6.0f && std::fabs(hard - light) < 0.6, SAY("both sides of a %s are held alike, the loud one on the %s (%.1f and %.1f dB)", place_name(place), turned ? "right" : "left", hard, light));
+    }
   }
 }
 
@@ -159,13 +161,13 @@ inline void test_it_makes_one_of_a_mix() {
   EXPECT(home_mean < 0.3 && home_most < 1.5, "a mix at home is hardly held");
   EXPECT(mean > 1.0 && mean < 4.0 && most < 9.0, "10 dB over it the bus holds by one to four dB");
   EXPECT(spread(pushed) < spread(x) - 1.0, "loud and soft come nearer to each other");
-  // What tells this desk from the others: the body of a hot mix is held and
+  // What tells this desk from a wire: the body of a hot mix is held and
   // its fronts are not, so they stand further out, and the top opens meanwhile.
   const auto over = [](const Stereo& y, double hz) { return db(rms(filtered(filtered(y.left, hz, true), hz, true), 9600)); };
   const double opened = (over(pushed, 6000.0) - over(x, 6000.0)) - (db(rms(pushed.left, 9600)) - db(rms(x.left, 9600)));
   const double out = db(peak(pushed.left) / rms(pushed.left)) - db(peak(x.left) / rms(x.left));
   std::printf("told apart: at 10 dB over home the peaks of a mix stand %.1f dB further out, and what lies over 6 kHz gains %.1f dB on the rest\n", out, opened);
-  EXPECT(out > 1.5 && out < 6.0, SAY("the fronts of a held mix stand out (%.1f dB further)", out));
+  EXPECT(out > 0.8 && out < 3.0, SAY("the fronts of a held mix stand out a little, and not too far (%.1f dB further)", out));
   EXPECT(opened > 0.2 && opened < 3.0, SAY("a pushed mix opens a little at the top (%.2f dB)", opened));
 
   // A slow front goes through, a quick one does not: the first 5 ms of a kick

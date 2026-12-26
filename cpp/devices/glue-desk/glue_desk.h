@@ -63,7 +63,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     ear_group_ = pole(kEarGroupHz);
     ear_sum_ = pole(kEarSumHz);
     fall_ = kit::time_to_coeff(0.15f, sr / glue_desk::kStep);
-    for (int c = 0; c < 2; ++c) hiss_[c].init(sr, 0x61E5ull + static_cast<uint64_t>(c));
+    hiss_of_ = 0;
     hold_ = static_cast<int>(kHoldSeconds * sr);
     had_bus_ = had_strip_ = had_sum_ = -1.0f;
     for (int id = 0; id < kNumParams; ++id) apply(id, false);
@@ -169,9 +169,9 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     const int choice = static_cast<int>(value + 0.5f);
     switch (id) {
       case kPlace: places_.set(choice, moving); set_hiss(moving); break;
-      case kStrip: turn_strip(choice, moving); break;
+      case kStrip: turn_strip(choice, moving); set_hiss(moving); break;
       case kGain: gain_.set(kit::db_to_gain(value), moving); set_makeup(moving); break;
-      case kAmount: amount_.set(value, moving); break;
+      case kAmount: amount_.set(value, moving); set_makeup(moving); break;
       case kLowCut: low_cut_.set_hz(value); break;
       case kLow: band_[kLowBand].set_db(value); break;
       case kLowAt: band_[kLowBand].set_hz(value); break;
@@ -200,19 +200,33 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     moved_ = turning_ = true;
   }
 
-  // The knob, and a part of what the compressor would take from a loud moment
-  // at home as it is sent in. A part, because it knows only the knobs and not
-  // the sound: what is pushed stays about as loud as it was, and what is soft
-  // does not leap out.
+  // The knob, and what the compressor would take from a loud moment at home.
+  // What it takes because Gain or Amount sends more in is given back whole, so
+  // that Gain turns the hold up and not the level down. What it takes because
+  // Threshold stands low is given back in part, or what is soft would leap out.
   void set_makeup(bool moving) {
     using namespace glue_desk;
-    const float over = kit::max(0.0f, kLoudAtHome + param(kGain) - param(kThreshold));
-    makeup_.set(param(kMakeup) + kGivenBack * over * (1.0f - 1.0f / param(kRatio)), moving);
+    const float amount = param(kAmount), over = kLoudAtHome - param(kThreshold);
+    const float drive = param(kGain) + kit::gain_to_db(kit::max(amount, 1.0e-4f));
+    const float alone = kit::max(0.0f, over + kit::min(drive, 0.0f)), pushed = kit::max(0.0f, over + drive);
+    makeup_.set(kit::min(amount, 1.0f) * param(kMakeup) + (kGivenBack * alone + pushed - alone) * (1.0f - 1.0f / param(kRatio)), moving);
+  }
+
+  // Every strip, every place and either side has a noise of its own. Were it one
+  // noise, that of forty strips would add up as one sound and stand in the
+  // middle. A new one opens by itself within 30 ms.
+  void own_hiss() {
+    const auto strip = static_cast<int>(param(glue_desk::kStrip) + 0.5f), place = static_cast<int>(param(glue_desk::kPlace) + 0.5f);
+    const uint64_t own = 8ull * kit::strip_tolerance(strip).seed + 2ull * static_cast<uint64_t>(place);
+    if (own == hiss_of_) return;
+    hiss_of_ = own;
+    for (int s = 0; s < 2; ++s) hiss_[s].init(sample_rate(), kHissSeed + own + static_cast<uint64_t>(s));
   }
 
   // From -94 dBFS, a desk in good order, to -54, one with a fault. A bus has
   // the noise of all that is tied to it.
   void set_hiss(bool moving) {
+    own_hiss();
     const float hiss = param(glue_desk::kHiss);
     const float bus = param(glue_desk::kPlace) > 0.5f ? 5.0f : 0.0f;
     for (kit::Hiss& side : hiss_) side.set(hiss > 0.0f ? kit::lerp(-94.0f, -54.0f, hiss) + bus : -120.0f, 2.5f, moving);
@@ -251,14 +265,19 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     power_ = kit::Two{};
     still_ = true;
   }
+  // Four times as soon as under a sound: what is played after a stop is not to
+  // be held for what was played before it.
   void let_go() {
     if (still_) return;
-    if (++steps_ < glue_desk::kStep) return;
+    if (++steps_ < glue_desk::kStep / 4) return;
     if (moved_) turn_holds();
     step_holds();
+    cell_.land();
     if (bus_hold_.rested() && channel_hold_.rested() && cell_.rested()) stand();
   }
   void wake() {
+    turn();
+    if (still_) cell_.stand(makeup_.value);
     resting_ = still_ = false;
     clock_.reset(kClock);
     moved_ = turning_ = true;
@@ -354,9 +373,9 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     }
     held_ = held;
     makeup_.next();
-    cell_.step(held, share_ * makeup_.value, present_, ground_);
+    cell_.step(held, makeup_.value, present_, ground_);
     // How far the cell is off a gain of one, and what that costs it.
-    const float off = held + cell_.given() + share_ * makeup_.value;
+    const float off = held + cell_.given() + makeup_.value;
     const float even = kit::min(kEvenTrace + kEvenHeld * off + even_fader_, kEvenMost);
     even_step_ = (present_ * kit::lerp(1.0f, kEvenBus, at.bus) * even - even_now_) * (1.0f / glue_desk::kStep);
     level_ = kit::max(peak_ * drive_, settle_to_zero(level_ * fall_));
@@ -456,6 +475,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   }
 
   static constexpr float kBackHz = 6000.0f;
+  static constexpr uint64_t kHissSeed = 0x61E500000000ull;
 
   glue_desk::LowCut low_cut_;
   glue_desk::Band band_[kBands];
@@ -467,6 +487,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   kit::Twice twice_;
   kit::Places places_;
   kit::Hiss hiss_[2];
+  uint64_t hiss_of_ = 0;  // the strip and the place whose noise it is; none is 0
   kit::ControlClock clock_;
 
   Follow amount_, gain_, output_;

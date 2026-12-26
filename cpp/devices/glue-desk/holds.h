@@ -75,15 +75,17 @@ struct HoldSettings {
 // The slow store beside the one that holds the gain.
 class LongStore {
  public:
-  static constexpr float kFill = 0.7f;       // seconds a passage takes to fill it
-  static constexpr float kSlower = 9.0f;     // times the release, its own way out
-  static constexpr float kShare = 0.8f;      // the most of a hold that it keeps
+  static constexpr float kFill = 0.45f;      // seconds a passage takes to fill it
+  static constexpr float kOwn = 1.5f;        // seconds, its own way out,
+  static constexpr float kSlower = 5.0f;     // and so many releases more
+  static constexpr float kShare = 0.95f;     // the most of a hold that it keeps
   static constexpr float kLeakDb = 0.1f;     // in a second, so that it is empty in the end
 
   void set(float release, float self, float step_seconds) {
     fill_ = 1.0f - std::exp(-step_seconds / kFill);
-    spill_ = 1.0f - std::exp(-step_seconds / (kSlower * release));
-    share_ = kShare * self;
+    spill_ = 1.0f - std::exp(-step_seconds / (kOwn + kSlower * release));
+    // By the root: the middle of the knob is heard as much as its end.
+    share_ = kShare * std::sqrt(self);
     leak_ = kLeakDb * step_seconds;
   }
   void reset() { held_ = 0.0f; }
@@ -191,9 +193,9 @@ class BusHold {
     // By itself, a stroke is let go up to four times as fast as the knob says.
     const float release = to.release * (1.0f - 0.75f * to.self);
     release_ = 1.0f - std::exp(-step_seconds_ / release);
-    calm_.set(kit::clamp(0.15f * to.attack, 0.0002f, 0.002f), step_seconds_);
+    calm_.set(kit::clamp(0.15f * to.attack, 0.00005f, 0.002f), step_seconds_);
     long_.set(to.release, to.self, step_seconds_);
-    hang_.set(to.release, step_seconds_);
+    hang_.set(0.5f * (release + to.release), step_seconds_);
   }
 
   // `peak` is the largest of the louder side since the last step, as it is in
@@ -240,10 +242,11 @@ class ChannelHold {
   static constexpr float kFrontDb = 3.0f;
   static constexpr float kLeast = 0.08f;
   // The ear is slow, but a front that stands far over what it knows is heard
-  // at once, but for this share.
+  // at once: this share of it, and more of it the shorter the attack, so that
+  // the shortest flattens a stroke.
   static constexpr float kLongEar = 0.7f;  // attacks
-  static constexpr float kFrontPart = 0.4f;
-  static constexpr float kQuicker = 0.12f;    // times the bus's attack
+  static constexpr float kFrontPart = 0.4f, kFrontAttack = 0.008f;
+  static constexpr float kQuicker = 0.13f;   // times the bus's attack
   static constexpr float kLetGoDb = 7.0f;    // in one release time
 
   void init(float rate) {
@@ -265,13 +268,14 @@ class ChannelHold {
     slope_ = 1.0f - 1.0f / to.ratio;
     const float attack = kQuicker * to.attack;
     attack_ = step_seconds_ / attack;
-    mean_ = 1.0f - std::exp(-step_seconds_ / kit::clamp(0.7f * attack, 0.0008f, 0.008f));
+    mean_ = 1.0f - std::exp(-step_seconds_ / kit::clamp(0.7f * attack, 0.0003f, 0.008f));
     long_mean_ = 1.0f - std::exp(-step_seconds_ / kit::clamp(kLongEar * to.attack, 0.003f, 0.025f));
+    front_part_ = kit::clamp(kFrontPart * std::pow(kFrontAttack / to.attack, 0.25f), kFrontPart, 1.0f);
     let_go_ = kLetGoDb * step_seconds_ / to.release;
     self_ = to.self;
     long_.set(to.release, to.self, step_seconds_);
     hang_.set(to.release, step_seconds_);
-    calm_.set(kit::clamp(0.4f * attack, 0.0002f, 0.003f), step_seconds_);
+    calm_.set(kit::clamp(0.4f * attack, 0.00005f, 0.003f), step_seconds_);
   }
 
   // `power` is the mean square of the louder side since the last step.
@@ -280,7 +284,7 @@ class ChannelHold {
     if (front_ < 1.0e-12f) front_ = 0.0f;
     power_ += (front_ - power_) * long_mean_;
     if (power_ < 1.0e-12f) power_ = 0.0f;
-    const float heard = kit::max(power_, kFrontPart * front_);
+    const float heard = kit::max(power_, front_part_ * front_);
     float wanted = 0.0f;
     if (heard > begins_) {
       const float over = 10.0f * std::log10(2.0f * heard) - threshold_;
@@ -296,6 +300,7 @@ class ChannelHold {
       const float floor = kit::max(wanted, kit::min(long_.floor(), held_));
       held_ = kit::max(floor, held_ - let_go_ * (1.0f + 2.5f * self_) * hang_.share());
     }
+    if (held_ < 1.0e-4f && wanted == 0.0f) held_ = 0.0f;
     long_.step(held_);
     calm_.step(held_);
   }
@@ -308,7 +313,7 @@ class ChannelHold {
   Calm calm_;
   Hang hang_;
   float step_seconds_ = 0.0f, threshold_ = 0.0f, begins_ = 1.0f, slope_ = 0.0f;
-  float attack_ = 0.0f, mean_ = 0.0f, long_mean_ = 0.0f, let_go_ = 0.0f, self_ = 0.0f;
+  float attack_ = 0.0f, mean_ = 0.0f, long_mean_ = 0.0f, front_part_ = kFrontPart, let_go_ = 0.0f, self_ = 0.0f;
   float front_ = 0.0f, power_ = 0.0f, held_ = 0.0f;
 };
 

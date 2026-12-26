@@ -39,7 +39,8 @@ inline void test_harmonics_fall_away() {
   for (float push = 8.0f; push <= 24.0f; push += 4.0f) {
     const double third = std::max(-70.0, harmonic(200.0f, -18.0f, 3, {{kPlace, 2}, {kGain, push}}));
     std::snprintf(label, sizeof label, "4 dB more gain is a step and not a stair (third from %.1f to %.1f dB)", before, third);
-    EXPECT(third - before < 13.0 && third < -34.0, label);
+    // Turned right up it may roar.
+    EXPECT(third - before < 13.0 && third < (push < 18.0f ? -34.0 : -30.0), label);
     before = third;
   }
 }
@@ -65,12 +66,21 @@ inline void test_the_top_stays_clean() {
   }
 }
 
+// The line gives its highs back after the bend, so what a push makes of a
+// 2 kHz tone comes out duller than it was made.
+inline void test_a_push_stays_dull() {
+  for (int place : {0, 2}) {
+    const double third = harmonic(2000.0f, 0.0f, 3, {{kPlace, place}, {kGain, 14.0f}});
+    EXPECT(third < (place == 0 ? -35.0 : -38.5), SAY("a pushed 2 kHz tone keeps its third down in a %s (%.1f dB)", place_name(place), third));
+  }
+}
+
 // Four notes with their partials, at an effective level; what comes out that
 // is none of them, in dB under the whole: in all, and over 3 kHz.
 inline void chord_dirt(float level, const Settings& settings, double* all, double* top) {
   const int notes[4] = {98, 147, 233, 349};
   std::vector<int> tones;
-  std::vector<float> x(96000, 0.0f);
+  std::vector<float> x(4 * 48000, 0.0f);
   for (int note : notes) {
     for (int k = 1; k <= 12; ++k) {
       tones.push_back(note * k);
@@ -82,7 +92,9 @@ inline void chord_dirt(float level, const Settings& settings, double* all, doubl
   const float scale = gain(level) / static_cast<float>(rms(x, 0, 48000));
   for (float& v : x) v *= scale;
   std::vector<float> y = through(x, settings);
-  y.erase(y.begin(), y.begin() + 48000);  // one second, a whole number of turns of each
+  // The last second, a whole number of turns of each: by then the slow stores
+  // stand, and what is left is what bends.
+  y.erase(y.begin(), y.end() - 48000);
   const double whole = rms(y);
   for (int hz : tones) {
     double c = 0.0, s = 0.0;

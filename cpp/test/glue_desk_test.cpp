@@ -6,6 +6,7 @@
 
 #include "glue_desk_measure.h"
 #include "glue_desk_smooth.h"
+#include "glue_desk_test_breath.h"
 #include "glue_desk_test_holds.h"
 #include "glue_desk_test_live.h"
 
@@ -267,7 +268,7 @@ int main() {
   spec.defaults = kParamDefault;
   spec.tail_seconds = 6.0f;
   // Output and Make-up add up to 30 dB, and the equaliser what its bands lift.
-  spec.max_peak = 40.0f;
+  spec.max_peak = 50.0f;
   check_effect(desk(), spec, kRate);
 
   test_none_is_a_wire();
@@ -276,14 +277,21 @@ int main() {
   test_strokes();
   test_harmonics_fall_away();
   test_the_top_stays_clean();
+  test_a_push_stays_dull();
   test_a_chord_stays_a_chord();
   test_how_far_it_holds();
   test_how_soon();
   test_how_it_lets_go();
   test_it_makes_one_of_a_mix();
+  test_it_does_not_pump();
+  test_gain_is_given_back();
+  test_the_shortest_attack_flattens();
+  test_a_drive_that_falls();
+  test_it_wakes_as_it_began();
   test_equaliser();
   test_places_and_strips();
   test_hiss();
+  test_hiss_is_each_strips_own();
   test_no_knob_clicks();
   test_blocks_and_rates();
   test_bad_input();

@@ -5,18 +5,20 @@ made mixes.
 
 Listen first to:
 
-1. A whole mix on `Sum`, sent in 8 to 10 dB hot, switched off and on. It is
-   to stand still and open a little.
-2. Drums in a group with `Release` at its shortest, where pumping would show.
-3. A loud voice in a channel: does the hold grab it, or arrive late?
+1. A whole mix on `Sum`, sent in 8 to 10 dB hot, switched off and on. A made
+   mix still sinks and comes back by 2.6 dB in a beat there, and its peaks
+   stand 1.9 dB further out.
+2. Drums with `Gain` over 10: they come out up to 7 dB quieter than they
+   went in.
+3. `Auto release` at none and at full on that hot mix: 5 dB of movement in a
+   beat against 2. On a light hold the knob does little.
 
 Not proven:
 
-- To keep a chord clean, the compressors creep over the last few dB and wait
-  22 ms before they let go. A hold under 3 dB is therefore slower than
-  `Attack` says.
 - The three places are close to each other until they are pushed.
-- On the sum it stands 0.9 to 1.4 dB of print distance from the other desks,
-  and 2 were asked for. What tells it apart: on a hot mix the peaks stand
-  5 dB further out, on the others about 1. That may be too much.
-- The two dirty presets bend a chord to -22 and -28 dB.
+- How far it lies from the other desks was not measured again after the
+  pumping was taken down.
+- `Threshold` over 0 does nothing with `Gain` at 0.
+- The two dirty presets bend a chord to -17 and -24 dB. `Room squashed to
+dirt` pumps hard on purpose.
+- One in nine random patches peaks at 12 to 14 dBFS or lifts fronts by 9 dB.

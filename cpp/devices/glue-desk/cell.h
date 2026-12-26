@@ -43,7 +43,7 @@ class FaderCell {
   static constexpr float kDrawHz = 1800.0f;   // under this the amplifiers draw on the supply
   static constexpr float kGive = 5.4f;        // dB for each full scale of mean current
   static constexpr float kIdle = 0.24f;       // the current that costs nothing, mean, in full scale
-  static constexpr float kGoSeconds = 0.009f, kComeSeconds = 0.16f;
+  static constexpr float kGoSeconds = 0.022f, kComeSeconds = 0.38f;
 
   void init(float rate) {
     const double g = std::tan(3.14159265358979 * kRoundHz / rate);
@@ -57,12 +57,19 @@ class FaderCell {
   }
   void reset() {
     under_ = Two{};
-    current_[0] = current_[1] = drawn_ = given_ = 0.0f;
-    settle_ground();
+    current_[0] = current_[1] = drawn_ = charged_ = given_ = 0.0f;
+    down_ = 1.0;
+    stand(0.0f);
   }
-  void settle_ground() {
-    charged_ = given_ = 0.0f;
-    gain_ = down_ = 1.0;
+  // Nothing is held: the cell stands at what is made up, from the first sample on.
+  void stand(float made) {
+    gain_ = made != 0.0f ? kit::db_to_gain(made) : 1.0;
+    gain_step_ = down_step_ = 0.0;
+  }
+  // No sample comes: what the last step asked for is there at once.
+  void land() {
+    gain_ += kStep * gain_step_;
+    down_ += kStep * down_step_;
     gain_step_ = down_step_ = 0.0;
   }
 
@@ -108,7 +115,7 @@ class FaderCell {
   }
 
   float given() const { return given_; }
-  bool rested() const { return charged_ == 0.0f && given_ == 0.0f && gain_ == 1.0; }
+  bool rested() const { return charged_ == 0.0f && given_ == 0.0f; }
 
  private:
   double round_ = 0.0, gain_ = 1.0, down_ = 1.0, gain_step_ = 0.0, down_step_ = 0.0;
@@ -128,7 +135,7 @@ inline kit::StageSpec line_amplifier() {
 // The one that adds a bus up, with more to do and more room.
 inline kit::StageSpec adding_amplifier() {
   kit::StageSpec spec;
-  spec.up = 2.6f, spec.down = 2.57f, spec.knee = 0.95f;
+  spec.up = 2.5f, spec.down = 2.47f, spec.knee = 0.95f;
   spec.second = 0.0003f;
   return spec;
 }
@@ -140,7 +147,7 @@ inline kit::StageSpec adding_amplifier() {
 class Amplifiers {
  public:
   static constexpr float kTopHz = 2300.0f;
-  static constexpr double kSupply = 4.0;  // +12 dBFS: from here on, to twice that at the most
+  static constexpr double kSupply = 2.8;  // +9 dBFS: from here on, to twice that at the most
 
   void init(float rate) {
     top_ = 1.0 - std::exp(-kit::kTwoPi * kTopHz / rate);
@@ -176,7 +183,7 @@ class Amplifiers {
     const Two size = kit::size_of(y) * drive;
     if (size[0] > kSupply || size[1] > kSupply) {
       const Two past = (size - kSupply) * (1.0 / kSupply);
-      const Two most = kSupply * (1.0 + past / (1.0 + past)) / drive;
+      const Two most = kSupply * (1.0 + past / kit::root_of(1.0 + past * past)) / drive;
       y = size > kSupply ? (y < 0.0 ? -most : most) : y;
     }
     *left = static_cast<float>(y[0]);
