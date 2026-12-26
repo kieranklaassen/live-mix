@@ -41,7 +41,11 @@ add('v2', 32, 'long', [[2, 0.05], [5, 0.2], [9, 0.24], [14, 0.12], [20, 0.36], [
   ' F4/2 A4/2 F4/2.5 E4/.5 F4/.9, -/.1 | E4/1.5 F4/.5 G4/1 E4/1 F4/2.4, -/.1 A4/.5 Bb4/1 | C5/1.5 D5/.5 F5/1 E5/1 D5/2 C5/.5 A4/.5 F4/.9, -/.1 | Bb4/1 A4/1 G4/1 F4/1 D4/2 E4/1.9, -/.1 | A3/3.9,', sing)
 add('v1', 64, 'long', [[0, 0.4], [2, 0.52], [4.5, 0.66], [7, 0.48], [9, 0.7], [13, 0.5], [16, 0.72], [18, 0.96], [22, 1], [25, 0.85], [28, 0.6], [32, 0.3], [35.5, 0.04]],
   'A4/2 D5/1 E5/1 F5/2.5 E5/.5 D5/0.9, G5/1.5 F5/.5 E5/1 C5/1 D5/2.8, A5/.5 Bb5/.5 C6/1.5 D6/.5 F6/1 E6/1 D6/2~ C6/.5 A5/.5 F5/0.9, Bb5/1 A5/1 G5/1 F5/1 E5/1.9, F5/1 E5/1~ D5/3.9,', { ...sing, vibrato: 0.72, slide: 0.45 })
-add('sv', 84, 'long', [[0, 0.7], [2, 0.9], [6, 1], [9, 0.8], [12, 0.6], [16, 0.25]], 'C6/1.5 D6/.5 F6/1 E6/1 D6/2~ C6/.5 A5/.5 F5/.9, Bb5/1 A5/1 G5/1 F5/1 E5/1.9, F5/1 E5/1~ D5/3.6,', { ...sing, vibrato: 0.6 })
+add('sv', 80, 'long', [[0, 0.6], [2, 0.8], [6, 0.95], [9, 0.8], [12, 0.6], [16, 0.35], [19.5, 0.06]], 'C6/1.5 D6/.5 F6/1 E6/1 D6/2~ C6/.5 A5/.5 F5/.9, Bb5/1 A5/1 G5/1 F5/1 E5/1.9, F5/1 E5/1~ D5/3.6,', { ...sing, vibrato: 0.6 })
+
+// The cellos leave the tune to the violins and go against it: up where it falls, down where it climbs.
+add('vc', 64, 'long', [[0, 0.5], [3, 0.62], [6, 0.5], [9, 0.56], [13, 0.44], [16, 0.7], [19, 0.86], [21.5, 0.96], [24, 0.8], [27, 0.86], [29, 0.6], [32, 0.4], [34, 0.3], [36, 0.05]],
+  'D3/1 F3/1 A3/2 | Bb3/1 A3/1 F3/1.9, | G3/1 E3/1 C3/1 E3/1 | F3/1 D3/1 A2/1 C3/.9, | F3/2 A3/1 C4/1 | D4/2~ Bb3/1 F3/.9, | G3/1 Bb3/1 D4/2 | A3/2 G3/1.8, | F3/1.5 E3/.5 D3/1.9,', { ...sing, vibrato: 0.6 })
 
 // C. Fingers only.
 const pluck = { place: 0.35, mute: 0, vibrato: 0.35, press: 0.5, attack: 0.03, release: 1.2 }
@@ -59,7 +63,7 @@ add('cb', 100, 'pluck', [[0, mp], [12, mp], [23, mf], [34, f], [42, f], [47, fff
 add('sv', 112, 'throw', [[0, p], [6, mp], [10, mf], [12, p]], '-/.5 A5/.25 G5 F5 E5 D5 E5 F5/.5 D5/.5 | -/.5 G5/.25 F5 E5 D5 E5 F5 E5/.5 C5/.5 | -/.5 F5/.25 E5 D5 C5 Bb4 C5 D5/.5 Bb4/.5 | A4/.25 C#5 E5 G5 A5/.5> -/1.5', { place: 0.4, vibrato: 0.2, press: 0.5, attack: 0.03 })
 
 // D. Short, on the string: bites.
-const bite = { place: 0.46, mute: 0, vibrato: 0.3, press: 0.62, attack: 0.03, release: 0.14 }
+const bite = { place: 0.46, mute: 0, vibrato: 0.3, press: 0.52, attack: 0.05, release: 0.3 }
 const oD = "D3/.5> D3 A2 D3 F3> D3 E3 C3"
 add('vc', 148, 'short', [[0, mp], [7, mf], [8, mp], [15, f], [16, mf], [23, ff], [24, p], [31.5, ff]], `${oD} | D3> D3 A2 D3 F3> E3 D3 C#3 | ${oD} | Bb2> Bb2 F2 Bb2 C3> C3 G2 C3 | D3> D3 A2 D3 G3> D3 F3 D3 | Bb2> D3 Bb2 F2 G2> G2 A2> A2 | D3/.25 D3 D3/.5 -/.5 D3/.5 D3/.25 D3 D3/.5 -/.5 E3/.5 | F3/.5 E3 F3 G3 A3> G3 A3> C#4>`, bite)
 add('cb', 148, 'short', [[0, mp], [15, f], [16, mf], [23, ff], [24, p], [31.5, ff]], 'D2/.5> - - D2 F2> - E2 - | D2> - - D2 F2> - - C#2 | D2> - - D2 F2> - E2 - | Bb1> - - Bb1 C2> - - C2 | D2> - - D2 G2> - F2 - | Bb1> - Bb1 - G1> - A1> - | D2 - - D2 D2 - - E2 | F2/.5 - F2 - A1> - A1> A1>', bite)
@@ -100,19 +104,19 @@ add('v2', 244, 'short', [[0, p], [12, mp], [16, p], [30, mf], [32, mp], [47, f]]
 add('va', 244, 'short', [[0, p], [12, mp], [16, p], [30, mf], [32, mp], [47, f]], "-/1 A3' - D4' | - A3' - D4' | - Bb3' - G3' | - A3' - C#4'> | - A3' - D4' | - Bb3' - D4' | - G3' - C4' | A3'/.5 - A3' - C#4' - C#4'> - | -/1 A3' - A3' | - Bb3' - G3' | - C4' - C4' | - C#4' C#4'> E4'>", chord)
 // everybody
 const all1 = 'D/.25> E F G A G F E D> E F G A Bb c# d', at = (s, o) => s.replace(/[A-G]b|[A-Ga-g]#?/g, (n) => (/[a-g]/.test(n[0]) ? n[0].toUpperCase() + n.slice(1) + (o + 1) : n + o))
-const up = (o) => at(all1, o), high = { ...run, press: 0.62 }
+const up = (o) => at(all1, o), high = { ...run, press: 0.52 }
 add('v1', 292, 'long', [[0, 0.7], [3.8, 1], [4, 0.75], [8, 1]], `${up(5)} | F6/.25> E6 D6 C6 Bb5 A5 G5 F5 E5> G5 Bb5 D6 C#6> A5 G5 E5`, high)
 add('v2', 292, 'long', [[0, 0.7], [3.8, 1], [4, 0.75], [8, 1]], `${up(4)} | F5/.25> E5 D5 C5 Bb4 A4 G4 F4 E4> G4 Bb4 D5 C#5> A4 G4 E4`, high)
 add('va', 292, 'long', [[0, 0.7], [3.8, 1], [4, 0.75], [8, 1]], `${up(4)} | F4/.25> E4 D4 C4 Bb3 A3 G3 F3 E3> G3 Bb3 D4 C#4> A3 G3 E3`, high)
 add('vc', 292, 'long', [[0, 0.7], [3.8, 1], [4, 0.75], [8, 1]], `${up(3)} | F3/.25> E3 D3 C3 Bb2 A2 G2 F2 E2> G2 Bb2 D3 C#3> A2 G2 E2`, high)
 add('cb', 292, 'each', [[0, 0.85], [8, 1]], 'D2/1> A1 D2 A1 | Bb1> G1 A1> A1>', { ...bite, attack: 0.04 })
-const shake = { place: 0.5, mute: 0, vibrato: 0.5, press: 0.66, attack: 0.03, release: 0.25, strokes: 12.5 }
+const shake = { place: 0.5, mute: 0, vibrato: 0.5, press: 0.52, attack: 0.03, release: 0.25, strokes: 12.5 }
 add('v1', 300, 'tremble', [[0, 0.8], [2, 0.7], [4.6, 1]], 'D6/2> E6/1 F6/1 E6/1 -/.0', shake)
 add('v2', 300, 'tremble', [[0, 0.8], [2, 0.7], [4.6, 1]], 'A5/2> A5/1 A5/1 A5/1', shake)
 add('va', 300, 'tremble', [[0, 0.8], [2, 0.7], [4.6, 1]], 'F4+A4/2> G4+Bb4/1 A4+D5/1 G4+C#5/1', shake)
-add('vc', 300, 'long', [[0, 1], [5, 1]], 'D3/1> C3 Bb2 G2 A2/1', { ...sing, press: 0.72, attack: 0.03, vibrato: 0.7 })
-add('cb', 300, 'long', [[0, 1], [5, 1]], 'D2/1> C2 Bb1 G1 A1/1', { ...sing, press: 0.72, attack: 0.04, vibrato: 0.4 })
-const hammer = { ...bite, press: 0.75, release: 0.5, vibrato: 0.6, attack: 0.02 }
+add('vc', 300, 'long', [[0, 1], [5, 1]], 'D3/1> C3 Bb2 G2 A2/1', { ...sing, press: 0.56, attack: 0.03, vibrato: 0.7 })
+add('cb', 300, 'long', [[0, 1], [5, 1]], 'D2/1> C2 Bb1 G1 A1/1', { ...sing, press: 0.56, attack: 0.04, vibrato: 0.4 })
+const hammer = { ...bite, press: 0.58, release: 0.5, vibrato: 0.6, attack: 0.02 }
 add('v1', 305, 'each', [[0, 1], [3, 1]], 'D5+A5/.42>, -/.58 C#5+A5/.42>, -/.58 D5+D6/.8>, -/.2', hammer)
 add('v2', 305, 'each', [[0, 1], [3, 1]], 'A4+F5/.42>, -/.58 G4+E5/.42>, -/.58 A4+F#5/.8>, -/.2', hammer)
 add('va', 305, 'each', [[0, 1], [3, 1]], 'A3+F4/.42>, -/.58 A3+E4/.42>, -/.58 A3+D4/.8>, -/.2', hammer)
