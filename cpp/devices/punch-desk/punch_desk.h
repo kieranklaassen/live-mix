@@ -11,8 +11,9 @@
 //                                                        -> output iron: what they add --+
 //
 // The bracket runs at twice the rate. Which parts a place has: a channel its
-// strip's amplifier and iron at half the drive; a group both amplifiers; the
-// sum the adding one, hit 2.5 dB harder, with the iron at full drive.
+// strip's amplifier, and iron at under half the drive; a group both
+// amplifiers; the sum the adding one, hit 2 dB harder, with the iron at full
+// drive.
 // The causes are told in amplifier.h and bands.h; this file joins them, and
 // smooths what a hand moves.
 //
@@ -49,7 +50,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     ring_.init(sr);
     middle_.init(twice);
     places_.init(sr);
-    for (kit::Smoother* knob : {&amount_, &gain_, &snap_, &step_up_, &output_}) {
+    for (kit::Smoother* knob : {&amount_, &gain_, &snap_, &step_up_, &winding_, &output_}) {
       knob->set_time(kSmoothingSeconds, sr);
     }
     output_.set_time(0.008f, sr);  // it may turn a loud tone up by 48 dB
@@ -90,7 +91,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     idle_.settle(output_peak(frames), frames);
   }
 
-  // For the display: how far the supply has given way, in dB (0 to 15), and
+  // For the display: how far the supply has given way, in dB (0 to 14), and
   // how full the output iron's core has been a moment ago (1 is full).
   float meter(int index) const {
     if (idle_.asleep()) return 0.0f;
@@ -104,11 +105,14 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   // before it can be used: as long as its filters are.
   static constexpr int kWarm = 64;
   // Drives of the parts against the amount: the adding stage of the sum, and
-  // the iron of a channel. kRails: how far the rails follow the gain down.
-  static constexpr float kSumDrive = 1.33f;
-  static constexpr float kGroupDrive = 0.5f;
-  static constexpr float kChannelIron = 0.6f;
-  static constexpr float kRails = 0.5f;
+  // the iron of a channel. kRails: how much nearer the rails come as the supply
+  // gives way. kFirst: what a full reservoir gives a front on top.
+  static constexpr float kSumDrive = 1.25f;
+  static constexpr float kGroupDrive = 0.66f;
+  static constexpr float kChannelIron = 0.4f;
+  static constexpr float kRails = 8.0f;
+  static constexpr float kFirst = 0.55f;
+  static constexpr float kLift = 0.55f;  // of what the passage takes: see Supply
 
   static float guarded(float x) {
     if (x > -64.0f && x < 64.0f) return x;
@@ -135,8 +139,11 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
         band_[2].set_shape(choice ? Shape::kHighShelf : Shape::kBell);
         break;
       case kSnap: snap_.set(value, primed()); break;
-      // 1 at half way and 20 dB more at the top.
-      case kIron: step_up_.set(value > 0.0f ? 10.0f * std::pow(value, 3.322f) : 0.0f, primed()); break;
+      // 2 at half way and 12 dB more at the top.
+      case kIron:
+        step_up_.set(8.0f * value * value, primed());
+        winding_.set(value, primed());
+        break;
       case kHiss: set_hiss(); break;
       case kOutput: output_.set(kit::db_to_gain(value), primed()); break;
       default: break;
@@ -170,7 +177,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   void settle() {
     asleep_ = false;
     clock_.reset(kClock);
-    for (kit::Smoother* knob : {&amount_, &gain_, &snap_, &step_up_, &output_}) knob->snap(knob->target);
+    for (kit::Smoother* knob : {&amount_, &gain_, &snap_, &step_up_, &winding_, &output_}) knob->snap(knob->target);
     places_.set(static_cast<int>(param(punch_desk::kPlace) + 0.5f), false);
     for (punch_desk::Band& band : band_) band.snap();
     land_strip();
@@ -216,10 +223,11 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
       sum.bleed_db = -78.0f;
       sum.bleed_corner = 2500.0f;
       bus_.set(sum, left, right);
-      if (turned_) {
-        iron_.set(own_[0].bend(punch_desk::output_iron()), own_[1].bend(punch_desk::output_iron()));
-        ring_.set(own_[0].high_corner, own_[1].high_corner);
-      }
+    }
+    if (turned_ || winding_.value != wound_) {
+      wound_ = winding_.value;
+      iron_.set(own_[0].bend(punch_desk::output_iron(wound_)), own_[1].bend(punch_desk::output_iron(wound_)));
+      ring_.set(own_[0].high_corner, own_[1].high_corner, wound_);
     }
     if (turned_) drive_ = -1.0f;  // the gains of the sides are worked out again
     turned_ = false;
@@ -266,7 +274,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
         twice_.reset();
         warm_ = 0;
       }
-      gain_.next(), snap_.next(), step_up_.next(), places_.tick();
+      gain_.next(), snap_.next(), step_up_.next(), winding_.next(), places_.tick();
       *left = late[0];
       *right = late[1];
       return;
@@ -280,14 +288,14 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
       share_ = 0.0f;
       side_gain_[0] = side_gain_[1] = 1.0f;
       drive_ = -1.0f;
-      gain_.next(), snap_.next(), step_up_.next(), places_.tick();
+      gain_.next(), snap_.next(), step_up_.next(), winding_.next(), places_.tick();
       *left = late[0];
       *right = late[1];
       return;
     }
     const float drive = amount * gain_.next();
     const float step_up = step_up_.next();
-    const float snap = snap_.next();
+    const float snap = snap_.next(), winding = winding_.next();
     const kit::PlaceParts& at = places_.tick();
     if (drive != drive_ || step_up != stepped_ || at.strip != had_.strip || at.sum != had_.sum || at.output != had_.output) {
       drive_ = drive;
@@ -297,6 +305,10 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
       // Behind a strip's amplifier the adding one is hit less hard than that.
       const float adding = at.sum * kit::lerp(kSumDrive, kGroupDrive, at.strip);
       loudest_ = kit::max(at.strip, adding) * drive;
+      // Each place has a supply of its own: a channel's is quick, the group's
+      // feeds two amplifiers and gives way furthest, the sum's is large.
+      depth_ = kit::lerp(1.0f, kit::lerp(0.55f, 1.55f, at.strip), at.sum);
+      supply_.rest(kit::lerp(0.075f, kit::lerp(0.18f, 0.12f, at.strip), at.sum));
       strip_heat_ = heat_at(drive * at.strip, share_ * at.strip);
       sum_heat_ = heat_at(drive * adding, share_ * at.sum);
       // What is linear in the iron is there as soon as the iron is: half a low
@@ -304,30 +316,32 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
       const float whole = kit::min(4.0f * kit::min(amount, step_up), 1.0f);
       const float hit = kit::lerp(kChannelIron, 1.0f, 2.0f * at.output - 1.0f);
       iron_heat_ = heat_at(drive * hit * step_up, whole);
-      ring_share_ = share_ * whole * kit::lerp(0.8f, 1.0f, 2.0f * at.output - 1.0f);
+      // Nearest to the stick in a channel; a whole mix needs less of it.
+      ring_share_ = share_ * whole * kit::lerp(1.2f, 0.6f, 2.0f * at.output - 1.0f);
       for (int s = 0; s < 2; ++s) side_gain_[s] = 1.0f + share_ * (own_[s].gain - 1.0f);
     }
 
-    // What the supply has left turns the whole down first. The rails follow
-    // it half of the way, so a body that has given way is still the thicker.
+    // What the supply has left turns the whole down first. The rails come
+    // nearer with it, so a body that has given way is still the thicker.
     const float size = 0.5f * (std::fabs(*left) + std::fabs(*right));
-    supply_.tick(size * loudest_, share_ * (0.25f + snap * (0.5f + 0.8f * snap)));
-    const float left_over = supply_.left(), by = 1.0f + kRails * (1.0f / left_over - 1.0f);
-    *left *= left_over;
-    *right *= left_over;
+    supply_.tick(size * loudest_, share_ * depth_ * (0.3f + snap * (1.4f + 0.9f * snap)), kLift);
+    const float gone = 1.0f - supply_.left(), near = kRails * gone * gone, by = 1.0f + near / (1.0f + 0.3f * near);
+    const float whole = supply_.whole() * (1.0f + kFirst * snap * supply_.front());
+    *left *= whole;
+    *right *= whole;
     const kit::Heat strip = nearer(strip_heat_, by), sum = nearer(sum_heat_, by);
-    // A trace of the ring is always there; a front lets it free, up to three
-    // times what went in.
-    const float free = snap * (0.3f * snap * snap + (2.5f + 4.5f * snap) * supply_.front());
-    const float height = ring_share_ * free / (1.0f + 0.2f * free);
+    // A trace of the ring is always there; a front lets it free, up to twice
+    // what went in.
+    const float free = snap * (0.9f + 1.6f * snap) * (0.3f + 1.4f * winding) * supply_.front();
+    const float height = ring_share_ * (winding * (0.055f + 0.15f * winding * winding) + free / (1.0f + 0.6f * free));
     twice_.process(left, right, [&](float* a, float* b) {
       const float low[2] = {middle_.process(0, *a), middle_.process(1, *b)};
       float bent[2] = {low[0], low[1]};
       strip_.process(&bent[0], &bent[1], strip);
       bus_.process(&bent[0], &bent[1], sum);
       iron_.process(&bent[0], &bent[1], iron_heat_);
-      *a += bent[0] - low[0];
-      *b += bent[1] - low[1];
+      *a += middle_.added(0, bent[0] - low[0]);
+      *b += middle_.added(1, bent[1] - low[1]);
     });
     ring_.process(left, right, height);
     const float full = kit::max(std::fabs(iron_.flux(0)), std::fabs(iron_.flux(1)));
@@ -347,7 +361,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   kit::Hiss hiss_[2];
   kit::IdleGate idle_;
 
-  kit::Smoother amount_, gain_, snap_, step_up_, output_;
+  kit::Smoother amount_, gain_, snap_, step_up_, winding_, output_;
   kit::SideTolerance own_[2], from_[2], to_[2];  // the strip's two sides, and between which two strips
   kit::LinearRamp blend_;
   bool turned_ = true, asleep_ = false;
@@ -356,7 +370,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   int late_at_ = 0, warm_ = kWarm;
 
   // Worked out when something moves.
-  float drive_ = -1.0f, stepped_ = 0.0f, guard_ = -1.0f, loudest_ = 1.0f;
+  float drive_ = -1.0f, stepped_ = 0.0f, guard_ = -1.0f, wound_ = -1.0f, loudest_ = 1.0f, depth_ = 1.0f;
   float share_ = 1.0f, ring_share_ = 1.0f;
   float side_gain_[2] = {1.0f, 1.0f};
   kit::PlaceParts had_ = kit::parts_of(0);
