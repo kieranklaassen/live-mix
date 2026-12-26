@@ -228,6 +228,7 @@ export const PLATE_PALETTES = {
   'struck-filters': { plate: '#0000d2', ink: '#f4f1ff', accent: '#ffb02e' },
   'ensemble-poly': { plate: '#006efa', ink: '#ffffff', accent: '#ffd84d' },
   'step-line': { plate: '#00fa8c', ink: '#04251a', accent: '#e6005c' },
+  'two-gates': { plate: '#f00096', ink: '#000000', accent: '#ffe14d' },
 } as const satisfies Record<string, PlatePalette>
 
 /**

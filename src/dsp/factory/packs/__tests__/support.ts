@@ -125,6 +125,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'struck-filters',
   'ensemble-poly',
   'step-line',
+  'two-gates',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

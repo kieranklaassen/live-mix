@@ -123,6 +123,7 @@ import { RIBBON_FACES } from './ribbon'
 import { STRUCK_FILTERS_FACES } from './struck-filters'
 import { ENSEMBLE_POLY_FACES } from './ensemble-poly'
 import { STEP_LINE_FACES } from './step-line'
+import { TWO_GATES_FACES } from './two-gates'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -247,4 +248,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...STRUCK_FILTERS_FACES,
   ...ENSEMBLE_POLY_FACES,
   ...STEP_LINE_FACES,
+  ...TWO_GATES_FACES,
 }

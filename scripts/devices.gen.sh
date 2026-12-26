@@ -352,6 +352,8 @@ build_generated_devices() {
     cpp/devices/twin-bars/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=8388608 EXTRA_EXPORTS=",_device_meter" build_device two-echoes \
     cpp/devices/two-echoes/device_api.gen.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device two-gates \
+    cpp/devices/two-gates/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device undervoice \
     cpp/devices/undervoice/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device underwater \
@@ -739,6 +741,8 @@ test_generated_devices() {
     cpp/test/twin_bars_test.cpp
   native_test two_echoes_test \
     cpp/test/two_echoes_test.cpp
+  native_test two_gates_test \
+    cpp/test/two_gates_test.cpp
   native_test undervoice_test \
     cpp/test/undervoice_test.cpp
   native_test underwater_test \

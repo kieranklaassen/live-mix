@@ -174,6 +174,7 @@ import { TREMOLO_DESCRIPTOR, TREMOLO_DEVICE } from './tremolo.gen'
 import { TURNED_TIME_DESCRIPTOR, TURNED_TIME_DEVICE } from './turned-time.gen'
 import { TWIN_BARS_DESCRIPTOR, TWIN_BARS_DEVICE } from './twin-bars.gen'
 import { TWO_ECHOES_DESCRIPTOR, TWO_ECHOES_DEVICE } from './two-echoes.gen'
+import { TWO_GATES_DESCRIPTOR, TWO_GATES_DEVICE } from './two-gates.gen'
 import { UNDERVOICE_DESCRIPTOR, UNDERVOICE_DEVICE } from './undervoice.gen'
 import { UNDERWATER_DESCRIPTOR, UNDERWATER_DEVICE } from './underwater.gen'
 import { UNSUNG_VOICE_DESCRIPTOR, UNSUNG_VOICE_DEVICE } from './unsung-voice.gen'
@@ -365,6 +366,7 @@ export * from './tremolo.gen'
 export * from './turned-time.gen'
 export * from './twin-bars.gen'
 export * from './two-echoes.gen'
+export * from './two-gates.gen'
 export * from './undervoice.gen'
 export * from './underwater.gen'
 export * from './unsung-voice.gen'
@@ -558,6 +560,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   TURNED_TIME_DESCRIPTOR,
   TWIN_BARS_DESCRIPTOR,
   TWO_ECHOES_DESCRIPTOR,
+  TWO_GATES_DESCRIPTOR,
   UNDERVOICE_DESCRIPTOR,
   UNDERWATER_DESCRIPTOR,
   UNSUNG_VOICE_DESCRIPTOR,
@@ -752,6 +755,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   TURNED_TIME_DEVICE,
   TWIN_BARS_DEVICE,
   TWO_ECHOES_DEVICE,
+  TWO_GATES_DEVICE,
   UNDERVOICE_DEVICE,
   UNDERWATER_DEVICE,
   UNSUNG_VOICE_DEVICE,
@@ -967,6 +971,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'turned-time', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'twin-bars', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'two-echoes', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 8 },
+  { id: 'two-gates', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'undervoice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'underwater', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'unsung-voice', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
