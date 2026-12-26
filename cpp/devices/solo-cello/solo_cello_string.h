@@ -265,6 +265,20 @@ class BowedString {
 
   void set_bridge_loss(float edge_hz) { bridge_a_ = std::exp(-kTwoPi * min(edge_hz, 0.45f * rate_) * dt_); }
   float bridge_wave() const { return arriving_; }
+
+  // For a picture: the last period of the wave that left the bow for the bridge,
+  // cut into `parts`, the oldest first, each the mean of its stretch. The whole
+  // movement of the string is in it, for at any place it is this wave on its way
+  // out less the same wave on its way back.
+  float shape(int part, int parts, float hz) const {
+    const float period = min(rate_ / hz, static_cast<float>(kLine - 8));
+    const float step = period / static_cast<float>(parts);
+    const int from = static_cast<int>(period - step * static_cast<float>(part));
+    const int to = static_cast<int>(period - step * static_cast<float>(part + 1));
+    float sum = 0.0f;
+    for (int back = from; back > to; --back) sum += bridge_[(write_ - back) & kMask];
+    return from > to ? sum / static_cast<float>(from - to) : 0.0f;
+  }
   float bridge_lag() const { return bridge_a_ / (1.0f - bridge_a_); }
 
  private:
