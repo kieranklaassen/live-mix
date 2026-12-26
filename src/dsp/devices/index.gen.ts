@@ -863,7 +863,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'prepared-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'prism', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 16 },
   { id: 'pulses', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
-  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
+  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'radio', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 're-amp', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'returning-wave', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
