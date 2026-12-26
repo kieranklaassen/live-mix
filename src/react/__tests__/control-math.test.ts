@@ -397,6 +397,7 @@ describe('the stock devices', () => {
       'spun-wire.strung',
       'undervoice.second',
       'undervoice.singers',
+      'valve-desk.strip',
       'walking-voices.people',
       'wind-harp.strings',
       'winding-down.layers',

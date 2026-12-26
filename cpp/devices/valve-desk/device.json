@@ -1,0 +1,340 @@
+{
+  "id": "valve-desk",
+  "name": "Valve Desk",
+  "category": "drive",
+  "description": "A channel, a group or the sum of a mixer in which every stage glows: what is loud sinks softly and turns fuller and rounder, and comes back slowly.",
+  "class": "ValveDesk",
+  "header": "valve_desk.h",
+  "sources": [],
+  "vector": true,
+  "latencySamples": 31,
+  "meters": [
+    {
+      "key": "softening",
+      "name": "Softening",
+      "unit": "dB"
+    },
+    {
+      "key": "supply",
+      "name": "Supply sag",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "lean",
+      "name": "Valves filled",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "place",
+      "name": "Place",
+      "choices": ["Channel", "Group", "Sum"],
+      "default": 0,
+      "description": "Where on the desk the sound is. A channel catches one voice quickly, a group lets fronts through and holds the body longer, the sum leans slowly, full and wide."
+    },
+    {
+      "key": "strip",
+      "name": "Strip",
+      "min": 1,
+      "max": 32,
+      "default": 1,
+      "step": 1,
+      "description": "Which strip of the desk it is. Each number has its own small errors in level, tone and bias, always the same ones, so give every track its own."
+    },
+    {
+      "key": "gain",
+      "name": "Gain",
+      "min": -12,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "description": "How hard the sound drives the valves, with its level given back behind them. Up holds it closer together, fuller below and rounder on top. Down is cleaner."
+    },
+    {
+      "key": "amount",
+      "name": "Amount",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "description": "How much of the desk there is. At the bottom nothing is left but the equaliser, in the middle it is the desk as it is, and above that it runs far hotter."
+    },
+    {
+      "key": "glow",
+      "name": "Glow",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "How warm the valves are. Up adds an octave that grows with the level, and makes what is loud fuller below and softer on top. Down leaves a plain, even hold."
+    },
+    {
+      "key": "soften",
+      "name": "Soften",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "description": "How far the valves turn themselves down when the sound is loud. Loud moments sink softly, their lows least and their highs most, and the quiet parts come forward."
+    },
+    {
+      "key": "recovery",
+      "name": "Recovery",
+      "min": 0.04,
+      "max": 1.5,
+      "default": 0.18,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the valves take to come back after a peak. Short follows every stroke and gets denser, long holds a level and lets it swell back between phrases."
+    },
+    {
+      "key": "lowBoost",
+      "name": "Low Boost",
+      "min": 0,
+      "max": 14,
+      "default": 0,
+      "unit": "dB",
+      "description": "Lifts the lows in one broad slope before the valve. Turned up together with Low Cut it gives weight at the bottom and a clear space over it."
+    },
+    {
+      "key": "lowCut",
+      "name": "Low Cut",
+      "min": 0,
+      "max": 14,
+      "default": 0,
+      "unit": "dB",
+      "description": "Takes the lows down, reaching further up than Low Boost does. Used with it the two do not cancel but tighten: full underneath, lean above."
+    },
+    {
+      "key": "lowAt",
+      "name": "Low At",
+      "choices": ["30 Hz", "60 Hz", "100 Hz"],
+      "default": 1,
+      "description": "The place in the lows where Low Boost and Low Cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum."
+    },
+    {
+      "key": "air",
+      "name": "Air",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Up opens the highs with a smooth hill that the valve behind it rounds off when it gets loud. Down closes the top in a gentle slope."
+    },
+    {
+      "key": "airAt",
+      "name": "Air At",
+      "choices": ["8 kHz", "12 kHz", "16 kHz"],
+      "default": 1,
+      "description": "Where Air lifts or closes. The lowest brings presence and breath, the middle shine, and the highest only the space above the notes."
+    },
+    {
+      "key": "airWidth",
+      "name": "Air Width",
+      "min": 0,
+      "max": 1,
+      "default": 0.65,
+      "description": "How broad the hill of Air is when it is turned up. Narrow picks out a sheen at its own place, broad lifts everything from the upper middle on."
+    },
+    {
+      "key": "sag",
+      "name": "Sag",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far the supply gives way when all the valves draw at once. The whole mix dips after a loud moment and rises again together, most of all at the sum."
+    },
+    {
+      "key": "hiss",
+      "name": "Hiss",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The soft noise of the valves behind the sound. It is there only while something plays and fades a moment after it. At the bottom there is none."
+    },
+    {
+      "key": "output",
+      "name": "Output",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "The level that leaves the desk, after everything else. It changes nothing in the sound but its loudness."
+    }
+  ],
+  "presets": {
+    "Round voice": {
+      "gain": 8,
+      "soften": 0.5,
+      "recovery": 0.25,
+      "lowCut": 6,
+      "lowAt": 2,
+      "air": 3,
+      "airWidth": 0.8,
+      "output": 5,
+      "glow": 0.7
+    },
+    "Tight kick": {
+      "gain": 6,
+      "soften": 0.4,
+      "recovery": 0.07,
+      "lowBoost": 11,
+      "lowCut": 8,
+      "lowAt": 1,
+      "output": 1
+    },
+    "Deep bass": {
+      "gain": 8,
+      "glow": 0.7,
+      "soften": 0.6,
+      "recovery": 0.3,
+      "lowBoost": 9,
+      "lowAt": 0,
+      "air": -6,
+      "airAt": 0,
+      "output": -3
+    },
+    "Glowing keys": {
+      "gain": 5,
+      "glow": 1,
+      "soften": 0.35,
+      "recovery": 0.2,
+      "lowBoost": 4,
+      "lowAt": 2,
+      "air": -5,
+      "airAt": 0,
+      "output": 1
+    },
+    "Silk strings": {
+      "gain": 3,
+      "soften": 0.4,
+      "recovery": 0.4,
+      "lowCut": 4,
+      "lowAt": 2,
+      "air": 11,
+      "airAt": 2,
+      "airWidth": 0.9,
+      "output": 5
+    },
+    "Drums run hot": {
+      "place": 1,
+      "gain": 14,
+      "amount": 1.4,
+      "glow": 0.7,
+      "soften": 1,
+      "recovery": 0.05,
+      "sag": 0.7,
+      "lowBoost": 4,
+      "output": 4
+    },
+    "Drum group": {
+      "place": 1,
+      "gain": 8,
+      "soften": 0.35,
+      "recovery": 0.09,
+      "lowBoost": 6,
+      "lowCut": 6,
+      "lowAt": 2,
+      "air": 7,
+      "airAt": 0,
+      "airWidth": 0.4,
+      "output": 3
+    },
+    "Voices as one": {
+      "place": 1,
+      "gain": 10,
+      "soften": 0.75,
+      "recovery": 0.6,
+      "lowCut": 3,
+      "lowAt": 2,
+      "air": 5,
+      "output": 5
+    },
+    "Leaning sum": {
+      "place": 2,
+      "gain": 9,
+      "soften": 0.2,
+      "sag": 1,
+      "lowBoost": 3,
+      "lowAt": 2,
+      "output": 4
+    },
+    "Gentle master": {
+      "place": 2,
+      "gain": 3,
+      "glow": 0.4,
+      "soften": 0.35,
+      "recovery": 0.4,
+      "lowBoost": 3,
+      "lowAt": 0,
+      "air": 4,
+      "airAt": 2,
+      "airWidth": 0.8,
+      "output": 2
+    },
+    "Old recording": {
+      "place": 2,
+      "gain": 14,
+      "glow": 0.9,
+      "soften": 0.6,
+      "lowCut": 13,
+      "lowAt": 2,
+      "air": -12,
+      "airAt": 0,
+      "hiss": 0.45,
+      "output": 8
+    },
+    "Under a blanket": {
+      "gain": 6,
+      "soften": 0.5,
+      "lowBoost": 7,
+      "lowAt": 2,
+      "air": -12,
+      "airAt": 0,
+      "output": -1
+    },
+    "Breath up close": {
+      "gain": 12,
+      "soften": 0.8,
+      "recovery": 0.2,
+      "lowCut": 8,
+      "lowAt": 1,
+      "air": 12,
+      "airAt": 0,
+      "airWidth": 0.35,
+      "output": 4
+    },
+    "Swells back": {
+      "gain": 15,
+      "soften": 0.9,
+      "recovery": 1.5,
+      "sag": 0.8,
+      "output": 5
+    },
+    "Thin and near": {
+      "gain": 4,
+      "glow": 0.8,
+      "soften": 0.3,
+      "lowCut": 14,
+      "lowAt": 2,
+      "air": 6,
+      "airAt": 0,
+      "airWidth": 1,
+      "output": 7.5
+    },
+    "Weight and space": {
+      "place": 1,
+      "gain": 5,
+      "soften": 0.3,
+      "lowBoost": 14,
+      "lowCut": 10,
+      "lowAt": 2,
+      "air": 4,
+      "airAt": 2,
+      "output": 0
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for this library. The valves, the adding stage and the iron are the kit's; the passive low equaliser is solved as a circuit, and the sliding valve and the supply are this device's own."
+  }
+}

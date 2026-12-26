@@ -125,6 +125,7 @@ import { ENSEMBLE_POLY_FACES } from './ensemble-poly'
 import { STEP_LINE_FACES } from './step-line'
 import { TWO_GATES_FACES } from './two-gates'
 import { THREE_WAVES_FACES } from './three-waves'
+import { VALVE_DESK_FACES } from './valve-desk'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -251,4 +252,5 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...STEP_LINE_FACES,
   ...TWO_GATES_FACES,
   ...THREE_WAVES_FACES,
+  ...VALVE_DESK_FACES,
 }

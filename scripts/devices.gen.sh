@@ -362,6 +362,8 @@ build_generated_devices() {
     cpp/devices/underwater/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device unsung-voice \
     cpp/devices/unsung-voice/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device valve-desk \
+    cpp/devices/valve-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device vessel \
     cpp/devices/vessel/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS="" build_device vintage-digital \
@@ -753,6 +755,8 @@ test_generated_devices() {
     cpp/test/underwater_test.cpp
   native_test unsung_voice_test \
     cpp/test/unsung_voice_test.cpp
+  native_test valve_desk_test \
+    cpp/test/valve_desk_test.cpp
   native_test vessel_test \
     cpp/test/vessel_test.cpp
   native_test vintage_digital_test \
