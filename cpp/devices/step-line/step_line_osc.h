@@ -106,23 +106,34 @@ class SplitOsc {
   int cycle_ = 0;
 };
 
+constexpr float kMixerLows = 260.0f;  // Hz: what is under it loads the mixer
+constexpr float kIntoFilter = 0.6f;   // from the mixer on: the filter's stages bend on edges from about 1
+
 // An amplifier with a transformer's manners. It gives way first: what passes
-// pulls its supply down within a hundredth of a second and lets go of it over
-// a fifth, so a loud stretch is held and its wave is left alone. Only then does
-// it bend, over a long way and with no corner anywhere, and it bends what is
-// low: the part that fills the iron falls 6 dB with every octave over `low_hz`,
-// so low notes thicken, high ones pass, and the edges of the wave are never
-// what is bent. A hair of lean gives the second harmonic.
+// pulls its supply down over a fiftieth of a second and lets go of it over a
+// quarter, so a loud stretch is held and its wave is left alone. The supply has
+// a capacitor of its own behind it, or it would follow each turn of a low note
+// and bend it that way. Only then does it bend, over a long way and with no
+// corner anywhere, and it bends what is low: the part that fills the iron falls
+// 6 dB with every octave over `low_hz`, so low notes thicken, high ones pass,
+// and the edges of the wave are never what is bent. A lean to one side gives
+// the second harmonic, which stays over the third.
 class GentleStage {
  public:
+  // The two of this instrument: where the four are added, and at the way out.
+  void init_mixer(float rate) { init(rate, kMixerLows, 3.2f, 0.75f); }
+  void init_last(float rate) { init(rate, 320.0f, 3.0f, 0.6f); }
+
   // `room`: the level at which the lows are bent by 3 dB. `sag`: how far a
   // level of 1 pulls the gain down.
   void init(float rate, float low_hz, float room, float sag) {
     low_share_ = 1.0f - std::exp(-kit::kTwoPi * low_hz / rate);
     one_over_room_ = 1.0f / room;
+    room_ = room;
     sag_ = sag;
-    pull_ = 1.0f - kit::time_to_coeff(0.008f, rate);
-    let_ = 1.0f - kit::time_to_coeff(0.19f, rate);
+    pull_ = 1.0f - kit::time_to_coeff(0.01f, rate);
+    let_ = 1.0f - kit::time_to_coeff(0.24f, rate);
+    even_ = 1.0f - kit::time_to_coeff(0.014f, rate);
     rest_ = kLean / std::sqrt(1.0f + kLean * kLean);
     slope_ = 1.0f / ((1.0f + kLean * kLean) * std::sqrt(1.0f + kLean * kLean));
     reset();
@@ -130,24 +141,25 @@ class GentleStage {
   // `load`: what it has been carrying before the first sample is heard.
   void reset(float load = 0.0f) {
     low_ = 0.0f;
-    load_ = load;
+    load_ = supply_ = load;
   }
 
   float process(float x) {
     low_ = flush_denormal(low_ + low_share_ * (x - low_));
     const float size = low_ < 0.0f ? -low_ : low_;
     load_ = flush_denormal(load_ + (size > load_ ? pull_ : let_) * (size - load_));
-    const float gain = 1.0f / (1.0f + sag_ * load_);
+    supply_ = flush_denormal(supply_ + even_ * (load_ - supply_));
+    const float gain = 1.0f / (1.0f + sag_ * supply_);
     const float u = low_ * gain * one_over_room_ + kLean;
     const float bent = (u / std::sqrt(1.0f + u * u) - rest_) - (u - kLean) * slope_;
-    return x * gain + bent / one_over_room_;
+    return x * gain + bent * room_;
   }
 
  private:
-  static constexpr float kLean = 0.06f;
-  float low_share_ = 0.1f, one_over_room_ = 1.0f, sag_ = 0.0f, pull_ = 0.0f, let_ = 0.0f;
-  float rest_ = 0.0f, slope_ = 1.0f;
-  float low_ = 0.0f, load_ = 0.0f;
+  static constexpr float kLean = 0.095f;
+  float low_share_ = 0.1f, one_over_room_ = 1.0f, room_ = 1.0f, sag_ = 0.0f;
+  float pull_ = 0.0f, let_ = 0.0f, even_ = 0.0f, rest_ = 0.0f, slope_ = 1.0f;
+  float low_ = 0.0f, load_ = 0.0f, supply_ = 0.0f;
 };
 
 // The envelope: one capacitor that is charged through one resistor and

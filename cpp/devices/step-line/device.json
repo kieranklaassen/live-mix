@@ -13,15 +13,15 @@
       "name": "Saw",
       "min": 0,
       "max": 1,
-      "default": 0.25,
-      "description": "Level of the sawtooth: full, bright and buzzing. Together with the others it pushes the mixer, which thickens before it growls."
+      "default": 0.08,
+      "description": "Level of the sawtooth: full, bright and buzzing. Together with the others it leans on the mixer, which gives way softly and thickens the low notes."
     },
     {
       "key": "pulse",
       "name": "Pulse",
       "min": 0,
       "max": 1,
-      "default": 0.85,
+      "default": 0.95,
       "description": "Level of the pulse, hollow when it is wide and reedy when it is thin. Width sets which."
     },
     {
@@ -29,7 +29,7 @@
       "name": "Width",
       "min": 0,
       "max": 1,
-      "default": 0.45,
+      "default": 0.2,
       "description": "Thins the pulse from an even, woody square to a narrow, nasal sliver. Where it moves by itself, this is how far."
     },
     {
@@ -44,14 +44,14 @@
       "name": "Sub",
       "min": 0,
       "max": 1,
-      "default": 0.6,
+      "default": 0.5,
       "description": "Level of the sub, a square under the note that is locked to it and never beats. It gives a line its floor."
     },
     {
       "key": "subShape",
       "name": "Sub shape",
       "choices": ["Octave down", "Two down", "Thin two down"],
-      "default": 0,
+      "default": 1,
       "description": "The sub's kind: a square an octave under the note, one two octaves under, or a thin pulse two under that growls more than it rumbles."
     },
     {
@@ -66,8 +66,8 @@
       "key": "cutoff",
       "name": "Cutoff",
       "min": 25,
-      "max": 12000,
-      "default": 290,
+      "max": 8000,
+      "default": 440,
       "taper": "log",
       "unit": "Hz",
       "description": "Where the filter stands before the envelope opens it. Low is round and dark, high lets the edges of the wave through."
@@ -77,7 +77,7 @@
       "name": "Resonance",
       "min": 0,
       "max": 1,
-      "default": 0.54,
+      "default": 0.57,
       "description": "Rings the filter at its edge: a vowel, then a squelch, and near the top a whistle that sounds by itself. The bass stays under it."
     },
     {
@@ -85,7 +85,7 @@
       "name": "Env amount",
       "min": -1,
       "max": 1,
-      "default": 0.6,
+      "default": 0.38,
       "description": "How far the envelope moves the filter. To the right each note opens and closes again, to the left it starts shut and opens as the envelope falls."
     },
     {
@@ -93,7 +93,7 @@
       "name": "Key follow",
       "min": 0,
       "max": 1,
-      "default": 0.8,
+      "default": 0.9,
       "description": "How much the filter goes with the keys. At the top a whistling filter plays in tune with them; at none high notes are darker than low ones."
     },
     {
@@ -102,14 +102,14 @@
       "min": -1,
       "max": 1,
       "default": -0.16,
-      "description": "The slow wave, one turn a step. To the right it opens and closes the filter; to the left it is a vibrato that comes late and leans into held notes."
+      "description": "The slow wave, one turn a step. To the right it opens and closes the filter; to the left it is a vibrato that comes late and leans into held notes again and again."
     },
     {
       "key": "hold",
       "name": "Hold",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.1,
       "description": "Keeps the level up while a key is down, whatever the envelope does to the filter. At none the level falls with the envelope, at the top it stands."
     },
     {
@@ -117,7 +117,7 @@
       "name": "Attack",
       "min": 0.0015,
       "max": 3,
-      "default": 0.005,
+      "default": 0.004,
       "taper": "log",
       "unit": "s",
       "description": "How long a note takes to come up and the filter to open. The shortest snaps; hard strokes are a little quicker than soft ones."
@@ -127,7 +127,7 @@
       "name": "Decay",
       "min": 0.04,
       "max": 12,
-      "default": 1.6,
+      "default": 1.7,
       "taper": "log",
       "unit": "s",
       "description": "How long the envelope takes to fall to Sustain. Short is a pluck that closes at once, long a tone that darkens slowly."
@@ -137,7 +137,7 @@
       "name": "Sustain",
       "min": 0,
       "max": 1,
-      "default": 0.42,
+      "default": 0.4,
       "description": "Where the envelope rests while the key stays down, for the filter and for the level alike."
     },
     {
@@ -157,7 +157,7 @@
       "max": 1.5,
       "default": 0.09,
       "unit": "s",
-      "description": "How long the pitch is on its way to a key pressed while another is held, and in a row to a step that slides. Far keys take longer than near ones."
+      "description": "How long the pitch is on its way to a key pressed while another is held, and in a row to a step that slides. Far keys take longer than near ones, and no two are alike."
     },
     {
       "key": "offTune",
@@ -269,14 +269,17 @@
       "play": 1,
       "row": 5,
       "rate": 98,
-      "gate": 0.85
+      "gate": 0.85,
+      "width": 0.45,
+      "subShape": 0,
+      "keyFollow": 0.8,
+      "attack": 0.005
     },
     "Rubber bass": {
       "saw": 0.15,
       "pulse": 0.75,
       "width": 0.25,
       "widthBy": 1,
-      "sub": 0.5,
       "cutoff": 210,
       "resonance": 0.58,
       "envAmount": 0.55,
@@ -286,7 +289,9 @@
       "decay": 0.45,
       "sustain": 0.08,
       "release": 0.14,
-      "glide": 0.16
+      "glide": 0.16,
+      "subShape": 0,
+      "keyFollow": 0.8
     },
     "Squelching row": {
       "saw": 1,
@@ -306,7 +311,9 @@
       "play": 1,
       "row": 9,
       "rate": 122,
-      "gate": 0.55
+      "gate": 0.55,
+      "width": 0.45,
+      "subShape": 0
     },
     "Glass arpeggio": {
       "saw": 0,
@@ -317,7 +324,6 @@
       "cutoff": 1900,
       "resonance": 0.62,
       "envAmount": 0.3,
-      "keyFollow": 0.9,
       "wobble": 0,
       "hold": 0,
       "attack": 0.0015,
@@ -329,13 +335,13 @@
       "row": 0,
       "rate": 116,
       "gate": 0.3,
-      "volume": -1
+      "volume": -1,
+      "subShape": 0
     },
     "Sub only": {
       "saw": 0,
       "pulse": 0,
       "sub": 1,
-      "subShape": 1,
       "cutoff": 170,
       "resonance": 0.1,
       "envAmount": 0.12,
@@ -345,7 +351,10 @@
       "attack": 0.012,
       "release": 0.2,
       "offTune": 0.08,
-      "volume": -4
+      "volume": -4,
+      "width": 0.45,
+      "decay": 1.6,
+      "sustain": 0.42
     },
     "Hats in a row": {
       "saw": 0,
@@ -366,7 +375,9 @@
       "row": 7,
       "rate": 112,
       "gate": 0.7,
-      "volume": -1.5
+      "volume": -1.5,
+      "width": 0.45,
+      "subShape": 0
     },
     "Slow solo": {
       "saw": 0.45,
@@ -384,7 +395,8 @@
       "sustain": 0.6,
       "release": 0.6,
       "glide": 0.34,
-      "rate": 80
+      "rate": 80,
+      "subShape": 0
     },
     "Wants mending": {
       "saw": 0.8,
@@ -401,7 +413,11 @@
       "release": 0.5,
       "glide": 0.4,
       "offTune": 1,
-      "rate": 52
+      "rate": 52,
+      "width": 0.45,
+      "keyFollow": 0.8,
+      "attack": 0.005,
+      "decay": 1.6
     },
     "Plastic organ": {
       "saw": 0,
@@ -419,7 +435,9 @@
       "sustain": 1,
       "release": 0.06,
       "glide": 0,
-      "offTune": 0.05
+      "offTune": 0.05,
+      "subShape": 0,
+      "decay": 1.6
     },
     "Long held row": {
       "saw": 0.8,
@@ -438,7 +456,10 @@
       "play": 1,
       "row": 11,
       "rate": 60,
-      "gate": 1
+      "gate": 1,
+      "width": 0.45,
+      "subShape": 0,
+      "keyFollow": 0.8
     },
     "Whistler": {
       "saw": 0.05,
@@ -456,7 +477,10 @@
       "glide": 0.22,
       "offTune": 0.15,
       "rate": 82,
-      "volume": -5
+      "volume": -5,
+      "width": 0.45,
+      "subShape": 0,
+      "decay": 1.6
     },
     "Slow wah": {
       "saw": 0.2,
@@ -473,7 +497,9 @@
       "attack": 0.02,
       "sustain": 0.7,
       "release": 0.7,
-      "rate": 22
+      "rate": 22,
+      "subShape": 0,
+      "decay": 1.6
     },
     "Shuffle down": {
       "saw": 0.2,
@@ -485,14 +511,16 @@
       "resonance": 0.3,
       "envAmount": 0.45,
       "wobble": 0,
-      "hold": 0.1,
       "decay": 0.4,
       "sustain": 0.1,
       "release": 0.2,
       "play": 3,
       "row": 8,
       "rate": 104,
-      "gate": 0.45
+      "gate": 0.45,
+      "subShape": 0,
+      "keyFollow": 0.8,
+      "attack": 0.005
     },
     "Now and then": {
       "saw": 0.1,
@@ -505,7 +533,6 @@
       "keyFollow": 0.7,
       "wobble": 0,
       "hold": 0,
-      "attack": 0.004,
       "decay": 1.4,
       "sustain": 0,
       "release": 3,
@@ -513,7 +540,8 @@
       "play": 5,
       "row": 10,
       "rate": 66,
-      "gate": 0.5
+      "gate": 0.5,
+      "subShape": 0
     },
     "Opens late": {
       "saw": 1,
@@ -525,10 +553,11 @@
       "keyFollow": 0.5,
       "wobble": 0,
       "hold": 1,
-      "attack": 0.004,
       "decay": 2.6,
       "sustain": 0,
-      "release": 0.35
+      "release": 0.35,
+      "width": 0.45,
+      "subShape": 0
     },
     "All four growling": {
       "saw": 1,
@@ -545,7 +574,9 @@
       "sustain": 0.35,
       "release": 0.25,
       "glide": 0.06,
-      "volume": -9
+      "volume": -9,
+      "keyFollow": 0.8,
+      "attack": 0.005
     }
   },
   "origin": {

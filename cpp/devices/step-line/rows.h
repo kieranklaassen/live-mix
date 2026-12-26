@@ -37,11 +37,11 @@ constexpr Row kRows[kNumRows] = {
     // Off the beat: the beat itself is empty.
     {8, 0.0f, {rest(), rest(), play(0, 0.7f), play(), rest(), rest(), play(1, 0.9f), rest()}},
     // Long and short.
-    {8, 0.0f, {play(0, 0.7f), hold(), hold(), play(), play(1, 0.5f), hold(), hold(), rest()}},
-    // Held in threes: 3 3 3 3 2 2, each held to its end.
+    {8, 0.0f, {play(0, 0.7f), hold(), hold(), play(2), play(1, 0.5f), hold(), hold(), rest()}},
+    // Held in threes: 3 3 3 3 2 2, each held to its end, low and high in turn.
     {16, 0.0f,
-     {play(0, 0.8f), hold(), hold(), play(1), hold(), hold(), play(0, 0.5f), hold(), hold(), play(2), hold(),
-      hold(), play(1, 0.6f), hold(), play(0), hold()}},
+     {play(0, 0.8f), hold(), hold(), play(3), hold(), hold(), play(1, 0.5f), hold(), hold(), play(4), hold(),
+      hold(), play(0, 0.6f), hold(), play(2), hold()}},
     // Walking: two steps a note, through the chord and back.
     {16, 0.0f,
      {play(0, 0.7f), hold(), play(1), hold(), play(2, 0.4f), hold(), play(3), hold(), play(4, 0.6f), hold(),

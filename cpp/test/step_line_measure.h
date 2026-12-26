@@ -30,8 +30,8 @@ static void setup(Set set, float rate = kRate) {
 // what it is about.
 static void plain(Set set = {}, float rate = kRate) {
   device.init(rate);
-  for (const auto& s : Set{{p::kSaw, 1.0f}, {p::kPulse, 0.0f}, {p::kSub, 0.0f}, {p::kNoise, 0.0f},
-                           {p::kWidthBy, 0.0f}, {p::kWidth, 0.0f}, {p::kCutoff, 12000.0f}, {p::kResonance, 0.0f},
+  for (const auto& s : Set{{p::kSaw, 1.0f}, {p::kPulse, 0.0f}, {p::kSub, 0.0f}, {p::kSubShape, 0.0f}, {p::kNoise, 0.0f},
+                           {p::kWidthBy, 0.0f}, {p::kWidth, 0.0f}, {p::kCutoff, 8000.0f}, {p::kResonance, 0.0f},
                            {p::kEnvAmount, 0.0f}, {p::kKeyFollow, 0.0f}, {p::kWobble, 0.0f}, {p::kHold, 1.0f},
                            {p::kSustain, 1.0f}, {p::kAttack, 0.003f}, {p::kRelease, 0.02f}, {p::kGlide, 0.0f},
                            {p::kOffTune, 0.0f}, {p::kVolume, 0.0f}}) {

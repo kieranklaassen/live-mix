@@ -9,6 +9,7 @@
 // Nobody has listened to this instrument: every claim below is a number.
 
 #include "step_line_measure.h"
+#include "step_line_smooth.h"
 
 using livemix::StepLine;
 using RowStep = livemix::kit::RowStep;
@@ -429,39 +430,6 @@ static void one_finger_of_a_chord_moves_its_own_steps() {
 
 // --- faults -----------------------------------------------------------------------
 
-// What bends, by itself: a sine through one of the two soft amplifiers.
-static void it_gives_way_before_it_bends() {
-  using livemix::step_line_parts::GentleStage;
-  static GentleStage stage;
-  double third[5], fifth = 0.0, seventh = 0.0, held = 0.0, high_third = 0.0, last_slope = 0.0;
-  const float rate = 96000.0f;
-  for (int high = 0; high < 2; ++high) {
-    const double f = high ? 1500.0 : 90.0;
-    for (int i = 0; i < 5; ++i) {
-      const float level = livemix::kit::db_to_gain(-18.0f + 6.0f * static_cast<float>(i));
-      stage.init(rate, 260.0f, 1.3f, 0.55f);
-      auto x = sine(static_cast<float>(f), 1.2f, rate, level);
-      for (float& v : x) v = stage.process(v);
-      const size_t a = at(0.6, rate);
-      const double first = tone_level(x, f, rate, a);
-      const double h3 = db(tone_level(x, 3 * f, rate, a) / first);
-      if (high) high_third = h3;
-      if (high) continue;
-      third[i] = h3;
-      if (i > 0) last_slope = std::max(last_slope, third[i] - third[i - 1]);
-      fifth = db(tone_level(x, 5 * f, rate, a) / first);
-      seventh = db(tone_level(x, 7 * f, rate, a) / first);
-      held = db(first / level);
-    }
-  }
-  std::printf("  a sine of 90 Hz from -18 to +6: third %.0f %.0f %.0f %.0f %.0f dB; at +6 fifth %.0f, seventh %.0f, "
-              "%.1f dB held; the third of 1.5 kHz %.0f\n",
-              third[0], third[1], third[2], third[3], third[4], fifth, seventh, held, high_third);
-  EXPECT(last_slope < 13.0, "the third harmonic climbs two for one at the most, with no stair");
-  EXPECT(fifth < third[4] - 9.0 && seventh < fifth - 8.0, "the orders fall away");
-  EXPECT(high_third < third[4] - 25.0, "low notes bend, high ones pass");
-}
-
 static void nothing_clicks() {
   // Each control is thrown from one end to the other under a held note, and
   // the sharpest corner is held to the sharpest that either end has by itself.
@@ -580,6 +548,12 @@ int main() {
   fingers_move_the_note_they_are_on();
   one_finger_of_a_chord_moves_its_own_steps();
   it_gives_way_before_it_bends();
+  the_pulse_is_moved_by_what_it_says();
+  a_held_note_has_a_shape();
+  no_two_joins_are_alike();
+  the_cutoff_is_heard_to_its_top();
+  a_finger_leaves_no_stairs();
+  strikes_and_joins_go_on_from_what_sounds();
   nothing_clicks();
   keys_and_blocks();
   setup({{p::kPlay, 2.0f}, {p::kRow, 9.0f}, {p::kResonance, 0.9f}});

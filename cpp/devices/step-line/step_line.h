@@ -25,7 +25,8 @@
 //   wanders from there. The mean of it is the pitch.
 // - Wobble has a side for each hand of the slow wave: to the right it opens and
 //   closes the filter from the first moment; to the left it is a player's
-//   vibrato, late and uneven, that leans into a held note and eases off.
+//   vibrato, late and uneven, that leans into a held note and eases off, and
+//   on a long one leans in again.
 //
 // Both outputs carry the same signal.
 
@@ -58,8 +59,8 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     contour_.init(sr);
     filter_.prepare(2.0f * sr, 2 * kControl);
     over_.init();
-    mixer_.init(2.0f * sr, kMixerLows, 1.3f, 0.55f);
-    last_.init(2.0f * sr, 320.0f, 1.1f, 0.35f);
+    mixer_.init_mixer(2.0f * sr);
+    last_.init_last(2.0f * sr);
     couple_in_.set_cutoff(kCoupleInHz, 2.0f * sr);
     couple_out_.set_cutoff(kCoupleOutHz, sr);
     path_.init(control_rate);
@@ -73,7 +74,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     noise_scale_ = std::sqrt(sr / 48000.0f);
     beside_.set_time(0.05f, control_rate);
     beside_.snap(0.0f);
-    slide_.set_time(0.006f, control_rate);
+    slide_.init(control_rate);
     slide_.snap(0.5f);
     accent_.set_time(0.004f, control_rate);
     accent_.snap(0.0f);
@@ -121,7 +122,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     if (!by_hand_) return;
     // The keys of a chord land together: until one has been heard there is
     // nothing to slide from.
-    const bool heard = now_ - struck_at_ > static_cast<int64_t>(kTogetherSeconds * sample_rate());
+    const bool heard = now_ - struck_at_ > static_cast<int64_t>(kChordSeconds * sample_rate());
     if (overlapping && heard && contour_.held()) {
       join(key, key.pitch, true, 0.0f);
     } else {
@@ -159,7 +160,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     } else if (axis == 1) {
       touch_.press_to(value);
     } else {
-      slide_.target = value;
+      slide_.to(value);
     }
   }
 
@@ -222,11 +223,9 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
   static constexpr float kCoupleInHz = 6.0f;
   static constexpr float kCoupleOutHz = 9.0f;
   static constexpr float kRestSeconds = 0.4f;      // what the last capacitor needs to be empty
-  static constexpr float kTogetherSeconds = 0.02f;
+  static constexpr float kChordSeconds = 0.06f;  // keys this close are fingers of one chord
   static constexpr float kHiss = 2.0e-5f;          // of the circuit itself: it starts a filter that sings
-  static constexpr float kMixerLows = 260.0f;      // Hz: what is under it loads the mixer
-  static constexpr float kIntoFilter = 0.7f;       // its stages bend on edges from about 1 on
-  static constexpr float kLoudness = 1.16f;
+  static constexpr float kLoudness = 1.46f;
 
   static float to_semitones(float hz) { return 12.0f * std::log2(hz); }
 
@@ -269,7 +268,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     sounding_ = key.id;
     path_.go(pitch, key.bend, 0.0f);
     touch_.take(key.gain, key.press, fresh);
-    slide_.target = key.place;
+    slide_.to(key.place);
     accent_.target = accent;
     if (fresh) {
       slide_.snap(key.place);
@@ -290,10 +289,10 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     const float far = pitch - path_.value();
     sounding_ = key.id;
     // No hand makes the same way twice: half as long to twice as long.
-    const float uneven = by_hand ? std::exp2(rng_.bipolar()) : 1.0f + 0.06f * rng_.bipolar();
+    const float uneven = by_hand ? std::exp2(rng_.bipolar()) : 1.0f + 0.2f * rng_.bipolar();
     path_.go(pitch, key.bend, param(step_line::kGlide) * uneven);
     touch_.take(key.gain, key.press, false);
-    slide_.target = key.place;
+    slide_.to(key.place);
     accent_.target = accent;
     beside_.target = rng_.uniform() + rng_.uniform() - 1.0f;
     if (by_hand) {
@@ -410,7 +409,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
       // The oscillator runs whether or not a key is down, so the mixer has
       // been loaded all along.
       const float all = levels_.saw + levels_.pulse + k[kbSub] * kSubGain;
-      const float over = hz * (1.0f / kMixerLows);
+      const float over = hz * (1.0f / step_line_parts::kMixerLows);
       if (all > 0.0f) mixer_.reset(0.75f * all / std::sqrt(1.0f + over * over));
     }
     constexpr float kShare = 1.0f / kControl;
@@ -435,7 +434,8 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     float y[2];
     for (float& tick : y) {
       const float x = osc_.next(step_, width_, levels_) + (noise_level_ + kHiss) * noise_.bipolar();
-      tick = last_.process(filter_.process(mixer_.process(couple_in_.process(x)) * kIntoFilter) * level);
+      const float mixed = mixer_.process(couple_in_.process(x)) * step_line_parts::kIntoFilter;
+      tick = last_.process(filter_.process(mixed) * level);
     }
     return finish(over_.down(y[0], y[1]));
   }
@@ -547,7 +547,8 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
   step_line_parts::Touch touch_;
   step_line_parts::Rocking rocking_;
   step_line_parts::Dip dip_;
-  step_line_parts::Soft beside_, slide_, accent_;
+  step_line_parts::Soft beside_, accent_;
+  step_line_parts::Finger slide_;
   kit::Smoother knobs_[kNumKnobs], sub_shape_[3], width_by_[3];
   kit::Drift wander_;
   kit::Rng rng_, noise_;
