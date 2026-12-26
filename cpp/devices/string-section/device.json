@@ -1,0 +1,413 @@
+{
+  "id": "string-section",
+  "name": "String Section",
+  "category": "instrument",
+  "description": "The strings of an orchestra: forty players with a bow and an instrument each, who share out the keys, breathe together and never do the same thing twice.",
+  "class": "StringSection",
+  "header": "string_section.h",
+  "sources": [],
+  "vector": true,
+  "memoryMb": 8,
+  "fingers": true,
+  "meters": [
+    {
+      "key": "bassesFrontNote",
+      "name": "Basses, front: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesFrontLevel",
+      "name": "Basses, front: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesFrontBow",
+      "name": "Basses, front: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBackNote",
+      "name": "Basses, back: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBackLevel",
+      "name": "Basses, back: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "bassesBackBow",
+      "name": "Basses, back: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosFrontNote",
+      "name": "Cellos, front: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosFrontLevel",
+      "name": "Cellos, front: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosFrontBow",
+      "name": "Cellos, front: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBackNote",
+      "name": "Cellos, back: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBackLevel",
+      "name": "Cellos, back: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "cellosBackBow",
+      "name": "Cellos, back: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasFrontNote",
+      "name": "Violas, front: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasFrontLevel",
+      "name": "Violas, front: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasFrontBow",
+      "name": "Violas, front: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBackNote",
+      "name": "Violas, back: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBackLevel",
+      "name": "Violas, back: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "violasBackBow",
+      "name": "Violas, back: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsFrontNote",
+      "name": "Second violins, front: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsFrontLevel",
+      "name": "Second violins, front: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsFrontBow",
+      "name": "Second violins, front: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBackNote",
+      "name": "Second violins, back: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBackLevel",
+      "name": "Second violins, back: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "secondsBackBow",
+      "name": "Second violins, back: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsFrontNote",
+      "name": "First violins, front: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsFrontLevel",
+      "name": "First violins, front: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsFrontBow",
+      "name": "First violins, front: place along the hair",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBackNote",
+      "name": "First violins, back: note",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBackLevel",
+      "name": "First violins, back: loudness",
+      "unit": "",
+      "display": true
+    },
+    {
+      "key": "firstsBackBow",
+      "name": "First violins, back: place along the hair",
+      "unit": "",
+      "display": true
+    }
+  ],
+  "params": [
+    {
+      "key": "part",
+      "name": "Part",
+      "choices": [
+        "Everybody",
+        "First violins",
+        "Second violins",
+        "Violas",
+        "Cellos",
+        "Basses"
+      ],
+      "default": 0,
+      "description": "Who plays. Everybody shares the keys out as an orchestrator would, tune on top and basses below. One group alone plays all the keys itself."
+    },
+    {
+      "key": "way",
+      "name": "Way to play",
+      "choices": [
+        "Long and joined",
+        "A bow for each",
+        "Short bows",
+        "Tremolo",
+        "Plucked"
+      ],
+      "default": 0,
+      "description": "What the bows do with a key: carry one note into the next, turn for each note, bite and let go, tremble, or stay away while fingers pluck."
+    },
+    {
+      "key": "fingers",
+      "name": "Fingers",
+      "choices": [
+        "Pressed",
+        "Harmonics"
+      ],
+      "default": 0,
+      "description": "Pressed fingers give the full tone. Harmonics only touch the string, for a pale whistling sound with air in it and no vibrato."
+    },
+    {
+      "key": "basses",
+      "name": "Basses",
+      "choices": [
+        "As written",
+        "An octave below",
+        "Resting"
+      ],
+      "default": 0,
+      "description": "What the basses do when everybody plays: share in the keys, double the lowest key an octave down, or rest."
+    },
+    {
+      "key": "seats",
+      "name": "Players",
+      "choices": [
+        "One each",
+        "Four each",
+        "Eight each"
+      ],
+      "default": 2,
+      "description": "How many people sit in each group. One each is a small band of soloists, four are close and bare, eight are broad."
+    },
+    {
+      "key": "swell",
+      "name": "Swell",
+      "min": 0,
+      "max": 1,
+      "default": 0.65,
+      "description": "How loud everybody plays, from nothing to full. The bows get faster and lean in, so the tone opens with it. Turn it slowly under a chord."
+    },
+    {
+      "key": "breath",
+      "name": "Breath",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How much a note grows, sinks and breathes by itself while it is held. At nothing it lies flat."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.01,
+      "max": 3,
+      "default": 0.07,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bows take to come up to speed. Short bites, long comes from nowhere. It softens the fingertip that plucks."
+    },
+    {
+      "key": "release",
+      "name": "Release",
+      "min": 0.03,
+      "max": 5,
+      "default": 0.4,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the bows take to leave the strings when a key is let go."
+    },
+    {
+      "key": "press",
+      "name": "Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How heavily the hair lies on the strings. The middle sings, far down it whispers, far up it is dense and rough."
+    },
+    {
+      "key": "place",
+      "name": "Bow place",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "Where the strings are touched, from over the fingerboard, soft and hollow, to beside the bridge, glassy and thin. It moves the plucking fingers too."
+    },
+    {
+      "key": "mute",
+      "name": "Mute",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "Puts a small weight on every bridge. The brilliance goes and a covered, close tone stays."
+    },
+    {
+      "key": "vibrato",
+      "name": "Vibrato",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How wide the left hands roll. Each player rolls at a pace of their own, begins late and widens as the note opens."
+    },
+    {
+      "key": "vibratoRate",
+      "name": "Vibrato rate",
+      "min": 0.6,
+      "max": 1.5,
+      "default": 1,
+      "description": "How fast the hands roll, against the usual pace of each instrument. The basses are always slower than the violins."
+    },
+    {
+      "key": "slide",
+      "name": "Slide",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How many players slide from note to note, and how slowly. A few do so at the usual setting, never the same ones. At the top everybody does."
+    },
+    {
+      "key": "apart",
+      "name": "Apart",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How far the players are from starting and changing together. Low is a sharp unison, high is a crowd that leans into each note."
+    },
+    {
+      "key": "tuning",
+      "name": "Tuning spread",
+      "min": 0,
+      "max": 1,
+      "default": 0.4,
+      "description": "How far each player sits from the middle of the pitch. A little is what makes many of one, a lot is sour and thick."
+    },
+    {
+      "key": "hand",
+      "name": "Human touch",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "description": "How unlike each other the players and their notes are in speed, strength and shape."
+    },
+    {
+      "key": "strokes",
+      "name": "Tremolo rate",
+      "min": 3,
+      "max": 15,
+      "default": 9.5,
+      "taper": "log",
+      "unit": "Hz",
+      "description": "How often the bows turn in Tremolo. Nobody keeps in step with anybody."
+    },
+    {
+      "key": "touch",
+      "name": "Touch",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "description": "How much a harder key makes its players louder and brighter."
+    },
+    {
+      "key": "width",
+      "name": "Width",
+      "min": 0,
+      "max": 1,
+      "default": 0.7,
+      "description": "How far the groups sit from each other, first violins to the left and basses to the right. At nothing they all sit in the middle."
+    },
+    {
+      "key": "room",
+      "name": "Room",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "description": "How much of the wooden hall is heard, and how long it rings."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "unit": "dB",
+      "description": "Output level."
+    }
+  ],
+  "presets": {
+    "Warm film pad": {}
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix. Every player is a bowed string with hair that grips and slips, after published descriptions of how strings are bowed; the seating, the hands and the room are our own."
+  }
+}
