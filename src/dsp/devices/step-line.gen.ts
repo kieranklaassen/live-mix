@@ -303,6 +303,10 @@ export const STEP_LINE_METERS = {
   contour: { id: 1, name: 'Envelope', unit: '', display: true },
   cutoffNow: { id: 2, name: 'Filter', unit: 'Hz', display: true },
   slowWave: { id: 3, name: 'Slow wave', unit: '', display: true },
+  pitchNow: { id: 4, name: 'Pitch', unit: 'Hz', display: true },
+  besideNow: { id: 5, name: 'Off tune', unit: 'ct', display: true },
+  levelNow: { id: 6, name: 'Level', unit: '', display: true },
+  strikes: { id: 7, name: 'Notes struck', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const STEP_LINE_DEVICE = defineWasmDevice({

@@ -46,7 +46,10 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
  public:
   static constexpr int kVoices = 1;
   static constexpr int kMaxHeld = 16;
-  enum Meter : int { kMeterStep = 0, kMeterContour, kMeterCutoff, kMeterWave, kNumMeters };
+  enum Meter : int {
+    kMeterStep = 0, kMeterContour, kMeterCutoff, kMeterWave, kMeterPitch, kMeterBeside, kMeterLevel, kMeterStrikes,
+    kNumMeters
+  };
 
   void init(float sample_rate) {
     using namespace step_line;
@@ -95,6 +98,9 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     wave_phase_ = 0.0f;
     wave_ = 0.0f;
     cutoff_now_ = 0.0f;
+    played_ = kPivot;
+    besides_ = 0.0f;
+    strikes_ = 0;
     row_wave_ = false;
     for (int id = 0; id < kNumParams; ++id) apply(id);
   }
@@ -174,6 +180,14 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
         return contour_.active() ? cutoff_now_ : 0.0f;
       case kMeterWave:
         return contour_.active() ? wave_ : 0.0f;
+      case kMeterPitch:
+        return contour_.active() ? std::exp2(played_ * (1.0f / 12.0f)) : 0.0f;
+      case kMeterBeside:
+        return contour_.active() ? 100.0f * besides_ : 0.0f;
+      case kMeterLevel:
+        return contour_.active() ? (contour_.level() + (contour_.gate() - contour_.level()) * hold_) * amp_ : 0.0f;
+      case kMeterStrikes:
+        return static_cast<float>(strikes_);
       default:
         return 0.0f;
     }
@@ -278,6 +292,7 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     rocking_.begin(false);
     dip_.reset();
     contour_.strike(attack_seconds(key.gain));
+    strikes_ = (strikes_ + 1) % 4096;
     fresh_ = fresh;
     rest_ = rest_left_;
     count_ = 0;
@@ -360,7 +375,9 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
     const float off = k[kbOff] * std::sqrt(k[kbOff]) * kOffCents * 0.01f;
     const float key = path_.next();
     const float shaken = shake * std::sqrt(shake) * kShakeSemitones * hand * (0.55f + 0.65f * touch);
-    const float pitch = key + shaken + off * (0.75f * beside_.next() + 0.35f * wander);
+    played_ = key + shaken;
+    besides_ = off * (0.75f * beside_.next() + 0.35f * wander);
+    const float pitch = played_ + besides_;
     const float hz = kit::clamp(std::exp2(pitch * (1.0f / 12.0f)), 4.0f, 0.24f * sample_rate());
     const double step_to = 0.5 * static_cast<double>(hz) / sample_rate();
 
@@ -558,6 +575,10 @@ class StepLine : public kit::DeviceBase<step_line::kNumParams> {
   int held_ = 0, sounding_ = -1, count_ = 0, rest_ = 0, rest_left_ = 1;
   bool by_hand_ = true, awake_ = false, fresh_ = false, row_wave_ = false;
   float noise_scale_ = 1.0f, noise_level_ = 0.0f, turns_a_second_ = 5.6f;
+  // What a display reads of the last tick: the pitch played and how far the
+  // oscillator is beside it, in semitones, and how many notes were struck.
+  float played_ = 0.0f, besides_ = 0.0f;
+  int strikes_ = 0;
   float stir_ = 0.0f, wave_phase_ = 0.0f, wave_ = 0.0f, cutoff_now_ = 0.0f;
   float width_ = 0.5f, width_by_step_ = 0.0f, amp_ = 0.0f, amp_by_ = 0.0f;
   float hold_ = 0.0f, hold_by_ = 0.0f, volume_ = 1.0f, volume_by_ = 0.0f;

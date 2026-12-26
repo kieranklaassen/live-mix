@@ -250,6 +250,28 @@
       "key": "slowWave",
       "name": "Slow wave",
       "display": true
+    },
+    {
+      "key": "pitchNow",
+      "name": "Pitch",
+      "unit": "Hz",
+      "display": true
+    },
+    {
+      "key": "besideNow",
+      "name": "Off tune",
+      "unit": "ct",
+      "display": true
+    },
+    {
+      "key": "levelNow",
+      "name": "Level",
+      "display": true
+    },
+    {
+      "key": "strikes",
+      "name": "Notes struck",
+      "display": true
     }
   ],
   "presets": {
