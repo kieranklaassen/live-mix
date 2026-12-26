@@ -221,6 +221,21 @@ const THE_DOOR = chords(0.9, [
   [3.4, 1.7, 0.78, 38, 53, 60, 65],
   [5.1, 3, 0.95, 38, 54, 62, 69],
 ])
+/** One high line that takes its time. */
+const FIRST_LIGHT = score(0.78, [
+  [0, 2.1, 74, 0.5],
+  [2, 1.1, 76, 0.55],
+  [3, 2.6, 81, 0.7],
+  [5.5, 0.6, 79, 0.6],
+  [6, 1.6, 78, 0.6],
+  [7.5, 3, 74, 0.5],
+])
+/** Open chords high up, a little brighter each time. */
+const FROST = chords(1, [
+  [0, 3.1, 0.45, 62, 69, 74, 78],
+  [3, 3.1, 0.5, 62, 67, 74, 79],
+  [6, 3.6, 0.45, 61, 69, 73, 76],
+])
 
 /** The presets for String Section. */
 export const STRING_SECTION_PRESETS: readonly FactoryPreset[] = [
@@ -478,5 +493,36 @@ export const STRING_SECTION_PRESETS: readonly FactoryPreset[] = [
     },
     effects: [{ deviceId: 'ambient-eq', preset: 'Warm', params: { low: 1, highCut: 9000 } }],
     preview: THE_DOOR,
+  },
+  {
+    id: 'string-section-first-light-on-the-hill',
+    name: 'First light on the hill',
+    description:
+      'The first violins alone on a high, slow line. Sweet and even, with the top kept soft and slides only here and there.',
+    category: 'string',
+    instrument: {
+      deviceId: 'string-section',
+      preset: 'Warm film pad',
+      params: { part: 1, swell: 0.6, attack: 0.16, slide: 0.35, press: 0.46, room: 0.3, volume: 2 },
+    },
+    effects: [
+      { deviceId: 'ambient-eq', preset: 'Warm', params: { highCut: 9000 } },
+      { deviceId: 'hall-reverb', preset: 'Tight chamber', params: { mix: 0.12 } },
+    ],
+    preview: FIRST_LIGHT,
+  },
+  {
+    id: 'string-section-frost-on-the-glass',
+    name: 'Frost on the glass',
+    description:
+      'Harmonics under slow, shaking bows, with the basses at rest. A pale shimmer that stays quiet and never stings.',
+    category: 'texture',
+    instrument: {
+      deviceId: 'string-section',
+      preset: 'High shimmer',
+      params: { room: 0.35, volume: 9 },
+    },
+    effects: [{ deviceId: 'ambient-eq', preset: 'Open', params: { air: -5, highCut: 8000 } }],
+    preview: FROST,
   },
 ]
