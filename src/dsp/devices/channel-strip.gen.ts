@@ -283,6 +283,9 @@ export const CHANNEL_STRIP_METERS = {
   ceilingHold: { id: 1, name: 'Held by the ceiling, dB', unit: '', display: true },
   level: { id: 2, name: 'Level the compressor hears, dB', unit: '', display: true },
   bias: { id: 3, name: 'Bias of the fuzz', unit: '', display: true },
+  highHeld: { id: 4, name: 'Damping its own swing gives the high-pass', unit: '', display: true },
+  lowHeld: { id: 5, name: 'Damping its own swing gives the low-pass', unit: '', display: true },
+  lean: { id: 6, name: "How far the drive's supply gives way, dB", unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const CHANNEL_STRIP_DEVICE = defineWasmDevice({

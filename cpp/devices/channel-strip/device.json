@@ -28,6 +28,21 @@
       "key": "bias",
       "name": "Bias of the fuzz",
       "display": true
+    },
+    {
+      "key": "highHeld",
+      "name": "Damping its own swing gives the high-pass",
+      "display": true
+    },
+    {
+      "key": "lowHeld",
+      "name": "Damping its own swing gives the low-pass",
+      "display": true
+    },
+    {
+      "key": "lean",
+      "name": "How far the drive's supply gives way, dB",
+      "display": true
     }
   ],
   "params": [

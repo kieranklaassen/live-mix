@@ -93,6 +93,9 @@ class SingingFilter {
     if (now_.share != 0.0 || step_.share != 0.0) now_ = aim_;
   }
 
+  // What its own swing adds to the damping now, 0 and up: for a display.
+  float held() const { return out() ? 0.0f : static_cast<float>(now_.swing * kit::max(static_cast<float>(swing_[0]), static_cast<float>(swing_[1]))); }
+
   bool out() const { return now_.share == 0.0 && step_.share == 0.0; }
 
   void process(float* left, float* right) {

@@ -86,14 +86,17 @@ class ChannelStrip : public kit::DeviceBase<channel_strip::kNumParams> {
     if (store_param(id, value)) apply(id);
   }
 
-  // As "meters" in device.json has them. The first two are 0 at rest and
-  // negative while something is held down.
+  // As "meters" in device.json has them. The first two and the last are 0 at
+  // rest and negative while something is held down.
   float meter(int index) const {
     switch (index) {
       case 0: return resting_ ? 0.0f : -squeeze_.taking();
       case 1: return resting_ ? 0.0f : kit::gain_to_db(roof_.gain());
       case 2: return resting_ ? -100.0f : squeeze_.level();
       case 3: return resting_ ? 0.0f : stages_.bias();
+      case 4: return high_pass_of_.held();
+      case 5: return low_pass_of_.held();
+      case 6: return resting_ ? 0.0f : stages_.leans();
       default: return 0.0f;
     }
   }
