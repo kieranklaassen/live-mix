@@ -153,6 +153,8 @@ export function followRow(frame: DisplayFrame<LineState>, set: LineSettings): nu
   const fresh = state.of !== of
   if (fresh) {
     state.of = of
+    // The round begins anew: the step it was at may not be there in another row.
+    state.running = false
     state.past = []
     state.notes = []
     state.hand = []

@@ -172,4 +172,15 @@ describe('broadcast-desk: what can be dragged', () => {
       expect(at('limit').drag(0, wanted.y, {}).limit).toBeCloseTo(limit, 1)
     }
   })
+  it('takes the limit from nothing, and from where nothing of the desk is heard, by a hand that goes a little way', () => {
+    for (const values of [{ limit: 0 }, { limit: 12, amount: 0 }, { limit: 0, amount: 0 }]) {
+      const point = at('limit', values)
+      const said = JSON.stringify(values)
+      const still = point.drag(0, point.y, {}).limit
+      expect(Math.abs(still - values.limit), said).toBeLessThan(0.05)
+      const moved = point.drag(0, point.y + 12, {}).limit
+      expect(moved, said).toBeGreaterThan(values.limit + 0.3)
+      expect(moved, said).toBeLessThan(values.limit + 12)
+    }
+  })
 })

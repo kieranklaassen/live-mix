@@ -108,7 +108,9 @@ function limitHandle(view: DisplayView): DisplayHandle {
   const spec = view.spec('limit')
   const hill = hillDb(view)
   const stands = standingDb(view)
-  const y = (limit: number): number => deskY(restLimitDb(view, limit, hill, stands), field)
+  // With no limiter there is no line: its point waits where the limiter would begin.
+  const y = (limit: number): number =>
+    deskY(restLimitDb(view, Math.max(limit, 1e-3), hill, stands), field)
   const at = y(view.value('limit'))
   const seen = clamp(at, field.y, field.y + field.h)
   return {
@@ -117,9 +119,14 @@ function limitHandle(view: DisplayView): DisplayHandle {
     x: field.x + field.w - 3,
     y: seen,
     drag: (_, to, hold) => {
-      const past = hold ? (hold.past ??= at - seen) : at - seen
       let low = spec?.min ?? 0
       let high = spec?.max ?? 30
+      // With nothing of the desk heard no setting moves the line: the hand goes along the field.
+      if (Math.abs(y(high) - y(1)) < 1) {
+        const from = hold ? (hold.from ??= view.value('limit')) : view.value('limit')
+        return { limit: clamp(from + ((to - seen) / field.h) * (high - low), low, high) }
+      }
+      const past = hold ? (hold.past ??= at - seen) : at - seen
       for (let n = 0; n < 14; n++) {
         const middle = (low + high) / 2
         if (y(middle) < to + past) low = middle
