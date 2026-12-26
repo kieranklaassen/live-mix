@@ -9,11 +9,12 @@
 // feeds itself and a tone starts at the corner.
 //
 // What holds that tone is what holds it in a circuit: the harder the ring
-// swings, the more its own amplifiers damp it. The extra damping goes with
-// the square of the swing, so a quiet sound is lifted by the whole peak, a
-// loud one hardly, and the tone stops growing near -14 dBFS with hardly a
-// harmonic. At no peak that term is gone and the filter
-// is linear.
+// swings, the more it is damped. The extra damping goes with the square of
+// the swing, so a quiet sound is lifted by the whole peak, a loud one hardly,
+// and the tone stops growing near -12 dBFS. It follows how far the ring
+// swings over a few cycles, as a bias does, and not each wave: so a loud
+// sound is let down and not bent, and a chord in the peak stays a chord. At
+// no peak that term is gone and the filter is linear.
 //
 // At rest the filter is out: `share` is 0 and the sound passes bit for bit,
 // phase and all. The first turn of the corner, or of Peak, brings it in.
@@ -34,6 +35,7 @@ class SingingFilter {
  public:
   // The place on Peak where the damping is gone and the tone starts.
   static constexpr float kSings = 0.93f;
+  static constexpr double kSwing = 0.6;  // sets how loud the tone stands
 
   void init(float rate, bool cuts_lows) {
     rate_ = rate;
@@ -41,7 +43,7 @@ class SingingFilter {
     now_ = Set();
     reset();
   }
-  void reset() { one_ = two_ = swing_ = last_ = kit::Two{}; }
+  void reset() { one_ = two_ = swing_ = lately_ = kit::Two{}; }
 
   // The damping for a Peak: twice the share of a cycle's swing that is lost.
   static double damping(float peak) {
@@ -65,7 +67,10 @@ class SingingFilter {
     // as the ring loses it from one sample to the next.
     const double still = 14.0 / rate_ * (1.0 + next.g * next.g) / next.g;
     if (rest > 0.0f && next.k < still) next.k += (still - next.k) * rest;
-    next.swing = 1.0 * peak * peak;
+    next.swing = kSwing * peak * peak;
+    next.up = 1.0 - std::exp(-0.05 * kit::kTwoPi * held / rate_);
+    next.back = 1.0 - std::exp(-0.01 * kit::kTwoPi * held / rate_);
+    next.lately = 1.0 - std::exp(-0.2 * kit::kTwoPi * held / rate_);
     next.share = share;
     if (at_once || now_.share == 0.0) {
       // From nothing only the share has a way to go.
@@ -78,6 +83,9 @@ class SingingFilter {
     step_.k = (next.k - now_.k) * part;
     step_.swing = (next.swing - now_.swing) * part;
     step_.share = (next.share - now_.share) * part;
+    now_.up = next.up;
+    now_.back = next.back;
+    now_.lately = next.lately;
     aim_ = next;
   }
   // The end of a stretch of `samples`: exactly where it was to be.
@@ -105,11 +113,13 @@ class SingingFilter {
     const auto still = one_ * one_ + two_ * two_ < 1.0e-24;
     one_ = still ? kit::two(0.0) : one_;
     two_ = still ? kit::two(0.0) : two_;
-    // The mean of the last two, or a tone at a quarter of the rate, whose
-    // samples are nought every other time, would never be held.
+    // How far it swings, and not where it is in its swing: up over three
+    // cycles, back over sixteen. When the sound stops all at once the ring
+    // is let go sooner, or it would be damped to nothing under its own tone.
     const kit::Two square = still ? kit::two(0.0) : band * band;
-    swing_ = 0.5 * (square + last_);
-    last_ = square;
+    swing_ += (square - swing_) * (square > swing_ ? kit::two(now_.up) : kit::two(now_.back));
+    lately_ += (square - lately_) * now_.lately;
+    swing_ = kit::under(swing_, 6.0 * lately_);
     const kit::Two cut = cuts_lows_ ? x - k * band - low : low;
     const kit::Two y = x + now_.share * (cut - x);
     *left = static_cast<float>(y[0]);
@@ -119,12 +129,13 @@ class SingingFilter {
  private:
   struct Set {
     double g = 0.0, k = 1.41421356, swing = 0.0, share = 0.0;
+    double up = 0.0, back = 0.0, lately = 0.0;  // how fast the damping follows the swing
   };
   float rate_ = 48000.0f;
   bool cuts_lows_ = true;
   Set now_, aim_, step_;
   kit::Two one_ = {}, two_ = {};
-  kit::Two swing_ = {}, last_ = {};  // the square of the ring's swing
+  kit::Two swing_ = {}, lately_ = {};  // the square of the ring's swing
 };
 
 }  // namespace channel_strip

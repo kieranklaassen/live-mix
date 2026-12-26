@@ -33,6 +33,12 @@
 // exact inverse gives them back after: weight without mud. An amplifier with
 // more gain has less width, so at the far end the top closes, to 6.5 kHz.
 //
+// Last comes iron, all of it from a little under the middle of the knob, and
+// Harmonics says of which kind. Leaning to one side it swells the lows by up
+// to 3 dB and rounds the top; bent alike on both sides it is as much leaner
+// below and stays open. That is most of what the first part of the knob is
+// heard by: the bending there is far too small to hear by itself.
+//
 // With the knob at nothing the output is the input, bit for bit, kLatency
 // samples late.
 //
@@ -125,8 +131,11 @@ class DriveStages {
       gains(drive, to_.in);
       to_.level = level_for(to_.in, kept(drive));
       const float far = kit::max((drive - 0.35f) / 0.65f, 0.0f);
-      to_.cut = kit::min(4.0f * far, 1.0f);
-      const float corner = 18000.0f * std::pow(6500.0f / 18000.0f, far);
+      const float iron = iron_of(drive);
+      const float round = 1.0f - harmonics;
+      to_.cut = kit::max(kit::min(4.0f * far, 1.0f), 0.6f * iron * round);
+      const float widest = 18000.0f - 7000.0f * round;
+      const float corner = widest * std::pow((6500.0f + 1000.0f * harmonics - 1000.0f * round) / widest, far);
       to_.pole = 1.0f - std::exp(-kit::kTwoPi * corner / (2.0f * rate_));
       const float eased = 12.0f * kit::clamp((drive - 0.12f) / 0.6f, 0.0f, 1.0f);
       if (at_once) {
@@ -134,7 +143,7 @@ class DriveStages {
         give_.snap();
       }
       ease_.low_shelf(kEasedHz, -eased);
-      give_.low_shelf(kEasedHz, eased);
+      give_.low_shelf(kEasedHz, eased + kSwell * iron * (1.0f - 2.0f * harmonics));
     }
     if (at_once) now_ = to_;
     const float part = 1.0f / static_cast<float>(samples);
@@ -213,6 +222,13 @@ class DriveStages {
 
  private:
   static constexpr float kEasedHz = 170.0f;
+  static constexpr float kSwell = 3.0f;  // dB
+
+  // How much of the iron is there: all of it from a little under the middle.
+  static float iron_of(float drive) {
+    const float t = kit::min(drive / 0.45f, 1.0f);
+    return t * (2.0f - t);
+  }
 
   struct Set {
     float in[3] = {0.0f, 0.0f, 0.0f};

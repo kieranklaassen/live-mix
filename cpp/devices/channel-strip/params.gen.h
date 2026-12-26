@@ -13,12 +13,12 @@
 //    8  presenceAt: 260..12000 Hz, default 2600
 //    9  treble: -15..15 dB, default 0
 //   10  trebleAt: 0 5 kHz, 1 10 kHz, 2 15 kHz, default 1
-//   11  threshold: -48..0 dB, default -18
-//   12  behaviour: 0..1, default 0.2
-//   13  attack: 0.1..100 ms, default 20
-//   14  release: 20..2000 ms, default 150
+//   11  threshold: -48..0 dB, default -24
+//   12  behaviour: 0..1, default 0.3
+//   13  attack: 0.1..100 ms, default 15
+//   14  release: 20..2000 ms, default 140
 //   15  listen: 0 Shaped sound, 1 Shaped, no lows, 2 As it came, 3 As it came, no lows, default 0
-//   16  drive: 0..1, default 0.2
+//   16  drive: 0..1, default 0.22
 //   17  harmonics: 0..1, default 0.25
 //   18  dryFrom: 0 Shaped sound, 1 As it came, default 0
 //   19  dryFeed: 0..1, default 0
@@ -62,7 +62,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {-24.0f, 20.0f, 0.0f, 220.0f, 0.0f, -18.0f, 0.0f, -12.0f, 260.0f, -15.0f, 0.0f, -48.0f, 0.0f, 0.1f, 20.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -24.0f, -24.0f};
 inline constexpr float kParamMax[kNumParams] = {24.0f, 4700.0f, 1.0f, 22000.0f, 1.0f, 18.0f, 2.0f, 12.0f, 12000.0f, 15.0f, 2.0f, 0.0f, 1.0f, 100.0f, 2000.0f, 3.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 24.0f, 0.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 20.0f, 0.0f, 22000.0f, 0.0f, 0.0f, 1.0f, 0.0f, 2600.0f, 0.0f, 1.0f, -18.0f, 0.2f, 20.0f, 150.0f, 0.0f, 0.2f, 0.25f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 20.0f, 0.0f, 22000.0f, 0.0f, 0.0f, 1.0f, 0.0f, 2600.0f, 0.0f, 1.0f, -24.0f, 0.3f, 15.0f, 140.0f, 0.0f, 0.22f, 0.25f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
 
 }  // namespace channel_strip
 }  // namespace livemix

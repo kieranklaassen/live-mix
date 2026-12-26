@@ -59,8 +59,8 @@ class ChannelStrip : public kit::DeviceBase<channel_strip::kNumParams> {
     const float sr = this->sample_rate();
     control_ = kit::clamp_int(static_cast<int>(sr / 3000.0f + 0.5f), 4, 64);
     const float control_rate = sr / static_cast<float>(control_);
-    for (kit::Smoother* s : {&gain_, &dry_, &squashed_, &driven_, &output_, &output_soft_, &ceiling_to_, &before_, &no_lows_,
-                             &as_it_came_})
+    for (kit::Smoother* s : {&gain_, &gain_soft_, &dry_, &squashed_, &driven_, &output_, &output_soft_, &ceiling_to_, &before_,
+                             &no_lows_, &as_it_came_})
       s->set_time(kSmoothingSeconds, sr);
     for (kit::Smoother* s : {&drive_, &drive_soft_, &harmonics_, &bass_, &presence_, &treble_, &high_peak_, &low_peak_})
       s->set_time(kSmoothingSeconds, control_rate);
@@ -150,7 +150,8 @@ class ChannelStrip : public kit::DeviceBase<channel_strip::kNumParams> {
   static constexpr float kFloor = 1.0e-7f;    // -140 dBFS
 
   void strip(float* left, float* right) {
-    const float gain = gain_.next();
+    gain_soft_.target = gain_.next();
+    const float gain = gain_soft_.next();
     float l = *left * gain, r = *right * gain;
     float came_l = l, came_r = r;
     high_pass_of_.process(&l, &r);
@@ -253,7 +254,8 @@ class ChannelStrip : public kit::DeviceBase<channel_strip::kNumParams> {
                              &as_it_came_, &drive_, &harmonics_, &bass_, &presence_, &treble_, &high_peak_, &low_peak_,
                              &high_pass_, &low_pass_, &bass_at_, &presence_at_, &treble_at_})
       s->snap(s->target);
-    // These two follow another, so that a throw starts as gently as it ends.
+    // These three follow another, so that a throw starts as gently as it ends.
+    gain_soft_.snap(gain_.value);
     output_soft_.snap(output_.value);
     drive_soft_.snap(drive_.value);
     high_pass_of_.reset();
@@ -331,7 +333,8 @@ class ChannelStrip : public kit::DeviceBase<channel_strip::kNumParams> {
   int ahead_at_ = 0;
 
   // Smoothed at each sample, then at each control tick.
-  kit::Smoother gain_, dry_, squashed_, driven_, output_, output_soft_, ceiling_to_, before_, no_lows_, as_it_came_;
+  kit::Smoother gain_, gain_soft_, dry_, squashed_, driven_, output_, output_soft_, ceiling_to_, before_, no_lows_,
+      as_it_came_;
   kit::Smoother drive_, drive_soft_, harmonics_, bass_, presence_, treble_, high_peak_, low_peak_;
   kit::Smoother high_pass_, low_pass_, bass_at_, presence_at_, treble_at_;  // the logarithm of a corner
 

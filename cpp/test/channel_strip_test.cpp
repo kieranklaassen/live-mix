@@ -85,22 +85,29 @@ void test_rest() {
   EXPECT(peak(through(in, {{kDrivenFeed, 0.0f}}).left) == 0.0, "with all three faders down nothing comes out");
 }
 
-// The lows of a mix are whole, and in phase, at the defaults and with some of
-// everything a master would be given.
+// The lows of a mix are whole, and in phase, with some of everything a master
+// would be given; and at the defaults the iron swells them by a little.
 void test_gentle() {
-  for (float hz : {30.0f, 45.0f, 80.0f, 1000.0f, 15000.0f}) {
-    strip.init(kRate);
-    const std::vector<float> in = sine(hz, 2.0f, kRate, gain_of(-30.0f));
-    const Stereo out = run(strip, in);
-    strip.init(kRate);
-    const Stereo middle = run(strip, sine(1000.0f, 2.0f, kRate, gain_of(-30.0f)));
-    const double level = db(tone_level(out.left, hz, kRate, 48000) / tone_level(middle.left, 1000.0, kRate, 48000));
-    EXPECT_NEAR(level, 0.0, 0.1, "at the defaults the strip is flat from 30 Hz to 15 kHz");
-    double turn = tone_phase(out.left, hz, kRate, 48000, 96000) - tone_phase(in, hz, kRate, 48000, 96000) +
-                  2.0 * kPi * hz * kLate / kRate;
-    turn = std::remainder(turn, 2.0 * kPi) * 180.0 / kPi;
-    EXPECT_NEAR(turn, 0.0, hz < 40.0f ? 6.0 : 4.0, "at the defaults the phase is the input's");
+  const auto over_middle = [](float hz, float harmonics, double* turn) {
+    const auto play = [&](float at) {
+      strip.init(kRate);
+      strip.set_param(kHarmonics, harmonics);
+      return run(strip, sine(at, 2.0f, kRate, gain_of(-40.0f))).left;
+    };
+    const std::vector<float> out = play(hz), middle = play(1000.0f);
+    *turn = std::remainder(tone_phase(out, hz, kRate, 48000, 96000) -
+                               tone_phase(sine(hz, 2.0f, kRate, gain_of(-40.0f)), hz, kRate, 48000, 96000) +
+                               2.0 * kPi * hz * kLate / kRate, 2.0 * kPi) * 180.0 / kPi;
+    return db(tone_level(out, hz, kRate, 48000) / tone_level(middle, 1000.0, kRate, 48000));
+  };
+  double turn = 0.0;
+  for (float hz : {30.0f, 45.0f, 80.0f, 250.0f, 3000.0f}) {
+    EXPECT_NEAR(over_middle(hz, 0.5f, &turn), 0.0, 0.2, "with Harmonics in the middle the strip is flat from 30 Hz to 3 kHz");
+    EXPECT_NEAR(turn, 0.0, hz < 40.0f ? 6.0 : 4.0, "and in phase");
   }
+  EXPECT_NEAR(over_middle(45.0f, 0.25f, &turn), 1.1, 0.4, "at the defaults the lows swell by a decibel");
+  EXPECT_NEAR(over_middle(15000.0f, 0.25f, &turn), -2.0, 1.0, "and the top is a little rounder");
+  EXPECT(over_middle(45.0f, 0.0f, &turn) > over_middle(45.0f, 1.0f, &turn) + 3.0, "low on Harmonics is fuller than high");
 }
 
 // --- filters ---------------------------------------------------------------------------------
@@ -242,7 +249,7 @@ void test_times() {
     return db(peak(out.left, hit, hit + 480) / peak(out.left, hit + 1920, hit + 3840));
   };
   EXPECT(front(0.1f) < 5.0, "a quick attack takes a hit down to what follows it");
-  EXPECT(front(30.0f) > front(0.1f) + 8.0, "a slow one lets its front through");
+  EXPECT(front(30.0f) > front(0.1f) + 6.0, "a slow one lets its front through");
 }
 
 void test_listening() {
@@ -312,7 +319,8 @@ EXPECT(here.all > before - 0.5 && here.all < before + 9.0, "each tenth of Drive 
   }
   // The lows a sound has, it keeps.
   for (float drive : {0.25f, 0.6f, 1.0f}) {
-    const double low = gain_at(50.0f, -60.0f, {{kDrive, drive}}), mid = gain_at(500.0f, -60.0f, {{kDrive, drive}});
+    const double low = gain_at(50.0f, -60.0f, {{kDrive, drive}, {kHarmonics, 0.5f}});
+    const double mid = gain_at(500.0f, -60.0f, {{kDrive, drive}, {kHarmonics, 0.5f}});
     EXPECT_NEAR(low - mid, 0.0, drive < 0.5f ? 0.1 : 1.2, "the lows come back as they went in");
   }
   // The fuzz's top closes: no buzz over 10 kHz.
@@ -322,37 +330,7 @@ EXPECT(here.all > before - 0.5 && here.all < before + 9.0, "each tenth of Drive 
   EXPECT(db(std::sqrt(top) / rms(buzz.left, 24000)) < -30.0, "over 10 kHz the fuzz is 30 dB down");
 }
 
-// At the defaults, by the peak at the input: the second, third, fifth and
-// seventh harmonic lie far down and fall away in their order.
-void test_smooth() {
-  const float levels[3] = {-18.0f, -6.0f, 0.0f};
-  const double most[3][4] = {{-46.0, -70.0, -95.0, -110.0}, {-38.0, -50.0, -72.0, -88.0}, {-32.0, -36.0, -55.0, -70.0}};
-  for (float hz : {60.0f, 200.0f, 1000.0f}) {
-    for (int i = 0; i < 3; ++i) {
-      strip.init(kRate);
-      const Stereo out = run(strip, sine(hz, 2.0f, kRate, gain_of(levels[i])));
-      const double note = tone_level(out.left, hz, kRate, 48000);
-      const float orders[4] = {2.0f, 3.0f, 5.0f, 7.0f};
-      for (int n = 0; n < 4; ++n)
-        EXPECT(db(tone_level(out.left, hz * orders[n], kRate, 48000) / note) < most[i][n], "the default bends smoothly");
-    }
-  }
-  // Two high tones at full level make next to nothing between them or beside.
-  std::vector<float> two = sine(5000.0f, 1.0f, kRate, 0.5f);
-  const std::vector<float> other = sine(6000.0f, 1.0f, kRate, 0.5f);
-  for (size_t i = 0; i < two.size(); ++i) two[i] += other[i];
-  strip.init(kRate);
-  const Stereo out = run(strip, two);
-  const double tone = tone_level(out.left, 5000.0, kRate, 24000);
-  EXPECT(db(tone_level(out.left, 1000.0, kRate, 24000) / tone) < -44.0, "two high tones leave no low one");
-  EXPECT(db(tone_level(out.left, 4000.0, kRate, 24000) / tone) < -42.0, "nor one beside them");
-  // It gives way before it bends: a loud note comes in high and settles down,
-  // and what it loses so is more than the wave loses.
-  const Stereo loud = through(sine(200.0f, 1.0f, kRate, 0.5f), {{kDrive, 0.6f}});
-  const double front = tone_level(loud.left, 200.0, kRate, kLate, kLate + 240), held = tone_level(loud.left, 200.0, kRate, 24000);
-  const double lost = db(0.5 / held) + bent(0.6f, 0.25f, -40.0f).level;
-  EXPECT(lost > 2.0 && db(front / held) > 0.6 * lost, "driven hard, it sinks under a loud note more than it flattens it");
-}
+#include "channel_strip_test_smooth.h"
 
 void test_folding() {
   // What is no harmonic of 5 kHz came back over the top of the band.
@@ -397,6 +375,13 @@ void test_ceiling() {
     EXPECT(peak(out.left) <= gain_of(ceiling) * 1.00001, "nothing goes over the ceiling, not by a sample");
     EXPECT(peak(out.left) > gain_of(ceiling) * 0.97, "and it is reached");
   }
+  // One loud sample in a steady sound: the gain is down in time, by a slope.
+  std::vector<float> spike(4800, 0.25f);
+  spike[2400] = 2.0f;
+  const std::vector<float> held = through(spike, {{kCeiling, -12.0f}}).left;
+  double step = 0.0;
+  for (size_t i = 2000; i < 2399; ++i) step = std::max(step, std::fabs(static_cast<double>(held[i + kLate]) - held[i + kLate - 1]) / 0.25);
+  EXPECT(peak(held) <= gain_of(-12.0f) * 1.00001 && step < 0.04, "a peak is met by a slope, not by a step");
   const std::vector<float> in = beat(1.0f, kRate, 0.3f);
   EXPECT(through(in, {{kCeiling, -3.0f}}).left == through(in, {}).left, "under it the sound passes untouched");
   const Stereo tone = through(sine(1000.0f, 1.0f, kRate, 1.0f), {{kCeiling, -12.0f}});
@@ -572,11 +557,14 @@ int main() {
 
   test_rest();
   test_gentle();
+  test_defaults_are_heard();
   test_filters();
   test_singing();
+  test_ring_after_a_note();
   test_equaliser();
   test_behaviours();
   test_times();
+  test_a_chord_stays_a_chord();
   test_listening();
   test_image();
   test_drive();

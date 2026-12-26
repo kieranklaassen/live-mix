@@ -15,10 +15,16 @@
 // two fifths of its time: a drum's tip passes, a bass note does not. Both read
 // a steady sine alike.
 //
-// It is in no hurry over little. With less than 3 dB to go it takes its time,
-// up to five times what is set, so the beating of a chord's notes does not
-// shake the gain, and a hit is still met at once. The quicker the attack, the
-// less of this there is.
+// It holds before it lets go. For the first part of the release, half of it
+// and 28 ms at most, the highest level just read still counts: a wave between
+// two of its peaks, or a chord between two of its beats, is as loud as at the
+// peak. Without this a quick attack follows the beating of the notes and the
+// gain itself makes dirt, 26 dB under a chord; with it the dirt is at 54.
+//
+// It is in no hurry over little. With less than 2 dB to go it takes its time,
+// up to eight times what is set, so a sound that wavers does not shake the
+// gain, and a hit is still met at once. On the way down the quickest attacks
+// have none of this.
 //
 // The way back. Behind the capacitor that the gain follows lies a larger
 // one, filled through it and slow to empty. After one hit the gain is back
@@ -58,7 +64,9 @@ class Squeeze {
     loudest_ = sum_ = 0.0f;
     count_ = 0;
     held_ = store_ = 0.0f;
-    level_ = kFloorDb;
+    level_ = highest_ = kFloorDb;
+    for (float& top : tops_) top = kFloorDb;
+    slot_at_ = in_slot_ = 0;
     gain_ = target_ = kit::db_to_gain(make_up_);
     step_ = 0.0f;
   }
@@ -74,7 +82,9 @@ class Squeeze {
     attack_ = 1.0f - kit::time_to_coeff(0.001f * ms, tick_rate_);
   }
   void set_release(float ms) {
-    release_ = 1.0f - kit::time_to_coeff(0.001f * ms, tick_rate_);
+    const float hold = kit::min(0.5f * ms, kLongestHoldMs);
+    slot_ = kit::clamp_int(static_cast<int>(0.001f * hold * tick_rate_ / static_cast<float>(kSlots - 1) + 0.5f), 1, 4096);
+    release_ = 1.0f - kit::time_to_coeff(0.001f * (ms - hold), tick_rate_);
     fill_ = 1.0f - kit::time_to_coeff(0.4f + 0.003f * ms, tick_rate_);
     empty_ = 1.0f - kit::time_to_coeff(0.004f * ms, tick_rate_);
   }
@@ -121,6 +131,8 @@ class Squeeze {
  private:
   static constexpr float kUsual = -12.0f;  // dBFS: the sound whose level is given back
   static constexpr float kFloorDb = -100.0f;
+  static constexpr float kLongestHoldMs = 28.0f;
+  static constexpr int kSlots = 8;
 
   void draw() {
     slope_ = slope_of(behaviour_.value);
@@ -129,7 +141,22 @@ class Squeeze {
   }
 
   // How fast it goes with so many dB before it.
-  float pace(float gap) const { return kit::lerp(1.0f, kit::min(0.2f + 0.09f * gap * gap, 1.0f), average_); }
+  static float pace(float gap) { return kit::min(0.12f + 0.2f * gap * gap, 1.0f); }
+
+  // The highest level of the last while: a wave between two of its peaks, or
+  // a chord between two of its beats, is as loud as at the peak.
+  float hold_top(float level) {
+    if (level > tops_[slot_at_]) tops_[slot_at_] = level;
+    if (level > highest_) highest_ = level;
+    if (++in_slot_ >= slot_) {
+      in_slot_ = 0;
+      slot_at_ = (slot_at_ + 1) & (kSlots - 1);
+      tops_[slot_at_] = level;
+      highest_ = level;
+      for (const float top : tops_) highest_ = top > highest_ ? top : highest_;
+    }
+    return highest_;
+  }
 
   void tick() {
     const float mean = 2.0f * sum_ / static_cast<float>(count_);
@@ -144,9 +171,11 @@ class Squeeze {
       behaviour_.next();
       draw();
     }
-    const float want = taken(level_, threshold_.value, slope_, knee_);
-    if (want > held_) {
-      held_ += (want - held_) * attack_ * pace(want - held_);
+    const float top = hold_top(level_);
+    const float want = taken(top, threshold_.value, slope_, knee_);
+    const float now = taken(kit::lerp(top, level_, average_), threshold_.value, slope_, knee_);
+    if (now > held_) {
+      held_ += (now - held_) * attack_ * kit::lerp(1.0f, pace(now - held_), average_);
     } else {
       const float floor = kit::min(kit::max(want, 0.5f * store_), held_);
       held_ += (floor - held_) * release_ * (want > 0.0f ? pace(held_ - floor) : 1.0f);
@@ -165,6 +194,8 @@ class Squeeze {
   kit::Smoother threshold_, behaviour_;
   float slope_ = 0.5f, knee_ = 12.0f, make_up_ = 0.0f;
   float attack_ = 1.0f, release_ = 0.01f, fill_ = 0.0f, empty_ = 0.0f, average_ = 0.0f, smooth_ = 0.0f;
+  float tops_[kSlots] = {}, highest_ = kFloorDb;
+  int slot_ = 1, slot_at_ = 0, in_slot_ = 0;
   float power_ = 0.0f, loudest_ = 0.0f, sum_ = 0.0f;
   float held_ = 0.0f, store_ = 0.0f, level_ = kFloorDb;
   float gain_ = 1.0f, target_ = 1.0f, step_ = 0.0f;
