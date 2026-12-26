@@ -56,6 +56,8 @@ build_generated_devices() {
     cpp/devices/canon/device_api.gen.cpp
   MEMORY_BYTES=16777216 EXTRA_EXPORTS=",_device_meter" build_device cascade \
     cpp/devices/cascade/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device cassette-desk \
+    cpp/devices/cassette-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device chamber-strings \
     cpp/devices/chamber-strings/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device channel-strip \
@@ -455,6 +457,8 @@ test_generated_devices() {
     cpp/test/canon_test.cpp
   native_test cascade_test \
     cpp/test/cascade_test.cpp
+  native_test cassette_desk_test \
+    cpp/test/cassette_desk_test.cpp
   native_test chamber_strings_test \
     cpp/test/chamber_strings_test.cpp
   native_test channel_strip_test \

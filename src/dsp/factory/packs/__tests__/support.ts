@@ -131,6 +131,7 @@ export const AFTER_THE_PACKS: readonly string[] = [
   'fingertip',
   'iron-desk',
   'glow-organ',
+  'cassette-desk',
 ]
 
 export const PACK_INSTRUMENTS: readonly string[] = STOCK_WASM_DEVICES.filter(

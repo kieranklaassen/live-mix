@@ -1996,6 +1996,7 @@ const SKINS: Readonly<Record<string, DeviceSkin>> = {
   fingertip: { ...PLATE_PALETTES.fingertip, finish: 'gloss', cap: 'disc' },
   'iron-desk': { ...PLATE_PALETTES['iron-desk'], finish: 'hammered', cap: 'pointer' },
   'glow-organ': { ...PLATE_PALETTES['glow-organ'], finish: 'linen', cap: 'pointer' },
+  'cassette-desk': { ...PLATE_PALETTES['cassette-desk'], finish: 'matte', cap: 'dot' },
 }
 
 /**
