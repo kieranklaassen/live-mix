@@ -66,7 +66,7 @@ export const GLUE_DESK_CHAINS: readonly FactoryChain[] = [
     name: 'Radio down the corridor',
     category: 'tape',
     description:
-      'All middle, no floor and no air, pressed firm and played from a worn tape; Low Cut and High open the door again.',
+      'All middle, no floor and no air, pressed firm and played from a worn tape; Low cut and High open the door again.',
     effects: [
       { deviceId: 'glue-desk', preset: 'Through a small speaker', params: { output: 4 } },
       { deviceId: 'tape', preset: 'Worn thin', params: { hiss: 0, mix: 0.6 } },

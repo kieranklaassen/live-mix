@@ -122,6 +122,10 @@ describe('punch-desk: the heavy line', () => {
     expect(wide).toBeGreaterThan(line(REST, 0.4).wide + 0.5)
     expect(wide).toBeGreaterThan(line(held, 1).wide)
   })
+  it('is as thick at a place as there is sound to carry, from a quiet one on', () => {
+    // The sound of the bench falls off from 20 dB down at the foot to 80 at the top.
+    expect(line(REST, 0.4).wide).toBeGreaterThan(line(REST, 0.9).wide + 1)
+  })
   it('follows the amplifier: nothing at rest, a fifth of the wave at its rail', () => {
     expect(punchBent(0)).toBe(0)
     expect(punchBent(1)).toBeCloseTo(0.1875, 4)

@@ -54,7 +54,7 @@ export const IRON_DESK_PARAMS = {
   },
   lowCut: {
     id: 4,
-    name: 'Low Cut',
+    name: 'Low cut',
     min: 0,
     max: 4,
     default: 0,
@@ -77,7 +77,7 @@ export const IRON_DESK_PARAMS = {
   },
   lowAt: {
     id: 6,
-    name: 'Low At',
+    name: 'Low at',
     min: 0,
     max: 3,
     default: 1,
@@ -100,7 +100,7 @@ export const IRON_DESK_PARAMS = {
   },
   middleAt: {
     id: 8,
-    name: 'Middle At',
+    name: 'Middle at',
     min: 0,
     max: 5,
     default: 2,

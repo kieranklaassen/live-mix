@@ -87,7 +87,7 @@ export const CLUB_MIXER_PARAMS = {
   },
   lowCorner: {
     id: 7,
-    name: 'Low Corner',
+    name: 'Low corner',
     min: 80,
     max: 800,
     default: 300,
@@ -98,7 +98,7 @@ export const CLUB_MIXER_PARAMS = {
   },
   highCorner: {
     id: 8,
-    name: 'High Corner',
+    name: 'High corner',
     min: 1500,
     max: 10000,
     default: 4000,
@@ -120,7 +120,7 @@ export const CLUB_MIXER_PARAMS = {
   },
   sweepPeak: {
     id: 10,
-    name: 'Sweep Peak',
+    name: 'Sweep peak',
     min: 0,
     max: 1,
     default: 0.5,

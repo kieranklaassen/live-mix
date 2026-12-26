@@ -46,7 +46,7 @@ export const CLUB_MIXER_CHAINS: readonly FactoryChain[] = [
     name: 'Diver under the floor',
     category: 'motion',
     description:
-      'The sweep sings low down, along with the notes it passes, and a slow deep chorus moves the water; Sweep Peak sets how it sings.',
+      'The sweep sings low down, along with the notes it passes, and a slow deep chorus moves the water; Sweep peak sets how it sings.',
     effects: [
       { deviceId: 'club-mixer', preset: 'Under water', params: { sweep: -0.72 } },
       { deviceId: 'chorus', preset: 'Deep sea', params: { mix: 0.35 } },

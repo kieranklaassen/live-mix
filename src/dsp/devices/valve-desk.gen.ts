@@ -87,29 +87,29 @@ export const VALVE_DESK_PARAMS = {
   },
   lowBoost: {
     id: 7,
-    name: 'Low Boost',
+    name: 'Low boost',
     min: 0,
     max: 14,
     default: 0,
     taper: 'linear',
     unit: 'dB',
     description:
-      'Lifts the lows in one broad slope before the valve. Turned up together with Low Cut it gives weight at the bottom and a clear space over it.',
+      'Lifts the lows in one broad slope before the valve. Turned up together with Low cut it gives weight at the bottom and a clear space over it.',
   },
   lowCut: {
     id: 8,
-    name: 'Low Cut',
+    name: 'Low cut',
     min: 0,
     max: 14,
     default: 0,
     taper: 'linear',
     unit: 'dB',
     description:
-      'Takes the lows down, reaching further up than Low Boost does. Used with it the two do not cancel but tighten: full underneath, lean above.',
+      'Takes the lows down, reaching further up than Low boost does. Used with it the two do not cancel but tighten: full underneath, lean above.',
   },
   lowAt: {
     id: 9,
-    name: 'Low At',
+    name: 'Low at',
     min: 0,
     max: 2,
     default: 1,
@@ -117,7 +117,7 @@ export const VALVE_DESK_PARAMS = {
     unit: '',
     choices: ['30 Hz', '60 Hz', '100 Hz'],
     description:
-      'The place in the lows where Low Boost and Low Cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum.',
+      'The place in the lows where Low boost and Low cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum.',
   },
   air: {
     id: 10,
@@ -132,7 +132,7 @@ export const VALVE_DESK_PARAMS = {
   },
   airAt: {
     id: 11,
-    name: 'Air At',
+    name: 'Air at',
     min: 0,
     max: 2,
     default: 1,
@@ -144,7 +144,7 @@ export const VALVE_DESK_PARAMS = {
   },
   airWidth: {
     id: 12,
-    name: 'Air Width',
+    name: 'Air width',
     min: 0,
     max: 1,
     default: 0.65,

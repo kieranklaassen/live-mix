@@ -9,13 +9,16 @@ import { loadWasmDevice } from '../../dsp/__tests__/wasm-device-harness'
 import { fft } from '../../dsp/__tests__/render-support'
 import { PLAIN_COLOURS } from '../components/display-kit'
 import { deskLayout, deskY } from '../components/displays/desk-parts'
+import { REGION_METERS } from '../components/displays/desk-regions'
 import { VALVE_DESK_FACES } from '../components/displays/valve-desk'
 import {
+  VALVE_REGIONS,
   valveBent,
   valveCurveDb,
   valveLeftDb,
   valveLiftDb,
 } from '../components/displays/valve-desk-law'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const RATE = 48000
@@ -24,6 +27,7 @@ const { display } = VALVE_DESK_FACES['valve-desk']
 const params = VALVE_DESK_PARAMS
 type Values = Partial<Record<keyof typeof params, number>>
 const view = (values: Values) => viewOf(display, params, { values })
+const METERS = ['softening', 'supply', 'lean', ...REGION_METERS]
 const REST = { softening: 0, supply: 0, lean: 0 }
 
 /** The left side of the device on a sound, and its readings after the last block. */
@@ -39,8 +43,11 @@ async function played(values: Values, seconds: number, sound: (frame: number) =>
     device.device_process(BLOCK)
     out.set(loaded.view(device.device_out_left(), BLOCK), done)
   }
-  const [softening, supply, lean] = [0, 1, 2].map((index) => device.device_meter?.(index) ?? 0)
-  return { out, softening, supply, lean }
+  const now: Record<string, number> = Object.fromEntries(
+    METERS.map((name, index) => [name, device.device_meter?.(index) ?? 0]),
+  )
+  const { softening, supply, lean } = now
+  return { out, softening, supply, lean, now }
 }
 
 const tone = (hz: number, frame: number): number => Math.sin((2 * Math.PI * hz * frame) / RATE)
@@ -72,7 +79,7 @@ describe('valve-desk: the heavy line', () => {
   ])('is what a held sound has left, low and high: %o', async (values) => {
     // A loud tone holds the desk down; quiet ones beside it say what each place has left.
     const probes = [50, 300, 3000, 9000]
-    const { out, softening, supply } = await played(values, 2, (n) =>
+    const { out, softening, supply, now } = await played(values, 2, (n) =>
       probes.reduce((sum, hz) => sum + 0.004 * tone(hz, n), 0.35 * tone(700, n)),
     )
     expect(softening).toBeGreaterThan(3)
@@ -84,7 +91,11 @@ describe('valve-desk: the heavy line', () => {
         b += out[from + n] * tone(hz, n + RATE / hz / 4)
       }
       const heard = 20 * Math.log10(Math.hypot(a, b) / (RATE / 4) / 0.004)
-      const drawn = valveLiftDb(view(values)) - supply + valveLeftDb(view(values), hz, softening)
+      const drawn =
+        valveLiftDb(view(values)) -
+        supply +
+        valveLeftDb(view(values), hz, softening) +
+        balanceDb(hz, VALVE_REGIONS, now)
       expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(1)
     }
   })

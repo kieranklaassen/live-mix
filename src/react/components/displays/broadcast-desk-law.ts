@@ -6,6 +6,7 @@
 import { clamp, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { bellDb, gripQ, highShelfDb, lowShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 export const CUT_HZ = 75
 export const BASS_HZ = 110
@@ -15,7 +16,7 @@ const SHELF_Q = 0.5
 const PRESENCE_FULL_DB = 11
 /** `Bloom::kLiftHz`, the lift of the lows at rest by place, and how much more of it there is at full flux. */
 const LIFT_HZ = 110
-const LIFTS = [0.13, 0.16, 0.2] as const
+const LIFTS = [0.05, 0.07, 0.08] as const
 const SWELLS = 0.8
 /** `LineLimiter::kKneeDb` and `kMakeUpDb`. */
 const KNEE_DB = 6
@@ -106,4 +107,16 @@ export function heldAt(view: DisplayView, standsDb: number, limit = view.value('
 export function heldNow(view: DisplayView, turn: number, reduction: number, stands: number): Hold {
   if (limiterLoop(view) <= 0) return { turn, room: OPEN_DB }
   return { turn, room: clamp(-view.value('limit') - gainToDb(stands) - reduction, 0, OPEN_DB) }
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Even`: where its regions part, and `kPlaces` at rest. */
+export const BROADCAST_REGIONS: DeskRegions = {
+  corners: [120, 520, 4000],
+  rest: [
+    [-0.45, -1.85, 1.75, 0.35],
+    [1.63, 0.83, 0.93, 1.23],
+    [-1.78, -0.33, 1.57, 2.02],
+  ],
 }

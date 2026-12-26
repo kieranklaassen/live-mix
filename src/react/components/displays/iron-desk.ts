@@ -12,6 +12,11 @@
 // the core begins to bend. The coil of the middle has a small core of its own, and its
 // rings open round its band as it gives way.
 //
+// Behind them, fine and in the first ink, stand the turns the sound runs
+// through: at every place as tall as the sound is there, from a quiet one on,
+// and the taller the more Gain drives it, for a winding carries all of it long
+// before the iron is full.
+//
 // At rest thin bows in the first ink show how far a sound at home would fill
 // the iron. The arithmetic is in `iron-desk-law.ts`; what moves is what the
 // device reports.
@@ -42,10 +47,12 @@ import {
 } from '../plate-display'
 import { bandHandles, drawScale, nearestPlace } from './desk-curve'
 import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { followRegions, regionsDb } from './desk-regions'
 import {
   IRON_HIGH_HZ,
   IRON_LOW_HZ,
   IRON_MIDDLE_HZ,
+  IRON_REGIONS,
   ironAtRest,
   ironCurveDb,
   ironDrive,
@@ -96,8 +103,11 @@ interface IronState extends IronNow {
   awake: number
   /** How full the iron is at each ring's place. */
   rings: number[]
+  /** How much sound runs through each turn, 0 to 1 over the range of the sound. */
+  turns: number[]
   bent: number
   level: number
+  regions: number[]
 }
 
 /** The first ring stands so far in that a full one keeps to the field. */
@@ -114,27 +124,44 @@ const eased = (values: readonly number[]): number[] =>
       0.25 * (values[Math.max(0, index - 1)] + values[Math.min(values.length - 1, index + 1)]),
   )
 
+/** The level the sound has at a place, in dB, and a silence where nothing is told. */
+function levelAt(frame: DisplayFrame<IronState>, hz: number): number {
+  const { signal } = frame
+  const bins = frame.powered ? signal?.spectrum : null
+  if (!bins || !signal || !(signal.binHz > 0)) return -160
+  const at = clamp(hz / signal.binHz, 1, bins.length - 1)
+  const below = Math.floor(at)
+  const db = lerp(bins[below], bins[Math.min(below + 1, bins.length - 1)], at - below)
+  return Number.isFinite(db) ? Math.max(db, -160) : -160
+}
+
+/** The levels between which a turn grows, in dB, and how tall it is at the upper one, in pixels. */
+const TURN_FROM = -84
+const TURN_TO = -6
+const TURN_TALL = 20
+
+/** How much of the sound runs through each turn: what comes out, as loud as Gain has it inside. */
+export const turnsNow = (frame: DisplayFrame<IronState>, field: Box): number[] =>
+  eased(
+    Array.from({ length: ringCount(field) }, (_, index) => {
+      const level = levelAt(frame, hzOfX(ringX(index, field), field)) + frame.value('gain')
+      return clamp((level - TURN_FROM) / (TURN_TO - TURN_FROM), 0, 1)
+    }),
+  )
+
 /**
  * How full the iron is at each ring: the core's flux, shared out by what the
  * sound has at that place over its frequency, and the coil of the middle over
  * its own band.
  */
 export function ringFlux(frame: DisplayFrame<IronState>, field: Box): number[] {
-  const { signal, state, powered } = frame
-  const bins = powered ? signal?.spectrum : null
-  const binHz = signal?.binHz ?? 0
+  const { state } = frame
   const count = ringCount(field)
   const lows: number[] = []
   for (let index = 0; index < count; index++) {
     const hz = hzOfX(ringX(index, field), field)
-    let level = 0
-    if (bins && binHz > 0) {
-      const at = clamp(hz / binHz, 1, bins.length - 1)
-      const below = Math.floor(at)
-      const db = lerp(bins[below], bins[Math.min(below + 1, bins.length - 1)], at - below)
-      level = dbToGain(Math.max(db, -120)) || 0
-    }
-    lows.push(level / Math.max(hz, 40))
+    const level = levelAt(frame, hz)
+    lows.push((level > -160 ? dbToGain(level) : 0) / Math.max(hz, 40))
   }
   // By the root, as they are drawn, and eased twice, so the rings are one body.
   const roots = eased(eased(lows.map(Math.sqrt)))
@@ -211,6 +238,28 @@ function drawRings(
   }
 }
 
+/** The turns' halves before the wire or behind it: all of the sound, in fine bows. */
+function drawTurns(
+  frame: DisplayFrame<IronState>,
+  wire: readonly Point[],
+  field: Box,
+  way: number,
+): void {
+  const { colours, state } = frame
+  state.turns.forEach((part, index) => {
+    const tall = TURN_TALL * part * state.awake
+    if (tall < 1.5) return
+    const x = ringX(index, field)
+    const y = wire[clamp(Math.round((x - field.x) / 2), 0, wire.length - 1)][1]
+    if (y > field.y + field.h) return
+    const reach: [number, number] = [
+      Math.min(tall, Math.max(1.5, y - field.y + 1)),
+      Math.min(tall, Math.max(1.5, field.y + field.h - y + 1)),
+    ]
+    bow(frame, [x, y], reach, way, 1, 1.5, colours.ink, way > 0 ? INK.text : INK.back)
+  })
+}
+
 // --- One frame ---------------------------------------------------------------------------
 
 /** A reading within what it can be, and nothing that is not a number. */
@@ -239,6 +288,8 @@ function listen(frame: DisplayFrame<IronState>, field: Box): void {
   state.flux = follow(state.flux, read('flux', 0, 2), dt, 0.02, 0.06)
   state.coil = follow(state.coil, read('coil', 0, 3), dt, 0.02, 0.06)
   state.bent = follow(state.bent, read('bent', 0, 1), dt, 0.01, 0.12)
+  const turns = turnsNow(frame, field)
+  state.turns = turns.map((part, index) => follow(state.turns[index] ?? 0, part, dt, 0.02, 0.15))
   const rings = ringFlux(frame, field)
   state.rings = rings.map((full, index) => follow(state.rings[index] ?? 0, full, dt, 0.02, 0.12))
 }
@@ -260,16 +311,22 @@ function draw(frame: DisplayFrame<IronState>): void {
   listen(frame, field)
 
   const set = lineOf(field, (hz) => ironCurveDb(frame, hz))
+  const gains = followRegions(state.regions, frame, IRON_REGIONS)
   const wire = lineOf(
     field,
-    (hz) => ironCurveDb(frame, hz, '', state.coil) + ironTurnDb(frame, hz, state),
+    (hz) =>
+      ironCurveDb(frame, hz, '', state.coil) +
+      ironTurnDb(frame, hz, state) +
+      regionsDb(hz, IRON_REGIONS, gains),
   )
 
   drawScale(frame, field)
   clipped(ctx, { x: 0, y: field.y - 3, w: frame.width, h: field.h + 5 }, () => {
+    drawTurns(frame, wire, field, -1)
     drawRings(frame, wire, field, -1)
     trace(ctx, set, { colour: colours.ink, width: 1, alpha: INK.text })
     trace(ctx, wire, { colour: colours.ink, width: 2.5 })
+    drawTurns(frame, wire, field, 1)
     drawRings(frame, wire, field, 1)
   })
 
@@ -278,11 +335,11 @@ function draw(frame: DisplayFrame<IronState>): void {
 
   drawPlace(frame, layout)
   if (frame.signal && frame.powered) drawReading(frame, layout, dbText(state.held))
-  // The light fills with what Gain drives into the desk. It burns through at a tenth of the wave bent away, or a full core.
+  // The light fills with what comes in. It burns through at a tenth of the wave bent away, or a full core.
   drawLamp(
     frame,
     layout,
-    gainToDb(state.level) + frame.value('gain'),
+    gainToDb(state.level),
     clamp(Math.max(10 * state.bent, (state.flux - BENDS) / (1 - BENDS)), 0, 1),
   )
 }
@@ -306,7 +363,7 @@ export const IRON_DESK_FACES: Readonly<Record<'iron-desk', PlateFace>> = {
         'high',
       ],
       live: { meters: true, signal: true, spectrum: true },
-      info: 'The curve of the equaliser as a wire, and the flux round it as rings. They swell where the lows fill the iron and close where it begins to bend. The heavy line is what the desk makes of the sound now. Drag the bands or the strip at the foot.',
+      info: 'The curve of the equaliser as a wire in a coil. The fine turns stand where the sound is, the bright rings are the flux: they swell where the lows fill the iron and close where it begins to bend. The heavy line is what the desk makes of the sound now. Drag the bands or the strip at the foot.',
       init: () => ({
         held: 0,
         forward: 0,
@@ -315,8 +372,10 @@ export const IRON_DESK_FACES: Readonly<Record<'iron-desk', PlateFace>> = {
         coil: 0,
         awake: 0,
         rings: [],
+        turns: [],
         bent: 0,
         level: 0,
+        regions: [],
       }),
       draw,
       handles: ironHandles,

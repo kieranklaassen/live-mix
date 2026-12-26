@@ -9,7 +9,9 @@ import { fft } from '../../dsp/__tests__/render-support'
 import { loadWasmDevice } from '../../dsp/__tests__/wasm-device-harness'
 import { PLAIN_COLOURS } from '../components/display-kit'
 import { GLUE_DESK_FACES, glueLean } from '../components/displays/glue-desk'
+import { REGION_METERS } from '../components/displays/desk-regions'
 import * as law from '../components/displays/glue-desk-law'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const RATE = 48000
@@ -18,7 +20,18 @@ const { display } = GLUE_DESK_FACES['glue-desk']
 const params = GLUE_DESK_PARAMS
 type Values = Partial<Record<keyof typeof params, number>>
 const view = (values: Values) => viewOf(display, params, { values })
-const METERS = ['reduction', 'give', 'level', 'turn', 'kept', 'bent'] as const
+const METERS = [
+  'reduction',
+  'give',
+  'level',
+  'turn',
+  'kept',
+  'bent',
+  'deepBy',
+  'thickBy',
+  'middleBy',
+  'topBy',
+] as const
 type Readings = Record<(typeof METERS)[number], number>
 
 /** The left side of the device on a sound, and its readings after the last block. */
@@ -92,7 +105,10 @@ describe('glue-desk: the hand', () => {
         b += out[from + n] * tone(hz, n + RATE / hz / 4)
       }
       const heard = 20 * Math.log10(Math.hypot(a, b) / (RATE / 2) / 0.002)
-      const drawn = law.glueCurveDb(view(values), hz) + law.glueTurnDb(hz, now.turn + hold, hold)
+      const drawn =
+        law.glueCurveDb(view(values), hz) +
+        law.glueTurnDb(hz, now.turn + hold, hold) +
+        balanceDb(hz, law.GLUE_REGIONS, now)
       expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(1.2)
     }
   })
@@ -100,17 +116,24 @@ describe('glue-desk: the hand', () => {
     const pushed: Values = { gain: 9, threshold: -12, ratio: 4 }
     const all = [pushed, { amount: 0.5, makeup: 6, threshold: -24 }, { place: 2, gain: -6 }]
     for (const values of all) {
-      const { out } = await played(values, 0.5, (n) => 0.002 * tone(1000, n))
+      const { out, now } = await played(values, 0.5, (n) => 0.002 * tone(1000, n))
       const heard = 20 * Math.log10(Math.max(...out.slice(-4800)) / 0.002)
-      expect(Math.abs(heard - law.glueMadeDb(view(values)))).toBeLessThan(0.3)
+      const drawn = law.glueMadeDb(view(values)) + balanceDb(1000, law.GLUE_REGIONS, now)
+      expect(Math.abs(heard - drawn)).toBeLessThan(0.3)
     }
   })
 })
 
 describe('glue-desk: the threads', () => {
+  /** The balance as it is read while a channel hears a sound at home. */
+  const REST = Object.fromEntries(
+    REGION_METERS.map((name, region) => [name, law.GLUE_REGIONS.rest[0][region]]),
+  )
   /** Each thread as its top, its foot and how thick it is there. */
   const threads = (meters: Partial<Readings>) =>
-    drawnPaths(runDisplay(display, params, 2, { meters, signal: testSignal() }))
+    drawnPaths(
+      runDisplay(display, params, 2, { meters: { ...REST, ...meters }, signal: testSignal() }),
+    )
       .filter(({ colour, points }) => colour === PLAIN_COLOURS.accent && points.length > 15)
       .map(({ points }) => {
         const [right, left] = points.slice(points.length / 2 - 1)

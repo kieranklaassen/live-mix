@@ -139,7 +139,7 @@
     },
     {
       "key": "lowCorner",
-      "name": "Low Corner",
+      "name": "Low corner",
       "min": 80,
       "max": 800,
       "default": 300,
@@ -149,7 +149,7 @@
     },
     {
       "key": "highCorner",
-      "name": "High Corner",
+      "name": "High corner",
       "min": 1500,
       "max": 10000,
       "default": 4000,
@@ -167,7 +167,7 @@
     },
     {
       "key": "sweepPeak",
-      "name": "Sweep Peak",
+      "name": "Sweep peak",
       "min": 0,
       "max": 1,
       "default": 0.5,

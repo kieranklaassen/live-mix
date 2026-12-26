@@ -44,7 +44,7 @@
     },
     {
       "key": "lowCut",
-      "name": "Low Cut",
+      "name": "Low cut",
       "choices": ["Off", "50 Hz", "80 Hz", "160 Hz", "300 Hz"],
       "default": 0,
       "description": "Takes away what lies under this pitch, steeply. It sits before the amplifier, so the desk no longer bends for rumble nobody hears."
@@ -60,7 +60,7 @@
     },
     {
       "key": "lowAt",
-      "name": "Low At",
+      "name": "Low at",
       "choices": ["35 Hz", "60 Hz", "110 Hz", "220 Hz"],
       "default": 1,
       "description": "Where Low begins to work. Low corners move only the floor of a sound, high ones its whole body."
@@ -76,7 +76,7 @@
     },
     {
       "key": "middleAt",
-      "name": "Middle At",
+      "name": "Middle at",
       "choices": ["360 Hz", "700 Hz", "1.6 kHz", "3.2 kHz", "4.8 kHz", "7.2 kHz"],
       "default": 2,
       "description": "Where Middle works. Low down the band is wide and moves the body, higher up it is narrower and moves speech, strings and bite."

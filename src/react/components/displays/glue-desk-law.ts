@@ -8,6 +8,7 @@
 import { clamp, dbToGain, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { bellDb, highShelfDb, lowShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 // --- The device's numbers ------------------------------------------------------
 
@@ -127,4 +128,16 @@ export function glueTurnDb(hz: number, made: number, hold: number): number {
   const share = f2 / (1 + f2)
   // A pole of the first order over ROUND_HZ is `share` in step with the sound and the rest across it.
   return made + 10 * Math.log10((down + round * share) ** 2 + round ** 2 * share * (1 - share))
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Together`: where its regions part, and `kPlaces` at rest. */
+export const GLUE_REGIONS: DeskRegions = {
+  corners: [120, 520, 5000],
+  rest: [
+    [-0.1, -1.4, -0.3, 1.5],
+    [1.6, 1.3, 0.6, 1.3],
+    [3.3, -1.5, -1.1, 1.9],
+  ],
 }

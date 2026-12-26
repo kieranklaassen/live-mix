@@ -6,6 +6,7 @@
 import { clamp, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { bellDb, gripQ, highShelfDb, lowShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 // --- The device's numbers ------------------------------------------------------
 
@@ -23,7 +24,7 @@ const RING_Q = 0.75
 /** `Middle::kHz`: what is over it goes round the bend. */
 export const MIDDLE_HZ = 2600
 /** Where the iron is filled by a full level; the core fills with the wave's length. */
-export const CORE_HZ = 64
+export const punchCoreHz = (iron: number): number => 17 + 40 * iron ** 2 + 15 * iron ** 4
 /** The current of a hard front out of silence (`Supply::front` at its most, under a loud stroke). */
 export const PUNCH_HARD_FRONT = 0.5
 
@@ -43,7 +44,7 @@ export function punchRingHeight(view: DisplayView, snap: number, front: number):
   const amount = view.value('amount')
   const share = Math.min(amount, 1) * Math.min(4 * Math.min(amount, 8 * iron * iron), 1)
   const near = [1.2, 0.96, 0.6][clamp(Math.round(view.value('place')), 0, 2)]
-  const free = snap * (0.9 + 1.6 * snap) * (0.3 + 1.4 * iron) * front
+  const free = snap * (0.66 + snap) * (0.3 + 1.4 * iron) * front
   return share * near * (iron * (0.055 + 0.15 * iron * iron) + free / (1 + 0.6 * free))
 }
 
@@ -76,4 +77,16 @@ export function punchCurveDb(view: DisplayView, hz: number, without = ''): numbe
     sum += shelves ? highShelfDb(hz, at, view.value('high')) : bell(at, view.value('high'))
   }
   return sum
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Front`: where its regions part, and `kPlaces` at rest. */
+export const PUNCH_REGIONS: DeskRegions = {
+  corners: [110, 600, 4000],
+  rest: [
+    [-2.3, -0.9, 2.1, -1.9],
+    [-0.5, -0.2, -0.1, -0.5],
+    [-1.6, -0.6, 0.6, 0.2],
+  ],
 }

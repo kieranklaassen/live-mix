@@ -5,6 +5,7 @@
 
 import { clamp, dbToGain, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
+import { type DeskRegions } from './desk-regions'
 
 const ROOM_DB = -90
 
@@ -119,4 +120,16 @@ export function clubNowDb(view: DisplayView, hz: number, lean: ClubLean): number
     swellDb(hz, lean.swell) +
     lean.turn
   )
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Crowd`: where its regions part, and `kPlaces` at rest. */
+export const CLUB_REGIONS: DeskRegions = {
+  corners: [120, 500, 4200],
+  rest: [
+    [-0.1, 0, -0.1, 2.3],
+    [0.6, 0.4, -0.4, 0.1],
+    [2.6, -0.7, -0.9, 1.7],
+  ],
 }

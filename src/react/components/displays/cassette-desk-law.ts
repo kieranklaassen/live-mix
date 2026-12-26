@@ -8,6 +8,7 @@
 import { clamp, dbToGain, dice, gainToDb } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { bellDb, highShelfDb, lowShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 // --- The device's numbers ------------------------------------------------------
 
@@ -22,12 +23,12 @@ const OVER_HZ = 320000
 const RAIL = 2
 /** `Band`: the bump, and where 3 dB are gone after one pass. */
 const BUMP_HZ = 45
-const BUMP_DB = 2.6
+const BUMP_DB = 1.8
 const BUMP_Q = 0.85
 const FOOT_HZ = 28
 const FOOT_Q = 0.8
 const TOP_HZ = 8200
-const FASTER_TOP = 0.68
+const FASTER_TOP = 0.96
 /** `Contact`: one unit off the head is 3 dB down at 4 kHz. */
 const CONTACT_HZ = 6500
 const FARTHEST = 14
@@ -96,7 +97,7 @@ export function cassetteBandDb(view: DisplayView, hz: number, passes: number): n
   const fast = cassetteFast(view)
   const bump = (fast ? 0.8 : 1) * BUMP_DB * Math.sqrt(times) * Math.min(1, Math.sqrt(times))
   const foot = (hz / (FOOT_HZ * times ** 0.25)) ** 2
-  const lost = 10 ** (0.15 * times * (1 + 0.02 * Math.max(times - 1, 0))) - 1
+  const lost = 10 ** (0.15 * times * (1 + (fast ? 0.07 : 0.02) * Math.max(times - 1, 0))) - 1
   const top = (TOP_HZ * (fast ? 2 ** FASTER_TOP : 1)) / lost ** 0.25
   return (
     bellDb(hz, BUMP_HZ * (fast ? 2 : 1), bump, BUMP_Q) +
@@ -172,18 +173,33 @@ export function cassetteHissDb(view: DisplayView, through: number): number {
   return hiss > 0 && through > 0 ? -48 + 40 * Math.log10(hiss) + gainToDb(through) : -120
 }
 
-/** What one side hears of the other at `hz`, in dB: the highs first. */
+/** `SmallBox`: how much less a channel, a group and the sum keep of what tells the sides apart, in dB. */
+const SMALL = [0.4, 1.2, 3] as const
+
+/** What one side hears of the other at `hz`, in dB: what leaks, the highs first, and what the small box draws together. */
 export function cassetteLeakDb(view: DisplayView, hz: number): number {
   const leak = view.value('leak')
-  if (leak <= 0) return -120
   const passes = cassettePasses(view)
   const across = Math.min(-60 + 43 * Math.sqrt(leak) + 10 * Math.log10(passes), -12)
-  const heard = dbToGain(across) * Math.hypot(1, hz / 3500)
-  return gainToDb(deskShare(view) * Math.min(heard, 0.5))
+  const heard = leak > 0 ? Math.min(dbToGain(across) * Math.hypot(1, hz / 3500), 0.5) : 0
+  const small = dbToGain(-SMALL[clamp(Math.round(view.value('place')), 0, 2)])
+  return gainToDb(Math.max(deskShare(view) * (heard + (1 - small) / (1 + small)), 1e-6))
 }
 
 /** The share of a wave the small amplifiers cut off when a sound of this peak comes in. */
 export function cassetteCut(view: DisplayView, peak: number): number {
   const over = (peak * view.value('amount') * dbToGain(view.value('gain'))) / RAIL
   return deskShare(view) * (1 - 1 / Math.sqrt(1 + 0.7 * over * over))
+}
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `SmallBox`: where its regions part, and `kPlaces` at rest. */
+export const CASSETTE_REGIONS: DeskRegions = {
+  corners: [90, 600, 3800],
+  rest: [
+    [-1, 0.6, 2.1, 2.1],
+    [0.2, 0.9, 1, 1.9],
+    [-1.8, 0.7, 2, 0.2],
+  ],
 }

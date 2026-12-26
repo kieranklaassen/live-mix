@@ -42,7 +42,7 @@ export const VALVE_DESK_CHAINS: readonly FactoryChain[] = [
     name: 'Reel from the attic',
     category: 'tape',
     description:
-      'A mix with no bottom and no top, pressed into its middle by hot valves and played from worn tape; Low Cut and Air open it again.',
+      'A mix with no bottom and no top, pressed into its middle by hot valves and played from worn tape; Low cut and Air open it again.',
     effects: [
       { deviceId: 'valve-desk', preset: 'Old recording', params: { hiss: 0.2, output: 1.5 } },
       { deviceId: 'tape', preset: 'Worn thin', params: { hiss: 0, mix: 0.7 } },

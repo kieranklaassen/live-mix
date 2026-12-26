@@ -112,28 +112,28 @@
     },
     {
       "key": "lowBoost",
-      "name": "Low Boost",
+      "name": "Low boost",
       "min": 0,
       "max": 14,
       "default": 0,
       "unit": "dB",
-      "description": "Lifts the lows in one broad slope before the valve. Turned up together with Low Cut it gives weight at the bottom and a clear space over it."
+      "description": "Lifts the lows in one broad slope before the valve. Turned up together with Low cut it gives weight at the bottom and a clear space over it."
     },
     {
       "key": "lowCut",
-      "name": "Low Cut",
+      "name": "Low cut",
       "min": 0,
       "max": 14,
       "default": 0,
       "unit": "dB",
-      "description": "Takes the lows down, reaching further up than Low Boost does. Used with it the two do not cancel but tighten: full underneath, lean above."
+      "description": "Takes the lows down, reaching further up than Low boost does. Used with it the two do not cancel but tighten: full underneath, lean above."
     },
     {
       "key": "lowAt",
-      "name": "Low At",
+      "name": "Low at",
       "choices": ["30 Hz", "60 Hz", "100 Hz"],
       "default": 1,
-      "description": "The place in the lows where Low Boost and Low Cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum."
+      "description": "The place in the lows where Low boost and Low cut work. The lowest is felt more than heard, the highest is the body of a bass or a drum."
     },
     {
       "key": "air",
@@ -146,14 +146,14 @@
     },
     {
       "key": "airAt",
-      "name": "Air At",
+      "name": "Air at",
       "choices": ["8 kHz", "12 kHz", "16 kHz"],
       "default": 1,
       "description": "Where Air lifts or closes. The lowest brings presence and breath, the middle shine, and the highest only the space above the notes."
     },
     {
       "key": "airWidth",
-      "name": "Air Width",
+      "name": "Air width",
       "min": 0,
       "max": 1,
       "default": 0.65,
