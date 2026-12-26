@@ -159,12 +159,13 @@ inline void test_it_makes_one_of_a_mix() {
   EXPECT(home_mean < 0.3 && home_most < 1.5, "a mix at home is hardly held");
   EXPECT(mean > 1.0 && mean < 4.0 && most < 9.0, "10 dB over it the bus holds by one to four dB");
   EXPECT(spread(pushed) < spread(x) - 1.0, "loud and soft come nearer to each other");
-  // What tells this desk from others: it brings loud and soft together by a
-  // compressor and not by bending, and the mix opens at the top meanwhile.
+  // What tells this desk from the others: the body of a hot mix is held and
+  // its fronts are not, so they stand further out, and the top opens meanwhile.
   const auto over = [](const Stereo& y, double hz) { return db(rms(filtered(filtered(y.left, hz, true), hz, true), 9600)); };
   const double opened = (over(pushed, 6000.0) - over(x, 6000.0)) - (db(rms(pushed.left, 9600)) - db(rms(x.left, 9600)));
-  std::printf("told apart: at 10 dB over home it takes %.1f dB of a mix's %.1f dB between loud and soft, and what lies over 6 kHz gains %.1f dB on the rest\n",
-              spread(x) - spread(pushed), spread(x), opened);
+  const double out = db(peak(pushed.left) / rms(pushed.left)) - db(peak(x.left) / rms(x.left));
+  std::printf("told apart: at 10 dB over home the peaks of a mix stand %.1f dB further out, and what lies over 6 kHz gains %.1f dB on the rest\n", out, opened);
+  EXPECT(out > 1.5 && out < 6.0, SAY("the fronts of a held mix stand out (%.1f dB further)", out));
   EXPECT(opened > 0.2 && opened < 3.0, SAY("a pushed mix opens a little at the top (%.2f dB)", opened));
 
   // A slow front goes through, a quick one does not: the first 5 ms of a kick
