@@ -9,12 +9,12 @@
 // decibels for all the desks; and at the foot the rail, a tick for each of
 // the 32 strips. What moves in the field is each desk's own.
 
+import { DESK_STRIPS } from '../../../score/desk'
 import { INK, clamp, dot, fillRect, handle, text, xOfHz, yOfDb, type Box } from '../display-kit'
 import { type DisplayFrame, type DisplayHandle, type DisplayView } from '../plate-display'
 
 // --- The skeleton ---------------------------------------------------------------
 
-export const DESK_STRIPS = 32
 /** So many strips stand under one line of the rail at Group. */
 export const DESK_GROUP = 8
 /** The field's scale: so many dB up and down from its middle, on every desk. */
@@ -135,3 +135,13 @@ export function drawLamp(
 export function drawReading(frame: DisplayFrame, layout: DeskLayout, words: string): void {
   text(frame, words, layout.right - 11, layout.head, { align: 'right', size: 9 })
 }
+
+// --- What a desk is read by -------------------------------------------------------
+
+/** A reading within what it can be, and nothing that is not a number. */
+export const sane = (reading: number, low: number, high: number): number =>
+  Number.isFinite(reading) ? clamp(reading, low, high) : 0
+
+/** A reading that is a height: nothing under zero, and nothing that is not a number. */
+export const height = (reading: number): number =>
+  reading > 0 && Number.isFinite(reading) ? reading : 0

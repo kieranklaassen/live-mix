@@ -158,8 +158,9 @@ function drawCopies(
   pieces: readonly Piece[],
 ): void {
   const passes = cassettePasses(frame)
+  let places: number[] = []
   for (let copy = 0; copy < passes; copy++) {
-    const places = placed(frame, field, pieces, Math.max(copy, 1), 0)
+    if (copy !== 1) places = placed(frame, field, pieces, Math.max(copy, 1), 0)
     // Wandering adds up as chance does.
     const off = Math.sqrt(copy / passes)
     stroke(

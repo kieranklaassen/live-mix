@@ -113,10 +113,15 @@ export interface Shown {
 }
 
 /** The wave in the gate now, and after it the ones it will be as the light goes. */
-export function wavesOf(eye: Eye, voice: GateVoice, motion: number): Shown[] {
+export function wavesOf(
+  eye: Eye,
+  voice: GateVoice,
+  motion: number,
+  shares: readonly number[] = LATER,
+): Shown[] {
   const cycles = cyclesOf(voice.hz, eye.w)
   const lamp = Math.sqrt(voice.light)
-  return LATER.map((share) => {
+  return shares.map((share) => {
     const light = voice.light * share
     const folds = clamp(voice.folds - motion * (lamp - Math.sqrt(light)), 0, 1)
     const { wave, peak, passes } = gateWave({ ...voice, light, folds }, cycles)
@@ -190,8 +195,8 @@ export function drawEye(
   ctx.fillStyle = colours.ink
   ctx.fill()
   drawRays(frame, eye, voice.folds, o === 1)
-  const waves = wavesOf(eye, voice, motion)
-  const { open } = waves[0]
+  const [now] = wavesOf(eye, voice, motion, LATER.slice(0, 1))
+  const { open } = now
   // Where the lids meet.
   const line = { colour: colours.plate, width: 1, alpha: 0.7 * (1 - dream) }
   trace(ctx, [[eye.x - eye.w, eye.y], [eye.x + eye.w, eye.y]], line) // prettier-ignore
@@ -214,6 +219,7 @@ export function drawEye(
     ctx.fillStyle = colours.accent
     ctx.fill()
     ctx.globalAlpha = 1
+    const waves = [now, ...wavesOf(eye, voice, motion, LATER.slice(1))]
     drawWaves(ctx, eye, waves, voice.folds, colours.ink, 1)
   }
 }

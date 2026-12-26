@@ -126,8 +126,8 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     for (int i = 0; i < frames; ++i) {
       float l, r;
       take_input(i, &l, &r);
-      l = guard(l);
-      r = guard(r);
+      l = kit::within_ceiling(l);
+      r = kit::within_ceiling(r);
       const bool sounding = l != 0.0f || r != 0.0f;
       if (clock_.tick()) control();
       heats();
@@ -204,7 +204,6 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   static constexpr float kGlideSeconds = 0.02f;
   // Longer than the iron takes to let its flux go.
   static constexpr float kHoldSeconds = 2.0f;
-  static constexpr float kCeiling = 16.0f;
   static constexpr uint64_t kHissSeed = 0x6A09E667F3BCC908ull;
   static constexpr float kHissTilt = -4.0f;
   // What the sliding valves of each place are: the fields in the order of
@@ -220,23 +219,12 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   // Where a channel's valves stop, in full scale.
   static constexpr float kRail = 2.4f;
 
-  static float guard(float x) {
-    if (x >= -kCeiling && x <= kCeiling) return x;
-    return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
-  }
   // The most a valve was handed so far, for a reading.
   static float larger(float most, float left, float right, float in) {
     return kit::max(most, in * kit::max(std::fabs(left), std::fabs(right)));
   }
   static float low_hz(int choice) { return choice == 0 ? 30.0f : choice == 1 ? 60.0f : 100.0f; }
   static float air_hz(int choice) { return choice == 0 ? 8000.0f : choice == 1 ? 12000.0f : 16000.0f; }
-
-  // A part's heat: the drive and the share, each as far as the place has it.
-  static kit::Heat part_of(const kit::Heat& all, float part, float drive = 1.0f) {
-    kit::Heat heat = kit::Heat::at(all.in * part * drive);
-    heat.share = heat.in == 0.0f ? 0.0f : all.share * kit::min(part, 1.0f);
-    return heat;
-  }
 
   void apply(int id) {
     using namespace valve_desk;
@@ -427,11 +415,11 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     known_drive_ = drive, known_share_ = share, known_ = at;
     all_ = kit::Heat::at(drive);
     all_.share = all_.in == 0.0f ? 0.0f : share;
-    at_input_ = part_of(all_, at.input, kInputDrive);
-    at_fader_ = part_of(all_, at.strip);
-    at_sum_ = part_of(all_, at.sum);
+    at_input_ = kit::part_of(all_, at.input, kInputDrive);
+    at_fader_ = kit::part_of(all_, at.strip);
+    at_sum_ = kit::part_of(all_, at.sum);
     // A channel has no iron of its own; the sum's is worked harder.
-    at_iron_ = part_of(all_, kit::max(0.0f, 2.0f * at.output - 1.0f), kIronDrive);
+    at_iron_ = kit::part_of(all_, kit::max(0.0f, 2.0f * at.output - 1.0f), kIronDrive);
   }
 
   static constexpr float kSlideMost = 12.0f;

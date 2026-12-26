@@ -2,6 +2,7 @@
 // becomes finger events on the note the layout has there, so the pads go to an
 // instrument the way an MPE controller and a sheet of glass do.
 
+import { type FingerAxis } from '../../devices/Device'
 import { type FingerEvent, nextFinger } from '../fingers'
 import { pushPadBend, type PushPadLayoutOptions, pushPadPitch } from './layout'
 import { type PushEvent } from './PushDevice'
@@ -73,11 +74,7 @@ export class PushFingers {
     return [...before, { type: 'down', finger, note: pitch.note, velocity }]
   }
 
-  private move(
-    pad: Held | undefined,
-    axis: 'bend' | 'press' | 'slide',
-    value: number,
-  ): FingerEvent[] {
+  private move(pad: Held | undefined, axis: FingerAxis, value: number): FingerEvent[] {
     return pad ? [{ type: 'move', finger: pad.finger, axis, value }] : []
   }
 

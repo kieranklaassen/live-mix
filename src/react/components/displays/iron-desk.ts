@@ -45,8 +45,8 @@ import {
   type DisplayView,
   type PlateFace,
 } from '../plate-display'
-import { bandHandles, drawScale, nearestPlace } from './desk-curve'
-import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { bandHandles, deskCurve, drawScale, nearestPlace } from './desk-curve'
+import { deskLayout, drawLamp, drawPlace, drawReading, sane, stripHandle } from './desk-parts'
 import { followRegions, regionsDb } from './desk-regions'
 import {
   IRON_HIGH_HZ,
@@ -262,10 +262,6 @@ function drawTurns(
 
 // --- One frame ---------------------------------------------------------------------------
 
-/** A reading within what it can be, and nothing that is not a number. */
-const sane = (reading: number, low: number, high: number): number =>
-  Number.isFinite(reading) ? clamp(reading, low, high) : 0
-
 function listen(frame: DisplayFrame<IronState>, field: Box): void {
   const { state, dt, powered } = frame
   const signal = powered ? (frame.signal?.input ?? frame.signal?.output) : undefined
@@ -295,12 +291,7 @@ function listen(frame: DisplayFrame<IronState>, field: Box): void {
 }
 
 /** A curve over the field, a point for every second pixel, on past its edges where it goes there. */
-function lineOf(field: Box, db: (hz: number) => number): Point[] {
-  const points: Point[] = []
-  for (let x = 0; x <= field.w; x += 2)
-    points.push([field.x + x, deskY(clamp(db(hzOfX(field.x + x, field)), -60, 30), field)])
-  return points
-}
+const lineOf = (field: Box, db: (hz: number) => number): Point[] => deskCurve(field, db, -60, 30)
 
 function draw(frame: DisplayFrame<IronState>): void {
   const { ctx, colours, state } = frame

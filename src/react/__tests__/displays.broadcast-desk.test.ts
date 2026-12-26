@@ -140,11 +140,15 @@ describe('broadcast-desk: the limit', () => {
     expect(soft.gold).toBe(0)
   })
   it('is never passed by the line, whatever is read', () => {
+    let shown = 0
     for (const turn of [-20, 0, 9])
       for (const stands of [0, 0.1, 3]) {
         const { hill, limit } = drawn({}, { ...STILL, reduction: -4, flux: 1, turn, stands })
-        if (limit !== undefined) expect(limit).toBeLessThanOrEqual(hill + 1)
+        if (limit === undefined) continue
+        shown += 1
+        expect(limit).toBeLessThanOrEqual(hill + 1)
       }
+    expect(shown).toBeGreaterThan(0)
   })
 })
 

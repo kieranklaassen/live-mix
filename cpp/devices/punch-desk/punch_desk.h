@@ -237,7 +237,7 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
   void control() {
     if (blend_.remaining > 0) {
       const float t = blend_.next();
-      for (int s = 0; s < 2; ++s) own_[s] = between(from_[s], to_[s], t);
+      for (int s = 0; s < 2; ++s) own_[s] = kit::between(from_[s], to_[s], t);
       turned_ = true;
     }
     for (int b = 0; b < 3; ++b) {
@@ -267,23 +267,6 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
     turned_ = false;
   }
 
-  static kit::SideTolerance between(const kit::SideTolerance& a, const kit::SideTolerance& b, float t) {
-    kit::SideTolerance out;
-    out.gain = kit::lerp(a.gain, b.gain, t);
-    out.low_corner = kit::lerp(a.low_corner, b.low_corner, t);
-    out.high_corner = kit::lerp(a.high_corner, b.high_corner, t);
-    out.rail = kit::lerp(a.rail, b.rail, t);
-    out.knee = kit::lerp(a.knee, b.knee, t);
-    out.bias = kit::lerp(a.bias, b.bias, t);
-    return out;
-  }
-
-  // A part's heat: its drive, and apart from it the share of what is linear.
-  static kit::Heat heat_at(float drive, float share) {
-    kit::Heat heat = kit::Heat::at(drive);
-    heat.share = heat.in > 0.0f ? kit::min(share, 1.0f) : 0.0f;
-    return heat;
-  }
   // Rails that come nearer: the same size meets more of the bend.
   static kit::Heat nearer(kit::Heat heat, float by) {
     heat.in *= by;
@@ -343,13 +326,13 @@ class PunchDesk : public kit::DeviceBase<punch_desk::kNumParams> {
       // feeds two amplifiers and gives way furthest, the sum's is large.
       depth_ = kit::lerp(1.0f, kit::lerp(0.55f, 1.55f, at.strip), at.sum);
       supply_.rest(kit::lerp(0.075f, kit::lerp(0.18f, 0.12f, at.strip), at.sum));
-      strip_heat_ = heat_at(drive * at.strip, share_ * at.strip);
-      sum_heat_ = heat_at(drive * adding, share_ * at.sum);
+      strip_heat_ = kit::heat_at(drive * at.strip, share_ * at.strip);
+      sum_heat_ = kit::heat_at(drive * adding, share_ * at.sum);
       // What is linear in the iron is there as soon as the iron is: half a low
       // corner would be a dip, not a gentler one.
       const float whole = kit::min(4.0f * kit::min(amount, step_up), 1.0f);
       const float hit = kit::lerp(kChannelIron, 1.0f, 2.0f * at.output - 1.0f);
-      iron_heat_ = heat_at(drive * hit * step_up, whole);
+      iron_heat_ = kit::heat_at(drive * hit * step_up, whole);
       // Nearest to the stick in a channel; a whole mix needs less of it.
       ring_share_ = share_ * whole * kit::lerp(1.2f, 0.6f, 2.0f * at.output - 1.0f);
       for (int s = 0; s < 2; ++s) side_gain_[s] = 1.0f + share_ * (own_[s].gain - 1.0f);

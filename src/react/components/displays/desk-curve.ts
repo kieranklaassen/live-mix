@@ -57,11 +57,19 @@ export const highShelfDb = (hz: number, at: number, db: number, q = Math.SQRT1_2
 export const gripQ = (q: number, db: number, fullDb: number): number =>
   q * (1 - (2 / 3) * (1 - clamp(Math.abs(db) / fullDb, 0, 1)))
 
-/** One curve as points over the field, one for every second pixel; held a little past its edges. */
-export function deskCurve(field: Box, db: (hz: number) => number): Point[] {
+/**
+ * One curve as points over the field, one for every second pixel; held between
+ * `low` and `high` dB, a little past its edges when nothing is said.
+ */
+export function deskCurve(
+  field: Box,
+  db: (hz: number) => number,
+  low = -DESK_DB - 3,
+  high = DESK_DB + 3,
+): Point[] {
   const points: Point[] = []
   for (let x = 0; x <= field.w; x += 2) {
-    const level = clamp(db(hzOfX(field.x + x, field)), -DESK_DB - 3, DESK_DB + 3)
+    const level = clamp(db(hzOfX(field.x + x, field)), low, high)
     points.push([field.x + x, deskY(level, field)])
   }
   return points

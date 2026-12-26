@@ -67,6 +67,20 @@ struct Heat {
   bool none() const { return in == 0.0f; }
 };
 
+// A part's heat: its drive, and apart from it the share of what is linear.
+inline Heat heat_at(float drive, float share) {
+  Heat heat = Heat::at(drive);
+  heat.share = heat.in > 0.0f ? min(share, 1.0f) : 0.0f;
+  return heat;
+}
+
+// A part's heat: the drive and the share, each as far as the place has it.
+inline Heat part_of(const Heat& all, float part, float drive = 1.0f) {
+  Heat heat = Heat::at(all.in * part * drive);
+  heat.share = heat.in == 0.0f ? 0.0f : all.share * min(part, 1.0f);
+  return heat;
+}
+
 // The Amount knob, smoothed with the house's 5 ms. 0 is no desk; 1 is the
 // circuit as its figures describe it; over 1 it is run hotter by that factor
 // (2 is 6 dB more drive at the same level). Between 0 and 1 a second

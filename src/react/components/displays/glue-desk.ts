@@ -43,8 +43,16 @@ import {
   type DisplayView,
   type PlateFace,
 } from '../plate-display'
-import { bandHandles, drawScale } from './desk-curve'
-import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { bandHandles, deskCurve, drawScale } from './desk-curve'
+import {
+  deskLayout,
+  deskY,
+  drawLamp,
+  drawPlace,
+  drawReading,
+  sane,
+  stripHandle,
+} from './desk-parts'
 import { followRegions, regionsAtRest, regionsDb } from './desk-regions'
 import {
   GLUE_HOME_DB,
@@ -211,10 +219,6 @@ function drawHand(frame: DisplayFrame<GlueState>, field: Box, hold: number): voi
 
 // --- One frame ---------------------------------------------------------------------------
 
-/** A reading within what it can be, and nothing that is not a number. */
-const sane = (reading: number, low: number, high: number): number =>
-  Number.isFinite(reading) ? clamp(reading, low, high) : 0
-
 function listen(frame: DisplayFrame<GlueState>, field: Box): void {
   const { state, dt, powered } = frame
   const signal = powered ? (frame.signal?.input ?? frame.signal?.output) : undefined
@@ -237,12 +241,7 @@ function listen(frame: DisplayFrame<GlueState>, field: Box): void {
 }
 
 /** A curve over the field, a point for every second pixel, on past its edges where it goes there. */
-function lineOf(field: Box, db: (hz: number) => number): Point[] {
-  const points: Point[] = []
-  for (let x = 0; x <= field.w; x += 2)
-    points.push([field.x + x, deskY(clamp(db(hzOfX(field.x + x, field)), -60, 40), field)])
-  return points
-}
+const lineOf = (field: Box, db: (hz: number) => number): Point[] => deskCurve(field, db, -60, 40)
 
 function draw(frame: DisplayFrame<GlueState>): void {
   const { ctx, colours, state } = frame

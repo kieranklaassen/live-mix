@@ -67,15 +67,18 @@ describe('cassette-desk: the figures of the device', () => {
       probes.reduce((sum, hz) => sum + 0.002 * tone(hz, n), 0.25 * tone(700, n)),
     )
     const passes = law.cassettePasses(view(all))
+    let compared = 0
     for (const hz of probes) {
       const heard = levelAt(out[0], hz) - 20 * Math.log10(0.002)
       const drawn =
         last.turn +
         law.cassetteWholeDb(view(all), hz, passes, last.dull) +
         balanceDb(hz, law.CASSETTE_REGIONS, last)
-      if (heard > -30)
-        expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(0.8)
+      if (heard <= -30) continue
+      compared += 1
+      expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(0.8)
     }
+    expect(compared).toBeGreaterThan(0)
   })
   it.each<Values>([
     { wow: 1, speed: 0 },

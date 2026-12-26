@@ -43,7 +43,6 @@
 namespace livemix {
 namespace glow_organ {
 
-// The five tabs over one pair of filters, all of whose settings glide.
 class Tabs {
  public:
   static constexpr int kTabs = 5;      // the hands' own

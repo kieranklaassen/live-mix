@@ -103,8 +103,8 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     for (int i = 0; i < frames; ++i) {
       float l, r;
       take_input(i, &l, &r);
-      l = guard(l);
-      r = guard(r);
+      l = kit::within_ceiling(l);
+      r = kit::within_ceiling(r);
       const bool sounding = l != 0.0f || r != 0.0f;
       heats();
       if (clock_.tick()) control(false);
@@ -167,13 +167,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
 
   static constexpr float kHandSeconds = 0.009f;
   static constexpr float kIdleSeconds = 2.0f;  // longer than the iron takes to let its flux go
-  static constexpr float kCeiling = 16.0f;
   static constexpr float kBodyHz = 2200.0f;
-
-  static float guard(float x) {
-    if (x >= -kCeiling && x <= kCeiling) return x;
-    return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
-  }
 
   // The law of a big knob: nothing at the bottom, 12 dB down half way there,
   // as it came in the middle, 9 dB up at the top.
@@ -182,12 +176,6 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     if (place > 0.0f) return std::exp2(place * 1.4948500216800942);
     const double left = 1.0 + place;
     return left > 0.0 ? left * left : 0.0;
-  }
-
-  static kit::Heat part_of(const kit::Heat& all, float part, float drive = 1.0f) {
-    kit::Heat heat = kit::Heat::at(all.in * part * drive);
-    heat.share = heat.in == 0.0f ? 0.0f : all.share * kit::min(part, 1.0f);
-    return heat;
   }
 
   void apply(int id) {
@@ -393,9 +381,9 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     drive_db_ = kit::gain_to_db(drive);
     all_ = kit::Heat::at(drive);
     all_.share = all_.none() ? 0.0f : share;
-    at_fader_ = part_of(all_, 1.0f - at.sum);
-    at_sum_ = part_of(all_, at.sum);
-    at_iron_ = part_of(all_, kit::max(0.0f, 2.0f * at.output - 1.0f));
+    at_fader_ = kit::part_of(all_, 1.0f - at.sum);
+    at_sum_ = kit::part_of(all_, at.sum);
+    at_iron_ = kit::part_of(all_, kit::max(0.0f, 2.0f * at.output - 1.0f));
     at_booth_ = all_.none() ? 0.0f : at.sum * (1.0f - at.strip);
   }
 

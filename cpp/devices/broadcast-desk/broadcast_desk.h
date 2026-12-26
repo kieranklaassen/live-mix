@@ -75,8 +75,8 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     limiter_.init(twice);
     for (kit::Curve& curve : curves_) curve.init(twice);
     side_pole_ = kit::time_to_coeff(1.0f / (kit::kTwoPi * kSideHz), sr);
-    Follow* const quick[] = {&amount_, &gain_, &iron_, &bleed_, &width_, &mix_, &level_};
-    for (Follow* s : quick) s->set_time(kSmoothingSeconds, sr);
+    kit::Follow* const quick[] = {&amount_, &gain_, &iron_, &bleed_, &width_, &mix_, &level_};
+    for (kit::Follow* s : quick) s->set_time(kSmoothingSeconds, sr);
     share_.set_time(0.02f, sr);
     leaks_.set_time(0.02f, sr);
     cut_.set_time(0.01f, sr);
@@ -107,8 +107,8 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     for (int i = 0; i < frames; ++i) {
       float left, right;
       take_input(i, &left, &right);
-      left = sane(left);
-      right = sane(right);
+      left = kit::sane(left);
+      right = kit::sane(right);
       const bool sounding = left != 0.0f || right != 0.0f;
       if (resting_) {
         if (!sounding) {
@@ -175,25 +175,6 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   static constexpr float kShareAt[3] = {0.4f, 0.7f, 1.0f};
   static constexpr float kLeakAt[3] = {0.7f, 0.85f, 1.0f};
 
-  // A knob followed sample by sample through two poles, so it neither starts
-  // nor stops with a corner: a gain that is sent into a bend shows one.
-  struct Follow {
-    kit::Smoother first, last;
-    float value = 0.0f;
-    void set_time(float seconds, float sample_rate) {
-      first.set_time(0.6f * seconds, sample_rate);
-      last.set_time(0.6f * seconds, sample_rate);
-    }
-    void set(float to, bool moving) {
-      first.set(to, moving);
-      if (!moving) last.snap(to), value = to;
-    }
-    float next() {
-      last.set_target(first.next());
-      return value = last.next();
-    }
-    bool settled() const { return first.settled() && last.value == first.target; }
-  };
   // The drive of an iron. It rises as it is told and falls by kFall octaves a
   // second at most. The iron itself takes what stands in its core along when
   // the drive falls, so nothing is thrown out; but what stands there also takes
@@ -214,9 +195,6 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   struct Heats {
     kit::Heat strip, sum;
   };
-
-  // A number a desk can be sent, or silence for a fault upstream.
-  static float sane(float x) { return std::fabs(x) <= 100.0f ? x : 0.0f; }
 
   static kit::StageSpec strip_stage() {
     kit::StageSpec spec = kit::class_a_stage();
@@ -581,7 +559,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   bool on_[kBands] = {};
   kit::Hiss hiss_[2];
 
-  Follow amount_, gain_, width_, mix_, level_, cut_, iron_, bleed_;
+  kit::Follow amount_, gain_, width_, mix_, level_, cut_, iron_, bleed_;
   kit::Smoother slow_[kNumSlow];
   kit::LinearRamp share_, leaks_;
   kit::LinearRamp own_glide_, core_;  // the strip, and which iron: on the control clock

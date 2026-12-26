@@ -25,7 +25,6 @@ import {
   gainToDb,
   ground,
   handle,
-  hzOfX,
   lerp,
   rule,
   trace,
@@ -49,8 +48,16 @@ import {
   heldNow,
   liftDb,
 } from './broadcast-desk-law'
-import { bandHandles, drawScale } from './desk-curve'
-import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { bandHandles, deskCurve, drawScale } from './desk-curve'
+import {
+  deskLayout,
+  deskY,
+  drawLamp,
+  drawPlace,
+  drawReading,
+  sane,
+  stripHandle,
+} from './desk-parts'
 import { followRegions, regionsAtRest, regionsDb, type RegionGains } from './desk-regions'
 
 /** The peak of the sound a desk at rest is drawn for, in dBFS. */
@@ -79,11 +86,19 @@ export function hillDb(
 const restHold = (view: DisplayView, hill: number, limit?: number) =>
   heldAt(view, REST_PEAK_DB + view.value('gain') + hill, limit)
 
+const standingDb = (view: DisplayView): number =>
+  hillDb(view, undefined, regionsAtRest(view, BROADCAST_REGIONS))
+
 /** Where the limit lies at rest, in the field's dB. */
-export function restLimitDb(view: DisplayView, limit?: number, hill = hillDb(view)): number {
+export function restLimitDb(
+  view: DisplayView,
+  limit?: number,
+  hill = hillDb(view),
+  stands = standingDb(view),
+): number {
   const { turn, room } = restHold(view, hill, limit)
   // The balance comes behind the limiter: it moves the line and what stands under it as one.
-  return hillDb(view, undefined, regionsAtRest(view, BROADCAST_REGIONS)) + turn + room
+  return stands + turn + room
 }
 
 // --- What can be dragged ---------------------------------------------------------
@@ -92,7 +107,8 @@ function limitHandle(view: DisplayView): DisplayHandle {
   const { field } = deskLayout(view)
   const spec = view.spec('limit')
   const hill = hillDb(view)
-  const y = (limit: number): number => deskY(restLimitDb(view, limit, hill), field)
+  const stands = standingDb(view)
+  const y = (limit: number): number => deskY(restLimitDb(view, limit, hill, stands), field)
   const at = y(view.value('limit'))
   const seen = clamp(at, field.y, field.y + field.h)
   return {
@@ -158,9 +174,6 @@ interface BroadcastState {
   regions: number[]
 }
 
-const sane = (reading: number, low: number, high: number): number =>
-  Number.isFinite(reading) ? clamp(reading, low, high) : 0
-
 /** What the desk does now, or would do at rest, or something between the two as a sound comes and goes. */
 function listen(frame: DisplayFrame<BroadcastState>, hill: number): void {
   const { state, dt, powered } = frame
@@ -187,12 +200,8 @@ function listen(frame: DisplayFrame<BroadcastState>, hill: number): void {
 }
 
 /** A curve over the field, one point for every second pixel, on past its foot where it falls away. */
-function lineOf(field: Box, db: (hz: number) => number): Point[] {
-  const points: Point[] = []
-  for (let x = 0; x <= field.w; x += 2)
-    points.push([field.x + x, deskY(Math.max(db(hzOfX(field.x + x, field)), -60), field)])
-  return points
-}
+const lineOf = (field: Box, db: (hz: number) => number): Point[] =>
+  deskCurve(field, db, -60, Infinity)
 
 function draw(frame: DisplayFrame<BroadcastState>): void {
   const { ctx, colours, state } = frame

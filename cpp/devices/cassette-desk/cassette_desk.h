@@ -103,8 +103,8 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
     for (int i = 0; i < frames; ++i) {
       float l, r;
       take_input(i, &l, &r);
-      l = guard(l);
-      r = guard(r);
+      l = kit::within_ceiling(l);
+      r = kit::within_ceiling(r);
       const bool sounding = l != 0.0f || r != 0.0f;
       if ((count_ & (kPeriod - 1)) == 0) tick();
       ++count_;
@@ -187,14 +187,9 @@ class CassetteDesk : public kit::DeviceBase<cassette_desk::kNumParams> {
   static constexpr int kPeriod = cassette_desk_dsp::kTick;
   static constexpr float kGlideSeconds = 0.02f;
   static constexpr float kHoldSeconds = 2.0f;
-  static constexpr float kCeiling = 16.0f;
   static constexpr double kRail = 2.0;   // where the small amplifiers are cut off, about
   static constexpr float kGive = 0.24f;  // the supply: 1.5 dB with both sides at 0 dBFS
 
-  static float guard(float x) {
-    if (x >= -kCeiling && x <= kCeiling) return x;
-    return x > kCeiling ? kCeiling : (x < -kCeiling ? -kCeiling : 0.0f);
-  }
   static float mean(kit::Two sides) { return static_cast<float>(0.5 * (sides[0] + sides[1])); }
   int choice(int id) const { return static_cast<int>(param(id) + 0.5f); }
 

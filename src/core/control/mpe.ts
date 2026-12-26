@@ -215,8 +215,9 @@ export class MpeReader {
     if (size > MPE_MOST_MEMBERS) return
     const all = Array.from({ length: 16 }, (_, i) => i + 1)
     const before = all.map((channel) => this.placeOf(channel))
-    const [mine, other] = master === LOWER_MASTER ? ['lower', 'upper'] : ['upper', 'lower']
-    const there = this.guessed ? 0 : this.zoneSizes[other as keyof MpeZones]
+    const [mine, other]: (keyof MpeZones)[] =
+      master === LOWER_MASTER ? ['lower', 'upper'] : ['upper', 'lower']
+    const there = this.guessed ? 0 : this.zoneSizes[other]
     this.guessed = false
     this.zoneSizes = {
       ...this.zoneSizes,

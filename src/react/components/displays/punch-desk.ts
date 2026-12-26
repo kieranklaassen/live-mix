@@ -57,6 +57,7 @@ import {
   drawPlace,
   drawReading,
   stripHandle,
+  height,
 } from './desk-parts'
 import { followRegions, regionsDb } from './desk-regions'
 import {
@@ -211,9 +212,6 @@ function drawBars(frame: DisplayFrame<PunchState>, field: Box): void {
 }
 
 // --- One frame ---------------------------------------------------------------------------
-
-/** A reading that is a height: nothing under zero, and nothing that is not a number. */
-const height = (reading: number): number => (reading > 0 && Number.isFinite(reading) ? reading : 0)
 
 function listen(frame: DisplayFrame<PunchState>): void {
   const { state, dt, powered } = frame

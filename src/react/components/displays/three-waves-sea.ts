@@ -83,16 +83,19 @@ export function threeTrace(
   const middle = RUN_IN + (into.length - RUN_IN) / 2
   // The third bends the others as they go, and the middle of what it does is taken out again.
   let mean = 1
-  const bent = (i: number): number =>
-    2 ** (bends * threeShape(2, set.wave3, turns[2] + ((i - middle) * key * ratios[2]) / FINE))
+  const bent = new Float64Array(bends > 0 ? into.length : 0)
   if (bends > 0) {
     mean = 0
-    for (let i = 0; i < into.length; i += 1) mean += bent(i) / into.length
+    for (let i = 0; i < into.length; i += 1) {
+      bent[i] =
+        2 ** (bends * threeShape(2, set.wave3, turns[2] + ((i - middle) * key * ratios[2]) / FINE))
+      mean += bent[i] / into.length
+    }
   }
   let at = turns[n] - middle * step
   for (let i = 0; i < into.length; i += 1) {
     into[i] = threeShape(n, waves[n], at)
-    at += bends > 0 ? (step * bent(i)) / mean : step
+    at += bends > 0 ? (step * bent[i]) / mean : step
   }
   threeFilter(into, corner / FINE, set.resonance)
 }
