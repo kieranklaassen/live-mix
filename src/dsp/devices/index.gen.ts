@@ -26,6 +26,7 @@ import { BRONZE_VOWELS_DESCRIPTOR, BRONZE_VOWELS_DEVICE } from './bronze-vowels.
 import { BUZZING_BRIDGE_DESCRIPTOR, BUZZING_BRIDGE_DEVICE } from './buzzing-bridge.gen'
 import { CANON_DESCRIPTOR, CANON_DEVICE } from './canon.gen'
 import { CASCADE_DESCRIPTOR, CASCADE_DEVICE } from './cascade.gen'
+import { CASSETTE_DESK_DESCRIPTOR, CASSETTE_DESK_DEVICE } from './cassette-desk.gen'
 import { CHAMBER_STRINGS_DESCRIPTOR, CHAMBER_STRINGS_DEVICE } from './chamber-strings.gen'
 import { CHOIR_DESCRIPTOR, CHOIR_DEVICE } from './choir.gen'
 import { CHORD_CLOCK_DESCRIPTOR, CHORD_CLOCK_DEVICE } from './chord-clock.gen'
@@ -208,6 +209,7 @@ export * from './bronze-vowels.gen'
 export * from './buzzing-bridge.gen'
 export * from './canon.gen'
 export * from './cascade.gen'
+export * from './cassette-desk.gen'
 export * from './chamber-strings.gen'
 export * from './choir.gen'
 export * from './chord-clock.gen'
@@ -392,6 +394,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   BUZZING_BRIDGE_DESCRIPTOR,
   CANON_DESCRIPTOR,
   CASCADE_DESCRIPTOR,
+  CASSETTE_DESK_DESCRIPTOR,
   CHAMBER_STRINGS_DESCRIPTOR,
   CHOIR_DESCRIPTOR,
   CHORD_CLOCK_DESCRIPTOR,
@@ -577,6 +580,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   BUZZING_BRIDGE_DEVICE,
   CANON_DEVICE,
   CASCADE_DEVICE,
+  CASSETTE_DESK_DEVICE,
   CHAMBER_STRINGS_DEVICE,
   CHOIR_DEVICE,
   CHORD_CLOCK_DEVICE,
@@ -769,6 +773,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
+  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-clock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },

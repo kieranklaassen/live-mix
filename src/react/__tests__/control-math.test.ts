@@ -358,6 +358,8 @@ describe('the stock devices', () => {
       'buzzing-bridge.bounces',
       'canon.followers',
       'cascade.repeats',
+      'cassette-desk.bounces',
+      'cassette-desk.strip',
       'chamber-strings.players',
       'chord-clock.ratios',
       'constellation.shuffle',
