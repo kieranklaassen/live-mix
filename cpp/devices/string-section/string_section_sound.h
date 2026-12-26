@@ -68,7 +68,7 @@ inline void StringSection::apply(int id) {
     case kHand: ask_.hand = x; break;
     case kStrokes: ask_.beats = x; break;
     case kTouch: ask_.touch = x; break;
-    case kWidth: stage_.set_width(x); break;
+    case kWidth: stage_.go_to(x, !ramp); break;
     case kRoom:
       room_.set_size(x);
       room_mix_.set(x * (0.7f + 0.5f * x), ramp);
@@ -107,6 +107,7 @@ inline void StringSection::wake() {
 inline void StringSection::control() {
   using namespace string_section;
   deal();
+  stage_.step();
   if (again_) begin_again();
   if (mute_.value != muted_) {
     muted_ = mute_.value;

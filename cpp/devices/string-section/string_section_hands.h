@@ -39,7 +39,7 @@ inline void Player::leans() {
   if (way_kind_ != kEachBow) return;
   plan_.from_db *= 0.3f;
   plan_.opens *= 0.4f;
-  plan_.falls_db = 9.0f + 1.6f * plan_.falls_db;
+  plan_.falls_db = 13.0f + 1.6f * plan_.falls_db;
   bite_ += 0.7f;
 }
 
@@ -111,12 +111,14 @@ inline void Player::begin(const Asked& ask) {
   own_db_ = 1.6f * ask.hand * rng_.gaussian();
   breath_ = plan_.breath + 0.12f * rng_.bipolar();
   own_breath_ = 1.0f + 0.35f * rng_.bipolar();
-  odd_ = 1.0f + 0.24f * ask.hand * rng_.bipolar();
+  odd_ = 1.0f + (way_kind_ == kShort ? 0.6f : 0.24f) * ask.hand * rng_.bipolar();
   beat_long_ = 0.1f;
   beat_left_ = trembles_ ? 0.06f * rng_.uniform() : 0.0f;
   dip_ = 0.0f;
   dip_left_ = 0.0f;
   changing_ = 0.0f;
+  stops_ = 0.0f;
+  if (way_kind_ == kShort && (ring_ > 0.0f || sounding)) stops_ = 0.008f + 0.012f * late_;
   ring_ = 0.0f;
   held_ = 1.0f;
   pull_ = way_kind_ == kPlucked ? 1 : 0;
@@ -180,6 +182,9 @@ inline void Player::join(const Asked& ask, bool turns) {
     dip_back_ *= 1.5f;
   }
   changing_ = 1.0f;
+  // With a new stroke, or a new note under trembling bows, everybody leans in once.
+  if (way_kind_ == kEachBow) accent(3.0f * (0.5f + rng_.uniform()), 0.09f);
+  if (trembles_) accent(5.0f * (0.5f + rng_.uniform()), 0.16f);
   // In a run each note has its own small push of the finger or the arm, never two alike.
   const float runs = clamp((0.24f - plan_.pace) * 14.0f, 0.0f, 1.0f);
   if (runs > 0.0f) {
@@ -389,17 +394,19 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   float draw = 0.0f, lay = 1.0f, bite = 0.0f, catches = 0.0f, least = 0.3f;
   if (way_kind_ == kShort) {
     // The arm gets going, and on a low string the string takes its time as well.
-    const float length = min(0.085f + 6.0f * period + 0.25f * ask.attack, 0.035f + 2.0f * period + 0.33f * plan_.pace) * odd_;
-    const float rise = min((0.044f + 3.0f * period + 0.12f * ask.attack) * (0.7f + 0.3f * lands_) , 0.75f * length);
-    const float t = since_ / length;
-    draw = way_ * 1.5f * smooth_step(since_ / rise) * (1.0f - 0.5f * smooth_step(1.6f * t - 0.6f));
-    lay = t < 0.7f ? 1.0f : clamp((1.0f - t) * 3.3f, 0.0f, 1.0f);
+    const float length = min(0.1f + 6.0f * period + 0.25f * ask.attack, 0.03f + 2.0f * period + 0.3f * plan_.pace) * plan_.length * odd_;
+    const float rise = min((0.08f + 2.0f * period + 0.12f * ask.attack) * touch_ , 0.75f * length);
+    const float t = max(0.0f, since_ - stops_) / length;
+    draw = way_ * 1.5f * smooth_step(max(0.0f, since_ - stops_) / rise) * (1.0f - 0.5f * smooth_step(1.6f * t - 0.6f));
+    // One lifts early and lets it ring, another stays to the end.
+    const float leaves = clamp(0.7f + 0.3f * (lands_ - 1.0f) / max(0.4f * ask.hand, 0.05f), 0.45f, 0.95f);
+    lay = t < leaves ? 1.0f : clamp((1.0f - t) / (1.0f - leaves), 0.0f, 1.0f);
     bite = 0.8f * bite_ * std::exp(-since_ / (0.018f + 1.2f * period));
     least = 0.35f;
     catches = 1.0f;
     if (t >= 1.0f) {
       on_ = false;
-      ring_ = min(0.15f + ask.release, 1.3f * kind.ring / note_hz);
+      ring_ = min(0.6f + ask.release, 1.3f * kind.ring / note_hz);
       speed_ = weight_ = 0.0f;
       return;
     }
@@ -502,7 +509,7 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   const float warm = 0.5f * (v / place_) * kSoftens;
   const float drop = (kCold - kWarm) * (1.0f - 1.0f / (1.0f + warm + warm * warm));
   const float edge = 2.0f * z * v / (place_ * max(drop, 0.02f));
-  const float p = clamp(ask.press + (colour_ < 0.65f ? 0.06f : 0.2f) * (colour_ - 0.65f) + 0.2f * leads_ + 0.1f * loose * leaning_.value + 0.1f * bite - 0.08f * height(), 0.0f, 1.05f) * 0.76f - 0.38f;
+  const float p = clamp(ask.press + (colour_ < 0.65f ? 0.06f : 0.2f) * (colour_ - 0.65f) + 0.2f * leads_ + 0.1f * loose * leaning_.value + (way_kind_ == kShort ? 0.03f : 0.1f) * bite - 0.08f * height(), 0.0f, 1.05f) * 0.76f - 0.38f;
   const float out = knob_ - 0.4f;
   const float middle = 0.15f * std::exp2((out < 0.0f ? 1.6f : 1.35f) * out);
   const float share = min(middle * std::exp2((p < 0.0f ? 4.0f : 4.2f) * p), 0.95f);
@@ -517,7 +524,11 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
   }
   const float grips = (heard_turn_ && since_turn_ > 0.5f * turn_long_ ? std::exp(-(since_turn_ - 0.5f * turn_long_) / 0.035f) : 0.0f) +
                       (way_kind_ == kJoined && since_ < 0.3f ? 1.3f * std::exp(-since_ / 0.04f) * clamp(1.6f - 1.6f * dynamic_, 0.0f, 1.0f) : 0.0f);
-  scratch_ = 0.5f + 1.6f * min(1.0f, loose) * grips + 1.5f * bite + (turning_ ? 0.5f : 0.0f) + (trembles_ ? 0.6f : 0.0f);
+  // Hair and rosin are heard before the string has found its note, and most at the front
+  // of a stroke of its own.
+  const float front = max(0.0f, since_ - stops_);
+  rub_ = way_kind_ == kThrown || way_kind_ == kPlucked ? 0.0f : full * bite_ * kFront[way_kind_] * smooth_step(front / 0.007f) * std::exp(-max(0.0f, front - 0.012f - 1.5f * period) / (0.01f + period));
+  scratch_ = 0.5f + 1.6f * min(1.0f, loose) * grips + (way_kind_ == kShort ? 2.6f : 1.5f) * bite + (turning_ ? 0.5f : 0.0f) + (trembles_ ? 0.6f : 0.0f);
 }
 
 }  // namespace string_section

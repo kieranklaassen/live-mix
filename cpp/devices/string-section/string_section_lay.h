@@ -40,12 +40,13 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   float ring = kind.ring / hz;
   if (plucked) ring *= (group_ == 1 ? 0.52f : (group_ == 2 ? 0.65f : 0.8f)) * held_;
   // A thrown bow leaves the finger where it is: the string rings on until the key is up.
-  if (!on_ && !(way_kind_ == kThrown && !hushed_)) ring = min(ring, 0.15f + ask.release);
+  if (!on_ && !(way_kind_ == kThrown && !hushed_)) ring = min(ring, 0.15f + ask.release + (way_kind_ == kShort ? 0.6f : 0.0f));
   // After a short stroke the bow stays where it stopped, on the string.
-  if (!on_ && way_kind_ == kShort) ring = min(ring, 0.22f + 5.0f / hz);
+  if (!on_ && way_kind_ == kShort) ring = min(ring, (0.17f + 115.0f / hz) * (0.7f + 0.6f * late_));
+  if (on_ && since_ < stops_) ring = min(ring, 0.05f);
   float edge = kind.edge[string_] * (bows ? std::exp2(1.3f * (knob - 0.4f)) : 1.0f);
   // And the soft pad of the finger, as wide as ever, takes the top of it.
-  edge /= std::pow(short_by, 1.6f) * std::exp2(0.05f * max(0.0f, kind.open[string_] - 68.0f));
+  edge /= rests() ? std::pow(short_by, 1.6f) * std::exp2(0.05f * max(0.0f, kind.open[string_] - 68.0f)) : std::pow(short_by, 0.2f);
   // The hair that has stopped on the string, or come off it, leaves the bottom and the
   // wood to ring and takes the top at once.
   if (!on_ && way_kind_ == kShort) edge *= 0.5f;
@@ -87,6 +88,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   const float grain = std::sqrt(rate_ * (1.0f / 48000.0f)) * min(scratch_, 1.5f);
   strings.grain[lane] = 0.07f * grain;
   strings.rough[lane] = 0.05f * grain;
+  strings.rub[lane] = on_ && !plucked ? rub_ : 0.0f;
 
   const float bridge = clamp(place_ * period, 2.0f, 0.5f * period);
   const float nut = clamp(period - bridge - lag_, 2.0f, static_cast<float>(Strings::kLine - 8));
@@ -132,26 +134,27 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   // What of it reaches the wood. A bow near the bridge moves the string's end far
   // more than one over the board, and a player draws it less far there.
   float level = plucked ? 1.0f : std::pow(place_ * 10.0f, 1.2f) * fade_;
-  if (way_kind_ == kShort) level *= 2.1f;
+  if (way_kind_ == kShort) level *= group_ >= 3 ? 1.25f : 1.9f;
   if (way_kind_ == kThrown) level *= 3.4f;
   if (plucked) level *= 1.8f;
   if (slaps_ > 0.0f) level *= 1.0f + 0.4f * slaps_;
   if (ask.harmonics) level *= 1.3f;
-  level *= db_to_gain(kind.loud + even_db_ + 0.6f * clamp(hz_to_midi(hz) - kRounder[group_] - 2.0f, 0.0f, 16.0f)) * std::pow(z, 0.45f);
+  level *= db_to_gain(kind.loud + even_db_ + (rests() ? 0.6f : 0.25f) * clamp(hz_to_midi(hz) - kRounder[group_] - 2.0f, 0.0f, 16.0f)) * std::pow(z, 0.45f);
   gain_ = level;
   const float high_up = max(0.0f, at_ + bend_ - 9.0f);
-  float shelf = 4.0f * (1.0f - height()) + 14.0f * (knob - 0.4f) + 8.0f * (ask.press - 0.5f) + clamp((colour_ < 0.65f ? 1.0f : (way_kind_ == kShort || way_kind_ == kThrown ? -6.0f : 9.0f * (1.0f - 0.8f * height()))) * (colour_ - 0.65f), -24.0f, 6.0f) + tint_ + 3.0f * (2.0f * ask.hand) * leaning_.value + 3.0f * leads_ + 4.0f * (min(arch_, 1.2f) - 0.8f) - 4.0f * changing_ - 0.3f * high_up - (7.0f * smooth_step(3.0f * height()) + min(max(0.0f, hz_to_midi(hz) - kRounder[group_]), 20.0f));
+  float shelf = 4.0f * (1.0f - height()) + 14.0f * (knob - 0.4f) + 8.0f * (ask.press - 0.5f) + clamp((way_kind_ == kShort ? (colour_ < 0.65f ? 1.0f : -16.0f) : way_kind_ == kThrown ? (colour_ < 0.65f ? 1.0f : -6.0f) : 6.0f * smooth_step(2.0f - 4.0f * height()) - 4.0f) * (colour_ - 0.65f), -24.0f, 6.0f) + tint_ + 3.0f * (2.0f * ask.hand) * leaning_.value + 3.0f * leads_ + 4.0f * (min(arch_, 1.2f) - 0.8f) - 4.0f * changing_ - 0.3f * high_up;
+  if (rests()) shelf -= 7.0f * smooth_step(3.0f * height()) + min(1.15f * max(0.0f, hz_to_midi(hz) - kRounder[group_]), 22.0f);
   if (ask.harmonics) shelf -= 23.0f;
-  if (way_kind_ == kEachBow) shelf += 7.5f;
-  if (trembles_) shelf += 7.8f + 3.0f * glass_;  // the light end of the bow
+  if (way_kind_ == kEachBow) shelf += 6.0f;
+  if (trembles_) shelf += 10.0f + 3.0f * glass_;  // the light end of the bow
   // Over the board next to nothing is left but the first few partials; at the bridge
   // everything but the first few.
   const float board = smooth_step((0.3f - knob) * 3.4f);
-  shelf -= 2.0f * board;
-  shelf += (13.0f + 7.0f * flicker_) * glass_;
-  gain_ *= db_to_gain((trembles_ ? -13.0f : -10.0f) * glass_ + 2.0f * board);
-  sharp_ = db_to_gain(clamp(shelf, -34.0f, 26.0f)) - 1.0f;
-  rasp_ = plucked ? 0.5f * slaps_ + thumps_ : (trembles_ ? 0.045f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * min(place_ * 10.0f, 1.1f) * scratch_ * (1.0f + 1.5f * max(0.0f, knob - 0.5f) + (1.0f + 3.0f * flicker_) * glass_ + (trembles_ ? 0.0f : 0.8f) * board + 4.0f * clamp(1.0f - 1.8f * colour_, 0.0f, 1.0f) + 0.8f * clamp(2.5f * (colour_ - 0.65f), 0.0f, 1.0f)) * (ask.harmonics ? 2.2f : 1.0f);
+  shelf += (trembles_ ? 1.0f : 5.0f) * board;
+  shelf += (18.0f + 7.0f * flicker_) * glass_;
+  gain_ *= db_to_gain((trembles_ ? -16.0f : -13.5f) * glass_ + 2.0f * board);
+  sharp_ = db_to_gain(clamp(shelf, -34.0f, 30.0f)) - 1.0f;
+  rasp_ = plucked ? 0.5f * slaps_ + thumps_ : (trembles_ ? 0.045f : 0.035f) * std::sqrt(rate_ * (1.0f / 48000.0f)) * min(place_ * 10.0f, 1.1f) * scratch_ * (1.0f + 1.5f * max(0.0f, knob - 0.5f) + (1.0f + 3.0f * flicker_) * glass_ + (trembles_ ? 0.0f : 0.8f) * board + 4.0f * clamp(1.0f - 1.8f * colour_, 0.0f, 1.0f) + 0.8f * clamp(2.5f * (colour_ - 0.65f), 0.0f, 1.0f)) * (ask.harmonics ? 2.2f : 1.0f) * (rests() ? 1.0f : 3.4f * (1.0f + height()));
   const float quick = still ? 1.0f : 0.35f;
   (*gains)[lane] += (gain_ - (*gains)[lane]) * quick;
   (*sharps)[lane] += (sharp_ - (*sharps)[lane]) * quick;

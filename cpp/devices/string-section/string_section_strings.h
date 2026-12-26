@@ -41,7 +41,7 @@ class Strings {
   Four nut_delay = {100, 100, 100, 100}, nut_step = {}, bridge_delay = {10, 10, 10, 10}, bridge_step = {};
   Four loss_a = {}, loss_gain = {}, stiff_a = {}, edge_a = {};
   Four a = {1, 1, 1, 1}, both = {1, 1, 1, 1}, inverse = {1, 1, 1, 1};  // how easily the string moves; with its twist; and one over it
-  Four twist = {}, springs = {}, warm = {}, extra = {}, heats = {}, cools = {}, grain = {}, rough = {};
+  Four twist = {}, springs = {}, warm = {}, extra = {}, heats = {}, cools = {}, grain = {}, rough = {}, rub = {};
   Four push = {}, push_step = {};
   // A finger that falls: the old length, how much of it is still heard.
   Four old_nut = {100, 100, 100, 100}, fade = {}, fade_step = {};
@@ -78,7 +78,7 @@ class Strings {
       const Four slip = size_of(skin + pull * both);
       ht = (ht + heats * slip) * cools;
       tw += springs * (pull * twist - tw);
-      hiss[i] = noise * slip;
+      hiss[i] = noise * (slip + rub);
       const Four f = (pull + pu) * a;
       put(nut_, at, from_bridge + f);
       put(bridge_, at, from_nut + f);

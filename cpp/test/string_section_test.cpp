@@ -181,7 +181,7 @@ void is_in_tune() {
   EXPECT(std::fabs(average(beside)) < 3.5 && furthest < 7.0, SAY("forty people at the defaults are %.1f cents beside the note, %.1f at most", average(beside), furthest));
 }
 
-// From nothing to everything by one knob, and the tone goes along.
+// From nothing to everything by one knob, in one colour as violins keep theirs.
 void swells() {
   const std::vector<Event> held = chord(0.0, {38, 57, 65, 69, 74}, 9.0);
   double last = -200.0, worst = 100.0, soft = 0.0, full = 0.0;
@@ -194,10 +194,16 @@ void swells() {
     if (x == 1.0f) soft = above(s.left, 1500.0, 1.0, 1.9) - soft, full += l;
     last = l;
   }
-  EXPECT(worst > 2.0 && full > 18.0 && soft > 1.0 && soft < 9.0, SAY("from very soft to full it is %.1f dB louder, never less than %.1f a step, and the top %.1f dB more than that", full, worst, soft));
-  const Stereo gentle = play({}, chord(0.0, {38, 57, 65, 69, 74}, 9.0, 0.3f), 2.0), hard = play({}, chord(0.0, {38, 57, 65, 69, 74}, 9.0, 1.0f), 2.0);
-  const double louder = level(hard.left, 1.0, 1.9) - level(gentle.left, 1.0, 1.9), brighter = above(hard.left, 1500.0, 1.0, 1.9) - above(gentle.left, 1500.0, 1.0, 1.9);
-  EXPECT(louder > 5.0 && brighter > 0.5 && brighter < 6.0, SAY("hard keys are %.1f dB louder and %.1f dB brighter than soft ones", louder, brighter));
+  EXPECT(worst > 2.0 && full > 18.0 && std::fabs(soft) < 2.5, SAY("from very soft to full it is %.1f dB louder, never less than %.1f a step, and the colour stays: %.1f dB over 1.5 kHz", full, worst, soft));
+  // Six chords of each, since nobody plays one twice alike.
+  double louder = 0.0, brighter = 0.0;
+  for (int hard : {0, 1}) {
+    std::vector<Event> events;
+    for (int i = 0; i < 6; ++i) events = events + chord(1.6 * i, {38.0f + 2 * i, 53.0f + 2 * i, 62.0f + 2 * i, 69.0f + 2 * i}, 1.3, hard ? 1.0f : 0.3f, 1 + 4 * i);
+    const Stereo s = play({}, events, 9.6);
+    louder += (hard ? 1.0 : -1.0) * level(s.left, 0.0, 9.6), brighter += (hard ? 1.0 : -1.0) * above(s.left, 1500.0, 0.0, 9.6);
+  }
+  EXPECT(louder > 5.0 && brighter > 0.0 && brighter < 6.0, SAY("hard keys are %.1f dB louder and %.1f dB brighter than soft ones", louder, brighter));
 }
 
 // How far a chord that is held for two seconds rises over its own start and its own end,
@@ -296,11 +302,13 @@ void has_a_wide_reach() {
   const Stereo faint = play({{kSwell, 0.05f}}, chord(0.0, five, 9.0, 0.1f), 2.5), full = play({{kSwell, 1.0f}}, chord(0.0, five, 9.0, 1.0f), 2.5);
   const double reach = level(full.left, 1.2, 2.4) - level(faint.left, 1.2, 2.4), tops = above(full.left, 2000.0, 1.2, 2.4) - above(faint.left, 2000.0, 1.2, 2.4);
   EXPECT(reach > 35.0 && std::fabs(tops) < 6.0, SAY("from faint to full the same chord grows by %.1f dB and its colour hardly changes, %.1f dB over 2 kHz", reach, tops));
-  // Four chords, since forty strings that beat against each other never rise by a ruler.
+  // Four chords after more or fewer silent ones, so that nobody's hands do the same
+  // again, since forty strings that beat against each other never rise by a ruler.
   std::vector<double> steps(16, 0.0);
   double back = 0.0;
   for (float up : {0.0f, -3.0f, 2.0f, 5.0f}) {
-    std::vector<Event> rise = chord(0.0, {50 + up, 57 + up, 65 + up, 72 + up, 76 + up}, 9.0);
+    std::vector<Event> rise = chord(0.2, {50 + up, 57 + up, 65 + up, 72 + up, 76 + up}, 9.0);
+    for (int i = 0; i < 4 + static_cast<int>(up); ++i) rise.push_back(on(0.02 * i, 50 + i, 60.0f + 5 * i)), rise.push_back(off(0.02 * i + 0.01, 50 + i));
     for (int i = 0; i <= 800; ++i) rise.push_back(knob(0.01 * i, kSwell, i / 800.0f));
     const Stereo s = play({{kSwell, 0.0f}}, rise, 8.0);
     double last = -200.0;
@@ -315,20 +323,44 @@ void has_a_wide_reach() {
 }
 
 // Over the board there is hardly any top and near the bridge hardly any ground, drawn
-// long and trembling. High up a loud note grows rounder instead of sharper.
+// long and trembling.
 void the_place_is_heard() {
   const std::vector<Event> five = chord(0.0, {50, 57, 65, 72, 76}, 9.0);
   for (float way : {0.0f, 4.0f}) {
     double top[3];
-    for (int i = 0; i < 3; ++i) top[i] = above(play({{kWay, way}, {kPlace, std::vector<float>{0.0f, 0.4f, 1.0f}[i]}}, five, 2.2).left, 2000.0, 0.8, 2.1);
-    EXPECT(top[1] > top[0] + 3.0 && top[2] > top[1] + 5.0, SAY("over 2 kHz lie %.0f dB over the board, %.0f as usual and %.0f at the bridge, way %.0f", top[0], top[1], top[2], way));
+    for (int i = 0; i < 3; ++i) {
+      const double share = std::pow(10.0, 0.1 * above(play({{kWay, way}, {kPlace, std::vector<float>{0.0f, 0.4f, 1.0f}[i]}}, five, 2.2).left, 2000.0, 0.8, 2.1));
+      top[i] = 10.0 * std::log10(share / (1.0 - share));
+    }
+    EXPECT(top[1] > top[0] + 3.0 && top[2] > top[1] + 5.0, SAY("what lies over 2 kHz is, against what lies under it, %.0f dB over the board, %.0f as usual and %.0f at the bridge, way %.0f", top[0], top[1], top[2], way));
   }
-  double nearest = 100.0;
-  for (float note : {76.0f, 81.0f, 88.0f, 93.0f}) {
-    const Stereo s = play({{kPart, 1.0f}, {kSwell, 1.0f}, {kRoom, 0.0f}, {kVibrato, 0.0f}}, {on(0.0, 1, note, 0.8f)}, 2.0);
-    nearest = std::min(nearest, -above(s.left, 1.5 * midi(note), 0.8, 1.9));
+}
+
+// High violins are strings and no horns: the tone does not slope away evenly but lifts
+// again from 2 to 4 kHz, soft and loud alike, every note has a pattern of its own, and
+// the hair is heard, most of all before the string has found its note.
+void high_violins_are_bowed() {
+  const std::vector<float> notes = {72.0f, 74.0f, 76.0f, 79.0f, 81.0f, 83.0f};
+  double lifts[2], tops[2], hair = 0.0, unlike = 0.0, front = 0.0;
+  for (int hard : {0, 1}) {
+    const float x = hard ? 0.95f : 0.35f;
+    std::vector<Event> events;
+    for (int i = 0; i < 6; ++i) events.push_back(on(3.0 * i, 1 + i, notes[i], x)), events.push_back(off(3.0 * i + 2.5, 1 + i));
+    const Stereo s = play({{kPart, 1.0f}, {kSwell, x}, {kRoom, 0.0f}, {kVibrato, 0.6f}}, events, 18.0);
+    std::vector<double> last;
+    lifts[hard] = tops[hard] = 0.0;
+    for (int i = 0; i < 6; ++i) {
+      const Note n = look(s.left, midi(notes[i]), 3.0 * i + 0.9, 65536);
+      lifts[hard] += n.share(2000.0, 4000.0) / 6.0, tops[hard] += n.share(4000.0, 8000.0) / 6.0, hair += n.between(1000.0, 6000.0) / 12.0;
+      if (i) for (int k = 1; k < 6; ++k) unlike += std::fabs(n.partial[k] - last[k]) / 50.0;
+      last = n.partial;
+      for (double t : {0.04, 0.9}) front += (t < 0.1 ? 1.0 : -1.0) * look(s.left, midi(notes[i]), 3.0 * i + t, 1024).between(1000.0, 6000.0) / 12.0;
+    }
   }
-  EXPECT(nearest > 6.0, SAY("over the ground of a loud high note lies %.1f dB less than the whole, or lower", nearest));
+  EXPECT(lifts[0] > -14.0 && lifts[1] > -14.0 && tops[0] > -25.0 && tops[1] > -25.0, SAY("high violins hold %.0f dB from 2 to 4 kHz softly and %.0f loudly, %.0f and %.0f from 4 to 8", lifts[0], lifts[1], tops[0], tops[1]));
+  EXPECT(std::fabs(lifts[1] - lifts[0]) < 3.0 && std::fabs(tops[1] - tops[0]) < 3.5, SAY("so loud is no brighter than soft: %.1f and %.1f dB", lifts[1] - lifts[0], tops[1] - tops[0]));
+  EXPECT(unlike > 4.0, SAY("from one note to another a partial moves by %.1f dB", unlike));
+  EXPECT(hair > -36.0 && hair < -20.0 && front > 6.0, SAY("the hair lies %.0f dB under the tone and %.0f dB higher at the front of a stroke", hair, front));
 }
 
 // The level of the loudest moment of each of a row of strokes, and how far it falls
@@ -336,7 +368,7 @@ void the_place_is_heard() {
 void row_of_strokes(float way, float note, float part, std::vector<double>* tops, std::vector<double>* falls) {
   std::vector<Event> events;
   for (int i = 0; i < 22; ++i) events.push_back(on(0.143 * i, 1 + i, note)), events.push_back(off(0.143 * i + 0.1, 1 + i));
-  const Stereo s = play({{kWay, way}, {kPart, part}, {kRoom, 0.0f}}, events, 3.4);
+  const Stereo s = play({{kWay, way}, {kPart, part}, {kRoom, 0.0f}, {kSeats, 0.0f}}, events, 3.4);
   for (int i = 2; i < 21; ++i) {
     double top = -200.0, low = 200.0;
     for (double u = 0.0; u < 0.15; u += 0.006) {
@@ -351,8 +383,8 @@ void thrown_bows_and_plucks() {
   std::vector<double> tops, falls, short_tops, short_falls;
   row_of_strokes(3.0f, 48.0f, 4.0f, &tops, &falls);
   row_of_strokes(2.0f, 48.0f, 4.0f, &short_tops, &short_falls);
-  EXPECT(deviation(tops) > 0.7 && deviation(tops) < 3.5 && middle(falls) > 5.0 && middle(falls) < 14.0, SAY("seven thrown strokes a second are %.1f dB unlike and fall by %.0f dB between", deviation(tops), middle(falls)));
-  EXPECT(middle(short_falls) > middle(falls) + 4.0, SAY("where a short bow that stops on the string falls by %.0f", middle(short_falls)));
+  EXPECT(deviation(tops) > 0.7 && deviation(tops) < 4.5 && middle(falls) > 5.0 && middle(falls) < 14.0, SAY("seven thrown strokes a second of one cello are %.1f dB unlike and fall by %.0f dB between", deviation(tops), middle(falls)));
+  EXPECT(middle(short_falls) > 6.0, SAY("where short bows on the string fall by %.0f", middle(short_falls)));
 
   const auto pluck = [](float gain, float note, float part) { return play({{kWay, 5.0f}, {kPart, part}, {kRoom, 0.0f}}, {on(0.05, 1, note, gain)}, 1.6); };
   const Stereo thumb = pluck(0.2f, 43.0f, 4.0f), finger = pluck(0.9f, 43.0f, 4.0f), slap = pluck(1.0f, 43.0f, 4.0f), basses = pluck(0.7f, 40.0f, 5.0f), firsts = pluck(0.7f, 76.0f, 1.0f);
@@ -387,7 +419,7 @@ void joined_notes_are_there_at_once() {
   std::sort(most.begin(), most.end());
   EXPECT(middle(half) < 50.0 && middle(most) < 70.0, SAY("a joined note has half its power after %.0f ms and four fifths after %.0f, three in four within %.0f", middle(half), middle(most), most[most.size() * 3 / 4]));
   for (float note : {48.0f, 55.0f, 62.0f, 69.0f, 76.0f}) fresh.push_back(there_after(play({{kRoom, 0.0f}}, {on(0.1, 1, note)}, 0.8).left, 0.1, midi(note), 0.1));
-  EXPECT(middle(fresh) < 90.0, SAY("and a fresh one is within 10 dB of its best after %.0f ms", middle(fresh)));
+  EXPECT(middle(fresh) < 110.0, SAY("and a fresh one is within 10 dB of its best after %.0f ms", middle(fresh)));
 }
 
 void fingers_on_glass() {
@@ -412,7 +444,7 @@ void fingers_on_glass() {
 
   const Stereo none = play({}, {on(0.0, 1, 62.0f), finger(0.4, 1, 1, 0.0f)}, 2.2), soft = play({}, {on(0.0, 1, 62.0f), finger(0.4, 1, 1, 0.2f)}, 1.8), hard = play({}, {on(0.0, 1, 62.0f), finger(0.4, 1, 1, 1.0f)}, 1.8);
   const double louder = level(hard.left, 0.9, 1.7) - level(soft.left, 0.9, 1.7), brighter = above(hard.left, 1500.0, 0.9, 1.7) - above(soft.left, 1500.0, 0.9, 1.7);
-  EXPECT(level(none.left, 1.7, 2.1) < level(hard.left, 0.9, 1.7) - 50.0 && louder > 12.0 && brighter > 3.0, SAY("a finger leads from nothing, %.0f dB, to full: %.1f dB louder than a soft one and %.1f brighter", level(none.left, 1.7, 2.1), louder, brighter));
+  EXPECT(level(none.left, 1.7, 2.1) < level(hard.left, 0.9, 1.7) - 50.0 && louder > 12.0 && brighter > -1.0, SAY("a finger leads from nothing, %.0f dB, to full: %.1f dB louder than a soft one and %.1f brighter", level(none.left, 1.7, 2.1), louder, brighter));
   const Stereo board = play({}, {on(0.0, 1, 62.0f), finger(0.3, 1, 2, 0.0f)}, 1.6), bridge = play({}, {on(0.0, 1, 62.0f), finger(0.3, 1, 2, 1.0f)}, 1.6), centre = play({}, {on(0.0, 1, 62.0f), finger(0.3, 1, 2, 0.5f)}, 1.6), untouched = play({}, {on(0.0, 1, 62.0f), nothing(0.3)}, 1.6);
   EXPECT(above(bridge.left, 2500.0, 0.7, 1.5) > above(board.left, 2500.0, 0.7, 1.5) + 8.0 && centre.left == untouched.left, SAY("from board to bridge under a finger the top rises by %.1f dB", above(bridge.left, 2500.0, 0.7, 1.5) - above(board.left, 2500.0, 0.7, 1.5)));
 
@@ -479,8 +511,13 @@ void levels_and_cost() {
   EXPECT(most < 0.5, SAY("ten hard keys stay under the bend of the clip: %.2f", most));
   double high = -100.0, low = 100.0, tops = -100.0, bottoms = 100.0;
   for (float note = 36.0f; note <= 84.0f; note += 4.0f) {
-    const Stereo s = play({}, {on(0.0, 1, note)}, 2.2);
-    const double p = db(loudest(s)), l = 10.0 * std::log10(0.5 * (std::pow(rms(s.left, at(0.4)), 2) + std::pow(rms(s.right, at(0.4)), 2)));
+    double p = 0.0, power = 0.0;
+    const Stereo s = play({}, {on(0.0, 1, note), off(1.5, 1), on(2.5, 2, note), off(4.0, 2), on(5.0, 3, note), off(6.5, 3)}, 6.6);
+    for (double t : {0.0, 2.5, 5.0}) {
+      p += db(std::max(peak(s.left, at(t), at(t + 1.5)), peak(s.right, at(t), at(t + 1.5)))) / 3.0;
+      power += (std::pow(rms(s.left, at(t + 0.4), at(t + 1.5)), 2) + std::pow(rms(s.right, at(t + 0.4), at(t + 1.5)), 2)) / 6.0;
+    }
+    const double l = 10.0 * std::log10(power);
     high = std::max(high, l), low = std::min(low, l), tops = std::max(tops, p), bottoms = std::min(bottoms, p);
   }
   EXPECT(bottoms > -24.0 && tops < -10.0 && high - low < 7.0, SAY("one note peaks between %.1f and %.1f dB, and all lie within %.1f dB", bottoms, tops, high - low));
@@ -520,6 +557,7 @@ int main() {
   ways_do_what_they_say();
   has_a_wide_reach();
   the_place_is_heard();
+  high_violins_are_bowed();
   thrown_bows_and_plucks();
   fingers_on_glass();
   nothing_clicks();

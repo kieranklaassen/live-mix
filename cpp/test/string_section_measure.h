@@ -196,6 +196,31 @@ inline double above(const std::vector<float>& x, double hz, double from, double 
   }
   return 10.0 * std::log10(over / all + 1.0e-12);
 }
+// One note of a known pitch: its partials against the first, how much of it lies in a
+// band, and how much of the whole is no partial at all but hair.
+struct Note {
+  std::vector<double> partial, power;
+  double hz, bin, whole = 1.0e-30;
+  double share(double low, double high, bool beside = false) const {
+    double sum = 1.0e-30;
+    for (size_t i = static_cast<size_t>(low / bin); i < static_cast<size_t>(high / bin); ++i) {
+      if (!beside || std::fabs(i * bin / hz - std::round(i * bin / hz)) > 0.3) sum += power[i];
+    }
+    return 10.0 * std::log10(sum / whole);
+  }
+  double between(double low, double high) const { return share(low, high, true) + 4.0; }  // four tenths of the band were looked at
+};
+inline Note look(const std::vector<float>& x, double hz, double from, size_t size) {
+  std::vector<std::complex<double>> bins(size);
+  for (size_t i = 0; i < size; ++i) bins[i] = x[at(from) + i] * (0.5 - 0.5 * std::cos(2.0 * M_PI * i / size));
+  fft(bins);
+  Note n;
+  n.hz = hz, n.bin = kRate / static_cast<double>(size);
+  for (size_t i = 0; i < size / 2; ++i) n.power.push_back(std::norm(bins[i])), n.whole += i * n.bin > 100.0 ? n.power[i] : 0.0;
+  for (int k = 1; k <= 8; ++k) n.partial.push_back(n.share(0.97 * k * hz, 1.03 * k * hz));
+  for (int k = 7; k >= 0; --k) n.partial[k] -= n.partial[0];
+  return n;
+}
 inline double difference(const std::vector<float>& a, const std::vector<float>& b) {
   double most = 0.0;
   for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) most = std::max(most, std::fabs(static_cast<double>(a[i]) - b[i]));

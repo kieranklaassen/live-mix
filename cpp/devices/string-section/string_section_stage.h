@@ -15,11 +15,23 @@ class Stage {
   void init(float rate) {
     rate_ = rate;
     silence();
-    set_width(0.7f);
+    width_ = to_ = 0.7f;
+    set_width(width_);
   }
   void silence() {
     for (int i = 0; i < kRing; ++i) left_[i] = right_[i] = far_left_[i] = far_right_[i] = 0.0f;
     write_ = 0;
+  }
+  // Nobody jumps to another chair: the groups move there within a few hundredths of a second.
+  void go_to(float width, bool at_once) {
+    to_ = width;
+    if (at_once) set_width(width_ = to_);
+  }
+  void step() {
+    if (width_ == to_) return;
+    width_ += 0.12f * (to_ - width_);
+    if (std::fabs(to_ - width_) < 0.002f) width_ = to_;
+    set_width(width_);
   }
   void set_width(float width) {
     for (int g = 0; g < kGroups; ++g) {
@@ -77,7 +89,7 @@ class Stage {
   };
   Seats seats_[kRowsInAll];
   float left_[kRing] = {}, right_[kRing] = {}, far_left_[kRing] = {}, far_right_[kRing] = {};
-  float rate_ = 48000.0f;
+  float rate_ = 48000.0f, width_ = 0.7f, to_ = 0.7f;
   int write_ = 0;
 };
 
