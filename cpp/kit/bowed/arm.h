@@ -1,9 +1,9 @@
 #pragma once
 
-#include "solo_cello_player.h"
+#include "player.h"
 
 namespace livemix {
-namespace solo_cello {
+namespace bowed {
 
 // The right arm on one string. It says at every control step how fast the bow
 // goes and with how many newtons it lies on the string, and it knows how much
@@ -11,7 +11,6 @@ namespace solo_cello {
 class RightArm {
  public:
   static constexpr float kFlutter = 0.8f;
-  static constexpr float kHair = 0.66f;  // metres
   static constexpr float kPush = 8.0f, kListen = 12.0f;  // periods
   static constexpr float kCatch = 0.022f;                // metres a second
   static constexpr float kSlowest = 0.012f;
@@ -23,6 +22,7 @@ class RightArm {
   // the arm takes to get there, `joined` a string crossed to in the same bow.
   void begin(const Asked& ask, int stroke, float way, float strength, float wait, bool joined, Rng& rng) {
     const float hand = ask.hand;
+    hair_long_ = ask.is->hair;
     stroke_ = stroke;
     way_ = way;
     strength_ = strength;
@@ -73,7 +73,7 @@ class RightArm {
     note_ = 0.0f;
     dig_ = 1.0f + 0.9f * hand * rng.bipolar();
     take(ask, join, rng);
-    if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > kHair * (0.36f + 0.5f * hand * rng.bipolar())) {
+    if (stroke_ == kLong && !turning_ && !lifting_ && hair_ > hair_long_ * (0.36f + 0.5f * hand * rng.bipolar())) {
       turn(rng, hand);
       sunk_ *= 0.3f;  // the turn is breath enough
       noise_ = max(noise_, 0.5f);
@@ -127,7 +127,7 @@ class RightArm {
   float speed() const { return speed_; }
   float weight() const { return weight_; }
   float share() const { return share_; }
-  float hair() const { return way_ > 0.0f ? hair_ / kHair : 1.0f - hair_ / kHair; }
+  float hair() const { return way_ > 0.0f ? hair_ / hair_long_ : 1.0f - hair_ / hair_long_; }
   float way() const { return way_; }
   float strength() const { return strength_; }
   // How much harder than usual the key or the finger on it leans in, from -0.7 to 0.3.
@@ -249,8 +249,8 @@ class RightArm {
     // Over the board a player lets the bow float, at the bridge it has to dig in,
     // and softly on a heavy string it is the slow bow that is soft, not the light one.
     const float out = ask.stands - 0.4f;
-    const float heavy = 0.045f * clamp(impedance - 0.7f, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f) * (1.0f + 2.5f * max(0.7f - touch, 0.0f));
-    const float middle = (0.135f + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
+    const float heavy = 0.045f * clamp(impedance - ask.is->heavy_from, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f) * (1.0f + 2.5f * max(0.7f - touch, 0.0f));
+    const float middle = (ask.is->full_bow + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
     share_ = middle * (p < 0.0f ? std::exp2(5.0f * p) : std::exp2(4.2f * p));
     share_ = min(share_, 0.95f);
     // A player who hears the note break up leans in, one who hears it groan lets
@@ -394,7 +394,7 @@ class RightArm {
     }
     *draw = start + (going - start) * up;
     if (since_ >= seconds || start * way_ <= 0.0f) hair_ += (*draw * way_ > 0.0f ? *draw * way_ : 0.0f) * full * dt;
-    if (!turning_ && hair_ > kHair * (0.93f + 0.06f * odd_ - 0.06f) && !lifting_) {
+    if (!turning_ && hair_ > hair_long_ * (0.93f + 0.06f * odd_ - 0.06f) && !lifting_) {
       note_ = 0.15f * (0.4f + ask.pace);  // the note goes on, and grows once more
       noise_ = 0.0f;
       sunk_ = 0.0f;
@@ -457,7 +457,7 @@ class RightArm {
     *draw = way_ * shape * odd_ * speeding(since_ / max(ask.attack, 0.02f)) * 1.15f;
     *lay = 0.95f;
     *least = 0.3f * min(1.0f, since_ / 0.03f);
-    hair_ = kHair * (0.72f + 0.1f * u);
+    hair_ = hair_long_ * (0.72f + 0.1f * u);
   }
 
   void rest() {
@@ -465,6 +465,7 @@ class RightArm {
     speed_ = weight_ = share_ = 0.0f;
   }
 
+  float hair_long_ = 0.66f;  // metres, some two feet
   float note_ = 0.0f;        // seconds since this note began, in whatever bow
   float strength_to_ = 0.7f, sunk_ = 0.0f, dig_ = 1.0f, haste_ = 1.0f, brisk_ = 1.0f, arch_ = 1.0f, leans_ = 0.0f, scratch_ = 1.0f;
   float waver_place_ = 0.0f, waver_to_place_ = 0.0f;
@@ -486,5 +487,5 @@ class RightArm {
   float waver_speed_ = 0.0f, waver_weight_ = 0.0f, waver_to_speed_ = 0.0f, waver_to_weight_ = 0.0f, waver_left_ = 0.0f;
 };
 
-}  // namespace solo_cello
+}  // namespace bowed
 }  // namespace livemix

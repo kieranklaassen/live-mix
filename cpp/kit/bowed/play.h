@@ -1,15 +1,17 @@
 #pragma once
 
-// Solo Cello, keys and strings: which finger goes where. See solo_cello.h.
+// Keys and strings: which finger goes where. See bowed.h.
 
-#include "solo_cello.h"
+#include "bowed.h"
 
 namespace livemix {
+namespace bowed {
 
-inline void SoloCello::note_on(int note_id, float frequency, float gain) {
+template <class Of>
+inline void Bowed<Of>::note_on(int note_id, float frequency, float gain) {
   if (!(frequency > 0.0f) || note_id < 0) return;
   if (!(gain >= 0.0f)) gain = 0.7f;
-  frequency = kit::clamp(frequency, lowest_hz_, 3600.0f);
+  frequency = kit::clamp(frequency, lowest_hz_, Of::kIs.highest_hz);
   gain = kit::clamp(gain, 0.02f, 1.0f);
   note_off(note_id);  // a key that comes twice has been up between
   if (!live_) {
@@ -29,7 +31,7 @@ inline void SoloCello::note_on(int note_id, float frequency, float gain) {
   if (place->id >= 0) note_off(place->id);
   // How the line goes: keys of one chord do not count.
   const float gap = static_cast<float>(now_ - last_on_) / sample_rate();
-  if (gap > kChordSeconds) {
+  if (gap > kGathers) {
     ask_.pace += 0.6f * (kit::clamp(gap, 0.08f, 1.6f) - ask_.pace);
     last_on_ = now_;
     bool held = false;
@@ -47,7 +49,8 @@ inline void SoloCello::note_on(int note_id, float frequency, float gain) {
   place->order = ++order_;
 }
 
-inline void SoloCello::note_off(int note_id) {
+template <class Of>
+inline void Bowed<Of>::note_off(int note_id) {
   if (note_id < 0) return;
   Key* key = find(note_id);
   if (!key) return;
@@ -72,7 +75,8 @@ inline void SoloCello::note_off(int note_id) {
   voices_[v].arm.let_go();
 }
 
-inline void SoloCello::note_finger(int note_id, int axis, float value) {
+template <class Of>
+inline void Bowed<Of>::note_finger(int note_id, int axis, float value) {
   if (!live_ || note_id < 0 || axis < 0 || axis > 2 || std::isnan(value)) return;
   Key* key = find(note_id);
   auto take = [axis, value](Felt& felt) {
@@ -92,24 +96,26 @@ inline void SoloCello::note_finger(int note_id, int axis, float value) {
 }
 
 // A voice under a new key: what the glass has said about that one holds.
-inline void SoloCello::feel(Voice& voice, const Key& key) {
+template <class Of>
+inline void Bowed<Of>::feel(Voice& voice, const Key& key) {
   voice.key = voice.rings = key.id;
   voice.felt = key.felt;
 }
 
-inline float SoloCello::cost(int v, float hz, bool can_take_held) const {
+template <class Of>
+inline float Bowed<Of>::cost(int v, float hz, bool can_take_held) const {
   const Voice& voice = voices_[v];
   const float up = semitones(v, hz);
-  const int chosen = static_cast<int>(param(solo_cello::kString) + 0.5f) - 1;
+  const int chosen = static_cast<int>(param(kString) + 0.5f) - 1;
   float sum = 0.0f;
   if (up < -0.35f) {
     sum += 26.0f - 2.0f * up;  // the string would have to be tuned down for it
   } else if (up < 0.35f) {
     // An open string cannot be rolled: it does for a quick note, not for a slow one.
-    if (v > 0 && sustains()) sum += 32.0f * ask_.vibrato * kit::clamp(ask_.pace * 1.6f - 0.25f, 0.15f, 1.0f);
+    if (v > 0 && sustains()) sum += Of::kIs.open_costs * ask_.vibrato * kit::clamp(ask_.pace * 1.6f - 0.25f, 0.15f, 1.0f);
   } else {
-    const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + 5.0f ? up - hand_at_ - 5.0f : 0.0f);
-    sum += 0.7f * away + kit::max(0.0f, up - 8.0f) * (v == 3 ? 0.1f : 1.1f) + kit::max(0.0f, up - 31.0f) * 4.0f;
+    const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + Of::kIs.spans ? up - hand_at_ - Of::kIs.spans : 0.0f);
+    sum += 0.7f * away + kit::max(0.0f, up - Of::kIs.easy_up) * (v == 3 ? Of::kIs.high_costs_top : Of::kIs.high_costs) + kit::max(0.0f, up - Of::kIs.board_up) * 4.0f;
   }
   // A string that is asked for gets the note, let down when the note lies under it.
   if (v == chosen && up > -15.0f) sum -= 90.0f;
@@ -123,20 +129,20 @@ inline float SoloCello::cost(int v, float hz, bool can_take_held) const {
 
 // Gives every key that has gone down since the last step its string. Keys of one
 // chord are laid over the strings together, as a hand would, and not one by one.
-inline void SoloCello::give_strings() {
-  using namespace solo_cello;
-  Key* waiting[kVoices];
+template <class Of>
+inline void Bowed<Of>::give_strings() {
+  Key* waiting[kStrings];
   int count = 0;
   for (Key& key : keys_) {
     if (key.id < 0 || !key.waiting) continue;
     key.waiting = false;
-    if (count < kVoices) {
+    if (count < kStrings) {
       waiting[count++] = &key;
       continue;
     }
     // Four strings: of more keys the softest stay silent.
     int softest = 0;
-    for (int i = 1; i < kVoices; ++i) {
+    for (int i = 1; i < kStrings; ++i) {
       if (waiting[i]->gain < waiting[softest]->gain) softest = i;
     }
     if (waiting[softest]->gain < key.gain) waiting[softest] = &key;
@@ -148,9 +154,9 @@ inline void SoloCello::give_strings() {
     int key = -1, from = -1;
     float nearest = 1.0e9f;
     for (int i = 0; i < count; ++i) {
-      for (int v = 0; v < kVoices; ++v) {
+      for (int v = 0; v < kStrings; ++v) {
         const Key* held = voices_[v].key >= 0 ? find(voices_[v].key) : nullptr;
-        if (!held || static_cast<float>(now_ - held->born) < kChordSeconds * sample_rate()) continue;
+        if (!held || static_cast<float>(now_ - held->born) < kGathers * sample_rate()) continue;
         const float way = std::fabs(std::log2(waiting[i]->hz / held->hz));
         if (way < nearest) {
           nearest = way;
@@ -167,20 +173,20 @@ inline void SoloCello::give_strings() {
   if (count == 0) return;
 
   // Every way to lay the keys on the strings, and the cheapest of them.
-  int best[kVoices] = {0, 1, 2, 3}, tried[kVoices];
-  float least = 1.0e30f, price[kVoices][kVoices];
+  int best[kStrings] = {0, 1, 2, 3}, tried[kStrings];
+  float least = 1.0e30f, price[kStrings][kStrings];
   int ways = 1;
   for (int i = 0; i < count; ++i) {
-    ways *= kVoices;
-    for (int v = 0; v < kVoices; ++v) price[i][v] = cost(v, waiting[i]->hz, true);
+    ways *= kStrings;
+    for (int v = 0; v < kStrings; ++v) price[i][v] = cost(v, waiting[i]->hz, true);
   }
   for (int way = 0; way < ways; ++way) {
     int rest = way, used = 0;
     float sum = 0.0f;
     bool fits = true;
     for (int i = 0; i < count && fits; ++i) {
-      const int v = rest % kVoices;
-      rest /= kVoices;
+      const int v = rest % kStrings;
+      rest /= kStrings;
       fits = !(used & (1 << v));
       used |= 1 << v;
       tried[i] = v;
@@ -201,7 +207,7 @@ inline void SoloCello::give_strings() {
   // There is one bow: where it goes to other strings it leaves the last ones, and
   // they ring on without it.
   if (stroke() != kPlucked) {
-    for (int v = 0; v < kVoices; ++v) {
+    for (int v = 0; v < kStrings; ++v) {
       if (voices_[v].key < 0 && voices_[v].arm.lifting()) voices_[v].arm.leave(0.03f);
     }
   }
@@ -217,28 +223,30 @@ inline void SoloCello::give_strings() {
 // How many cents a trembling bow takes off the pitch, as measured: more on the
 // heavy strings, under a heavy bow and when it turns quickly. The wave is thrown
 // about at every turn, so there is no hearing it there; the player knows it.
-inline float SoloCello::trembles_flat(float hz) const {
-  const float low = kit::max(0.0f, 50.0f - note_of(hz)), high = kit::max(0.0f, hz - 350.0f);
+template <class Of>
+inline float Bowed<Of>::trembles_flat(float hz) const {
+  const float low = kit::max(0.0f, Of::kIs.trembles_low_note - note_of(hz)), high = kit::max(0.0f, hz - Of::kIs.trembles_high_hz);
   // On the thickest string and high up it is the weight that does it.
   const float heavy = kit::clamp(2.0f * ask_.press - 0.5f, 0.0f, 1.5f);
-  return (16.5f + heavy * (1.0f * low + 0.035f * high)) * (0.6f + 0.75f * ask_.press) * (0.75f + 0.03f * ask_.stroke_rate);
+  return (Of::kIs.trembles + heavy * (Of::kIs.trembles_low * low + Of::kIs.trembles_high * high)) * (0.6f + 0.75f * ask_.press) * (0.75f + 0.03f * ask_.stroke_rate);
 }
 
 // Where on the string the key lies, in semitones; the hand goes there.
-inline float SoloCello::reach(int v, float hz) {
+template <class Of>
+inline float Bowed<Of>::reach(int v, float hz) {
   const float up = semitones(v, hz);
   const bool open = up < 0.35f;
-  voices_[v].open_hz = open ? hz : makes_[v].open_hz;
+  voices_[v].open_hz = open ? hz : Of::kIs.strings[v].open_hz;
   if (open) return 0.0f;
   if (up < hand_at_) hand_at_ = kit::max(up, 1.0f);
-  if (up > hand_at_ + 5.0f) hand_at_ = up - 4.0f;
+  if (up > hand_at_ + Of::kIs.spans) hand_at_ = up - (Of::kIs.spans - 1.0f);
   return up;
 }
 
 // A key of its own on a string of its own.
 // `rolling` says that the hand comes from a note it rolled on.
-inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way, bool rolling) {
-  using namespace solo_cello;
+template <class Of>
+inline void Bowed<Of>::start(int v, Key& key, float wait, bool joined, float way, bool rolling) {
   Voice& voice = voices_[v];
   if (voice.key >= 0) {
     for (Key& old : keys_) {
@@ -253,11 +261,11 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
   voice.left = false;
   const float up = reach(v, key.hz);
   voice.free = false;
-  solo_cello::Roll roll;
-  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), rolling, ask_.hand, hands_);
+  Roll roll;
+  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), rolling, ask_.hand, Of::kIs, hands_);
   voice.hand.place(up, up == 0.0f, 0.13f * ask_.hand * hands_.gaussian(), roll);
   // What a bow usually takes off the pitch is in the finger already.
-  float flat = 10.0f + 0.023f * key.hz - 0.2f * kit::clamp(52.0f - note_of(key.hz), 0.0f, 16.0f);
+  float flat = Of::kIs.flat + Of::kIs.flat_hz * key.hz - Of::kIs.flat_low * kit::clamp(Of::kIs.flat_low_note - note_of(key.hz), 0.0f, 16.0f);
   if (stroke() == kPlucked) flat = 0.0f;
   if (stroke() == kTremolo) flat = trembles_flat(key.hz);
   voice.hand.expect(flat);
@@ -270,15 +278,15 @@ inline void SoloCello::start(int v, Key& key, float wait, bool joined, float way
 
 // The finger that sounds goes to another key, on its string or, where that has
 // no such note, over to another one in the same bow.
-inline void SoloCello::move(int v, Key& key) {
-  using namespace solo_cello;
+template <class Of>
+inline void Bowed<Of>::move(int v, Key& key) {
   Voice& voice = voices_[v];
   const bool sings = static_cast<int>(param(kLeftHand) + 0.5f) == kSings;
   const float up = semitones(v, key.hz);
   const float goes = 12.0f * std::log2(key.hz / kit::max(voice.meant, 1.0f));
   Join join;
   if (sings) {
-    join.draw(ask_.slide, goes, last_far_ > 5.5f || key.gain > voice.arm.strength() + 0.04f, slid_, ask_.hand, hands_);
+    join.draw(ask_.slide, goes, last_far_ > 5.5f || key.gain > voice.arm.strength() + 0.04f, slid_, ask_.hand, Of::kIs, hands_);
   } else {
     join.far = std::fabs(goes);
     join.seconds = 0.016f;
@@ -291,7 +299,7 @@ inline void SoloCello::move(int v, Key& key) {
     // Over more than a fourth another string is nearer, and the old one rings on.
     float least = cost(v, key.hz, true) - 70.0f + (sings && join.far > 5.5f ? 9.0f : 0.0f);
     if (up >= -0.3f && sings && join.far <= 5.5f) least -= 6.0f;
-    for (int other = 0; other < kVoices; ++other) {
+    for (int other = 0; other < kStrings; ++other) {
       if (other == v || voices_[other].key >= 0) continue;
       const float price = cost(other, key.hz, false);
       if (price < least) {
@@ -319,7 +327,7 @@ inline void SoloCello::move(int v, Key& key) {
   feel(voice, key);
   const float there = reach(v, key.hz);
   Roll roll;
-  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), voice.hand.rolling(), ask_.hand, hands_);
+  roll.draw(ask_.tension, ask_.pace, ask_.vibrato_delay, note_of(key.hz), voice.hand.rolling(), ask_.hand, Of::kIs, hands_);
   voice.hand.move(there, there == 0.0f, 0.1f * ask_.hand * hands_.gaussian(), join, roll);
   voice.arm.next(ask_, key.gain, join, hands_);
   newest_ = v;
@@ -330,4 +338,5 @@ inline void SoloCello::move(int v, Key& key) {
   if (voice.felt.pressed) voice.arm.feed(voice.felt.press);
 }
 
+}  // namespace bowed
 }  // namespace livemix

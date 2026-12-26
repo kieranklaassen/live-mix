@@ -1,11 +1,11 @@
 #pragma once
 
-#include "solo_cello_body.h"
-#include "solo_cello_phrase.h"
-#include "solo_cello_string.h"
+#include "body.h"
+#include "phrase.h"
+#include "string.h"
 
 namespace livemix {
-namespace solo_cello {
+namespace bowed {
 
 enum Stroke { kLong = 0, kShort, kThrown, kTremolo, kPlucked };
 
@@ -16,6 +16,7 @@ inline float smooth_step(float x) {
 
 // What the knobs ask of both hands, worked out once a control step.
 struct Asked {
+  const Instrument* is = nullptr;
   float press = 0.5f, place = 0.4f, touch = 0.6f, attack = 0.09f, release = 0.4f, swell = 0.35f;
   float speed = 0.14f;         // metres a second at a middling touch
   float among = 1.0f;          // what is left of it when more strings lie under the bow
@@ -104,16 +105,16 @@ struct Join {
 
   // `slide` is the knob, `eager` whether this note asks for a slide: a louder
   // key, or one after a leap. `just` says that the last join was a slide.
-  void draw(float slide, float semitones, bool eager, bool just, float hand, Rng& rng) {
+  void draw(float slide, float semitones, bool eager, bool just, float hand, const Instrument& is, Rng& rng) {
     far = semitones < 0.0f ? -semitones : semitones;
     const float loose = min(hand * 3.3333f, 2.0f);  // one at the usual setting
     const bool leap = far > 5.5f;
     const float chance = (leap ? slide * slide * std::sqrt(slide) : slide * std::sqrt(slide)) * (eager ? 1.7f : 0.75f);
     sings = rng.uniform() < max(chance, (slide - 0.9f) * 10.0f) && (!just || slide > 0.85f);
     if (sings) {
-      seconds = (0.1f + 0.12f * rng.uniform() + 0.012f * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
+      seconds = (is.slide_least + is.slide_more * rng.uniform() + is.slide_far * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
-      const float usual = far < 1.5f ? 0.08f : (far < 5.5f ? 0.024f : 0.012f);
+      const float usual = far < 1.5f ? is.way_near : (far < 5.5f ? is.way_step : is.way_leap);
       seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)), 0.006f, 0.12f);
     }
     wait = 0.006f + 0.01f * rng.uniform() * loose;
@@ -230,7 +231,7 @@ class LeftHand {
       }
       // A hand is never quite where a clean wave would have it.
       wander_ += (rng.bipolar() - wander_) * min(1.0f, dt * 30.0f);
-      const float width = 0.54f * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm);
+      const float width = ask.is->roll * ask.vibrato * rolled_ * width_ * (1.0f + depth_drift_) * (0.62f + 0.3f * strength) * (0.76f + 0.4f * warm);
       const float sway = SineTable::lookup(turn_);
       // Quicker up than down, and a little more of it under the note than over.
       const float roll = sway + 0.12f * SineTable::lookup(2.0f * turn_);
@@ -278,5 +279,5 @@ class LeftHand {
   bool fall_ = false, falls_ = false, open_ = true;
 };
 
-}  // namespace solo_cello
+}  // namespace bowed
 }  // namespace livemix

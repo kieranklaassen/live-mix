@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../../kit/kit.h"
+#include "../kit.h"
 
 namespace livemix {
-namespace solo_cello {
+namespace bowed {
 
 using namespace kit;
 
@@ -48,6 +48,7 @@ class BowedString {
     float edge_stopped;
     float tone;         // dB: the foot of the bridge it stands over moves low or high better
     float dull;         // dB of its edge lost for each semitone high up
+    float round;        // where its edge begins, in Hz: the thicker, the lower
   };
 
   void reset(const Make& make, float rate) {
@@ -311,5 +312,5 @@ class BowedString {
   bool snapping_ = false;
 };
 
-}  // namespace solo_cello
+}  // namespace bowed
 }  // namespace livemix
