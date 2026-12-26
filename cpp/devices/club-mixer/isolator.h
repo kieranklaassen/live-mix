@@ -346,6 +346,8 @@ class Sweep {
   static float high_pass_hz(float turned) { return 20.0f * std::exp2(7.97f * turned); }     // to 5000
 
   bool lamp_out() const { return lamp_ == 0.0; }
+  // What the lamp adds to the damping now.
+  float damped() const { return static_cast<float>(kLamp * (lamp_ < 16.0 ? lamp_ : 16.0)); }
 
  private:
   // How far the knob has to be out of the middle for the filter to be whole.

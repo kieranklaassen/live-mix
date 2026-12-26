@@ -74,6 +74,8 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     for (int c = 0; c < 2; ++c) hiss_[c].init(sr, kHissSeed + static_cast<uint64_t>(c));
     hissing_ = false;
     booth_cut_ = booth_step_ = 0.0f;
+    loudest_ = most_bent_ = bent_ = 0.0f;
+    bent_fall_ = std::exp(-1.0f / (0.12f * ticks));
     known_drive_ = -1.0f;
     idle_.reset(sr, kIdleSeconds);
     for (int id = 0; id < kNumParams; ++id) apply(id);
@@ -136,11 +138,17 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
 
   // In dB, 0 at rest. 0: how far the sound is held back in all, by the part
   // that is held most and by the booth. 1, 2, 3: the lows, the middle and the
-  // highs by themselves, for the display.
+  // highs by themselves, for the display. 4: what the whole is turned by,
+  // up for the drive and down for the booth. 5: how far the lows ring up.
+  // 6: what the lamp adds to the damping of the sweep. 7, no dB: the share of
+  // the wave the transistors bend away, at its most a moment ago.
   float meter(int index) const {
-    if (idle_.asleep() || index < 0 || index > 3) return 0.0f;
-    if (index > 0) return amplifiers_.held(index - 1);
-    return booth_.held() + kit::max(amplifiers_.held(0), kit::max(amplifiers_.held(1), amplifiers_.held(2)));
+    if (idle_.asleep() || index < 0 || index > 7) return 0.0f;
+    if (index == 0) return booth_.held() + kit::max(amplifiers_.held(0), kit::max(amplifiers_.held(1), amplifiers_.held(2)));
+    if (index <= 3) return amplifiers_.held(index - 1);
+    if (index == 4) return kit::gain_to_db(back_ * (1.0f - booth_cut_));
+    if (index == 5) return all_.none() ? 0.0f : all_.share * amplifiers_.drawn();
+    return index == 6 ? sweep_.damped() : bent_;
   }
 
  private:
@@ -237,6 +245,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     floor_.reset();
     bleed_.reset();
     iron_.reset();
+    loudest_ = most_bent_ = bent_ = 0.0f;
     for (kit::Hiss& side : hiss_) side.reset();
     resting_ = true;
   }
@@ -253,8 +262,18 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
     clock_.counter = (clock_.counter + frames) % period_;
   }
 
+  // How much was bent away since the last tick of the loudest a moment ago,
+  // for a reading.
+  void remember_bend() {
+    const float share = loudest_ > 1.0e-3f ? most_bent_ / loudest_ : 0.0f;
+    bent_ = share > bent_ ? share : settle_to_zero(bent_ * bent_fall_);
+    loudest_ = settle_to_zero(loudest_ * bent_fall_);
+    most_bent_ = 0.0f;
+  }
+
   // Each tick: the hands, what the amplifiers hold, and the filters from both.
   void control(bool now) {
+    remember_bend();
     bool moving = now;
     for (club_mixer_dsp::Hand& hand : hand_) {
       if (hand.settled()) continue;
@@ -371,8 +390,11 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
         a += low_a;
         b += low_b;
       }
-      *left += a - was_a;
-      *right += b - was_b;
+      const float bent_a = a - was_a, bent_b = b - was_b;
+      loudest_ = kit::max(loudest_, kit::max(std::fabs(was_a), std::fabs(was_b)));
+      most_bent_ = kit::max(most_bent_, kit::max(std::fabs(bent_a), std::fabs(bent_b)));
+      *left += bent_a;
+      *right += bent_b;
     }
     iron_.process(left, right, at_iron_);
     club_mixer_dsp::output_rail(left, all_);
@@ -391,6 +413,7 @@ class ClubMixer : public kit::DeviceBase<club_mixer::kNumParams> {
   kit::PlaceParts known_ = {};
   float known_drive_ = -1.0f, known_share_ = -1.0f, drive_db_ = 0.0f, at_booth_ = 0.0f, give_ = 0.0f;
   float gain_[club_mixer_dsp::Amplifiers::kParts] = {1.0f, 1.0f, 1.0f};
+  float loudest_ = 0.0f, most_bent_ = 0.0f, bent_ = 0.0f, bent_fall_ = 0.99f;  // for a reading
   float booth_cut_ = 0.0f, booth_step_ = 0.0f, back_ = 1.0f, back_step_ = 0.0f;
   kit::Heat all_, at_fader_, at_sum_, at_iron_;
 

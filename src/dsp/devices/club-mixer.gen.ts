@@ -182,6 +182,10 @@ export const CLUB_MIXER_METERS = {
   lowsHeld: { id: 1, name: 'Lows held', unit: 'dB', display: true },
   middleHeld: { id: 2, name: 'Middle held', unit: 'dB', display: true },
   highsHeld: { id: 3, name: 'Highs held', unit: 'dB', display: true },
+  turn: { id: 4, name: 'Whole turned', unit: 'dB', display: true },
+  swell: { id: 5, name: 'Lows swell', unit: 'dB', display: true },
+  damped: { id: 6, name: 'Sweep damped', unit: '', display: true },
+  bent: { id: 7, name: 'Bent away', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const CLUB_MIXER_DEVICE = defineWasmDevice({
