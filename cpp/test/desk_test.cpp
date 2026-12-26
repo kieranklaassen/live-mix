@@ -5,6 +5,7 @@
 
 #include "../kit/kit.h"
 #include "../kit/desk.h"
+#include "../kit/regions.h"
 #include "support/test_kit.h"
 
 using namespace livemix;
@@ -261,6 +262,7 @@ void test_stage_in_time() {
 }
 
 #include "desk_test_parts.h"
+#include "desk_test_regions.h"
 
 }  // namespace
 
@@ -273,6 +275,9 @@ int main() {
   test_iron_memory();
   test_equaliser();
   test_equaliser_glide();
+  test_regions();
+  test_what_a_hand_takes();
+  test_character();
   test_twice_and_places();
   test_strips();
   test_bleed_and_sum();

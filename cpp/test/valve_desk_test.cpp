@@ -3,6 +3,7 @@
 // does, and that nothing in it clicks, drifts or runs away.
 
 #include "../devices/valve-desk/valve_desk.h"
+#include "desk_test_whole.h"
 #include "support/test_kit.h"
 #include "valve_desk_test_sound.h"
 
@@ -579,6 +580,31 @@ void test_cost() {
   }
 }
 
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<ValveDesk, valve_desk_dsp::Breath> whole(desk, "valve-desk", kPlace, kGain, 3);
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(kStrip, kHiss, 1.0f);
+  // Breath: what is soft comes up and what is loud sinks, a group most of all.
+  for (int place = 0; place < 3; ++place) {
+    const double soft = whole.turned(place, 700.0f, -36.0f), loud = whole.turned(place, 700.0f, 0.0f);
+    say("place %d breathes: a soft tone %+.2f dB, a loud one %+.2f", place, soft, loud);
+    EXPECT(soft - loud > (place == 1 ? 6.0 : 2.0) && soft - loud < 11.0, label);
+    const double hiss = whole.turned(place, 700.0f, -90.0f), home = whole.turned(place, 700.0f, -13.0f);
+    say("and what is next to nothing is not brought up: %+.2f dB, %+.2f in the middle of the curve", hiss, home);
+    EXPECT(std::fabs(hiss - home) < 0.6, label);
+  }
+  // It sinks at once and comes back in a third of a second and more.
+  // Taken at the sum: a group rounds a front by as much as it is late.
+  const auto [front, later] = whole.step(2, 700.0f, 0.0f, 1.5f);
+  say("a loud tone over a soft one: %+.2f dB at once, %+.2f when it has stood", front, later);
+  EXPECT(front > later + 0.5, label);
+  const double wider = whole.wider(2, 2000.0f);
+  say("the sum has what tells the sides apart %.2f dB over what they share", wider);
+  EXPECT(wider > 1.5 && wider < 3.5, label);
+}
+
 }  // namespace
 
 int main() {
@@ -589,7 +615,10 @@ int main() {
   spec.max_peak = 32.0f;  // Output goes up to 12 dB, the make-up to 7, and both equalisers stand open
   check_effect(desk, spec, 48000.0f);
   for (const auto test : {test_flat, test_none, test_smooth, test_warmth, test_softening, test_stroke, test_supply, test_fullness, test_places, test_level, test_lows, test_air,
-                          test_strips, test_hiss, test_clicks, test_turned_down, test_blocks_and_sleep, test_sleep_lets_go, test_rates, test_bad_input, test_cost})
+                          test_strips, test_hiss, test_clicks, test_turned_down, test_blocks_and_sleep, test_sleep_lets_go, test_rates, test_bad_input})
+    test();
+  circuit_alone = false;
+  for (const auto test : {test_none, test_hiss, test_clicks, test_turned_down, test_blocks_and_sleep, test_rates, test_bad_input, test_the_whole_desk, test_cost})
     test();
   report_cost("valve-desk", 2.0f, kRate, [&] {
     start({});

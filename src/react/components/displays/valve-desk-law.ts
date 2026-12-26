@@ -7,6 +7,7 @@
 import { clamp, dbToGain, gainToDb, lerp } from '../display-kit'
 import { type DisplayView } from '../plate-display'
 import { bellDb, highShelfDb } from './desk-curve'
+import { type DeskRegions } from './desk-regions'
 
 // --- The device's numbers ------------------------------------------------------
 
@@ -29,8 +30,8 @@ const MUSIC = 0.22
 const GLOW_WARMS = 2.2
 const GLOW_ROUNDS = 1.2
 /** `Lean::feedback` and `Lean::edge` of a channel, a group and the sum. */
-const FEEDBACK = [0.9, 0.75, 1.1] as const
-const EDGE = [1.1, 1.4, 0.8] as const
+const FEEDBACK = [0.7, 0.6, 0.8] as const
+const EDGE = [0.4, 0.45, 0.25] as const
 
 export const valveChoice = (view: DisplayView, name: string, places: readonly number[]): number =>
   places[clamp(Math.round(view.value(name)), 0, places.length - 1)]
@@ -52,7 +53,7 @@ export function valveLowsDb(hz: number, boostDb: number, cutDb: number, at: numb
   return gainToDb((LOSS * Math.hypot(1 + boost[0], boost[1])) / whole)
 }
 
-/** The air: a hill as broad as Air Width has it, or, turned down, a slope half down an octave lower. */
+/** The air: a hill as broad as Air width has it, or, turned down, a slope half down an octave lower. */
 export function valveAirDb(hz: number, db: number, at: number, wide: number): number {
   return db < 0 ? highShelfDb(hz, 0.5 * at, db, 0.5) : bellDb(hz, at, db, 1.8 * 2 ** (-2.6 * wide))
 }
@@ -111,3 +112,15 @@ export function valveBent(lean: number): number {
 /** How bright the valves glow, 0..1: the knob, and none where there is no desk. */
 export const valveWarmth = (view: DisplayView): number =>
   Math.min(view.value('amount'), 1) * lerp(0.45, 1, view.value('glow'))
+
+// --- The balance of the whole ----------------------------------------------------------
+
+/** `Breath`: where its regions part, and `kPlaces` at rest. */
+export const VALVE_REGIONS: DeskRegions = {
+  corners: [90, 480, 4500],
+  rest: [
+    [-1.5, 2.6, 0.6, 0.2],
+    [1.2, 1, 0, 2.1],
+    [-0.5, 1, 0.1, 2],
+  ],
+}

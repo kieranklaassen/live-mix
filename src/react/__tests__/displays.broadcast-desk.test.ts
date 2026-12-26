@@ -11,12 +11,15 @@ import { fft } from '../../dsp/__tests__/render-support'
 import { PLAIN_COLOURS } from '../components/display-kit'
 import { BROADCAST_DESK_FACES, restLimitDb } from '../components/displays/broadcast-desk'
 import {
+  BROADCAST_REGIONS,
   broadcastCurveDb,
   broadcastLift,
   heldAt,
   liftDb,
 } from '../components/displays/broadcast-desk-law'
 import { deskLayout, deskY } from '../components/displays/desk-parts'
+import { regionsAtRest, regionsDb } from '../components/displays/desk-regions'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const RATE = 48000
@@ -25,8 +28,19 @@ const { display } = BROADCAST_DESK_FACES['broadcast-desk']
 const params = BROADCAST_DESK_PARAMS
 type Values = Partial<Record<keyof typeof params, number>>
 const view = (values: Values) => viewOf(display, params, { values })
-const METERS = ['reduction', 'lean', 'flux', 'turn', 'stands'] as const
+const METERS = [
+  'reduction',
+  'lean',
+  'flux',
+  'turn',
+  'stands',
+  'deepBy',
+  'thickBy',
+  'middleBy',
+  'topBy',
+] as const
 type Readings = Record<(typeof METERS)[number], number>
+const STILL = Object.fromEntries(METERS.map((name) => [name, 0])) as Readings
 const { field } = deskLayout(view({}))
 
 /** The left side of the device on a sound, and its readings at the end. */
@@ -73,7 +87,10 @@ describe('broadcast-desk: the curve', () => {
   it('is lifted in the lows by the iron', async () => {
     const values = { place: 2, lean: 0, limit: 0 }
     const [low, middle] = await Promise.all(
-      [45, 1000].map(async (hz) => peakDb((await played(values, 1.5, tone(hz, -24))).out)),
+      [45, 1000].map(async (hz) => {
+        const { out, meters } = await played(values, 1.5, tone(hz, -24))
+        return peakDb(out) - balanceDb(hz, BROADCAST_REGIONS, meters)
+      }),
     )
     const lift = broadcastLift(view(values), 0)
     expect(low - middle).toBeCloseTo(liftDb(45, lift) - liftDb(1000, lift), 0)
@@ -90,9 +107,15 @@ describe('broadcast-desk: the limit', () => {
     const own = { ...values, lean: 0, iron: 0 }
     const { out, meters } = await played(own, 3, tone(1000, -12))
     const { turn, room } = heldAt(view(own), -12 + (values.gain ?? 0))
-    expect(Math.abs(peakDb(out) + 12 - turn), `${peakDb(out) + 12} drawn ${turn}`).toBeLessThan(0.7)
+    const held = peakDb(out) + 12 - balanceDb(1000, BROADCAST_REGIONS, meters)
+    expect(Math.abs(held - turn), `${held} drawn ${turn}`).toBeLessThan(0.7)
     expect(Math.abs(meters.turn - turn)).toBeLessThan(0.7)
-    expect(restLimitDb(view(own))).toBeCloseTo(turn + room, 5)
+    // With no band turned the limit lies over the highest place of the balance.
+    const gains = regionsAtRest(view(own), BROADCAST_REGIONS)
+    const heights = Array.from({ length: 400 }, (_, i) =>
+      regionsDb(20 * 1000 ** (i / 399), BROADCAST_REGIONS, gains),
+    )
+    expect(restLimitDb(view(own))).toBeCloseTo(turn + room + Math.max(...heights), 1)
   })
 
   const drawn = (values: Values, meters: Readings) => {
@@ -119,7 +142,7 @@ describe('broadcast-desk: the limit', () => {
   it('is never passed by the line, whatever is read', () => {
     for (const turn of [-20, 0, 9])
       for (const stands of [0, 0.1, 3]) {
-        const { hill, limit } = drawn({}, { reduction: -4, lean: 0, flux: 1, turn, stands })
+        const { hill, limit } = drawn({}, { ...STILL, reduction: -4, flux: 1, turn, stands })
         if (limit !== undefined) expect(limit).toBeLessThanOrEqual(hill + 1)
       }
   })

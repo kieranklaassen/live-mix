@@ -14,7 +14,7 @@ export const IRON_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'iron-desk',
         preset: 'Bass that holds',
-        params: { gain: 14, low: 9, middle: 6, high: -8, iron: 0.85, output: -3 },
+        params: { gain: 14, low: 14, middle: 5, high: -12, iron: 0.95, output: -3.5 },
       },
       { deviceId: 'stereo-detune', preset: 'Top only', params: { mix: 0.4 } },
     ],
@@ -37,7 +37,7 @@ export const IRON_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'A guitar pushed until its middle steps forward, through a cabinet that turns slowly in front of it; Gain sets how it leans in.',
     effects: [
-      { deviceId: 'iron-desk', preset: 'Guitar up front', params: { gain: 14, output: -1 } },
+      { deviceId: 'iron-desk', preset: 'Guitar up front', params: { gain: 14, output: -2.5 } },
       { deviceId: 'rotary', preset: 'Chorale', params: { mix: 0.45 } },
     ],
   },
@@ -74,14 +74,14 @@ export const IRON_DESK_CHAINS: readonly FactoryChain[] = [
         deviceId: 'iron-desk',
         preset: 'Thick sum',
         params: {
-          gain: 12,
+          gain: 13,
           amount: 1.5,
-          low: 6,
-          middle: -5,
+          low: 13,
+          middle: -11,
           middleAt: 0,
-          high: -6,
+          high: -9,
           iron: 0.9,
-          output: 1.5,
+          output: 4,
         },
       },
       { deviceId: 'ambient-limiter', preset: 'Margin' },

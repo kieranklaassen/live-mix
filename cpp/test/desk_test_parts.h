@@ -223,6 +223,14 @@ void test_equaliser() {
   cut.high_cut(15000.0f);
   EXPECT_NEAR(cut.db_at(15000.0f), -3.01, 0.05, "a high cut is 3 dB down at its corner");
   EXPECT_NEAR(cut.db_at(20000.0f), -10.0 * std::log10(1.0 + std::pow(20.0 / 15.0, 4.0)), 0.8, "and keeps its slope over 15 kHz at 48");
+  for (const float hz : {16000.0f, 17000.0f, 18200.0f, 19500.0f}) {
+    kit::Curve near_top;
+    near_top.init(44100.0f);
+    near_top.high_cut(hz);
+    double worst = 0.0;
+    for (float f = 100.0f; f < 12500.0f; f *= 1.05f) worst = std::max(worst, std::fabs(near_top.db_at(f) + 10.0 * std::log10(1.0 + std::pow(f / hz, 4.0))));
+    EXPECT(worst < 0.2, "a high cut close to half the rate leaves what is under it as the circuit does");
+  }
   cut.high_cut(1000.0f, 20.0f);
   EXPECT_NEAR(cut.db_at(1000.0f), 26.0, 0.1, "a singing corner stands as high as its q");
   EXPECT_NEAR(kit::bell_q(3.0f, 12.0f, 12.0f, 1.0f), 3.0, 1.0e-6, "a bell is narrowest at full gain");

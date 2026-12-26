@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "../devices/broadcast-desk/broadcast_desk.h"
+#include "desk_test_whole.h"
 #include "support/test_kit.h"
 
 using namespace livemix;
@@ -21,8 +22,14 @@ char label[240];
 
 using Knobs = std::initializer_list<std::pair<int, float>>;
 
+// Most tests measure the circuit by itself; what the desk does to the balance on
+// top of that is measured in desk_test_whole.h, and what has to hold for all of
+// it is run a second time with this off.
+bool circuit_alone = true;
+
 void start(const Knobs& knobs, float rate = kRate) {
   device.init(rate);
+  if (circuit_alone) device.circuit_alone();
   for (const auto& knob : knobs) device.set_param(knob.first, knob.second);
 }
 Stereo through(const Knobs& knobs, const std::vector<float>& left, const std::vector<float>& right,
@@ -101,31 +108,38 @@ void test_none_is_a_wire() {
   EXPECT(same, "with no mix it is the input, in step");
   // Mixed half and half nothing combs.
   for (float hz : {100.0f, 1000.0f, 9000.0f, 15000.0f})
-    EXPECT_NEAR(gain_at({{p::kMix, 0.5f}}, hz), 0.0, 0.4, "half a mix is in step with the sound as it came");
+    EXPECT_NEAR(gain_at({{p::kMix, 0.5f}}, hz), 0.0, circuit_alone ? 0.4 : 0.8, "half a mix is in step with the sound as it came");
 }
 
 // --- iron ----------------------------------------------------------------------------------------
 
 void test_iron() {
-  // The third harmonic doubles with each octave down; the middle stays clean.
-  const Knobs iron = {{p::kLimit, 0.0f}, {p::kLean, 0.0f}};
-  const double low = third(iron, 31.5f, -6.0f), octave = third(iron, 63.0f, -6.0f), two = third(iron, 126.0f, -6.0f);
-  const double middle = third(iron, 1000.0f, -6.0f);
-  std::printf("  iron: third harmonic at -6 dBFS %.2f %% at 31.5 Hz, %.2f at 63, %.2f at 126, %.3f at 1 kHz\n", low,
-              octave, two, middle);
-  EXPECT_NEAR(low, 0.8, 0.3, "about 1 % third harmonic at 31.5 Hz near the top of its range");
-  EXPECT_NEAR(low / octave, 1.7, 0.45, "an octave down makes about twice the third harmonic");
-  EXPECT_NEAR(octave / two, 1.8, 0.45, "and another octave the same");
+  // As it is built the iron is of the best: a note near the top of its range
+  // is hardly bent, however low it is.
+  const Knobs built = {{p::kLimit, 0.0f}, {p::kLean, 0.0f}};
+  EXPECT(third(built, 31.5f, -6.0f) < 0.1 && third(built, 63.0f, -6.0f) < 0.1, "half way the iron leaves a low note whole");
+  // A smaller one follows the law of a core: while it has room, the third
+  // harmonic doubles with each octave down, and the middle stays clean.
+  const Knobs iron = {{p::kIron, 0.75f}, {p::kLimit, 0.0f}, {p::kLean, 0.0f}};
+  const double low = third(iron, 55.0f, -20.0f), octave = third(iron, 110.0f, -20.0f), two = third(iron, 220.0f, -20.0f);
+  const double middle = third(iron, 1000.0f, -20.0f);
+  std::printf("  iron: at 0.75, third harmonic at -20 dBFS %.2f %% at 55 Hz, %.2f at 110, %.2f at 220, %.3f at 1 kHz; at 110 Hz %.3f at -32\n", low,
+              octave, two, middle, third(iron, 110.0f, -32.0f));
+  EXPECT_NEAR(low / octave, 1.9, 0.45, "an octave down makes about twice the third harmonic");
+  EXPECT_NEAR(octave / two, 1.9, 0.45, "and another octave the same");
   EXPECT(low > 8.0 * middle, "low notes bend and the middle stays clean");
-  EXPECT_NEAR(octave / third(iron, 63.0f, -18.0f), 4.0, 1.3, "12 dB down it is a quarter: the law of the core");
-  // The knob: from nothing to thick, and the note keeps its weight on the way.
-  double last = -1.0;
+  EXPECT_NEAR(octave / third(iron, 110.0f, -32.0f), 4.0, 1.3, "12 dB down it is a quarter: the law of the core");
+  // The knob: weight first and then a bend, up to a thick one, and the note
+  // keeps its weight on the way.
+  double last = 0.0, lifted = -1.0;
   for (float at : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
     const std::vector<float> note = through({{p::kIron, at}, {p::kLimit, 0.0f}}, sine(60.0f, 1.0f, kRate, amp(-10.0f)));
     const double now = std::hypot(harmonic(note, 60.0, 3), harmonic(note, 60.0, 5), harmonic(note, 60.0, 7));
-    std::printf("  iron %.2f: %.2f %% odd harmonics of 60 Hz at -10 dBFS\n", at, now);
-    EXPECT(now > 1.5 * last, "each quarter of Iron makes more odd harmonics of a bass note");
-    last = now;
+    const double lift = gain_at({{p::kIron, at}}, 45.0f, -24.0f);
+    std::printf("  iron %.2f: 45 Hz lifted by %.2f dB, %.2f %% odd harmonics of 60 Hz at -10 dBFS\n", at, lift, now);
+    EXPECT(lift > lifted + 0.08, "each quarter of Iron lifts the lows more");
+    EXPECT(at > 0.5f ? now > 5.0 * last : now < 0.05, "and from half way on bends a bass note more");
+    last = now, lifted = lift;
   }
   EXPECT(third({{p::kIron, 0.0f}}, 60.0f, -10.0f) < 0.03, "without iron there is none");
   EXPECT(last > 8.0, "at the end it is a thick one");
@@ -601,6 +615,38 @@ void test_cost() {
   }
 }
 
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<BroadcastDesk, broadcast::Even> whole(device, "broadcast-desk", p::kPlace, p::kGain, 5);
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(p::kStrip, p::kHiss, -40.0f);
+  // Even: a region that comes forward leans back, and the others do not move.
+  std::vector<float> both = sine(3000.0f, 3.0f, kRate, 0.15f);
+  const std::vector<float> note = sine(55.0f, 3.0f, kRate, 1.0f);
+  for (size_t i = 0; i < both.size(); ++i) both[i] += (i < 2 * static_cast<size_t>(kRate) ? 0.04f : 0.4f) * note[i];
+  const Stereo with = whole.through({both, both}, 1, true), without = whole.through({both, both}, 1, false);
+  const auto turned = [&](float hz, float from) {
+    const size_t i = static_cast<size_t>(from * kRate), to = i + 9600;
+    return db(tone_level(with.left, hz, kRate, i, to) / tone_level(without.left, hz, kRate, i, to));
+  };
+  const double low = turned(55.0f, 2.1f) - turned(55.0f, 1.7f), high = turned(3000.0f, 2.1f) - turned(3000.0f, 1.7f);
+  std::snprintf(label, sizeof label, "a low that stands out in a group leans back by %.2f dB and what lies over it by %.2f", -low, -high);
+  EXPECT(low < high - 0.4 && low > -3.5 && std::fabs(high) < 0.5, label);
+  // At rest it is the straightest of the desks.
+  for (int place = 0; place < 3; ++place) {
+    for (const float hz : {45.0f, 260.0f, 1500.0f, 9000.0f}) {
+      const double is = whole.turned(place, hz, -18.0f, false, 5.0f);
+      std::snprintf(label, sizeof label, "place %d at rest: %+.2f dB at %g Hz", place, is, hz);
+      EXPECT(std::fabs(is) < 2.4, label);
+    }
+  }
+  // It opens the sum over firm lows.
+  const double lows = whole.wider(2, 45.0f), highs = whole.wider(2, 6000.0f);
+  std::snprintf(label, sizeof label, "the sum has what tells the sides apart %+.2f dB over what they share, in the lows %+.2f", highs, lows);
+  EXPECT(highs > 0.8 && highs < 2.0 && std::fabs(lows) < 0.3, label);
+}
+
 }  // namespace
 
 #include "broadcast_desk_test_home.h"
@@ -615,8 +661,10 @@ int main() {
 
   for (auto* test : {test_none_is_a_wire, test_home, test_iron, test_equaliser, test_leak, test_lean, test_limiter,
                      test_places_and_strips, test_hiss_and_width, test_signature, test_moves, test_full_core, test_readings, test_faults,
-                     test_sleep, test_smooth, test_cost}) {
+                     test_sleep, test_smooth}) {
     test();
   }
+  circuit_alone = false;
+  for (auto* test : {test_none_is_a_wire, test_moves, test_full_core, test_faults, test_sleep, test_the_whole_desk, test_cost}) test();
   return finish("broadcast-desk");
 }

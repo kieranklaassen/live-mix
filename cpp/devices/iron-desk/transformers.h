@@ -41,7 +41,7 @@ class OutputIron {
   static constexpr float kBestFlux = 0.33f;
   static constexpr float kBloomHz = 130.0f;   // under it the feedback goes missing
   static constexpr float kWarm = 0.02f;     // what it never brings back: 0.2 dB
-  static constexpr float kBloom = 0.66f;    // the most of it: 4.4 dB
+  static constexpr float kBloom = 0.52f;    // the most of it: 3.6 dB
   static constexpr float kHalf = 0.158f;    // the flux at which half of that is there
   static constexpr float kSwell = 0.045f, kHold = 0.4f;  // seconds to come and to go
   static constexpr int kEvery = 32;          // samples between two looks at the winding

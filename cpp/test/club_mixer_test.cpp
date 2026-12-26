@@ -5,6 +5,7 @@
 #include "../devices/club-mixer/club_mixer.h"
 #include "club_mixer_test_play.h"
 #include "club_mixer_test_sound.h"
+#include "desk_test_whole.h"
 #include "support/test_kit.h"
 
 using namespace livemix;
@@ -336,7 +337,11 @@ void test_blocks_and_sleep() {
   render(desk, 2.6f, kRate);
   const Stereo asleep = render(desk, 0.5f, kRate);
   EXPECT(peak(asleep.left) == 0.0 && peak(asleep.right) == 0.0, "2.6 s after the sound the output is exactly zero");
-  for (int i = -1; i < 9; ++i) EXPECT(desk.meter(i) == 0.0f, "asleep the meters rest");
+  for (int i = -1; i < 8; ++i) EXPECT(desk.meter(i) == 0.0f, "asleep the meters rest");
+  // The balance stands where the next sound will find it.
+  const auto& rest = club_mixer_dsp::Crowd::kPlaces[2];
+  const float at_rest[4] = {rest.lows, rest.low_middle, rest.middle, rest.highs};
+  for (int i = 0; i < 4; ++i) EXPECT(std::fabs(desk.meter(8 + i) - (circuit_alone ? 0.0f : at_rest[i])) < 0.02f, "and so does the balance of the sum");
 }
 
 void test_rates() {
@@ -382,6 +387,25 @@ void test_cost() {
   }
 }
 
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<ClubMixer, club_mixer_dsp::Crowd> whole(desk, "club-mixer", kPlace, kGain, 8);
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(kStrip, kHiss, 1.0f);
+  // A crowd: lows and top stand up and the middle steps back between them.
+  const double low = whole.turned(2, 40.0f, -18.0f), middle = whole.turned(2, 1200.0f, -18.0f), top = whole.turned(2, 12000.0f, -18.0f);
+  say("the sum has %+.2f dB at 40 Hz, %+.2f at 1.2 kHz and %+.2f at 12 kHz", low, middle, top);
+  EXPECT(low - middle > 1.2 && top - middle > 1.2, label);
+  const double mono = whole.wider(2, 40.0f);
+  say("its lows are nearly the same on both sides: %+.2f dB of what tells them apart", mono);
+  EXPECT(mono < -2.5, label);
+  // And it packs: a group presses what is loud and lets go before the next kick.
+  const double soft = whole.turned(1, 700.0f, -30.0f), loud = whole.turned(1, 700.0f, 0.0f);
+  say("a group has a soft tone at %+.2f dB and a loud one at %+.2f", soft, loud);
+  EXPECT(soft - loud > 3.0 && soft - loud < 8.0, label);
+}
+
 }  // namespace
 
 int main() {
@@ -414,6 +438,16 @@ int main() {
   test_blocks_and_sleep();
   test_rates();
   test_bad_input();
+
+  circuit_alone = false;
+  test_none();
+  test_clicks();
+  test_hands();
+  test_hiss();
+  test_blocks_and_sleep();
+  test_rates();
+  test_bad_input();
+  test_the_whole_desk();
   test_cost();
   return finish("club-mixer");
 }

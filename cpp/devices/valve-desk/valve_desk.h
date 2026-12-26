@@ -55,6 +55,7 @@
 
 #include "../../kit/kit.h"
 #include "../../kit/desk.h"
+#include "breath.h"
 #include "glow.h"
 #include "params.gen.h"
 #include "passive_lows.h"
@@ -68,6 +69,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
 
   void init(float sample_rate) {
     using namespace valve_desk;
+    using valve_desk_dsp::Breath;
     init_base(sample_rate, kParamMin, kParamMax, kParamDefault);
     const float sr = this->sample_rate();
     const float twice = 2.0f * sr;
@@ -91,6 +93,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     air_on_ = hissing_ = false;
     sliding_.init(twice);
     supply_.init(sr);
+    breath_.init(sr, Breath::kLowsHz, Breath::kMiddleHz, Breath::kHighsHz);
     tolerance_ = kit::strip_tolerance(static_cast<int>(kParamDefault[kStrip]));
     hiss_db_ = -120.0f;
     own_hiss(true);
@@ -166,6 +169,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
       most *= 1.0f / kRail;
       lean_ = most > lean_ ? most : settle_to_zero(lean_ * level_fall_);
 
+      breath_.process(&l, &r, all_.share, all_.in);
       const float output = output_.next() * (1.0f + all_.share * lift_.next());
       l *= output * (1.0f + all_.share * own_gain_[0].next());
       r *= output * (1.0f + all_.share * own_gain_[1].next());
@@ -185,11 +189,15 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   // near the lows came to the rail of a valve a moment ago (1 is there; it
   // bends from the first volt on). All are 0 at rest.
   float meter(int index) const {
+    if (index >= 3) return breath_.turned(index - 3);
     if (idle_.asleep()) return 0.0f;
     if (index == 0) return -kit::gain_to_db(kit::min(sliding_.gain(0), sliding_.gain(1)));
     if (index == 1) return -kit::gain_to_db(supply_.gain());
     return index == 2 ? lean_ : 0.0f;
   }
+
+  // For the harness: the circuit by itself, with the balance it is given left alone.
+  void circuit_alone() { breath_.hold_still(); }
 
  private:
   static constexpr int kControlPeriod = 32;
@@ -202,10 +210,10 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   // What the sliding valves of each place are: the fields in the order of
   // valve_desk_dsp::Lean.
   using Lean = valve_desk_dsp::Lean;
-  static constexpr Lean kChannel = {0.0025, 0.011, 1.0, 1.0, 1.0, 0.9, 1.1, 0.35, 0.0};
-  static constexpr Lean kGroup = {0.005, 0.008, 0.3, 1.8, 1.7, 0.75, 1.4, 0.6, 0.0};
+  static constexpr Lean kChannel = {0.0025, 0.011, 1.0, 1.0, 1.0, 0.7, 0.4, 0.35, 0.0};
+  static constexpr Lean kGroup = {0.005, 0.008, 0.3, 1.8, 1.7, 0.6, 0.45, 0.6, 0.0};
   static constexpr double kGlowWarms = 2.2, kGlowRounds = 1.2;
-  static constexpr Lean kSum = {0.006, 0.008, 0.6, 1.9, 2.2, 1.1, 0.8, 0.2, 1.0};
+  static constexpr Lean kSum = {0.006, 0.008, 0.6, 1.9, 2.2, 0.8, 0.25, 0.2, 1.0};
   // The input valve has more room than the others: it is the one the gain
   // stands in front of.
   static constexpr float kInputDrive = 0.7f;
@@ -235,6 +243,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     switch (id) {
       case kPlace:
         places_.set(static_cast<int>(param(kPlace) + 0.5f), primed());
+        breath_.set_place(static_cast<int>(param(kPlace) + 0.5f));
         where_.set(param(kPlace) > 1.5f ? 1.0f : (param(kPlace) > 0.5f ? 0.5f : 0.0f), primed());
         break;
       case kStrip:
@@ -316,6 +325,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
     for (kit::Curve& curve : air_curve_) curve.snap();
     turned_ = true;
     known_drive_ = -1.0f;
+    breath_.reset();
     clock_.reset(kControlPeriod);
   }
 
@@ -447,6 +457,7 @@ class ValveDesk : public kit::DeviceBase<valve_desk::kNumParams> {
   kit::Section air_of_;
   valve_desk_dsp::SlidingValve sliding_;
   valve_desk_dsp::Supply supply_;
+  kit::Character<valve_desk_dsp::Breath> breath_;
   kit::StripTolerance tolerance_;
   kit::Hiss hiss_[2];
   uint64_t hiss_of_ = 0;

@@ -41,6 +41,7 @@ import {
 } from '../plate-display'
 import {
   BASS_HZ,
+  BROADCAST_REGIONS,
   TREBLE_HZ,
   broadcastCurveDb,
   broadcastLift,
@@ -50,6 +51,7 @@ import {
 } from './broadcast-desk-law'
 import { bandHandles, drawScale } from './desk-curve'
 import { deskLayout, deskY, drawLamp, drawPlace, drawReading, stripHandle } from './desk-parts'
+import { followRegions, regionsAtRest, regionsDb, type RegionGains } from './desk-regions'
 
 /** The peak of the sound a desk at rest is drawn for, in dBFS. */
 export const REST_PEAK_DB = -12
@@ -57,10 +59,19 @@ export const REST_PEAK_DB = -12
 const AIR = 5
 
 /** The highest hill of the curve, in dB, with what the iron gives the lows: that is what comes to the limiter. */
-export function hillDb(view: DisplayView, lift = broadcastLift(view, 0)): number {
+export function hillDb(
+  view: DisplayView,
+  lift = broadcastLift(view, 0),
+  gains?: RegionGains,
+): number {
   let top = -Infinity
   for (let hz = 20; hz < 20001; hz *= 1.12)
-    top = Math.max(top, broadcastCurveDb(view, hz) + liftDb(hz, lift))
+    top = Math.max(
+      top,
+      broadcastCurveDb(view, hz) +
+        liftDb(hz, lift) +
+        (gains ? regionsDb(hz, BROADCAST_REGIONS, gains) : 0),
+    )
   return top
 }
 
@@ -71,7 +82,8 @@ const restHold = (view: DisplayView, hill: number, limit?: number) =>
 /** Where the limit lies at rest, in the field's dB. */
 export function restLimitDb(view: DisplayView, limit?: number, hill = hillDb(view)): number {
   const { turn, room } = restHold(view, hill, limit)
-  return hill + turn + room
+  // The balance comes behind the limiter: it moves the line and what stands under it as one.
+  return hillDb(view, undefined, regionsAtRest(view, BROADCAST_REGIONS)) + turn + room
 }
 
 // --- What can be dragged ---------------------------------------------------------
@@ -143,6 +155,7 @@ interface BroadcastState {
   flux: number
   stood: number
   level: number
+  regions: number[]
 }
 
 const sane = (reading: number, low: number, high: number): number =>
@@ -193,8 +206,16 @@ function draw(frame: DisplayFrame<BroadcastState>): void {
 
   const lift = broadcastLift(frame, state.stood)
   const set = lineOf(field, (hz) => broadcastCurveDb(frame, hz))
-  const now = lineOf(field, (hz) => broadcastCurveDb(frame, hz) + liftDb(hz, lift) + state.turn)
-  const limitY = deskY(hillDb(frame, lift) + state.turn + state.room, field)
+  const gains = followRegions(state.regions, frame, BROADCAST_REGIONS)
+  const now = lineOf(
+    field,
+    (hz) =>
+      broadcastCurveDb(frame, hz) +
+      liftDb(hz, lift) +
+      regionsDb(hz, BROADCAST_REGIONS, gains) +
+      state.turn,
+  )
+  const limitY = deskY(hillDb(frame, lift, gains) + state.turn + state.room, field)
 
   const sky: Box = { x: 0, y: field.y - 1, w: frame.width, h: field.h + 3 }
   clipped(ctx, sky, () => {
@@ -255,11 +276,11 @@ export const BROADCAST_DESK_FACES: Readonly<Record<'broadcast-desk', PlateFace>>
       ],
       live: { meters: true, signal: true },
       info: 'The curve of the equaliser under the limit. The limit comes down as the sound grows; when it touches, the heavy line gives way and what is held back stands out over it. Drag the bands, the limit at the right or the strip at the foot.',
-      init: () => ({ awake: 0, turn: 0, room: 0, flux: 0, stood: 0, level: 0 }),
+      init: () => ({ awake: 0, turn: 0, room: 0, flux: 0, stood: 0, level: 0, regions: [] }),
       draw,
       handles: broadcastHandles,
     }),
     face: ['gain', 'limit', 'iron', 'lean'],
-    labels: { presenceAt: 'Pres at' },
+    labels: { presenceAt: 'Centre' },
   },
 }

@@ -43,6 +43,30 @@
       "name": "Hiss let through",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "deepBy",
+      "name": "Deep lows turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "thickBy",
+      "name": "Low middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "middleBy",
+      "name": "Middle turned",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "topBy",
+      "name": "Highs turned",
+      "unit": "dB",
+      "display": true
     }
   ],
   "params": [
@@ -177,7 +201,8 @@
       "low": -6,
       "high": 4,
       "breathing": 0.55,
-      "wow": 0.2
+      "wow": 0.2,
+      "output": -0.5
     },
     "Crunch with no tape": {
       "tape": 2,
@@ -192,7 +217,7 @@
       "speed": 0,
       "low": 2,
       "high": 3,
-      "output": -3
+      "output": -4
     },
     "Drums on cassette": {
       "place": 1,
@@ -206,7 +231,8 @@
       "bounces": 4,
       "wear": 0.35,
       "hiss": 0.25,
-      "wow": 0.35
+      "wow": 0.35,
+      "output": -0.5
     },
     "Seasick keys": {
       "speed": 0,
@@ -225,7 +251,8 @@
       "hiss": 1,
       "breathing": 0.75,
       "gain": 5,
-      "strip": 3
+      "strip": 3,
+      "output": -1
     },
     "Open and steady": {
       "gain": -4,
@@ -256,8 +283,7 @@
       "low": -10,
       "high": 7,
       "wow": 0.2,
-      "breathing": 0.05,
-      "output": 1
+      "breathing": 0.05
     },
     "Pads that sway": {
       "speed": 0,
@@ -267,7 +293,8 @@
       "low": 5,
       "high": 8,
       "wear": 0.4,
-      "breathing": 0.5
+      "breathing": 0.5,
+      "output": -0.5
     },
     "Desk and no tape": {
       "place": 2,

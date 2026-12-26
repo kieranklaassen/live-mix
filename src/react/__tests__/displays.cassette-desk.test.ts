@@ -10,6 +10,7 @@ import { CASSETTE_DESK_FACES } from '../components/displays/cassette-desk'
 import * as law from '../components/displays/cassette-desk-law'
 import { swing } from '../components/displays/cassette-desk-tape'
 import { deskLayout } from '../components/displays/desk-parts'
+import { balanceDb } from './desk-balance'
 import { drawnPaths, runDisplay, testSignal, viewOf } from './display-harness'
 
 const [RATE, BLOCK] = [48000, 128]
@@ -68,7 +69,10 @@ describe('cassette-desk: the figures of the device', () => {
     const passes = law.cassettePasses(view(all))
     for (const hz of probes) {
       const heard = levelAt(out[0], hz) - 20 * Math.log10(0.002)
-      const drawn = last.turn + law.cassetteWholeDb(view(all), hz, passes, last.dull)
+      const drawn =
+        last.turn +
+        law.cassetteWholeDb(view(all), hz, passes, last.dull) +
+        balanceDb(hz, law.CASSETTE_REGIONS, last)
       if (heard > -30)
         expect(Math.abs(heard - drawn), `${hz} Hz: ${heard} drawn ${drawn}`).toBeLessThan(0.8)
     }

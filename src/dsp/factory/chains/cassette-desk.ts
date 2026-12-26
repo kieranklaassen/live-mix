@@ -11,8 +11,12 @@ export const CASSETTE_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'A voice on one of four tracks, thin below and near, its breath coming up between the words, in a small dark spring; Breathing sets how far.',
     effects: [
-      { deviceId: 'cassette-desk', preset: 'Voice on track two', params: { output: -0.5 } },
-      { deviceId: 'spring-reverb', preset: 'Hint of spring', params: { mix: 0.12 } },
+      {
+        deviceId: 'cassette-desk',
+        preset: 'Voice on track two',
+        params: { low: -9, high: 3, breathing: 0.9, output: -1.5 },
+      },
+      { deviceId: 'spring-reverb', preset: 'Dark amp spring', params: { mix: 0.22 } },
     ],
   },
   {
@@ -25,7 +29,7 @@ export const CASSETTE_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'cassette-desk',
         preset: 'Copied four times',
-        params: { speed: 0, hiss: 0, output: 1.5 },
+        params: { speed: 0, hiss: 0, low: 10, high: -9, wear: 0.6, output: 0 },
       },
       { deviceId: 'chorus', preset: 'Faint air' },
     ],
@@ -37,7 +41,11 @@ export const CASSETTE_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'Keys from a player that needs a new belt, bending slowly while they cross from side to side; Wow sets how far they bend.',
     effects: [
-      { deviceId: 'cassette-desk', preset: 'Seasick keys', params: { wow: 0.75 } },
+      {
+        deviceId: 'cassette-desk',
+        preset: 'Seasick keys',
+        params: { wow: 0.75, low: -7, high: 7, breathing: 0.6 },
+      },
       { deviceId: 'tremolo', preset: 'Slow pan', params: { depth: 0.4 } },
     ],
   },
@@ -73,7 +81,7 @@ export const CASSETTE_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'cassette-desk',
         preset: 'A mix on cassette',
-        params: { gain: 11, wow: 0.12, low: 3, output: -1.5 },
+        params: { gain: 15, wow: 0.12, low: 7, high: -3, breathing: 0.4, output: -2.5 },
       },
       { deviceId: 'ambient-limiter', preset: 'Margin' },
     ],

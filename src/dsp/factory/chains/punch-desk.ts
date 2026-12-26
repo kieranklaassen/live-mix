@@ -22,7 +22,11 @@ export const PUNCH_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'The stick is brought out on a channel of the desk and comes back once, dull and quiet; Middle sets how hard it cracks.',
     effects: [
-      { deviceId: 'punch-desk', preset: 'Snare crack', params: { output: -2 } },
+      {
+        deviceId: 'punch-desk',
+        preset: 'Snare crack',
+        params: { middle: 10, low: 3, output: -1.5 },
+      },
       { deviceId: 'tape-echo', preset: 'Single slap', params: { mix: 0.18 } },
     ],
   },
@@ -53,9 +57,22 @@ export const PUNCH_DESK_CHAINS: readonly FactoryChain[] = [
     name: 'Mix on its feet',
     category: 'master',
     description:
-      'The whole mix through the sum of the desk, a little hot, so that beats stand up in it, under a true-peak ceiling; Gain sets how hot.',
+      'The whole mix through the sum of the desk, hot and lifted where the sticks are, so that beats stand up in it, under a ceiling; try Gain.',
     effects: [
-      { deviceId: 'punch-desk', preset: 'Sum, a little hot' },
+      {
+        deviceId: 'punch-desk',
+        preset: 'Sum, a little hot',
+        params: {
+          gain: 10,
+          amount: 1.4,
+          low: -3,
+          middle: 6,
+          middleAt: 3,
+          high: 2,
+          snap: 1,
+          output: 1,
+        },
+      },
       { deviceId: 'ambient-limiter', preset: 'Margin' },
     ],
   },

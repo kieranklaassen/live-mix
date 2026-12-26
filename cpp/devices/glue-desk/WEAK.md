@@ -15,10 +15,9 @@ Listen first to:
 
 Not proven:
 
-- The three places are close to each other until they are pushed.
-- How far it lies from the other desks was not measured again after the
-  pumping was taken down.
-- `Threshold` over 0 does nothing with `Gain` at 0.
+- A mix lies 1.3 to 2 dB of print from dry at home, the least of the seven on
+  electronic music. What is heard is that quiet parts come up.
+- It makes a mix brighter, 4 to 5 dB over 5 kHz with all three places on.
+- One channel alone does little, and as little as one of the Club Mixer.
 - The two dirty presets bend a chord to -17 and -24 dB. `Room squashed to
 dirt` pumps hard on purpose.
-- One in nine random patches peaks at 12 to 14 dBFS or lifts fronts by 9 dB.

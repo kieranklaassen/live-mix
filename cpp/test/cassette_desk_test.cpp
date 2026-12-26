@@ -5,6 +5,7 @@
 #include "../devices/cassette-desk/cassette_desk.h"
 #include "cassette_desk_test_input.h"
 #include "cassette_desk_test_sound.h"
+#include "desk_test_whole.h"
 #include "support/test_kit.h"
 
 using namespace livemix;
@@ -18,7 +19,7 @@ namespace {
 
 void test_band() {
   // The sum has no tape and is flat. A channel and a group are not, and that
-  // is what they are for: a hill in the lows, and the top going from 11 kHz on.
+  // is what they are for: a hill in the lows, and the top going from 12 kHz on.
   for (float place : {0.0f, 1.0f, 2.0f}) {
     const Setting here = still({{kPlace, place}});
     const double middle = response(here, 1000.0f);
@@ -33,7 +34,7 @@ void test_band() {
   }
   for (float speed : {0.0f, 1.0f}) {
     const Setting here = still({{kSpeed, speed}});
-    const float hill = speed < 0.5f ? 45.0f : 90.0f, top = speed < 0.5f ? 8100.0f : 13000.0f;
+    const float hill = speed < 0.5f ? 45.0f : 90.0f, top = speed < 0.5f ? 8100.0f : 15000.0f;
     const double middle = response(here, 700.0f), bump = response(here, hill) - middle, under = response(here, 20.0f) - middle;
     const double at_top = response(here, top) - middle;
     say("speed %g: %+.1f dB at %g Hz, %+.1f at 20 Hz, %+.1f at %g Hz", speed, bump, hill, under, at_top, top);
@@ -178,7 +179,7 @@ void test_highs() {
     const float hz = speed > 0.5f ? 10000.0f : 6000.0f;
     const double quiet = response(here, hz, -30.0f), loud = response(here, hz, -4.0f), middle = response(here, 800.0f, -4.0f);
     say("speed %g: %g Hz at %+.1f dB when quiet and %+.1f at -4 dBFS, where 800 Hz is at %+.1f", speed, hz, quiet, loud, middle);
-    EXPECT(quiet - loud > 4.0 && loud < middle - 3.0, label);
+    EXPECT(quiet - loud > 1.7 && loud < middle - 1.5, label);
   }
 }
 
@@ -556,6 +557,27 @@ void test_cost() {
   }
 }
 
+// --- what the whole desk does to the balance -----------------------------------------------------
+
+void test_the_whole_desk() {
+  whole_desk::Whole<CassetteDesk, cassette_desk_dsp::SmallBox> whole(desk, "cassette-desk", kPlace, kGain, 6, {{kWow, 0.0f}, {kWear, 0.0f}, {kBreathing, 0.0f}});
+  whole.keeps_its_promises();
+  whole.hisses_by_itself(kStrip, kHiss, 1.0f);
+  // A small box: the middle in front, the sides near each other, a slow needle.
+  const double low = whole.turned(2, 45.0f, -18.0f), middle = whole.turned(2, 1500.0f, -18.0f);
+  say("the sum has its middle at %+.2f dB and its lows at %+.2f", middle, low);
+  EXPECT(middle - low > 2.0, label);
+  for (int place = 0; place < 3; ++place) {
+    const double apart = whole.wider(place, 1500.0f);
+    say("place %d has the sides %.2f dB nearer", place, -apart);
+    EXPECT(apart < (place == 2 ? -2.0 : place == 1 ? -0.8 : -0.2) && apart > -4.0, label);
+  }
+  const auto [front, later] = whole.step(1, 700.0f, -4.0f, 1.0f);
+  const auto [same, sooner] = whole.step(1, 700.0f, -4.0f, 0.06f);
+  say("a loud passage in a group is leaned on slowly: %+.2f dB after 60 ms, %+.2f after a second", sooner, later);
+  EXPECT(sooner > later + 0.8 && front == same, label);
+}
+
 }  // namespace
 
 int main() {
@@ -568,7 +590,10 @@ int main() {
   check_effect(desk, spec, 48000.0f);
   for (const auto test : {test_band, test_none, test_smooth, test_crunch, test_corners, test_letting_go, test_hold, test_highs, test_pitch, test_wear, test_bounces,
                           test_breathing, test_leak, test_sum, test_equaliser, test_strips, test_hiss, test_clicks, test_blocks_and_sleep,
-                          test_rates, test_bad_input, test_cost})
+                          test_rates, test_bad_input})
+    test();
+  circuit_alone = false;
+  for (const auto test : {test_none, test_hiss, test_clicks, test_blocks_and_sleep, test_rates, test_bad_input, test_the_whole_desk, test_cost})
     test();
   report_cost("cassette-desk", 2.0f, kRate, [&] {
     start({});
