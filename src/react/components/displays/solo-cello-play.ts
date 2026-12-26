@@ -161,7 +161,7 @@ function takeWave(frame: DisplayFrame<CelloState>, one: StringSeen): boolean {
 /** From this much of the string on it counts as open. */
 const OPEN = 0.985
 /** The setting of Left hand at which the finger only touches the string. */
-const TOUCHES = 3
+export const TOUCHES = 3
 
 /**
  * How high a string is that sounds in all its length. The device tunes one down

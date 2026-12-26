@@ -6,7 +6,7 @@ import { WOODED_KNOBS, bowedDisplay } from './bowed-display'
 import { VIOLIN } from './bowed-sizes'
 
 const soloViolin = bowedDisplay(VIOLIN, {
-  reads: ['wood'],
+  reads: ['wood', 'leftHand'],
   info: 'The violin as a listener sees it, its strings slowed until an eye can follow them: the light is the corner that runs round a string as the hair grips and lets go. The grain lights up where the wood rings. Drag the point on the bow for its place, and turn the wheel there for Press.',
 })
 

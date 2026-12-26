@@ -31,7 +31,7 @@ import { type BowedSize, type Corner } from './bowed-sizes'
 import { levelFoot, meanOutShare, pitchName } from './instrument-parts'
 import { drawBow, drawDust, drawFinger } from './solo-cello-hands'
 import { bowStands, placeOf } from './solo-cello-law'
-import { bowedAtRest, feelCello, type CelloState } from './solo-cello-play'
+import { TOUCHES, bowedAtRest, feelCello, type CelloState } from './solo-cello-play'
 import { drawBead, drawString, stringPlace } from './solo-cello-strings'
 import {
   bowedView,
@@ -49,6 +49,8 @@ const PLUCKED = 4
 const TYPE = 11
 /** Under this width its words stand over the instrument. */
 const NARROW = 150
+/** Over this width two of its words fit beside each other. */
+const ROOM_FOR_TWO = 115
 /** The room a handle keeps to the edge of the window. */
 const EDGE = 5
 /** How much varnish lies on each of the three woods: warm, clear and dark. */
@@ -112,7 +114,7 @@ function handlesOf(frame: DisplayView, of: BowedSize): [DisplayHandle, DisplayHa
   ]
 }
 
-/** The note that sounds and the string it is on; at rest, the string that is asked for. */
+/** The note that sounds and the string it is on; at rest, the string and the touch that are asked for. */
 function drawWords(frame: DisplayFrame<CelloState>, of: BowedSize): void {
   const { state, colours } = frame
   const { window } = bowedView(frame, of)
@@ -134,6 +136,9 @@ function drawWords(frame: DisplayFrame<CelloState>, of: BowedSize): void {
     text(frame, words, x, y, { ...style, colour: colours.accent })
   }
   if (live) write(pitchName(state.strings[state.newest].hz), of.words[0])
+  // At rest it says so when the finger will only touch.
+  else if (Math.round(frame.value('leftHand')) === TOUCHES && window.w > ROOM_FOR_TWO)
+    write('Harmonics', of.words[0])
   write(string >= 0 ? `${of.letters[string]} string` : 'Any string', of.words[1])
 }
 
@@ -212,7 +217,7 @@ export function bowedDisplay(of: BowedSize, { info, reads = [] }: Said): PlateDi
   return plateDisplay<CelloState>({
     place: 'window',
     columns: 2,
-    params: ['stroke', 'press', 'place', 'leftHand', 'string', 'rosin', 'body', 'mute', ...reads],
+    params: ['stroke', 'press', 'place', 'string', 'rosin', 'body', 'mute', ...reads],
     live: { meters: true, signal: true, notes: true, fps: 60 },
     info,
     init: () => bowedAtRest(of),

@@ -6,7 +6,7 @@ import { WOODED_KNOBS, bowedDisplay } from './bowed-display'
 import { BASS } from './bowed-sizes'
 
 const doubleBass = bowedDisplay(BASS, {
-  reads: ['wood'],
+  reads: ['wood', 'leftHand'],
   info: 'The bass from the floor in front of it, its strings slowed until an eye can follow them: the light is the corner that runs round a string as the hair grips and lets go. The grain lights up where the wood rings. Drag the point on the bow for its place, and turn the wheel there for Press.',
 })
 
