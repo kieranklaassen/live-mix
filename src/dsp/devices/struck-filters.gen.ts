@@ -361,7 +361,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       grit: 0.15,
       touch: 0.2,
       spread: 0.2,
-      volume: -5,
+      volume: -2,
       hit: 0.6,
       drift: 0.3,
     },

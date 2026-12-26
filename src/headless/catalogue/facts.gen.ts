@@ -1364,7 +1364,7 @@ string-machine|-23 650 .34 1.2 5.2 24 78
 struck-filters|-34 280 0 0 .55 24 108
  Deep kick|-34 170 0 0 .92 24 108
  Round toms|-35 200 0 0 .94 24 108
- Wooden clave|-37 1700 0 0 .12 24 108
+ Wooden clave|-34 1700 0 0 .12 24 108
  Hands on skin|-39 490 0 0 .36 24 108
  Metal drops|-35 880 0 0 .83 24 108
  Dripping cave|-30 990 0 0 3.2 24 108
