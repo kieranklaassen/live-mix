@@ -156,7 +156,7 @@ class Amplifiers {
     reset();
   }
   void reset() {
-    low_ = back_ = Two{};
+    low_ = back_ = fed_ = added_ = Two{};
     line_.reset();
     adder_.reset();
   }
@@ -179,6 +179,9 @@ class Amplifiers {
     back_ += top_back_ * (Two{l, r} - low_ - back_);
     back_ = kit::size_of(back_) < 1.0e-15 ? Two{} : back_;
     Two y = x + back_;
+    const Two in_size = kit::size_of(x), back_size = kit::size_of(back_);
+    fed_ = in_size > fed_ ? in_size : fed_;
+    added_ = back_size > added_ ? back_size : added_;
     // What the supply can give at all. Only what is wildly loud comes near it.
     const Two size = kit::size_of(y) * drive;
     if (size[0] > kSupply || size[1] > kSupply) {
@@ -190,6 +193,14 @@ class Amplifiers {
     *right = static_cast<float>(y[1]);
   }
   void set_back(float hz, float rate) { top_back_ = 1.0 - std::exp(-kit::kTwoPi * hz / rate); }
+
+  // For a reading: the largest that came in since the last time, and the
+  // largest that the curves made of it beyond that, either side.
+  void take_bent(float* fed, float* added) {
+    *fed = static_cast<float>(fed_[0] > fed_[1] ? fed_[0] : fed_[1]);
+    *added = static_cast<float>(added_[0] > added_[1] ? added_[0] : added_[1]);
+    fed_ = added_ = Two{};
+  }
 
  private:
   // The halves are matched: of a strip's stray bias next to nothing is left.
@@ -203,6 +214,7 @@ class Amplifiers {
 
   double top_ = 0.0, top_back_ = 1.0;
   Two low_ = {}, back_ = {};
+  Two fed_ = {}, added_ = {};  // for the reading alone
   kit::Stage line_, adder_;
 };
 

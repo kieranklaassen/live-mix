@@ -25,6 +25,24 @@
       "name": "Level in the desk",
       "unit": "dB",
       "display": true
+    },
+    {
+      "key": "turn",
+      "name": "Level turned by",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "kept",
+      "name": "Hold that stays",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "bent",
+      "name": "Bent",
+      "unit": "",
+      "display": true
     }
   ],
   "params": [

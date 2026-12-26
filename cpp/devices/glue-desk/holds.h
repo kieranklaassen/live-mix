@@ -226,6 +226,8 @@ class BusHold {
   }
 
   float held() const { return calm_.value(); }
+  // The part of it that the passage has left there, which goes only slowly.
+  float kept() const { return kit::min(long_.floor(), calm_.value()); }
   bool rested() const { return held_ == 0.0f && calm_.value() == 0.0f && long_.empty(); }
 
  private:
@@ -306,6 +308,8 @@ class ChannelHold {
   }
 
   float held() const { return calm_.value(); }
+  // The part of it that the passage has left there, which goes only slowly.
+  float kept() const { return kit::min(long_.floor(), calm_.value()); }
   bool rested() const { return calm_.value() == 0.0f && held_ == 0.0f && power_ == 0.0f && long_.empty(); }
 
  private:

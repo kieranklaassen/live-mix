@@ -110,8 +110,20 @@ inline void test_bad_input() {
   EXPECT(desk().meter(0) == 0.0f && desk().meter(1) < 0.2f && std::fabs(desk().meter(2) + 18.0f) < 1.5f, "nothing is held at home, and the level is read");
   run(desk(), sine(300.0f, 0.5f, kRate, 1.0f));
   EXPECT(desk().meter(0) < -3.0f && desk().meter(0) > -9.0f && desk().meter(1) > 0.5f, "the hold and the fader's giving way are read");
+  EXPECT(desk().meter(4) > 0.3f && desk().meter(4) < 0.9f * -desk().meter(0), "and the part of the hold that half a second has left there");
+  EXPECT(desk().meter(5) > 0.005f && desk().meter(5) < 0.3f, SAY("and how much of the wave is bent (%.3f)", desk().meter(5)));
   render(desk(), 30.0f, kRate);
   EXPECT(desk().meter(0) == 0.0f && desk().meter(1) == 0.0f && desk().meter(2) == -60.0f, "and rest asleep");
+  EXPECT(desk().meter(4) == 0.0f && desk().meter(5) == 0.0f, "with nothing kept and nothing bent");
+
+  // The turn of the level is what a tone comes out by, with what is given back.
+  for (int place = 0; place < 3; ++place) {
+    prepare({{kPlace, static_cast<float>(place)}, {kGain, 8}, {kThreshold, -14}, {kRatio, 4}, {kMakeup, 3}});
+    const std::vector<float> in = sine(300.0f, 2.0f, kRate, 0.15f), out = run(desk(), in).left;
+    const size_t from = in.size() * 3 / 4;
+    const double heard = 20.0 * std::log10(rms(out, from) / rms(in, from));
+    EXPECT(std::fabs(heard - desk().meter(3)) < 0.6, SAY("on a %s the turn is read: %.2f dB, heard %.2f", place_name(place), desk().meter(3), heard));
+  }
 }
 
 inline void test_cost() {

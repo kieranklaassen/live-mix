@@ -37,7 +37,7 @@ namespace livemix {
 class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
  public:
   static constexpr int kLatency = kit::Twice::kLatency;  // latencySamples in device.json
-  enum Meter { kReduction, kGiven, kLevel };             // in the order of device.json
+  enum Meter { kReduction, kGiven, kLevel, kTurn, kKept, kBent };  // in the order of device.json
 
   void init(float sample_rate) {
     using namespace glue_desk;
@@ -105,12 +105,24 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     }
   }
 
-  // The compressor's dB, negative while it holds; the dB by which the fader
-  // has given way by itself; and the level in the desk, for its display.
+  // The compressor's dB, negative while it holds. For the display: the dB by
+  // which the fader has given way by itself; the level in the desk; what the
+  // level is turned by in all, with what is given back; how many of the
+  // compressor's dB a long passage has left there, which go only slowly; and
+  // the share of the wave that the amplifiers bend away.
   float meter(int index) const {
-    if (index == kReduction) return held_ == 0.0f ? 0.0f : -present_ * held_;
-    if (index == kGiven) return present_ * cell_.given();
-    return index == kLevel ? kit::max(kit::gain_to_db(level_), -60.0f) : 0.0f;
+    switch (index) {
+      case kReduction: return held_ == 0.0f ? 0.0f : -present_ * held_;
+      case kGiven: return present_ * cell_.given();
+      case kLevel: return kit::max(kit::gain_to_db(level_), -60.0f);
+      case kTurn: return makeup_.value - present_ * (held_ + cell_.given());
+      case kKept: {
+        const float bus = places_.now().bus;
+        return present_ * kit::min(kit::lerp(channel_hold_.kept(), bus_hold_.kept(), bus), held_);
+      }
+      case kBent: return fed_ > 1.0e-4f ? kit::min(added_ / fed_, 1.0f) : 0.0f;
+      default: return 0.0f;
+    }
   }
 
   // For the harness and the display: the equaliser at `hz`, in dB.
@@ -254,6 +266,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
   void rest_amplifiers() {
     twice_.reset();
     amplifiers_.reset();
+    fed_ = added_ = 0.0f;
   }
   void stand() {
     bus_hold_.reset();
@@ -379,6 +392,10 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
     const float even = kit::min(kEvenTrace + kEvenHeld * off + even_fader_, kEvenMost);
     even_step_ = (present_ * kit::lerp(1.0f, kEvenBus, at.bus) * even - even_now_) * (1.0f / glue_desk::kStep);
     level_ = kit::max(peak_ * drive_, settle_to_zero(level_ * fall_));
+    float fed, added;
+    amplifiers_.take_bent(&fed, &added);
+    fed_ = kit::max(fed, settle_to_zero(fed_ * fall_));
+    added_ = kit::max(added, settle_to_zero(added_ * fall_));
     peak_ = 0.0f;
     power_ = kit::Two{};
   }
@@ -505,6 +522,7 @@ class GlueDesk : public kit::DeviceBase<glue_desk::kNumParams> {
 
   // What was heard since the last step, and what it came to.
   float peak_ = 0.0f, held_ = 0.0f, level_ = 0.0f;
+  float fed_ = 0.0f, added_ = 0.0f;  // for the reading alone
   kit::Two power_ = {}, ear_ = {};
   float even_now_ = 0.0f, even_step_ = 0.0f;
   int steps_ = 0;

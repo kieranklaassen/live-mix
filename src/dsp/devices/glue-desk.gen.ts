@@ -280,6 +280,9 @@ export const GLUE_DESK_METERS = {
   reduction: { id: 0, name: 'Gain reduction', unit: 'dB' },
   give: { id: 1, name: 'Fader given way', unit: 'dB', display: true },
   level: { id: 2, name: 'Level in the desk', unit: 'dB', display: true },
+  turn: { id: 3, name: 'Level turned by', unit: 'dB', display: true },
+  kept: { id: 4, name: 'Hold that stays', unit: 'dB', display: true },
+  bent: { id: 5, name: 'Bent', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const GLUE_DESK_DEVICE = defineWasmDevice({
