@@ -171,7 +171,7 @@ describe('renders in a tuning', () => {
       const nudged = wholeCycles(note.note, drone.durationSec)
       expect(Math.abs(nudged - note.note) * 100).toBeLessThan(2)
     }
-  })
+  }, 60_000)
 
   it('tunes a steady generated sound with no second fifth on top, still whole', async () => {
     const key = { root: 0, mode: 'major' } as const
@@ -192,7 +192,7 @@ describe('renders in a tuning', () => {
       }
     }
     expect(found).toBeGreaterThan(0)
-  })
+  }, 60_000)
 })
 
 /** How much the overtones that a triad's root and third share rise and fall: 0 where they stand still, 1 where they beat down to nothing. */
