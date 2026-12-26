@@ -26,7 +26,8 @@ import type {
   WamParameterInfoMap,
 } from '@webaudiomodules/api'
 
-import { type NoteDevice } from '../core/devices/Device'
+import { MpeWriter } from '../core/control/MpeWriter'
+import { type FingerAxis, type NoteDevice } from '../core/devices/Device'
 import { NODE_DEVICE_RAMP_SECONDS } from '../core/devices/native/NodeDevice'
 import { clampParam } from '../core/params'
 import { ensureWamHost, type WamHost, type WamHostOptions } from './host'
@@ -93,6 +94,13 @@ export interface WamDeviceOptions {
   latencySec?: number
   /** Bypass crossfade length; defaults to the node-device ramp (5 ms). */
   rampSec?: number
+  /**
+   * The plugin reads MPE: each note is sent on a channel of its own at its
+   * exact pitch, and `noteFinger` bends, presses and slides it. Off by
+   * default, when the device has no `noteFinger`: whether a plugin reads MPE
+   * cannot be asked, and one that does not would bend everything it plays.
+   */
+  mpe?: boolean
 }
 
 /** Bypass crossfade length: the same 5 ms every other device kind uses. */
@@ -154,6 +162,7 @@ interface WamDeviceInit {
   paramInfo: WamParameterInfoMap
   latencySamples: number
   rampSec: number
+  mpe: boolean
 }
 
 export class WamDevice implements NoteDevice {
@@ -182,6 +191,9 @@ export class WamDevice implements NoteDevice {
   private readonly values = new Map<string, number>()
   private readonly guis = new Set<Element>()
   private readonly notes = new Map<number, number>()
+  private readonly mpe: MpeWriter | null = null
+  /** Moves a held note under a finger. There for a plugin that was said to read MPE (`mpe`). */
+  readonly noteFinger?: (noteId: number, axis: FingerAxis, value: number) => void
   private bypassed = false
   private disposed = false
 
@@ -228,6 +240,15 @@ export class WamDevice implements NoteDevice {
     this.dry.connect(this.output)
 
     this.node.addEventListener('wam-automation', this.onAutomation)
+
+    if (init.mpe) {
+      const mpe = new MpeWriter(([status, first = 0, second = 0]) =>
+        this.sendMidi([status, first, second]),
+      )
+      this.mpe = mpe
+      mpe.announce()
+      this.noteFinger = (noteId, axis, value) => mpe.noteFinger(noteId, axis, value)
+    }
   }
 
   /**
@@ -263,6 +284,7 @@ export class WamDevice implements NoteDevice {
         paramInfo,
         latencySamples: Number.isFinite(samples) && samples > 0 ? Math.round(samples) : 0,
         rampSec: options.rampSec ?? WAM_DEVICE_RAMP_SECONDS,
+        mpe: options.mpe ?? false,
       })
       await device.syncParams()
       if (options.params) await device.writeParams(options.params)
@@ -334,6 +356,10 @@ export class WamDevice implements NoteDevice {
 
   /** Note events for instruments, as MIDI note on/off; effects ignore them. */
   noteOn(noteId: number, frequency: number, gain = 0.5): void {
+    if (this.mpe) {
+      this.mpe.noteOn(noteId, frequency, gain)
+      return
+    }
     const note = midiNoteFromFrequency(frequency)
     const velocity = Math.min(127, Math.max(1, Math.round(Math.min(1, Math.max(0, gain)) * 127)))
     this.notes.set(noteId, note)
@@ -341,6 +367,10 @@ export class WamDevice implements NoteDevice {
   }
 
   noteOff(noteId: number): void {
+    if (this.mpe) {
+      this.mpe.noteOff(noteId)
+      return
+    }
     const note = this.notes.get(noteId)
     if (note === undefined) return
     this.notes.delete(noteId)

@@ -105,6 +105,7 @@ float* device_out_left(void); float* device_out_right(void);
 int    device_max_block_frames(void);
 void   device_process(int frames);   // allocation-free
 // instruments add: device_note_on(id, frequency, gain), device_note_off(id)
+// those with "fingers" add: device_note_finger(id, axis, value)
 // devices with meters add: float device_meter(int index)
 ```
 
@@ -166,7 +167,7 @@ label or hide.
 A preset is one device. A **patch** is an instrument with its effects, or an
 effect chain: `validatePatch`, `createPatchEffects` and `replaceInserts` load
 one, `renderPatch` (`./dsp`) plays one without an audio context, and the
-factory bank is 1,408 instrument presets, 385 chains and 325 sounds built that way
+factory bank is 2,089 instrument presets, 439 chains and 325 sounds built that way
 ([factory.md](../factory.md)).
 
 ## Racks and macros

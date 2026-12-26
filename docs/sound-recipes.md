@@ -477,10 +477,11 @@ Notes on an instrument of the package.
 | `sound`  | text, up to 200 characters   | needed   | The id of the instrument, or of a sound of the bank         |
 | `preset` | text, up to 200 characters   | none     | One of its presets                                          |
 | `params` | controls by name             | none     | Its controls by name                                        |
+| `tuning` | text, up to 200 characters   | none     | The tuning of its notes, on C                               |
 | `notes`  | text, up to 4,000 characters | needed   | What it plays, where :1 is one second: C5:0.1 E5:0.1 G5:0.4 |
 
 `notes` is [the text of notes](./pieces.md#the-text-of-notes) of a piece, but `:1` is one
-second and bar lines mean nothing. The ids of the instruments are in
+second and bar lines mean nothing. `tuning` is one of [the tunings](./tuning.md#the-tunings). The ids of the instruments are in
 [devices.md](./devices.md), and `live-mix find-sounds text="music box" kind=instrument` finds
 one by words. An instrument that plays sounds it is handed, such as `zone-sampler`, cannot be
 used here.

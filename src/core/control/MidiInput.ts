@@ -72,6 +72,13 @@ export type MidiMessageListener = (
   timeMs: number,
 ) => void
 
+/** The bytes of a port as they came, before anything is read from them. */
+export type MidiBytesListener = (
+  data: ArrayLike<number>,
+  port: MidiPortInfo | null,
+  timeMs: number,
+) => void
+
 interface Attached {
   port: MidiPortLike
   info: MidiPortInfo
@@ -190,6 +197,7 @@ export class MidiInput implements ControlInput {
   private readonly decoderOptions: MidiDecoderOptions
   private readonly events = new Emitter<ControlEvent>()
   private readonly messages = new Emitter<[MidiMessage, MidiPortInfo | null, number]>()
+  private readonly raw = new Emitter<[ArrayLike<number>, MidiPortInfo | null, number]>()
   private readonly portChanges = new Emitter<readonly MidiPortInfo[]>()
   private readonly attached = new Map<string, Attached>()
   /** Decoder for `feed`, kept apart from the ports' so injected bytes never pair with theirs. */
@@ -250,6 +258,15 @@ export class MidiInput implements ControlInput {
   /** Every decoded channel message, before mapping (notes for an instrument, for example). */
   onMessage(listener: MidiMessageListener): () => void {
     return this.messages.subscribe(([message, port, timeMs]) => listener(message, port, timeMs))
+  }
+
+  /**
+   * Every buffer as a port delivered it, before `onMessage` and the control
+   * events of the same bytes. For a reader of its own: `MpeReader` takes what
+   * each finger does from here, one reader to a port.
+   */
+  onBytes(listener: MidiBytesListener): () => void {
+    return this.raw.subscribe(([data, port, timeMs]) => listener(data, port, timeMs))
   }
 
   /** Called with the attached ports after every hot-plug. */
@@ -354,6 +371,7 @@ export class MidiInput implements ControlInput {
     port: MidiPortInfo | null,
   ): ControlEvent[] {
     const events: ControlEvent[] = []
+    this.raw.emit([data, port, timeMs])
     for (const message of decoder.messages(data)) {
       this.messages.emit([message, port, timeMs])
       for (const event of decoder.eventsFor(message, timeMs)) {

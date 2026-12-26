@@ -29,6 +29,21 @@ describe('tuneKey', () => {
       'pelog',
       'rast',
       'bayati',
+      'long-piano',
+      'blue',
+      'sevens',
+      'neutral',
+      'overtones',
+      'undertones',
+      'well',
+      'sixth-comma',
+      'third-comma',
+      'five-equal',
+      'seven-equal',
+      'hijaz',
+      'saba',
+      'sikah',
+      'shur',
     ])
     for (const tuning of KEY_TUNINGS) expect(KEY_TUNING_LABELS[tuning]).toMatch(/\S/)
   })
@@ -179,12 +194,16 @@ describe('tuneKey', () => {
     expect(tuneKey(64.015, just)).toBeCloseTo(e, 9)
   })
 
-  it('names the scale a gamelan or maqam tuning sets', () => {
+  it('names the scale a tuning on some of the keys sets', () => {
     expect(KEY_TUNING_SCALES).toEqual({
       slendro: 'major-pentatonic',
       pelog: 'minor',
       rast: 'major',
       bayati: 'minor',
+      'five-equal': 'major-pentatonic',
+      'seven-equal': 'major',
+      sikah: 'minor',
+      shur: 'minor',
     })
   })
 })

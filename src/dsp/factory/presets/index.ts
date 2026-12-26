@@ -99,6 +99,15 @@ import { NIGHT_DRUM_PRESETS } from './night-drum'
 import { RETURNING_WAVE_PRESETS } from './returning-wave'
 import { CLIMBING_GONG_PRESETS } from './climbing-gong'
 import { ROSE_WINDOW_PRESETS } from './rose-window'
+import { RIBBON_PRESETS } from './ribbon'
+import { STRUCK_FILTERS_PRESETS } from './struck-filters'
+import { ENSEMBLE_POLY_PRESETS } from './ensemble-poly'
+import { STEP_LINE_PRESETS } from './step-line'
+import { TWO_GATES_PRESETS } from './two-gates'
+import { THREE_WAVES_PRESETS } from './three-waves'
+import { FINGERTIP_PRESETS } from './fingertip'
+import { GLOW_ORGAN_PRESETS } from './glow-organ'
+import { SOLO_CELLO_PRESETS } from './solo-cello'
 
 export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   EMBER_PRESETS,
@@ -198,4 +207,13 @@ export const FACTORY_PRESETS: readonly FactoryPreset[] = /* @__PURE__ */ [
   RETURNING_WAVE_PRESETS,
   CLIMBING_GONG_PRESETS,
   ROSE_WINDOW_PRESETS,
+  RIBBON_PRESETS,
+  STRUCK_FILTERS_PRESETS,
+  ENSEMBLE_POLY_PRESETS,
+  STEP_LINE_PRESETS,
+  TWO_GATES_PRESETS,
+  THREE_WAVES_PRESETS,
+  FINGERTIP_PRESETS,
+  GLOW_ORGAN_PRESETS,
+  SOLO_CELLO_PRESETS,
 ].flat()

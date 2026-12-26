@@ -234,6 +234,8 @@ function loadManifest(dir) {
     fail(id, 'memoryMb must be 1..256')
   if (manifest.vector !== undefined && manifest.vector !== true)
     fail(id, 'vector is true or left out')
+  if (manifest.fingers !== undefined && (manifest.fingers !== true || !instrument))
+    fail(id, 'fingers is true, for an instrument, or left out')
   const test = `cpp/test/${snakeCase(id)}_test.cpp`
   if (!existsSync(join(root, test))) fail(id, `native harness ${test} not found`)
 
@@ -253,6 +255,7 @@ function loadManifest(dir) {
     latencySamples: manifest.latencySamples,
     memoryMb,
     vector: manifest.vector === true,
+    fingers: manifest.fingers === true,
     params,
     meters,
     presets,
@@ -333,6 +336,13 @@ void device_note_on(int note_id, float frequency, float gain) {
 void device_note_off(int note_id) { g_device.note_off(note_id); }
 `
     : ''
+  const fingers = device.fingers
+    ? `
+void device_note_finger(int note_id, int axis, float value) {
+  g_device.note_finger(note_id, axis, value);
+}
+`
+    : ''
   const samples = device.samples
     ? `
 int device_sample_capacity(void) { return g_device.sample_capacity(); }
@@ -398,7 +408,7 @@ float* device_out_right(void) { return const_cast<float*>(g_device.out_right());
 int device_max_block_frames(void) { return livemix::${device.className}::kMaxBlockFrames; }
 
 void device_process(int frames) { g_device.process(frames); }
-${note}${samples}${zones}${meters}
+${note}${fingers}${samples}${zones}${meters}
 }  // extern "C"
 `
 }
@@ -439,6 +449,7 @@ function deviceModule(device) {
     `  category: ${quote(device.category)},`,
     `  description: ${quote(device.description)},`,
   ]
+  if (device.fingers) meta.push('  fingers: true,')
   if (device.experimental) meta.push('  experimental: true,')
   if (presets) meta.push(`  presets: {\n${presets}\n  },`)
   const formerPresets = Object.entries(device.formerPresets)
@@ -553,6 +564,7 @@ function shellEntries(devices) {
     .map((device) => {
       const extras = []
       if (device.instrument) extras.push('_device_note_on', '_device_note_off')
+      if (device.fingers) extras.push('_device_note_finger')
       if (device.samples) {
         extras.push('_device_sample_capacity', '_device_sample_buffer', '_device_sample_commit')
       }

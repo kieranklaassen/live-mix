@@ -8,8 +8,10 @@
 
 import { type PatchDevice } from '../../core/devices/patch'
 import { type JsonObject, type JsonValue } from '../../core/json'
+import { DESKS } from '../../score/desk'
 import { FieldReader, inside } from '../fields'
 import { type Issue } from '../issues'
+import { sameName } from '../names'
 import { chainThatIs, readEffects } from './effects'
 import { MIX } from './format'
 import { CLIP, mixPresetNamed } from './mix-presets'
@@ -94,6 +96,37 @@ export function mixGivesWay(document: JsonObject, change: JsonObject): GivenWay[
     return { from, keys, path: inside(inside('sections', name), 'moves'), why }
   })
   return [...given, none, long, ...inSections]
+}
+
+/** The desk that is meant by a name, however it is spelled. */
+const deskMeant = (name: JsonValue | undefined): JsonValue | undefined =>
+  typeof name === 'string' ? (sameName(name, DESKS) ?? name) : name
+
+/**
+ * What of the desk of `document` goes where a change names another desk, or takes
+ * it off: how its strips are set, and what moves in them.
+ */
+export function deskGivesWay(document: JsonObject, change: JsonObject): GivenWay[] {
+  const nameOf = (mix: JsonObject): JsonValue | undefined =>
+    deskMeant(isMap(mix.desk) ? mix.desk.device : mix.desk)
+  const mix = mapIn(document, MIX)
+  const [was, now] = [mix, mapIn(change, MIX)].map(nameOf)
+  const isTaken = change[MIX] === null || mapIn(change, MIX).desk === null
+  if (typeof was !== 'string' || (!isTaken && (now === undefined || now === was))) return []
+
+  const why = isTaken ? 'the piece is on no desk now' : 'the piece is on another desk now'
+  const isOfDesk = (move: string): boolean => deskMeant(move.split('.').at(-2)) === was
+  const goneFrom = (path: readonly string[]): GivenWay[] => {
+    const from = path.reduce(mapIn, document)
+    const keys = Object.keys(from).filter((key) => isOfDesk(key) && !says(change, [...path, key]))
+    return keys.length > 0 ? [{ from, keys, path: path.reduce(inside), why }] : []
+  }
+  const sections = Object.keys(mapIn(document, 'sections')).map((name) => ['sections', name])
+  const set = { from: mapIn(mix, 'desk'), keys: isTaken ? [] : ['params'] }
+  return [
+    { ...set, path: inside(inside(MIX, 'desk'), 'device'), why },
+    ...[...movingIn(document), ...sections].flatMap((path) => goneFrom([...path, 'moves'])),
+  ]
 }
 
 /** What is said where `null` is to take a chain away by its name, which no document keeps. */

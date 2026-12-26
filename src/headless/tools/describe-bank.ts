@@ -17,8 +17,9 @@ import { INTO_EFFECTS } from '../catalogue/facts'
 import { pitchName } from '../music'
 import { listed } from '../names'
 import { pingsOf } from '../piece/drums'
-import { amount } from '../say'
+import { amount, quoted } from '../say'
 import { ringsOn, type SoundRecipe, strokesOf } from '../sound'
+import { tuningName } from '../tunings'
 import { bankHead, bankName, lastingSaid, rangeOf } from './say-bank'
 import { playedOnce, RUN, secondsSaid, stepsOf, STRUCK, tunePlayed } from './say-entry'
 import { controlSaid, handleSaid } from './say-settings'
@@ -131,14 +132,23 @@ function ofDevice({ entry, controls, presets, drums }: DescribedDevice, letters:
   ]
 }
 
-function ofPreset({ entry, instrument, effects, maker, drums }: DescribedPreset): string[] {
+function ofPreset({ entry, instrument, effects, maker, tuning, drums }: DescribedPreset): string[] {
   const { device, ...set } = instrument
-  const whole = { sound: device, ...set, ...(effects.length > 0 && { effects }) }
+  const whole = {
+    ...{ sound: device, ...set },
+    ...(effects.length > 0 && { effects }),
+    ...(tuning && { tuning }),
+  }
   return [
     `to play it: a part with ${written({ sound: entry.id })}${inSection(drums)}. "params" are those of ${device}, and go over what it has`,
     ...unevenSaid(device),
     ...drumsSaid(drums, device),
     `the same as a part of its own, to change more of it: ${written(whole)}`,
+    ...(tuning
+      ? [
+          `it is played in the tuning ${quoted(tuningName(tuning))} wherever it stands, unless its part says another`,
+        ]
+      : []),
     ...(maker ? [`${makerSaid(maker)}, and only the preset does that`] : []),
   ]
 }

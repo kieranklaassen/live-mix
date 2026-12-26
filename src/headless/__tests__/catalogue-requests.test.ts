@@ -63,7 +63,7 @@ describe('what people ask the bank for', () => {
     expect(found('808 bass')[0]).toMatch(/sub/)
     expect(found('a carpenter at work')[0]).toBe('saw')
     expect(found('tambourine')).toContain('sleigh-bells')
-    expect(found('theremin')[0]).toMatch(/sine|saw/)
+    expect(found('theremin')[0]).toBe('ribbon')
     expect(found('all stops out')[0]).toMatch(/full organ/i)
     expect(found('human footsteps')).toEqual(found('footsteps'))
     expect(familiesOf('grand piano')[0]).toBe('keys')

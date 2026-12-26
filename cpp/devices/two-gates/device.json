@@ -1,0 +1,530 @@
+{
+  "id": "two-gates",
+  "name": "Two Gates",
+  "category": "instrument",
+  "description": "Two oscillators that bend each other, fold into brass and glass, and are struck through gates of light that close as slowly as a hand drum's skin: one instrument, or two players.",
+  "class": "TwoGates",
+  "header": "two_gates.h",
+  "sources": [],
+  "fingers": true,
+  "params": [
+    {
+      "key": "wave",
+      "name": "Wave",
+      "choices": ["Triangle", "Square", "Pulse"],
+      "default": 2,
+      "description": "The wave that Shape brings in beside the folded sine. The triangle is soft, the square hollow and the pulse thin and reedy."
+    },
+    {
+      "key": "shape",
+      "name": "Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "How much of the chosen wave stands in for the folded sine. The first oscillator takes all of it, and the second half while the two share a key."
+    },
+    {
+      "key": "fold",
+      "name": "Fold",
+      "min": 0,
+      "max": 1,
+      "default": 0.33,
+      "description": "Drives the sine over itself. Overtones come in one after another: round, then brass, then glass. Under a shared key the second oscillator folds a little less."
+    },
+    {
+      "key": "foldMotion",
+      "name": "Fold Motion",
+      "min": -1,
+      "max": 1,
+      "default": 0.4,
+      "description": "What each stroke does to Fold. To the right it opens the folds and they close as the note fades. To the left the note starts plain and the folds come in later."
+    },
+    {
+      "key": "second",
+      "name": "Second",
+      "choices": ["Together", "Own key", "Fixed", "Slow"],
+      "default": 1,
+      "description": "What the second oscillator plays: the same key, a key of its own when two are down, one pitch whatever you play, or a slow wave that is felt in Bend and Ring."
+    },
+    {
+      "key": "tune2",
+      "name": "Tune 2",
+      "min": -24,
+      "max": 24,
+      "default": -12,
+      "unit": "st",
+      "description": "The second oscillator against the first while they share a key. On its own key it is in tune with that key. In Slow this sets how fast it goes round."
+    },
+    {
+      "key": "level2",
+      "name": "Level 2",
+      "min": 0,
+      "max": 1,
+      "default": 0.55,
+      "description": "How loud the second oscillator is beside the first while they share a key. On a key of its own it is as loud as the first. A slow one is not heard by itself."
+    },
+    {
+      "key": "bend",
+      "name": "Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "description": "How far the second oscillator bends the pitch of the first: an edge, then bells and metal. A slow one makes vibrato, then calls of a bird. With a key each it bends less."
+    },
+    {
+      "key": "back",
+      "name": "Bend Back",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The first oscillator bends the second in return. With Bend up the two chase each other and the tone starts to growl."
+    },
+    {
+      "key": "ring",
+      "name": "Ring",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "description": "The second oscillator turns the level of the first up and down. Slow, it is a tremolo. Fast, it puts the sum and the difference of the two notes in place of the first."
+    },
+    {
+      "key": "gate",
+      "name": "Gate",
+      "choices": ["Level", "Tone", "Both"],
+      "default": 2,
+      "description": "What the light in the gate moves: only the level, only the brightness so the lows ring on, or the brightness first and the level after it, like wood."
+    },
+    {
+      "key": "memory",
+      "name": "Memory",
+      "min": 0,
+      "max": 1,
+      "default": 0.95,
+      "description": "How long the gate remembers light. Down, it shuts at once and every stroke is alike. Up, it glows on, longer after a longer light, and quick strokes get brighter."
+    },
+    {
+      "key": "attack",
+      "name": "Attack",
+      "min": 0.003,
+      "max": 2,
+      "default": 0.003,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long a stroke takes to light the gate. Short is a tap, long is a swell."
+    },
+    {
+      "key": "hold",
+      "name": "Hold",
+      "min": 0.002,
+      "max": 2,
+      "default": 0.03,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the light stays on before it falls. More light also leaves the gate glowing for longer."
+    },
+    {
+      "key": "decay",
+      "name": "Decay",
+      "min": 0.03,
+      "max": 12,
+      "default": 1.0,
+      "taper": "log",
+      "unit": "s",
+      "description": "How long the light takes to go out after a stroke or a key. The gate itself closes a little after it."
+    },
+    {
+      "key": "play",
+      "name": "Play",
+      "choices": ["Struck", "Held", "Pulse", "Row"],
+      "default": 0,
+      "description": "A key strikes the gate once, holds it open, strikes it again and again, or sets off a row of five steps through the keys that are down."
+    },
+    {
+      "key": "rate",
+      "name": "Tempo",
+      "min": 40,
+      "max": 240,
+      "default": 104,
+      "unit": "BPM",
+      "description": "The beat of the pulse and the row. It starts with the first key after silence."
+    },
+    {
+      "key": "steps",
+      "name": "Steps",
+      "choices": ["Half", "One", "Two", "Three", "Four", "Six"],
+      "default": 2,
+      "description": "How many strokes of the pulse or the row go into one beat."
+    },
+    {
+      "key": "row",
+      "name": "Row",
+      "choices": ["Climb", "Hand drum", "Gallop", "Slide", "Fall", "Wander"],
+      "default": 0,
+      "description": "The five steps of the row. They go through the keys you hold, lowest first, and on through the octaves. Wander takes any of them."
+    },
+    {
+      "key": "chance",
+      "name": "Chance",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "description": "Every stroke draws a new value that moves its folds, its light and its length. In a row it also leaves out some of the steps."
+    },
+    {
+      "key": "glide",
+      "name": "Glide",
+      "min": 0,
+      "max": 1.5,
+      "default": 0,
+      "unit": "s",
+      "description": "How long each oscillator takes to slide from its last note to the next while its gate still glows."
+    },
+    {
+      "key": "spring",
+      "name": "Spring",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "description": "Sends both gates into a pair of springs. A little is air behind the note, a lot is drips and splashes."
+    },
+    {
+      "key": "drift",
+      "name": "Drift",
+      "min": 0,
+      "max": 1,
+      "default": 0.12,
+      "description": "The two oscillators wander in pitch and fold, slowly and each in its own way. At none they stay locked to each other."
+    },
+    {
+      "key": "volume",
+      "name": "Volume",
+      "min": -48,
+      "max": 6,
+      "default": -7,
+      "unit": "dB",
+      "description": "Output level of the instrument. A soft clip after it rounds off the peaks when the folds stack up."
+    }
+  ],
+  "meters": [
+    {
+      "key": "light1",
+      "name": "Light in the first gate",
+      "display": true
+    },
+    {
+      "key": "light2",
+      "name": "Light in the second gate",
+      "display": true
+    },
+    {
+      "key": "folds",
+      "name": "Fold now",
+      "display": true
+    },
+    {
+      "key": "step",
+      "name": "Step of the row",
+      "display": true
+    },
+    {
+      "key": "folds2",
+      "name": "Fold of the second now",
+      "display": true
+    },
+    {
+      "key": "pitch1",
+      "name": "Pitch of the first",
+      "display": true
+    },
+    {
+      "key": "pitch2",
+      "name": "Pitch of the second",
+      "display": true
+    },
+    {
+      "key": "apart",
+      "name": "A key for each",
+      "display": true
+    }
+  ],
+  "presets": {
+    "Wooden pluck": {
+      "shape": 0,
+      "fold": 0.12,
+      "foldMotion": 0.3,
+      "tune2": 19,
+      "level2": 0.12,
+      "bend": 0.24,
+      "memory": 0.2,
+      "hold": 0.003,
+      "decay": 0.32,
+      "spring": 0.1,
+      "volume": -6
+    },
+    "Two players": {
+      "wave": 1,
+      "shape": 0.45,
+      "fold": 0.18,
+      "foldMotion": 0.1,
+      "level2": 0.85,
+      "bend": 0,
+      "gate": 1,
+      "memory": 0.62,
+      "hold": 0.12,
+      "decay": 2.6,
+      "chance": 0,
+      "spring": 0.14,
+      "volume": -14
+    },
+    "Folded brass": {
+      "shape": 0,
+      "fold": 0.62,
+      "foldMotion": 0.36,
+      "second": 0,
+      "level2": 0.35,
+      "bend": 0,
+      "memory": 0.12,
+      "attack": 0.06,
+      "hold": 0.02,
+      "decay": 0.25,
+      "play": 1,
+      "chance": 0.05,
+      "glide": 0.03,
+      "spring": 0.08,
+      "volume": -13
+    },
+    "Palms in a row": {
+      "shape": 0,
+      "fold": 0.06,
+      "foldMotion": 0.45,
+      "second": 0,
+      "tune2": -5,
+      "bend": 0.3,
+      "ring": 0.1,
+      "memory": 0.4,
+      "hold": 0.002,
+      "decay": 0.12,
+      "play": 3,
+      "rate": 112,
+      "steps": 4,
+      "row": 1,
+      "chance": 0.35,
+      "spring": 0.12,
+      "volume": -3
+    },
+    "Metal bells": {
+      "shape": 0,
+      "fold": 0.08,
+      "foldMotion": 0.1,
+      "second": 2,
+      "tune2": 8.4,
+      "level2": 0.18,
+      "bend": 0.62,
+      "ring": 0.42,
+      "gate": 0,
+      "memory": 0.75,
+      "hold": 0.002,
+      "decay": 4.5,
+      "spring": 0.3,
+      "volume": -6
+    },
+    "Quick lamp": {
+      "wave": 0,
+      "fold": 0.2,
+      "foldMotion": 0.2,
+      "second": 0,
+      "tune2": 7,
+      "level2": 0.25,
+      "bend": 0.3,
+      "memory": 0.5,
+      "hold": 0.004,
+      "decay": 0.09,
+      "play": 2,
+      "rate": 126,
+      "steps": 4,
+      "chance": 0.3,
+      "spring": 0.1,
+      "volume": -4
+    },
+    "Calls at dawn": {
+      "shape": 0,
+      "fold": 0.05,
+      "foldMotion": 0.15,
+      "second": 3,
+      "tune2": 15,
+      "bend": 0.85,
+      "ring": 0.3,
+      "gate": 0,
+      "memory": 0.2,
+      "attack": 0.05,
+      "hold": 0.16,
+      "decay": 0.5,
+      "play": 2,
+      "rate": 66,
+      "steps": 1,
+      "chance": 0.7,
+      "glide": 0.12,
+      "spring": 0.45,
+      "volume": -6
+    },
+    "Slow folds": {
+      "wave": 0,
+      "shape": 0.1,
+      "fold": 0.62,
+      "foldMotion": -0.3,
+      "second": 3,
+      "tune2": -22,
+      "bend": 0.03,
+      "ring": 0.2,
+      "gate": 1,
+      "memory": 0.58,
+      "attack": 1.2,
+      "hold": 0.1,
+      "decay": 5,
+      "play": 1,
+      "spring": 0.3,
+      "drift": 0.5,
+      "volume": -13
+    },
+    "Spring drips": {
+      "shape": 0,
+      "fold": 0.1,
+      "foldMotion": 0.35,
+      "second": 0,
+      "tune2": 24,
+      "level2": 0.25,
+      "bend": 0.32,
+      "memory": 0.04,
+      "hold": 0.002,
+      "decay": 0.05,
+      "chance": 0.4,
+      "spring": 1,
+      "volume": 0
+    },
+    "Random garden": {
+      "wave": 0,
+      "fold": 0.2,
+      "foldMotion": 0.25,
+      "second": 0,
+      "tune2": 19,
+      "level2": 0.2,
+      "bend": 0.3,
+      "memory": 0.33,
+      "hold": 0.025,
+      "decay": 0.45,
+      "play": 3,
+      "rate": 92,
+      "steps": 3,
+      "row": 5,
+      "chance": 0.85,
+      "spring": 0.35
+    },
+    "Round bass": {
+      "wave": 0,
+      "shape": 0.4,
+      "fold": 0.05,
+      "foldMotion": 0.18,
+      "second": 0,
+      "level2": 0.7,
+      "bend": 0.08,
+      "gate": 1,
+      "memory": 0.5,
+      "hold": 0.06,
+      "decay": 1.5,
+      "chance": 0,
+      "spring": 0,
+      "volume": -12
+    },
+    "Growling pair": {
+      "wave": 0,
+      "fold": 0.25,
+      "foldMotion": 0.15,
+      "second": 0,
+      "tune2": 0.1,
+      "level2": 0.5,
+      "bend": 0.55,
+      "back": 0.75,
+      "memory": 0.2,
+      "attack": 0.02,
+      "hold": 0.025,
+      "decay": 0.4,
+      "play": 1,
+      "spring": 0.06,
+      "drift": 0.4,
+      "volume": -12
+    },
+    "Hollow reed": {
+      "wave": 1,
+      "shape": 1,
+      "fold": 0,
+      "foldMotion": 0,
+      "second": 3,
+      "tune2": 10,
+      "bend": 0.1,
+      "ring": 0.12,
+      "gate": 1,
+      "memory": 0.1,
+      "attack": 0.09,
+      "hold": 0.025,
+      "decay": 0.2,
+      "play": 1,
+      "glide": 0.05,
+      "spring": 0.12,
+      "volume": -10
+    },
+    "Glass keys": {
+      "shape": 0,
+      "fold": 0.95,
+      "foldMotion": -0.6,
+      "second": 0,
+      "tune2": 12,
+      "level2": 0.2,
+      "bend": 0,
+      "gate": 0,
+      "memory": 0.6,
+      "hold": 0.004,
+      "decay": 4,
+      "spring": 0.2
+    },
+    "Beating lantern": {
+      "wave": 0,
+      "shape": 0.25,
+      "fold": 0.28,
+      "foldMotion": 0.1,
+      "second": 3,
+      "tune2": 9,
+      "bend": 0,
+      "ring": 0.85,
+      "gate": 1,
+      "memory": 0.45,
+      "attack": 0.3,
+      "hold": 0.1,
+      "decay": 1.5,
+      "play": 1,
+      "spring": 0.2,
+      "volume": -12
+    },
+    "Five step slide": {
+      "wave": 1,
+      "shape": 0.45,
+      "fold": 0.22,
+      "foldMotion": 0.2,
+      "second": 0,
+      "level2": 0.4,
+      "bend": 0.05,
+      "memory": 0.28,
+      "hold": 0.3,
+      "decay": 1.4,
+      "play": 3,
+      "rate": 88,
+      "row": 3,
+      "glide": 0.14,
+      "spring": 0.15,
+      "volume": -13
+    }
+  },
+  "origin": {
+    "kind": "new",
+    "note": "Written for live-mix on cpp/kit. The fold is a sum of six cells that each wake at a threshold of their own, with wide round knees and a bias that lets even overtones in; what it adds goes through two gentle low-passes. The gate is a light-dependent resistor whose carriers meet and fall into traps, solved for each sample, in a two-pole filter with ordinary part values. The numbers of the cell and the folds were chosen by measuring this device, not taken from a unit on a bench. The rows, the presets and the way two keys share the oscillators are our own. Nobody has compared it with hardware."
+  }
+}

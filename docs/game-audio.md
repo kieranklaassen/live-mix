@@ -689,7 +689,9 @@ await audio.prepare()
 
 A device in a patch has `deviceId`, and `preset`, `params` and `bypass` where they
 are wanted. A note maker in the patch, `maker`, is read and not played: the notes go
-straight to the instrument, and nothing says so.
+straight to the instrument, and nothing says so. A patch with a `tuning` is played in it, on C
+([the tunings](./tuning.md)). The notes that a bake writes of a piece that is tuned are at their
+pitches already, such as 63.86, and its patches have none.
 
 <!-- fields: BankTurn -->
 

@@ -9,13 +9,13 @@ What every layer takes besides, and how these lines are read, is in [sound-kinds
 - `played` takes notes on an instrument, or on a sound of the bank that is one with settings of its own, such as `short-wood-marimba`. For a button take one that is struck: `fm-glass`, `twin-bars`, `handpan` and `mallets` are at their height within 10 ms, and `ice` takes 60.
 - `recorded` takes all that is no instrument: a sound of the library by its name, a WAV file by its path, a recipe such as `door-creak` as it comes, and what you made. `bell@1-2` is the second variation of the first `bell`, and is made anew where its file is gone. What was made in another folder is named by the path of its file.
 - A name that is not there is refused, with the names that come nearest. Plain words take the nearest recording, and the answer says which.
-- In a loop a recording is best a quarter of a second longer than the loop, or a loop of exactly that length. A shorter one is heard once in each round, with a gap before the next, and the answer tells you so.
+- In a loop a recording is best a quarter of a second longer than the loop, or a loop of exactly that length. A shorter one is heard once in each round, with a gap before the next.
 
 ## Where it is heard
 
 `space` at the top of the recipe puts the whole sound in a place: `box`, `car`, `closet`, `small room`, `living room`, `tiled room`, `corridor`, `workshop`, `wooden barn`, `garage`, `stone cellar`, `hall`, `church`, `cathedral`, `tunnel`, `cave`, `sewer`, `street`, `forest`, `outdoors` or `canyon`.
 
-`{ "name": "hall", "wet": 0.1, "decaySec": 1.5 }` says how much of it is heard, a quarter to a half if you say nothing, and how long it rings. Where the recipe has `seconds` the place ends with them, and the answer says so. For a sound of a length that somebody asked for, let all of it die away by then: `"seconds": 6, "fade": [0, 2]`. For any other give the layers their `seconds`, and the recipe none.
+`{ "name": "hall", "wet": 0.1, "decaySec": 1.5 }` says how much of it is heard, a quarter to a half if you say nothing, and how long it rings. Where the recipe has `seconds` the place ends with them. For a sound of a length that somebody asked for, let all of it die away by then: `"seconds": 6, "fade": [0, 2]`. For any other give the layers their `seconds`, and the recipe none.
 
 <!-- kinds: cymbal, humming, walking, voiced, tone, played, recorded -->
 
@@ -90,6 +90,7 @@ Notes on an instrument of the package. It ends by itself.
 - sound, the id of an instrument, needed: the id of the instrument, or of a sound of the bank
 - preset, the name of a preset: one of its presets
 - params, a map: its controls by name
+- tuning, the name of a tuning: the tuning of its notes, on C
 - notes, a line of notes, needed: what it plays, where :1 is one second: C5:0.1 E5:0.1 G5:0.4
 
 ## recorded

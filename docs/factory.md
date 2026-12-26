@@ -39,14 +39,14 @@ go over it, and anything not named keeps the spec default
 (`patchDeviceParams(descriptor, device)` gives the resulting map). A patch with
 no `instrument` is an effect chain.
 
-| Function                                           | What it does                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `validatePatch(patch, registry)`                   | Lists unknown devices, presets and parameters, values out of range, an effect in the instrument slot      |
-| `createPatchDevice(registry, ctx, device)`         | Instantiates one entry with its preset, params and bypass                                                 |
-| `createPatchEffects(registry, ctx, patch)`         | Instantiates the effects in order; all or nothing, so a patch that fails to load leaves nothing behind    |
-| `replaceInserts(host, devices, { pinned })`        | Swaps a strip's or a bus's inserts after the pinned ones; returns what came off for the caller to dispose |
-| `capturePatch({ id, name, instrument?, effects })` | Snapshots live devices as a patch                                                                         |
-| `isPatch(value)`                                   | Structural check for a patch read back from storage                                                       |
+| Function                                                    | What it does                                                                                              |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `validatePatch(patch, registry)`                            | Lists unknown devices, presets and parameters, values out of range, an effect in the instrument slot      |
+| `createPatchDevice(registry, ctx, device)`                  | Instantiates one entry with its preset, params and bypass                                                 |
+| `createPatchEffects(registry, ctx, patch)`                  | Instantiates the effects in order; all or nothing, so a patch that fails to load leaves nothing behind    |
+| `replaceInserts(host, devices, { pinned })`                 | Swaps a strip's or a bus's inserts after the pinned ones; returns what came off for the caller to dispose |
+| `capturePatch({ id, name, instrument?, tuning?, effects })` | Snapshots live devices as a patch                                                                         |
+| `isPatch(value)`                                            | Structural check for a patch read back from storage                                                       |
 
 Loading one onto an instrument track is three lines the host owns, because
 only the host knows what to do with the instrument that leaves:
@@ -85,6 +85,10 @@ arbiter.apply({ type: 'batch', ops, label: `Load ${preset.name}` })
 
 A patch may name a note maker in front of its instrument (`Patch.maker`),
 which writes the notes the instrument plays: see [makers.md](./makers.md).
+
+A patch may have a tuning of its own (`Patch.tuning: 'pelog'`), which its notes are
+played in whatever the piece's is. `tuningOf(patch, piece)` is asked for it by every
+render, and by a host for the keys it plays: see [tuning.md](./tuning.md).
 
 ## Rendering without an audio context
 
@@ -207,8 +211,8 @@ import {
 
 |             | Count | Groups                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Presets** | 1,909 | Twenty for each of the fifty-five stock instruments that came before the beat and breath devices, thirty for each of those six and 24 each for Hand Horn, Tierce Bells and Wheel and Dog, twenty for each of the twenty-five instruments of November (Walking Voices to Singing Sand), 24 more basses on the ones that were there before the bass instruments, and 33 with a note maker in front: pads, keys, basses, bells, strings, plucked, wind, voices, organs, drones, textures, drums                                                                                                                                                                                                             |
-| **Chains**  | 385   | Space (44), echo (43), tape (43), motion (81), texture (78), pitch (66), master (30); every WASM effect is in at least one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Presets** | 2,089 | Twenty for each of the fifty-five stock instruments that came before the beat and breath devices, thirty for each of those six and 24 each for Hand Horn, Tierce Bells and Wheel and Dog, twenty for each of the twenty-five instruments of November (Walking Voices to Singing Sand), twenty for each of the nine of December (Ensemble Poly to Struck Filters), 24 more basses on the ones that were there before the bass instruments, and 33 with a note maker in front: pads, keys, basses, bells, strings, plucked, wind, voices, organs, drones, textures, drums                                                                                                                                  |
+| **Chains**  | 439   | Space (50), echo (54), tape (52), motion (88), texture (89), pitch (66), master (40); every WASM effect is in at least one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Sounds**  | 325   | Looping drones (19), pads (27) and textures (16), one-shots (22) and phrases (16, seven of which come round), nine made from other sounds; 68 of bass: single notes (23), held tones that loop (9) and lines that come round (36); 76 loops of drums (32), glitches (20) and pitched pulses (24); and 81 for house: on the Club Kit, grooves (12) and layers (24) that come round, fills (6) and single hits (15), then risers, sweeps and booms (12) and chord riffs and bass lines that come round (12). 174 keep time: those 76, 35 of the bass lines, and of the house sounds the grooves, layers, fills and riffs and nine of the risers and sweeps. Fifteen of those end: the fills and those nine |
 
 The bank is data: importing it loads no module and touches no audio. A host
@@ -1205,8 +1209,8 @@ An instrument that comes after the packs shipped is not asked of the scenes
 (`AFTER_THE_PACKS` in `packs/__tests__/support.ts`, today `zone-sampler`, the
 three kits, the four bass instruments, the thirteen invented ones from
 `flock` on, the six beat and breath instruments from `binaural` on, and
-`hand-horn`, `tierce-bells` and `wheel-and-dog`, and the twenty-five that have
-a set of their own): a
+`hand-horn`, `tierce-bells` and `wheel-and-dog`, the twenty-five that have
+a set of their own, and the nine of December): a
 pack is exactly a hundred presets and a shipped preset stays what it is, so
 two more could only come in by dropping two that shipped. Its presets are in
 the bank.

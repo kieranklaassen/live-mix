@@ -161,6 +161,9 @@ class WasmDeviceProcessor extends AudioWorkletProcessor {
       case 'note-off':
         device.device_note_off?.(message.noteId)
         break
+      case 'note-finger':
+        device.device_note_finger?.(message.noteId, message.axis, message.value)
+        break
       case 'sample':
         this.loadSample(device, message.channels, message.sampleRate)
         break

@@ -378,6 +378,26 @@ describe('WamDevice bypass, GUI, MIDI and dispose', () => {
     device.dispose()
   })
 
+  it('has fingers only for a plugin that reads MPE, each note on a channel of its own', async () => {
+    const Synth = defineFakeWam(FAKE_SYNTH_CONFIG)
+    const host = { groupId: 'g', groupKey: 'k' }
+    const context = asAudioContext(createMockContext())
+    expect((await WamDevice.create(context, Synth, { host })).noteFinger).toBeUndefined()
+    const device = await WamDevice.create(context, Synth, { host, mpe: true })
+    device.noteOn(1, 440, 1)
+    device.noteFinger?.(1, 'press', 1)
+    device.noteOff(1)
+    const sent = Synth.instances[1].node.scheduledEvents.map(
+      (event) => (event as { data: { bytes: number[] } }).data.bytes,
+    )
+    expect(sent[2]).toEqual([0xb0, 6, 15])
+    expect(sent.slice(-3)).toEqual([
+      [0x91, 69, 127],
+      [0xd1, 127, 0],
+      [0x81, 69, 0],
+    ])
+  })
+
   it('is a NoteDevice: notes become MIDI on/off, raw MIDI and events pass through', async () => {
     const Synth = defineFakeWam(FAKE_SYNTH_CONFIG)
     const ctx = createMockContext()

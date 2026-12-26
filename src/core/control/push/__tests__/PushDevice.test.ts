@@ -323,6 +323,58 @@ describe('PushDevice', () => {
     expect(push.button('save').color).toBe(127)
   })
 
+  it('says what each finger does on its own pad, and leaves the strip the strip', async () => {
+    const { push, device, events } = plug({ model: 3 })
+    await device.open({ aftertouch: 'mpe' })
+    push.hitPad(1, 1, 90)
+    push.hitPad(2, 5, 80)
+    events.length = 0
+    push.bendPad(2, 5, 3)
+    push.slidePad(1, 1, 1)
+    push.pressPad(2, 5, 1)
+    push.slide(1)
+    push.bendPad(1, 1, -48)
+    expect(events).toEqual([
+      { type: 'pad-bend', row: 2, column: 5, pads: expect.closeTo(3, 2) as number },
+      { type: 'pad-slide', row: 1, column: 1, place: 1 },
+      { type: 'pad-pressure', row: 2, column: 5, pressure: 1 },
+      { type: 'strip', value: 1 },
+      { type: 'pad-bend', row: 1, column: 1, pads: -48 },
+    ])
+    // The pad is let go: what still comes on its channel is no pad's.
+    push.releasePad(1, 1)
+    events.length = 0
+    device.receive([0xd1, 100, 0xe1, 0, 0, 0xb1, 74, 0])
+    expect(events).toEqual([])
+    // What a channel was put to before its pad was struck is where the finger starts.
+    device.receive([0xe7, 0, 0x7f, 0x97, 36, 100])
+    expect(events).toEqual([
+      { type: 'pad', row: 0, column: 0, on: true, velocity: 100 },
+      expect.objectContaining({ type: 'pad-bend', row: 0, column: 0 }),
+    ])
+  })
+
+  it('takes a pad for a pad on any channel, two on one channel too', async () => {
+    const { device, events } = plug({ model: 3 })
+    await device.open({ aftertouch: 'mpe' })
+    device.receive([0x9f, 36, 100, 0x9f, 37, 100])
+    events.length = 0
+    device.receive([0xdf, 127])
+    expect(events).toEqual([
+      { type: 'pad-pressure', row: 0, column: 0, pressure: 1 },
+      { type: 'pad-pressure', row: 0, column: 1, pressure: 1 },
+    ])
+  })
+
+  it('asks a Push 2 for pressure alone when MPE is wanted', async () => {
+    const { push, device, events } = plug({ model: 2 })
+    await device.open({ aftertouch: 'mpe' })
+    expect(push.aftertouchMode).toBe('poly')
+    push.hitPad(0, 0)
+    push.pressPad(0, 0, 1)
+    expect(events.at(-1)).toEqual({ type: 'pad-pressure', row: 0, column: 0, pressure: 1 })
+  })
+
   it('works without sysex, on the documented default colours', async () => {
     const { push, device, events } = plug({ sysex: false })
     await device.open({ colors: COLORS })

@@ -6,7 +6,7 @@
 
 import { listed } from '../names'
 import { STOCK_DEVICES } from '../piece/sounds'
-import { counted } from '../say'
+import { counted, quoted } from '../say'
 import { atOnceIn, heardBeforeIn } from './at-once'
 import { type Compared, NOTHING, problemNamed } from './compare'
 import { type GameReport, type ToMend } from './game'
@@ -288,10 +288,11 @@ function lengthOf(seconds: number): string {
 const aboutIt = ({ whole: { seconds, channels, sampleRate }, piece }: Report): string =>
   `${lengthOf(seconds)}, ${piece ? aboutPiece(piece) : `${counted(channels, 'channel')}, ${sampleRate / 1000} kHz`}`
 
-function aboutPiece({ bars, tempo: [from, to], key, loop }: PieceOutline): string {
+function aboutPiece({ bars, tempo: [from, to], key, tuning, loop }: PieceOutline): string {
   return [
     ...[counted(bars, 'bar'), `${from === to ? from : `${from} to ${to}`} BPM`],
     ...(key === null ? [] : [key]),
+    ...(tuning === undefined ? [] : [`in the tuning ${quoted(tuning)}`]),
     ...(loop ? ['goes round'] : []),
   ].join(', ')
 }
@@ -468,6 +469,7 @@ function partLines(piece: PieceOutline | PieceReport, whole: number | null): str
       ...[strikes(part), playsFrom(part)],
       barsOf(part),
     ),
+    ...(part.tuning ? [`  tuning: ${part.tuning}`] : []),
     ...(part.pedal ? [`  pedal: ${pedalSaid(part.pedal)}`] : []),
     ...(part.kick ? [`  kick rings on: ${kickSaid(part.kick)}`] : []),
   ]

@@ -209,6 +209,8 @@ export interface PieceOutline {
   /** Beats per minute at its start and at its end. */
   readonly tempo: readonly [from: number, to: number]
   readonly key: string | null
+  /** The tuning it is played in, by what a menu calls it. Absent where its document names none. */
+  readonly tuning?: string
   readonly loop: boolean
   readonly asked: { readonly loudness: number; readonly peak: number }
   /** What the whole goes through. Absent where that is nothing, and in a report from before this was kept. */
@@ -224,6 +226,8 @@ export interface PieceOutline {
 
 /** What the whole of a piece goes through. */
 export interface MixOutline {
+  /** The desk that the piece is mixed on. Its sum is the first of the effects. */
+  readonly desk?: string
   /** The ready chain that its effects are, by its name. Absent where they are its own. */
   readonly chain?: string
   /** Each of them by its id, in the order the sound goes through them. */
@@ -360,6 +364,8 @@ export interface PartOutline {
   readonly different: number
   /** The rhythm of what it strikes, where that goes round three times or more. Left out for drums, for a tune, for what lies behind the rest, and for what strikes as evenly as a pulse or no more than three times in two bars. */
   readonly figure?: FigureOutline
+  /** The tuning it is played in, where that is not the one of the piece. */
+  readonly tuning?: string
   /** Where its pedal comes up, for each section it is used in. Left out for a part that uses none. */
   readonly pedal?: readonly PedalOutline[]
 }

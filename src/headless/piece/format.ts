@@ -3,9 +3,11 @@
 // document is written is in `docs/pieces.md`; `check.ts` reads one into this.
 
 import { type Patch, type PatchDevice } from '../../core/devices/patch'
+import { type KeyTuningId } from '../../core/music/tuning'
 import { type PlanarAudio } from '../../core/render/encode'
 import { type PreparedZoneLoad } from '../../dsp/zones/zone-map'
 import { type LoopFacts } from '../../library/fit'
+import { type DeskId } from '../../score/desk'
 import { type BeatNote, type FollowOptions, type MusicKey, type TimedChord } from '../music'
 import { type HandName, type Performing } from '../music/performing'
 import { type Pedalling } from './pedal'
@@ -232,6 +234,8 @@ export interface PiecePart {
   readonly performing?: Performing
   /** How it uses the sustain pedal, where its section does not say. Absent: not at all. */
   readonly pedal?: Pedalling
+  /** The tuning it is played in, over that of its sound and of the piece. Absent: as those have it. */
+  readonly tuning?: KeyTuningId
   /** It sounds one note at a time, and the piece sets its `release`: each note rings on for as long as that says. */
   readonly ringsAsSaid?: boolean
 }
@@ -381,7 +385,10 @@ export interface PieceMix {
   readonly loudness: number
   /** What no peak goes over, in dBTP. */
   readonly peak: number
+  /** What all of it goes through: the sum of its desk first, where it is on one. */
   readonly effects: readonly PatchDevice[]
+  /** The desk it is mixed on, whose strips stand among the effects of its parts and groups. */
+  readonly desk?: DeskId
   /**
    * How loud all of it comes to those effects, in LUFS, with its spaces and with
    * what moves its levels. Absent where nothing is said of it: then its parts come
@@ -398,6 +405,8 @@ export interface Piece {
   readonly title: string
   readonly seed: number
   readonly key?: MusicKey
+  /** The tuning it is played in, on the root of its key. Absent: Equal. */
+  readonly tuning?: KeyTuningId
   readonly parts: readonly PiecePart[]
   readonly groups: readonly PieceGroup[]
   readonly spaces: readonly PieceSpace[]

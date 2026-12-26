@@ -22,11 +22,14 @@ import { BOWED_STRING_DESCRIPTOR, BOWED_STRING_DEVICE } from './bowed-string.gen
 import { BOWLS_DESCRIPTOR, BOWLS_DEVICE } from './bowls.gen'
 import { BREATH_DESCRIPTOR, BREATH_DEVICE } from './breath.gen'
 import { BREATH_PACER_DESCRIPTOR, BREATH_PACER_DEVICE } from './breath-pacer.gen'
+import { BROADCAST_DESK_DESCRIPTOR, BROADCAST_DESK_DEVICE } from './broadcast-desk.gen'
 import { BRONZE_VOWELS_DESCRIPTOR, BRONZE_VOWELS_DEVICE } from './bronze-vowels.gen'
 import { BUZZING_BRIDGE_DESCRIPTOR, BUZZING_BRIDGE_DEVICE } from './buzzing-bridge.gen'
 import { CANON_DESCRIPTOR, CANON_DEVICE } from './canon.gen'
 import { CASCADE_DESCRIPTOR, CASCADE_DEVICE } from './cascade.gen'
+import { CASSETTE_DESK_DESCRIPTOR, CASSETTE_DESK_DEVICE } from './cassette-desk.gen'
 import { CHAMBER_STRINGS_DESCRIPTOR, CHAMBER_STRINGS_DEVICE } from './chamber-strings.gen'
+import { CHANNEL_STRIP_DESCRIPTOR, CHANNEL_STRIP_DEVICE } from './channel-strip.gen'
 import { CHOIR_DESCRIPTOR, CHOIR_DEVICE } from './choir.gen'
 import { CHORD_CLOCK_DESCRIPTOR, CHORD_CLOCK_DEVICE } from './chord-clock.gen'
 import { CHORD_HARP_DESCRIPTOR, CHORD_HARP_DEVICE } from './chord-harp.gen'
@@ -36,6 +39,7 @@ import { CLIMBING_GONG_DESCRIPTOR, CLIMBING_GONG_DEVICE } from './climbing-gong.
 import { CLOCK_ROOM_DESCRIPTOR, CLOCK_ROOM_DEVICE } from './clock-room.gen'
 import { CLOSED_EYES_DESCRIPTOR, CLOSED_EYES_DEVICE } from './closed-eyes.gen'
 import { CLUB_KIT_DESCRIPTOR, CLUB_KIT_DEVICE } from './club-kit.gen'
+import { CLUB_MIXER_DESCRIPTOR, CLUB_MIXER_DEVICE } from './club-mixer.gen'
 import { COLOURED_NOISE_DESCRIPTOR, COLOURED_NOISE_DEVICE } from './coloured-noise.gen'
 import { COMMON_AIR_DESCRIPTOR, COMMON_AIR_DEVICE } from './common-air.gen'
 import { COMMON_TONES_DESCRIPTOR, COMMON_TONES_DEVICE } from './common-tones.gen'
@@ -51,9 +55,11 @@ import { DUSK_DESCRIPTOR, DUSK_DEVICE } from './dusk.gen'
 import { EAR_SHIFT_DESCRIPTOR, EAR_SHIFT_DEVICE } from './ear-shift.gen'
 import { ECHO_MEMORY_DESCRIPTOR, ECHO_MEMORY_DEVICE } from './echo-memory.gen'
 import { EMBER_DESCRIPTOR, EMBER_DEVICE } from './ember.gen'
+import { ENSEMBLE_POLY_DESCRIPTOR, ENSEMBLE_POLY_DEVICE } from './ensemble-poly.gen'
 import { EXPANSE_DESCRIPTOR, EXPANSE_DEVICE } from './expanse.gen'
 import { FALLING_DESCRIPTOR, FALLING_DEVICE } from './falling.gen'
 import { FEEDBACK_DESCRIPTOR, FEEDBACK_DEVICE } from './feedback.gen'
+import { FINGERTIP_DESCRIPTOR, FINGERTIP_DEVICE } from './fingertip.gen'
 import { FLAME_ORGAN_DESCRIPTOR, FLAME_ORGAN_DEVICE } from './flame-organ.gen'
 import { FLANGER_DESCRIPTOR, FLANGER_DEVICE } from './flanger.gen'
 import { FLOCK_DESCRIPTOR, FLOCK_DEVICE } from './flock.gen'
@@ -67,6 +73,8 @@ import { GLIMMER_DESCRIPTOR, GLIMMER_DEVICE } from './glimmer.gen'
 import { GLINTS_DESCRIPTOR, GLINTS_DEVICE } from './glints.gen'
 import { GLITCH_DESCRIPTOR, GLITCH_DEVICE } from './glitch.gen'
 import { GLITCH_KIT_DESCRIPTOR, GLITCH_KIT_DEVICE } from './glitch-kit.gen'
+import { GLOW_ORGAN_DESCRIPTOR, GLOW_ORGAN_DEVICE } from './glow-organ.gen'
+import { GLUE_DESK_DESCRIPTOR, GLUE_DESK_DEVICE } from './glue-desk.gen'
 import { GRAFT_DESCRIPTOR, GRAFT_DEVICE } from './graft.gen'
 import { GRAIN_CLOUD_DESCRIPTOR, GRAIN_CLOUD_DEVICE } from './grain-cloud.gen'
 import { GRAIN_DELAY_DESCRIPTOR, GRAIN_DELAY_DEVICE } from './grain-delay.gen'
@@ -81,6 +89,7 @@ import { HORNS_DESCRIPTOR, HORNS_DEVICE } from './horns.gen'
 import { HOWL_DESCRIPTOR, HOWL_DEVICE } from './howl.gen'
 import { ICE_DESCRIPTOR, ICE_DEVICE } from './ice.gen'
 import { IMPRINT_DESCRIPTOR, IMPRINT_DEVICE } from './imprint.gen'
+import { IRON_DESK_DESCRIPTOR, IRON_DESK_DEVICE } from './iron-desk.gen'
 import { ISOCHRONIC_DESCRIPTOR, ISOCHRONIC_DEVICE } from './isochronic.gen'
 import { LADDER_BASS_DESCRIPTOR, LADDER_BASS_DEVICE } from './ladder-bass.gen'
 import { LATE_VIBRATO_DESCRIPTOR, LATE_VIBRATO_DEVICE } from './late-vibrato.gen'
@@ -109,12 +118,14 @@ import { PITCH_SHIFTER_DESCRIPTOR, PITCH_SHIFTER_DEVICE } from './pitch-shifter.
 import { PREPARED_PIANO_DESCRIPTOR, PREPARED_PIANO_DEVICE } from './prepared-piano.gen'
 import { PRISM_DESCRIPTOR, PRISM_DEVICE } from './prism.gen'
 import { PULSES_DESCRIPTOR, PULSES_DEVICE } from './pulses.gen'
+import { PUNCH_DESK_DESCRIPTOR, PUNCH_DESK_DEVICE } from './punch-desk.gen'
 import { RADIO_DESCRIPTOR, RADIO_DEVICE } from './radio.gen'
 import { RE_AMP_DESCRIPTOR, RE_AMP_DEVICE } from './re-amp.gen'
 import { RETURNING_WAVE_DESCRIPTOR, RETURNING_WAVE_DEVICE } from './returning-wave.gen'
 import { REVEAL_DESCRIPTOR, REVEAL_DEVICE } from './reveal.gen'
 import { REVERSE_DELAY_DESCRIPTOR, REVERSE_DELAY_DEVICE } from './reverse-delay.gen'
 import { REWIND_DESCRIPTOR, REWIND_DEVICE } from './rewind.gen'
+import { RIBBON_DESCRIPTOR, RIBBON_DEVICE } from './ribbon.gen'
 import { RIDGE_LINES_DESCRIPTOR, RIDGE_LINES_DEVICE } from './ridge-lines.gen'
 import { RING_DESCRIPTOR, RING_DEVICE } from './ring.gen'
 import { RINGING_ORDER_DESCRIPTOR, RINGING_ORDER_DEVICE } from './ringing-order.gen'
@@ -135,6 +146,7 @@ import { SINGING_SAND_DESCRIPTOR, SINGING_SAND_DEVICE } from './singing-sand.gen
 import { SIZE_DESCRIPTOR, SIZE_DEVICE } from './size.gen'
 import { SKIPPING_STONE_DESCRIPTOR, SKIPPING_STONE_DEVICE } from './skipping-stone.gen'
 import { SLOW_ACCORD_DESCRIPTOR, SLOW_ACCORD_DEVICE } from './slow-accord.gen'
+import { SOLO_CELLO_DESCRIPTOR, SOLO_CELLO_DEVICE } from './solo-cello.gen'
 import { SPECTRAL_BLUR_DESCRIPTOR, SPECTRAL_BLUR_DEVICE } from './spectral-blur.gen'
 import { SPIRAL_DESCRIPTOR, SPIRAL_DEVICE } from './spiral.gen'
 import { SPREAD_DESCRIPTOR, SPREAD_DEVICE } from './spread.gen'
@@ -142,12 +154,14 @@ import { SPRING_REVERB_DESCRIPTOR, SPRING_REVERB_DEVICE } from './spring-reverb.
 import { SPUN_WIRE_DESCRIPTOR, SPUN_WIRE_DEVICE } from './spun-wire.gen'
 import { STAIRCASE_DESCRIPTOR, STAIRCASE_DEVICE } from './staircase.gen'
 import { STANDING_WATER_DESCRIPTOR, STANDING_WATER_DEVICE } from './standing-water.gen'
+import { STEP_LINE_DESCRIPTOR, STEP_LINE_DEVICE } from './step-line.gen'
 import { STEREO_DETUNE_DESCRIPTOR, STEREO_DETUNE_DEVICE } from './stereo-detune.gen'
 import { STILL_POINT_DESCRIPTOR, STILL_POINT_DEVICE } from './still-point.gen'
 import { STOPS_DESCRIPTOR, STOPS_DEVICE } from './stops.gen'
 import { STRETCH_DESCRIPTOR, STRETCH_DEVICE } from './stretch.gen'
 import { STRING_BASS_DESCRIPTOR, STRING_BASS_DEVICE } from './string-bass.gen'
 import { STRING_MACHINE_DESCRIPTOR, STRING_MACHINE_DEVICE } from './string-machine.gen'
+import { STRUCK_FILTERS_DESCRIPTOR, STRUCK_FILTERS_DEVICE } from './struck-filters.gen'
 import { SUB_BASS_DESCRIPTOR, SUB_BASS_DEVICE } from './sub-bass.gen'
 import { SUSTAINER_DESCRIPTOR, SUSTAINER_DEVICE } from './sustainer.gen'
 import { SWARM_REVERB_DESCRIPTOR, SWARM_REVERB_DEVICE } from './swarm-reverb.gen'
@@ -160,14 +174,18 @@ import { TAPE_ECHO_DESCRIPTOR, TAPE_ECHO_DEVICE } from './tape-echo.gen'
 import { TAPE_LOOP_DESCRIPTOR, TAPE_LOOP_DEVICE } from './tape-loop.gen'
 import { TAPE_ORCHESTRA_DESCRIPTOR, TAPE_ORCHESTRA_DEVICE } from './tape-orchestra.gen'
 import { THESIS_DESCRIPTOR, THESIS_DEVICE } from './thesis.gen'
+import { THREE_WAVES_DESCRIPTOR, THREE_WAVES_DEVICE } from './three-waves.gen'
 import { TIERCE_BELLS_DESCRIPTOR, TIERCE_BELLS_DEVICE } from './tierce-bells.gen'
 import { TINE_PIANO_DESCRIPTOR, TINE_PIANO_DEVICE } from './tine-piano.gen'
 import { TREMOLO_DESCRIPTOR, TREMOLO_DEVICE } from './tremolo.gen'
 import { TURNED_TIME_DESCRIPTOR, TURNED_TIME_DEVICE } from './turned-time.gen'
 import { TWIN_BARS_DESCRIPTOR, TWIN_BARS_DEVICE } from './twin-bars.gen'
+import { TWO_ECHOES_DESCRIPTOR, TWO_ECHOES_DEVICE } from './two-echoes.gen'
+import { TWO_GATES_DESCRIPTOR, TWO_GATES_DEVICE } from './two-gates.gen'
 import { UNDERVOICE_DESCRIPTOR, UNDERVOICE_DEVICE } from './undervoice.gen'
 import { UNDERWATER_DESCRIPTOR, UNDERWATER_DEVICE } from './underwater.gen'
 import { UNSUNG_VOICE_DESCRIPTOR, UNSUNG_VOICE_DEVICE } from './unsung-voice.gen'
+import { VALVE_DESK_DESCRIPTOR, VALVE_DESK_DEVICE } from './valve-desk.gen'
 import { VESSEL_DESCRIPTOR, VESSEL_DEVICE } from './vessel.gen'
 import { VINTAGE_DIGITAL_DESCRIPTOR, VINTAGE_DIGITAL_DEVICE } from './vintage-digital.gen'
 import { VINYL_DESCRIPTOR, VINYL_DEVICE } from './vinyl.gen'
@@ -204,11 +222,14 @@ export * from './bowed-string.gen'
 export * from './bowls.gen'
 export * from './breath.gen'
 export * from './breath-pacer.gen'
+export * from './broadcast-desk.gen'
 export * from './bronze-vowels.gen'
 export * from './buzzing-bridge.gen'
 export * from './canon.gen'
 export * from './cascade.gen'
+export * from './cassette-desk.gen'
 export * from './chamber-strings.gen'
+export * from './channel-strip.gen'
 export * from './choir.gen'
 export * from './chord-clock.gen'
 export * from './chord-harp.gen'
@@ -218,6 +239,7 @@ export * from './climbing-gong.gen'
 export * from './clock-room.gen'
 export * from './closed-eyes.gen'
 export * from './club-kit.gen'
+export * from './club-mixer.gen'
 export * from './coloured-noise.gen'
 export * from './common-air.gen'
 export * from './common-tones.gen'
@@ -233,9 +255,11 @@ export * from './dusk.gen'
 export * from './ear-shift.gen'
 export * from './echo-memory.gen'
 export * from './ember.gen'
+export * from './ensemble-poly.gen'
 export * from './expanse.gen'
 export * from './falling.gen'
 export * from './feedback.gen'
+export * from './fingertip.gen'
 export * from './flame-organ.gen'
 export * from './flanger.gen'
 export * from './flock.gen'
@@ -249,6 +273,8 @@ export * from './glimmer.gen'
 export * from './glints.gen'
 export * from './glitch.gen'
 export * from './glitch-kit.gen'
+export * from './glow-organ.gen'
+export * from './glue-desk.gen'
 export * from './graft.gen'
 export * from './grain-cloud.gen'
 export * from './grain-delay.gen'
@@ -263,6 +289,7 @@ export * from './horns.gen'
 export * from './howl.gen'
 export * from './ice.gen'
 export * from './imprint.gen'
+export * from './iron-desk.gen'
 export * from './isochronic.gen'
 export * from './ladder-bass.gen'
 export * from './late-vibrato.gen'
@@ -291,12 +318,14 @@ export * from './pitch-shifter.gen'
 export * from './prepared-piano.gen'
 export * from './prism.gen'
 export * from './pulses.gen'
+export * from './punch-desk.gen'
 export * from './radio.gen'
 export * from './re-amp.gen'
 export * from './returning-wave.gen'
 export * from './reveal.gen'
 export * from './reverse-delay.gen'
 export * from './rewind.gen'
+export * from './ribbon.gen'
 export * from './ridge-lines.gen'
 export * from './ring.gen'
 export * from './ringing-order.gen'
@@ -317,6 +346,7 @@ export * from './singing-sand.gen'
 export * from './size.gen'
 export * from './skipping-stone.gen'
 export * from './slow-accord.gen'
+export * from './solo-cello.gen'
 export * from './spectral-blur.gen'
 export * from './spiral.gen'
 export * from './spread.gen'
@@ -324,12 +354,14 @@ export * from './spring-reverb.gen'
 export * from './spun-wire.gen'
 export * from './staircase.gen'
 export * from './standing-water.gen'
+export * from './step-line.gen'
 export * from './stereo-detune.gen'
 export * from './still-point.gen'
 export * from './stops.gen'
 export * from './stretch.gen'
 export * from './string-bass.gen'
 export * from './string-machine.gen'
+export * from './struck-filters.gen'
 export * from './sub-bass.gen'
 export * from './sustainer.gen'
 export * from './swarm-reverb.gen'
@@ -342,14 +374,18 @@ export * from './tape-echo.gen'
 export * from './tape-loop.gen'
 export * from './tape-orchestra.gen'
 export * from './thesis.gen'
+export * from './three-waves.gen'
 export * from './tierce-bells.gen'
 export * from './tine-piano.gen'
 export * from './tremolo.gen'
 export * from './turned-time.gen'
 export * from './twin-bars.gen'
+export * from './two-echoes.gen'
+export * from './two-gates.gen'
 export * from './undervoice.gen'
 export * from './underwater.gen'
 export * from './unsung-voice.gen'
+export * from './valve-desk.gen'
 export * from './vessel.gen'
 export * from './vintage-digital.gen'
 export * from './vinyl.gen'
@@ -388,11 +424,14 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   BOWLS_DESCRIPTOR,
   BREATH_DESCRIPTOR,
   BREATH_PACER_DESCRIPTOR,
+  BROADCAST_DESK_DESCRIPTOR,
   BRONZE_VOWELS_DESCRIPTOR,
   BUZZING_BRIDGE_DESCRIPTOR,
   CANON_DESCRIPTOR,
   CASCADE_DESCRIPTOR,
+  CASSETTE_DESK_DESCRIPTOR,
   CHAMBER_STRINGS_DESCRIPTOR,
+  CHANNEL_STRIP_DESCRIPTOR,
   CHOIR_DESCRIPTOR,
   CHORD_CLOCK_DESCRIPTOR,
   CHORD_HARP_DESCRIPTOR,
@@ -402,6 +441,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   CLOCK_ROOM_DESCRIPTOR,
   CLOSED_EYES_DESCRIPTOR,
   CLUB_KIT_DESCRIPTOR,
+  CLUB_MIXER_DESCRIPTOR,
   COLOURED_NOISE_DESCRIPTOR,
   COMMON_AIR_DESCRIPTOR,
   COMMON_TONES_DESCRIPTOR,
@@ -417,9 +457,11 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   EAR_SHIFT_DESCRIPTOR,
   ECHO_MEMORY_DESCRIPTOR,
   EMBER_DESCRIPTOR,
+  ENSEMBLE_POLY_DESCRIPTOR,
   EXPANSE_DESCRIPTOR,
   FALLING_DESCRIPTOR,
   FEEDBACK_DESCRIPTOR,
+  FINGERTIP_DESCRIPTOR,
   FLAME_ORGAN_DESCRIPTOR,
   FLANGER_DESCRIPTOR,
   FLOCK_DESCRIPTOR,
@@ -433,6 +475,8 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   GLINTS_DESCRIPTOR,
   GLITCH_DESCRIPTOR,
   GLITCH_KIT_DESCRIPTOR,
+  GLOW_ORGAN_DESCRIPTOR,
+  GLUE_DESK_DESCRIPTOR,
   GRAFT_DESCRIPTOR,
   GRAIN_CLOUD_DESCRIPTOR,
   GRAIN_DELAY_DESCRIPTOR,
@@ -447,6 +491,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   HOWL_DESCRIPTOR,
   ICE_DESCRIPTOR,
   IMPRINT_DESCRIPTOR,
+  IRON_DESK_DESCRIPTOR,
   ISOCHRONIC_DESCRIPTOR,
   LADDER_BASS_DESCRIPTOR,
   LATE_VIBRATO_DESCRIPTOR,
@@ -475,12 +520,14 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   PREPARED_PIANO_DESCRIPTOR,
   PRISM_DESCRIPTOR,
   PULSES_DESCRIPTOR,
+  PUNCH_DESK_DESCRIPTOR,
   RADIO_DESCRIPTOR,
   RE_AMP_DESCRIPTOR,
   RETURNING_WAVE_DESCRIPTOR,
   REVEAL_DESCRIPTOR,
   REVERSE_DELAY_DESCRIPTOR,
   REWIND_DESCRIPTOR,
+  RIBBON_DESCRIPTOR,
   RIDGE_LINES_DESCRIPTOR,
   RING_DESCRIPTOR,
   RINGING_ORDER_DESCRIPTOR,
@@ -501,6 +548,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   SIZE_DESCRIPTOR,
   SKIPPING_STONE_DESCRIPTOR,
   SLOW_ACCORD_DESCRIPTOR,
+  SOLO_CELLO_DESCRIPTOR,
   SPECTRAL_BLUR_DESCRIPTOR,
   SPIRAL_DESCRIPTOR,
   SPREAD_DESCRIPTOR,
@@ -508,12 +556,14 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   SPUN_WIRE_DESCRIPTOR,
   STAIRCASE_DESCRIPTOR,
   STANDING_WATER_DESCRIPTOR,
+  STEP_LINE_DESCRIPTOR,
   STEREO_DETUNE_DESCRIPTOR,
   STILL_POINT_DESCRIPTOR,
   STOPS_DESCRIPTOR,
   STRETCH_DESCRIPTOR,
   STRING_BASS_DESCRIPTOR,
   STRING_MACHINE_DESCRIPTOR,
+  STRUCK_FILTERS_DESCRIPTOR,
   SUB_BASS_DESCRIPTOR,
   SUSTAINER_DESCRIPTOR,
   SWARM_REVERB_DESCRIPTOR,
@@ -526,14 +576,18 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   TAPE_LOOP_DESCRIPTOR,
   TAPE_ORCHESTRA_DESCRIPTOR,
   THESIS_DESCRIPTOR,
+  THREE_WAVES_DESCRIPTOR,
   TIERCE_BELLS_DESCRIPTOR,
   TINE_PIANO_DESCRIPTOR,
   TREMOLO_DESCRIPTOR,
   TURNED_TIME_DESCRIPTOR,
   TWIN_BARS_DESCRIPTOR,
+  TWO_ECHOES_DESCRIPTOR,
+  TWO_GATES_DESCRIPTOR,
   UNDERVOICE_DESCRIPTOR,
   UNDERWATER_DESCRIPTOR,
   UNSUNG_VOICE_DESCRIPTOR,
+  VALVE_DESK_DESCRIPTOR,
   VESSEL_DESCRIPTOR,
   VINTAGE_DIGITAL_DESCRIPTOR,
   VINYL_DESCRIPTOR,
@@ -573,11 +627,14 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   BOWLS_DEVICE,
   BREATH_DEVICE,
   BREATH_PACER_DEVICE,
+  BROADCAST_DESK_DEVICE,
   BRONZE_VOWELS_DEVICE,
   BUZZING_BRIDGE_DEVICE,
   CANON_DEVICE,
   CASCADE_DEVICE,
+  CASSETTE_DESK_DEVICE,
   CHAMBER_STRINGS_DEVICE,
+  CHANNEL_STRIP_DEVICE,
   CHOIR_DEVICE,
   CHORD_CLOCK_DEVICE,
   CHORD_HARP_DEVICE,
@@ -587,6 +644,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   CLOCK_ROOM_DEVICE,
   CLOSED_EYES_DEVICE,
   CLUB_KIT_DEVICE,
+  CLUB_MIXER_DEVICE,
   COLOURED_NOISE_DEVICE,
   COMMON_AIR_DEVICE,
   COMMON_TONES_DEVICE,
@@ -602,9 +660,11 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   EAR_SHIFT_DEVICE,
   ECHO_MEMORY_DEVICE,
   EMBER_DEVICE,
+  ENSEMBLE_POLY_DEVICE,
   EXPANSE_DEVICE,
   FALLING_DEVICE,
   FEEDBACK_DEVICE,
+  FINGERTIP_DEVICE,
   FLAME_ORGAN_DEVICE,
   FLANGER_DEVICE,
   FLOCK_DEVICE,
@@ -618,6 +678,8 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   GLINTS_DEVICE,
   GLITCH_DEVICE,
   GLITCH_KIT_DEVICE,
+  GLOW_ORGAN_DEVICE,
+  GLUE_DESK_DEVICE,
   GRAFT_DEVICE,
   GRAIN_CLOUD_DEVICE,
   GRAIN_DELAY_DEVICE,
@@ -632,6 +694,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   HOWL_DEVICE,
   ICE_DEVICE,
   IMPRINT_DEVICE,
+  IRON_DESK_DEVICE,
   ISOCHRONIC_DEVICE,
   LADDER_BASS_DEVICE,
   LATE_VIBRATO_DEVICE,
@@ -660,12 +723,14 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   PREPARED_PIANO_DEVICE,
   PRISM_DEVICE,
   PULSES_DEVICE,
+  PUNCH_DESK_DEVICE,
   RADIO_DEVICE,
   RE_AMP_DEVICE,
   RETURNING_WAVE_DEVICE,
   REVEAL_DEVICE,
   REVERSE_DELAY_DEVICE,
   REWIND_DEVICE,
+  RIBBON_DEVICE,
   RIDGE_LINES_DEVICE,
   RING_DEVICE,
   RINGING_ORDER_DEVICE,
@@ -686,6 +751,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   SIZE_DEVICE,
   SKIPPING_STONE_DEVICE,
   SLOW_ACCORD_DEVICE,
+  SOLO_CELLO_DEVICE,
   SPECTRAL_BLUR_DEVICE,
   SPIRAL_DEVICE,
   SPREAD_DEVICE,
@@ -693,12 +759,14 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   SPUN_WIRE_DEVICE,
   STAIRCASE_DEVICE,
   STANDING_WATER_DEVICE,
+  STEP_LINE_DEVICE,
   STEREO_DETUNE_DEVICE,
   STILL_POINT_DEVICE,
   STOPS_DEVICE,
   STRETCH_DEVICE,
   STRING_BASS_DEVICE,
   STRING_MACHINE_DEVICE,
+  STRUCK_FILTERS_DEVICE,
   SUB_BASS_DEVICE,
   SUSTAINER_DEVICE,
   SWARM_REVERB_DEVICE,
@@ -711,14 +779,18 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   TAPE_LOOP_DEVICE,
   TAPE_ORCHESTRA_DEVICE,
   THESIS_DEVICE,
+  THREE_WAVES_DEVICE,
   TIERCE_BELLS_DEVICE,
   TINE_PIANO_DEVICE,
   TREMOLO_DEVICE,
   TURNED_TIME_DEVICE,
   TWIN_BARS_DEVICE,
+  TWO_ECHOES_DEVICE,
+  TWO_GATES_DEVICE,
   UNDERVOICE_DEVICE,
   UNDERWATER_DEVICE,
   UNSUNG_VOICE_DEVICE,
+  VALVE_DESK_DEVICE,
   VESSEL_DEVICE,
   VINTAGE_DIGITAL_DEVICE,
   VINYL_DEVICE,
@@ -765,11 +837,14 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'bowls', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'breath', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'breath-pacer', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'broadcast-desk', instrument: false, samples: false, zones: false, meters: 9, memoryMb: 4 },
   { id: 'bronze-vowels', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'buzzing-bridge', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
+  { id: 'cassette-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'channel-strip', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-clock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-harp', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -779,6 +854,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'clock-room', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'closed-eyes', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'club-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'club-mixer', instrument: false, samples: false, zones: false, meters: 12, memoryMb: 4 },
   { id: 'coloured-noise', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'common-air', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'common-tones', instrument: false, samples: false, zones: false, meters: 72, memoryMb: 8 },
@@ -794,9 +870,11 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'ear-shift', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'echo-memory', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 20 },
   { id: 'ember', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'ensemble-poly', instrument: true, samples: false, zones: false, meters: 29, memoryMb: 4 },
   { id: 'expanse', instrument: false, samples: false, zones: false, meters: 0, memoryMb: 6 },
   { id: 'falling', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 10 },
   { id: 'feedback', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'fingertip', instrument: true, samples: false, zones: false, meters: 32, memoryMb: 4 },
   { id: 'flame-organ', instrument: true, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'flanger', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'flock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -810,6 +888,8 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'glints', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'glitch', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
   { id: 'glitch-kit', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'glow-organ', instrument: true, samples: false, zones: false, meters: 13, memoryMb: 4 },
+  { id: 'glue-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'graft', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'grain-cloud', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 10 },
   { id: 'grain-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 10 },
@@ -824,6 +904,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'howl', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'ice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'imprint', instrument: false, samples: false, zones: false, meters: 30, memoryMb: 4 },
+  { id: 'iron-desk', instrument: false, samples: false, zones: false, meters: 11, memoryMb: 4 },
   { id: 'isochronic', instrument: true, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'ladder-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'late-vibrato', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
@@ -859,12 +940,14 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'prepared-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'prism', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 16 },
   { id: 'pulses', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
+  { id: 'punch-desk', instrument: false, samples: false, zones: false, meters: 10, memoryMb: 4 },
   { id: 'radio', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 're-amp', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'returning-wave', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'reveal', instrument: false, samples: false, zones: false, meters: 47, memoryMb: 4 },
   { id: 'reverse-delay', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 20 },
   { id: 'rewind', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'ribbon', instrument: true, samples: false, zones: false, meters: 5, memoryMb: 4 },
   { id: 'ridge-lines', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'ring', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'ringing-order', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
@@ -892,6 +975,7 @@ export const GENERATED_WASM_DEVICES = [
     memoryMb: 12,
   },
   { id: 'slow-accord', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'solo-cello', instrument: true, samples: false, zones: false, meters: 64, memoryMb: 4 },
   { id: 'spectral-blur', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'spiral', instrument: false, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'spread', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
@@ -899,12 +983,14 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'spun-wire', instrument: true, samples: false, zones: false, meters: 2, memoryMb: 4 },
   { id: 'staircase', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'standing-water', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'step-line', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'stereo-detune', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'still-point', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'stops', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'stretch', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 24 },
   { id: 'string-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'string-machine', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'struck-filters', instrument: true, samples: false, zones: false, meters: 36, memoryMb: 4 },
   { id: 'sub-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'sustainer', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'swarm-reverb', instrument: false, samples: false, zones: false, meters: 1, memoryMb: 4 },
@@ -917,14 +1003,18 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'tape-loop', instrument: false, samples: false, zones: false, meters: 5, memoryMb: 24 },
   { id: 'tape-orchestra', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'thesis', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'three-waves', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'tierce-bells', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
   { id: 'tine-piano', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'tremolo', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'turned-time', instrument: true, samples: false, zones: false, meters: 3, memoryMb: 4 },
   { id: 'twin-bars', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'two-echoes', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 8 },
+  { id: 'two-gates', instrument: true, samples: false, zones: false, meters: 8, memoryMb: 4 },
   { id: 'undervoice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'underwater', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   { id: 'unsung-voice', instrument: true, samples: false, zones: false, meters: 4, memoryMb: 4 },
+  { id: 'valve-desk', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'vessel', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 4 },
   {
     id: 'vintage-digital',

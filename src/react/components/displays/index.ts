@@ -114,6 +114,24 @@ import { NIGHT_DRUM_FACES } from './night-drum'
 import { RETURNING_WAVE_FACES } from './returning-wave'
 import { CLIMBING_GONG_FACES } from './climbing-gong'
 import { ROSE_WINDOW_FACES } from './rose-window'
+import { TWO_ECHOES_FACES } from './two-echoes'
+import { PUNCH_DESK_FACES } from './punch-desk'
+import { BROADCAST_DESK_FACES } from './broadcast-desk'
+import { CLUB_MIXER_FACES } from './club-mixer'
+import { CHANNEL_STRIP_FACES } from './channel-strip'
+import { RIBBON_FACES } from './ribbon'
+import { STRUCK_FILTERS_FACES } from './struck-filters'
+import { ENSEMBLE_POLY_FACES } from './ensemble-poly'
+import { STEP_LINE_FACES } from './step-line'
+import { TWO_GATES_FACES } from './two-gates'
+import { THREE_WAVES_FACES } from './three-waves'
+import { VALVE_DESK_FACES } from './valve-desk'
+import { FINGERTIP_FACES } from './fingertip'
+import { IRON_DESK_FACES } from './iron-desk'
+import { GLOW_ORGAN_FACES } from './glow-organ'
+import { CASSETTE_DESK_FACES } from './cassette-desk'
+import { GLUE_DESK_FACES } from './glue-desk'
+import { SOLO_CELLO_FACES } from './solo-cello'
 
 export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...DYNAMICS_FACES,
@@ -229,4 +247,22 @@ export const PLATE_FACES: Readonly<Record<string, PlateFace>> = {
   ...RETURNING_WAVE_FACES,
   ...CLIMBING_GONG_FACES,
   ...ROSE_WINDOW_FACES,
+  ...TWO_ECHOES_FACES,
+  ...PUNCH_DESK_FACES,
+  ...BROADCAST_DESK_FACES,
+  ...CLUB_MIXER_FACES,
+  ...CHANNEL_STRIP_FACES,
+  ...RIBBON_FACES,
+  ...STRUCK_FILTERS_FACES,
+  ...ENSEMBLE_POLY_FACES,
+  ...STEP_LINE_FACES,
+  ...TWO_GATES_FACES,
+  ...THREE_WAVES_FACES,
+  ...VALVE_DESK_FACES,
+  ...FINGERTIP_FACES,
+  ...IRON_DESK_FACES,
+  ...GLOW_ORGAN_FACES,
+  ...CASSETTE_DESK_FACES,
+  ...GLUE_DESK_FACES,
+  ...SOLO_CELLO_FACES,
 }

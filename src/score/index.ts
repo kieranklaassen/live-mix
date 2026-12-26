@@ -128,6 +128,17 @@ export {
   type RenderedHost,
   type ScoreRendererOptions,
 } from './ScoreRenderer'
+export {
+  DESK_PLACE,
+  DESK_STRIPS,
+  DESKS,
+  deskDeviceId,
+  deskOf,
+  deskOperations,
+  isDesk,
+  type Desk,
+  type DeskId,
+} from './desk'
 export { loadScore, scoreRendererOf, unloadScore } from './loadScore'
 export { scoreDeviceModulations, scoreParamModulation } from './modulation'
 export {

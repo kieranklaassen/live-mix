@@ -25,6 +25,7 @@ export {
   isEditorDevice,
   isMeteredDevice,
   isModulatedDevice,
+  FINGER_AXES,
   isNoteDevice,
   isNoteWatchDevice,
   isSampleWatchDevice,
@@ -38,6 +39,7 @@ export {
   type EditorDevice,
   type MeteredDevice,
   type ModulatedDevice,
+  type FingerAxis,
   type NoteDevice,
   type NoteWatchDevice,
   type ObservableDevice,
@@ -46,6 +48,15 @@ export {
   type SampleWatchDevice,
   type StatefulDevice,
 } from './core/devices/Device'
+export {
+  FINGER_TOLERANCE,
+  FingerWalk,
+  fingersAtTempo,
+  thinFinger,
+  thinFingers,
+  type FingerPoint,
+  type NoteFingers,
+} from './core/devices/finger-lines'
 export { Emitter, type Listener } from './core/events'
 export {
   canonicalJson,

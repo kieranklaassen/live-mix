@@ -3,6 +3,7 @@
 // that play them.
 
 import { type Patch, type PatchDevice, type PatchMaker } from '../core/devices/patch'
+import { KEY_TUNINGS } from '../core/music/tuning'
 import { type Fields, inside } from '../headless/fields'
 import {
   type BankReader,
@@ -272,7 +273,8 @@ function readPatch(
   reader: BankReader,
   part: string,
 ): Patch | undefined {
-  const known = ['id', 'name', 'category', 'description', 'instrument', 'maker', 'effects']
+  const texts = ['id', 'name', 'category', 'description']
+  const known = [...texts, 'instrument', 'maker', 'tuning', 'effects']
   const map = reader.open(value, path, 'a patch', known)
   if (!map) return undefined
   const at = (key: string): string => inside(path, key)
@@ -285,6 +287,7 @@ function readPatch(
     reader.text(map[key], at(key), 'a text', 1000) ?? usual
   const instrument = readDevice(map.instrument, at('instrument'), reader)
   const maker = readMaker(map.maker, at('maker'), reader)
+  const tuning = reader.word(map.tuning, at('tuning'), 'a tuning', KEY_TUNINGS)
   const list = reader.list(map.effects, at('effects'), 'effects', MOST_DEVICES) ?? []
   const effects = list.flatMap(
     (one, index) => readDevice(one, inside(at('effects'), index), reader) ?? [],
@@ -296,10 +299,15 @@ function readPatch(
     description: text('description', ''),
     instrument,
     maker,
+    tuning,
     effects,
   }
   // Without one of its devices it would be another sound, and the turns count its devices.
-  const whole = instrument && !unread(map.maker, maker) && effects.length === list.length
+  const whole =
+    instrument &&
+    !unread(map.maker, maker) &&
+    !unread(map.tuning, tuning) &&
+    effects.length === list.length
   return whole ? given(patch) : undefined
 }
 

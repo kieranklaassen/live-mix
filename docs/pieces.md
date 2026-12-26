@@ -223,6 +223,7 @@ brought in stays there as you wrote it, so each later version tells it again.
 | `tempo`      | 20 to 300                                                        | `100`                                            | refused      | Quarter notes a minute. A section can have its own                                                                                                    |
 | `meter`      | text: `"4/4"`, `"3/4"`, `"7/8"`                                  | `"4/4"`                                          | refused      | The second number is 1, 2, 4, 8 or 16, and a bar lasts 0.5 to 16 beats                                                                                |
 | `key`        | text: `"D minor"`, `"Bb"` ([keys](#keys))                        | none                                             | refused      | What `up` and `flip` of a motif move in, which note `"hold": true` holds, and what a loop is brought to. No written note or chord is changed by it    |
+| `tuning`     | text: `"Just"`, `"by-ear"` ([tunings](#tunings))                 | twelve even steps                                | refused      | What it is tuned in, on the root of its key                                                                                                           |
 | `feel`       | fields of its own ([feel](#feel))                                | the values there                                 |              | How every part is played that does not say otherwise                                                                                                  |
 | `performing` | `true`, a hand, or fields of its own ([performing](#performing)) | nobody: each part keeps to its [feel](#feel)     |              | Who plays it, and how far ([performing](./performing.md))                                                                                             |
 | `parts`      | names, up to 32                                                  | needed                                           | refused      | What plays ([parts](#parts))                                                                                                                          |
@@ -256,6 +257,7 @@ A part that is a text is its sound and nothing else: `"bass": "string-bass"` is
 | `duck`       | the name of a part, a list of names, or fields of its own ([duck](#duck))                                     | none                                | refused      | What it steps back for                                                                                                          |
 | `feel`       | fields of its own ([feel](#feel))                                                                             | as the piece has it, field by field |              | How it is played                                                                                                                |
 | `range`      | 3 to 40                                                                                                       | as what plays it has it             | brought in   | How many dB louder it is at `ff` than at `pp` ([range](#range))                                                                 |
+| `tuning`     | text: `"Pelog"`, `"equal"` ([tunings](#tunings))                                                              | as the piece has it                 | refused      | What it is tuned in, whatever the piece is                                                                                      |
 | `pedal`      | a word, a number of beats from 0.5 to 32, a list of beats, or fields of its own ([pedal](#the-sustain-pedal)) | none                                | refused      | How it uses the sustain pedal                                                                                                   |
 | `moves`      | what changes over the whole piece, by the name of the control ([moves](#over-the-whole-piece))                | none                                | refused      | A filter that opens from the first bar to the last, a sound that goes from side to side                                         |
 | `performing` | the same as the piece's ([performing](#performing))                                                           | as the piece has it                 |              | Who plays this part, where another hand plays it than its sound says, or nobody (`false`)                                       |
@@ -716,7 +718,8 @@ list its parts.
 ## The way through the mix
 
 1. An instrument plays, through the effects its preset has.
-2. The effects of the part. They always meet it at -20 LUFS.
+2. The effects of the part. They always meet it at -20 LUFS. With [a desk](#on-one-desk)
+   its strip is the last of them, and so it is of a group. Its sum is the first of the mix.
 3. `duck`.
 4. The level: what the role says, with the `level` of the part and that of its
    group added.
@@ -953,7 +956,7 @@ the third stays the longest. With more, the root comes twice, and then the fifth
 
 `chords` of what is bowed, blown or sung go over into each other: those of
 `chamber-strings`, `bowed-string`, `flute`, `clarinet`, `horns`, `hand-horn` and
-`choir`. A voice that keeps its note goes on for as long as the chords of the section
+`choir`, and of `solo-cello` where its `leftHand` is Fresh bow. A voice that keeps its note goes on for as long as the chords of the section
 have it. What is left is held under the next chord until that has come up, which is
 three quarters of the `attack` of the instrument, and a quarter of that chord at most.
 So little falls away between two chords: `chamber-strings` with a new chord every 3 s
@@ -1245,6 +1248,24 @@ note is major.
 | minor pentatonic | C Eb F G Bb        |                                |
 | blues            | C Eb F Gb G Bb     |                                |
 
+## Tunings
+
+`"tuning": "Just"` plays a piece in another tuning than the twelve even steps of a piano, and on
+a part it plays that part alone in one: a bell in `"Slendro"` over a band that is in none, or a
+piano that stays `"Equal"` in a piece that is tuned. The name is that in the
+[list of tunings](./tuning.md#the-tunings), where each is told with what it suits, or its id.
+
+- A tuning stands on the root of the `key`, and in a section with a key of its own on that. The
+  root sounds as it always does. Without a key it stands on C, and that is told.
+- `"By ear"` tunes each note pure over the root of the chord that stands when it begins, so it
+  needs `chords`. A note that is held on over the next chord keeps its pitch.
+- Notes are written as ever, and stay whole keys in the MIDI file and in what is said of the
+  harmony. The report names the tuning, and that of each part with another one.
+- Drums keep their pitch, and so does a loop. A recording that is played by its notes is tuned
+  as an instrument is. One in the role of a drum is tuned only where its part says so.
+- `felt-piano` and `thesis` have whole keys alone, and go to the nearest, also where one of them
+  plays with another instrument, as in `tines-over-felt`. That is told too.
+
 ## Moves
 
 A move takes something from one value to another while a section plays, or [over the whole
@@ -1389,16 +1410,17 @@ piece round and round, and there [the same is so of all that moves](./game-audio
 
 <!-- fields: mix -->
 
-| Field      | Takes                                                                     | Left out              | Out of range | What it is                                                                                                                                                                                                           |
-| ---------- | ------------------------------------------------------------------------- | --------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preset`   | the name of a [ready chain](#a-chain-by-name), as in `"House and garage"` | none                  | refused      | The loudness, the peak, the effects and `into` at once, chosen for a kind of music                                                                                                                                   |
-| `loudness` | -40 to -6                                                                 | `-14`                 | brought in   | How loud the whole is, in LUFS                                                                                                                                                                                       |
-| `peak`     | -12 to 0                                                                  | `-1`                  | brought in   | What no peak goes over, in dBTP                                                                                                                                                                                      |
-| `effects`  | a list, up to 16                                                          | none                  | refused      | What everything goes through together. It does not go beside a `preset`                                                                                                                                              |
-| `into`     | -40 to -6                                                                 | as the levels have it | brought in   | How loud all of it comes to those effects, in LUFS, with its spaces and with what moves its levels. Left out, the parts together are at -20 as their levels are written, and spaces and moves make that more or less |
-| `fadeIn`   | 0 to 128                                                                  | `0`                   | brought in   | The beats it takes to come in, counted from the first thing that is heard, a pickup among it                                                                                                                         |
-| `fadeOut`  | 0 to 128                                                                  | `0`                   | brought in   | The beats it takes to go out, up to the end of the last bar. What still rings there is cut off                                                                                                                       |
-| `moves`    | what changes over the whole piece, [as of a part](#over-the-whole-piece)  | none                  | refused      | Everything through a filter that opens, or one setting of an effect made another                                                                                                                                     |
+| Field      | Takes                                                                                                   | Left out              | Out of range | What it is                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------- | --------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preset`   | the name of a [ready chain](#a-chain-by-name), as in `"House and garage"`                               | none                  | refused      | The loudness, the peak, the effects and `into` at once, chosen for a kind of music                                                                                                                                   |
+| `desk`     | the name of a [desk](#on-one-desk), as in `"iron-desk"`, or a map with its device and what is set in it | none                  | refused      | All of it mixed on one desk: a strip of it on every part and every group, and its sum before the effects of the mix                                                                                                  |
+| `loudness` | -40 to -6                                                                                               | `-14`                 | brought in   | How loud the whole is, in LUFS                                                                                                                                                                                       |
+| `peak`     | -12 to 0                                                                                                | `-1`                  | brought in   | What no peak goes over, in dBTP                                                                                                                                                                                      |
+| `effects`  | a list, up to 16                                                                                        | none                  | refused      | What everything goes through together. It does not go beside a `preset`                                                                                                                                              |
+| `into`     | -40 to -6                                                                                               | as the levels have it | brought in   | How loud all of it comes to those effects, in LUFS, with its spaces and with what moves its levels. Left out, the parts together are at -20 as their levels are written, and spaces and moves make that more or less |
+| `fadeIn`   | 0 to 128                                                                                                | `0`                   | brought in   | The beats it takes to come in, counted from the first thing that is heard, a pickup among it                                                                                                                         |
+| `fadeOut`  | 0 to 128                                                                                                | `0`                   | brought in   | The beats it takes to go out, up to the end of the last bar. What still rings there is cut off                                                                                                                       |
+| `moves`    | what changes over the whole piece, [as of a part](#over-the-whole-piece)                                | none                  | refused      | Everything through a filter that opens, or one setting of an effect made another                                                                                                                                     |
 
 The whole is turned up or down to its loudness once it is mixed. Where peaks would then
 go over the ceiling a limiter holds them down, by up to 12 dB. The whole piece is there before
@@ -1411,6 +1433,38 @@ is 1.5 dB and more.
 With no fade a piece ends where it has died away to 60 dB under its loudest, be that after
 its last bar or before it: bars of rest at the end are not in the file. A piece that goes
 round has all of its bars.
+
+### On one desk
+
+`"mix": {"desk": "iron-desk"}` mixes the whole piece on one desk. Every part ends in a channel
+of it, every group in a group strip, and everything meets in its sum before any other effect of
+the mix. That is all there is to write, and another desk is another name. There are seven:
+
+| Desk             | What it is                                                                   |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `iron-desk`      | Transformers on every strip: a low end that thickens as it is driven         |
+| `valve-desk`     | Tubes on every strip: warm, soft in its peaks, slow to give up               |
+| `punch-desk`     | Fast discrete stages: hits stay in front, with a hard edge when it is driven |
+| `glue-desk`      | A compressor over the sum that holds the parts together                      |
+| `broadcast-desk` | Class A preamps and a broad equalizer                                        |
+| `cassette-desk`  | A small desk with a cassette in it: narrow, compressed, a little unsteady    |
+| `club-mixer`     | A mixer for dancing: kills, a filter and a loud, clipped sum                 |
+
+What stands in `params` is set on all of its strips alike, as in
+`"desk": {"device": "iron-desk", "params": {"amount": 0.7}}`. `amount` is how much of the desk is
+heard, and every desk has it. `place` and `strip` are refused there: which of the three a strip is
+follows from where it stands, and each strip has a number of its own, since no two channels of a
+desk are quite alike. The numbers are those of the parts in their order, so a part keeps its
+channel as long as none is put before it. A sound meets its strip at -20 LUFS, like any effect of a
+part, and its level is turned after that.
+
+The desk goes with a chain and with effects of your own, which come after its sum. A strip moves as
+an effect of its part does, under the name of the desk: `"pad.iron-desk.gain": [0, 6]`. The
+document keeps the one word, and the line `mix:` of an answer names it. A change to another desk,
+or `null` for none, takes with it how the old one was set and the moves that turned it, and says so.
+
+From code the same is laid on a score by `deskOperations`, as in [the
+score](./score.md#a-whole-mix-on-one-desk).
 
 ### A chain by name
 
@@ -1590,7 +1644,7 @@ it. These are changes to the kettle, and what comes back:
 | `{"parts": {"keys": {"sound": "felt-pino"}}}`                                                                       | `parts.keys.sound: there is no instrument and no preset "felt-pino". Nearest: felt-piano, Close felt piano, Felt magnet piano.`                                                               |
 | `{"parts": {"keys": {"preset": "Loud"}}}`                                                                           | `parts.keys.preset: felt-piano has no preset "Loud". Nearest: Soft thud, Lean, Pedal down.`                                                                                                   |
 | `{"parts": {"keys": {"send": {"hall": -12}}}}`                                                                      | `parts.keys.send.hall: there is no space "hall". Nearest: room.`                                                                                                                              |
-| `{"mix": {"volume": 0}}`                                                                                            | `mix.volume: there is no "volume" here, where preset, loudness, peak, effects, into, fadeIn, fadeOut and moves can stand`                                                                     |
+| `{"mix": {"volume": 0}}`                                                                                            | `mix.volume: there is no "volume" here, where preset, desk, loudness, peak, effects, into, fadeIn, fadeOut and moves can stand`                                                               |
 | `{"mix": {"preset": "Techno"}}`                                                                                     | `mix.preset: "Techno" is not a chain for the mix, which is one of Quiet acoustic, Slow and wide, Breaks with strings, House and garage or Bright and short`                                   |
 | `{"sections": {"B": {"play": {"tune": {"motif": "cal"}}}}}`                                                         | `sections.B.play.tune.motif: there is no motif "cal". Nearest: call.`                                                                                                                         |
 | `{"sections": {"A": {"play": {"tune": "x..x"}}}}`                                                                   | `sections.A.play.tune: "x..x" says when and not what: name the note, as in {"steps": {"C3": "x..x"}}`                                                                                         |

@@ -110,10 +110,13 @@ native_test() {
 # The shared DSP kit (cpp/kit) and the spec devices built on it. The device
 # list is written by scripts/gen-devices.mjs from cpp/devices/*/device.json.
 native_test kit_test cpp/test/kit_test.cpp
+native_test analogue_kit_test cpp/test/analogue_kit_test.cpp
 native_test stft_test cpp/test/stft_test.cpp
 native_test beat_test cpp/test/beat_test.cpp
 native_test colour_test cpp/test/colour_test.cpp
 native_test band_test cpp/test/band_test.cpp
+native_test studio_kit_test cpp/test/studio_kit_test.cpp
+native_test desk_test cpp/test/desk_test.cpp
 
 source scripts/devices.gen.sh
 test_generated_devices

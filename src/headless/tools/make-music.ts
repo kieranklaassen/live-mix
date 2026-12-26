@@ -158,7 +158,7 @@ export const makeMusic: HeadlessTool = {
     'Makes a piece of music from a document, and answers with a WAV file, a MIDI file, what was measured of it and what to change. Read music_guide first: it has the whole format, and how to write and mix well. A piece as short as one can be:',
     LEAST_PIECE,
     'A part can play a recording too, a loop of drums or a phrase that someone played. {"hold":true} lets it run, fitted to the tempo and the key of the piece, and {"cut":"0-4 2-4 6-4"} plays pieces of it by their beats, in any order, the last one backwards.',
-    `"mix":{"preset":"…"} finishes the whole with a ready chain for its kind of music: ${MIX_PRESETS_SAID}.`,
+    `"mix":{"preset":"…"} finishes the whole with a ready chain for its kind of music: ${MIX_PRESETS_SAID}. "desk":"iron-desk" beside it runs every part and the whole through one modelled desk.`,
     'All that is made stays, as versions of its title. The next version comes of a change to one, which names only what is different, and null takes a thing away:',
     '{"from":"harbour-at-six@1","change":{"parts":{"bass":{"level":-3}}}}',
     'Only what changed is rendered again. Where a piece takes longer than a call waits, the answer says how far it is, and {"from":"harbour-at-six@draft"} waits for the rest.',

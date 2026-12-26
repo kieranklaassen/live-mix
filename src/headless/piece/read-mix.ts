@@ -6,6 +6,7 @@
 import { type JsonObject, type JsonValue } from '../../core/json'
 import { type KnownDevices } from '../devices'
 import { type FieldReader, inside } from '../fields'
+import { type PieceDesk, readDesk } from './desk'
 import { readEffects } from './effects'
 import { MIX, type PieceMix } from './format'
 import { meansMoves } from './long-moves'
@@ -13,14 +14,18 @@ import { MIX_PRESETS, mixPresetNamed, placeOfChain } from './mix-presets'
 
 /** What a mix has when its document says nothing. */
 export const USUAL_MIX = { loudness: -14, peak: -1 } as const
-const FIELDS = ['preset', 'loudness', 'peak', 'effects', 'into', 'fadeIn', 'fadeOut', 'moves']
+const FIELDS = [
+  ...['preset', 'desk', 'loudness', 'peak', 'effects', 'into', 'fadeIn', 'fadeOut', 'moves'],
+]
 
 /** What stands for all of a mix but its fades and moves, and gives way to another chain. */
 export const CHAIN_FIELDS = ['loudness', 'peak', 'into', 'effects']
 
 /** A mix that was read, and how it is kept: with a chain that it names written out. */
 export interface ReadMix {
+  /** Without the desk, which what reads the whole piece lays all of it on. */
   readonly mix: PieceMix
+  readonly desk: PieceDesk | undefined
   readonly document: JsonValue | undefined
 }
 
@@ -44,7 +49,8 @@ export function readMix(
     reader.number(map[field], inside(MIX, field), { what, least, most, bring: true })
   const into = number('into', 'how loud it comes to its effects, in LUFS,', -40, -6)
   const effects = readEffects(map.effects, inside(MIX, 'effects'), devices, reader)
-  if (into !== undefined && effects.length === 0 && !reader.stopped) {
+  const desk = readDesk(map.desk, devices, reader)
+  if (into !== undefined && effects.length === 0 && !desk && !reader.stopped) {
     reader.mended(inside(MIX, 'into'), 'does nothing: the mix has no effects to come to')
   }
   const mix = {
@@ -56,7 +62,7 @@ export function readMix(
     fadeIn: number('fadeIn', 'the beats it takes to come in', 0, 128) ?? 0,
     fadeOut: number('fadeOut', 'the beats it takes to go out', 0, 128) ?? 0,
   }
-  return { mix, document: map === given ? written : map }
+  return { mix, desk, document: map === given ? written : map }
 }
 
 /** A mix with the chain it names written out under what else it says. As it was where it names none that can be. */

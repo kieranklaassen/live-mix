@@ -14,7 +14,7 @@ import { type Issue } from '../issues'
 import { listed } from '../names'
 import { quotedName, shown } from '../say'
 import { BESIDE_DEVICE, ofDevice } from './change-device'
-import { chainStays, isMap, mixGivesWay, movingIn, peakStays } from './change-mix'
+import { chainStays, deskGivesWay, isMap, mixGivesWay, movingIn, peakStays } from './change-mix'
 import { type LostMove, movesLost } from './change-moves'
 import { namesMeant } from './change-names'
 import { settingsUnheard } from './change-unheard'
@@ -261,7 +261,10 @@ export function changePiece(
     const path = inside(inside(inside('parts', name), 'duck'), 'by')
     drop(before, ['voice'], path, 'makes room for another part now')
   }
-  for (const { from, keys, path, why } of mixGivesWay(document, change)) {
+  for (const { from, keys, path, why } of [
+    ...mixGivesWay(document, change),
+    ...deskGivesWay(document, change),
+  ]) {
     drop(from, keys, path, why)
   }
   issues.push(...chainStays(document, change), ...peakStays(document, change))

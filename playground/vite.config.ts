@@ -83,12 +83,14 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    // The playground, the plate bench beside it (plates.html) and the video kit's page (video-kit.html).
+    // The playground, and beside it the plate bench (plates.html), the video kit's page
+    // (video-kit.html) and a bare surface of keys under the fingers (fingers.html).
     rollupOptions: {
       input: {
         index: join(here, 'index.html'),
         plates: join(here, 'plates.html'),
         'video-kit': join(here, 'video-kit.html'),
+        fingers: join(here, 'fingers.html'),
       },
     },
   },

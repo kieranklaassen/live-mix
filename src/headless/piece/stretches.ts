@@ -12,6 +12,7 @@ import { LEADS_SEC } from './cuts'
 import { type PartSound } from './format'
 import { type HeldNote, HELD_GAIN, type PlayedPart } from './perform'
 import { type PlayedCut } from './play-cut'
+import { soundingNote } from './tuned'
 
 /** How long what is played last is given to ring out, and how long a part rests before it is another stretch. */
 export const TAIL_SEC = 12
@@ -24,6 +25,7 @@ const NO_REST_SEC = 0.002
 export interface Sounding {
   readonly at: number
   readonly frames: number
+  /** The key it sounds at, which can lie between two. */
   readonly note: number
   /** How hard it is struck, 0 to 1. */
   readonly gain: number
@@ -93,9 +95,9 @@ export function stretchesOf(
   const sounds: Sounding[] = [
     ...notes
       .filter(({ cut }) => !cut)
-      .map(({ note, gain, slurred, goesOn, fadeSec, ...each }) => ({
+      .map(({ note, tuned, gain, slurred, goesOn, fadeSec, ...each }) => ({
         ...placed(each),
-        ...{ note, gain, turn: turnOf(gain) },
+        ...{ note: soundingNote({ note, tuned }), gain, turn: turnOf(gain) },
         ...(slurred && { slurred }),
         ...(goesOn && { goesOn }),
         ...(fadeSec !== undefined && { fadeSec }),
@@ -105,9 +107,9 @@ export function stretchesOf(
       const at = frames(atSec)
       return cut ? [{ at, frames: Math.max(1, frames(atSec + durSec) - at), note, gain, cut }] : []
     }),
-    ...held.map(({ note, round, bpm, key, gain = HELD_GAIN, fadeSec, ...each }) => ({
+    ...held.map(({ note, tuned, round, bpm, key, gain = HELD_GAIN, fadeSec, ...each }) => ({
       ...placed(each),
-      ...{ note, gain, hold: { round, bpm, key } },
+      ...{ note: soundingNote({ note, tuned }), gain, hold: { round, bpm, key } },
       ...(fadeSec !== undefined && { fadeSec }),
     })),
   ].sort((a, b) => a.at - b.at)

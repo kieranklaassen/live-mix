@@ -13,16 +13,19 @@ const PLAYED: Readonly<Partial<Record<CatalogueFamily, readonly string[]>>> = {
     ...['felt-piano', 'tine-piano', 'prepared-piano', 'magnet-piano', 'afterglow'],
     ...['sampler', 'zone-sampler'],
   ],
-  bass: ['string-bass', 'sub-bass', 'ladder-bass', 'acid-bass', 'fm-bass'],
-  drums: ['drum-kit', 'club-kit', 'glitch-kit', 'night-drum'],
-  strings: ['chamber-strings', 'bowed-string', 'string-machine', 'tape-orchestra', 'feedback'],
+  bass: ['string-bass', 'sub-bass', 'ladder-bass', 'acid-bass', 'fm-bass', 'step-line'],
+  drums: ['drum-kit', 'club-kit', 'glitch-kit', 'night-drum', 'struck-filters'],
+  strings: [
+    ...['chamber-strings', 'bowed-string', 'string-machine', 'tape-orchestra', 'feedback'],
+    'solo-cello',
+  ],
   plucked: [
     ...['acoustic-guitar', 'guitar', 'pedal-steel', 'harp', 'chord-harp', 'zither', 'west-coast'],
-    ...['spun-wire', 'wire-lantern', 'graft'],
+    ...['spun-wire', 'wire-lantern', 'graft', 'two-gates'],
   ],
   wind: ['flute', 'clarinet', 'horns', 'hand-horn'],
   voice: ['choir', 'walking-voices', 'unsung-voice', 'undervoice'],
-  organ: ['organ', 'flame-organ', 'common-air', 'rose-window'],
+  organ: ['organ', 'flame-organ', 'common-air', 'rose-window', 'glow-organ'],
   bell: [
     ...['modal-bells', 'tierce-bells', 'mallets', 'handpan', 'fm-glass', 'ice', 'twin-bars'],
     ...['climbing-gong', 'clock-room', 'bronze-vowels', 'slow-accord', 'setting-glass'],
@@ -31,7 +34,8 @@ const PLAYED: Readonly<Partial<Record<CatalogueFamily, readonly string[]>>> = {
   pad: [
     ...['ember', 'dusk', 'aurora', 'wavetable', 'thesis', 'grain-synth', 'flock', 'staircase'],
     ...['closed-eyes', 'rewind', 'returning-wave', 'ridge-lines', 'ringing-order'],
-    ...['standing-water', 'singing-sand', 'wind-harp'],
+    ...['standing-water', 'singing-sand', 'wind-harp', 'ensemble-poly', 'three-waves'],
+    ...['ribbon', 'fingertip'],
   ],
   drone: [
     ...['drone', 'tanpura', 'overtone', 'binaural', 'isochronic', 'still-point', 'deep-roots'],

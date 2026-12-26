@@ -24,6 +24,8 @@ export interface DeviceExports {
   /** Instruments only: note events (see `NoteDevice`). */
   device_note_on?: (noteId: number, frequency: number, gain: number) => void
   device_note_off?: (noteId: number) => void
+  /** Instruments with `fingers` only: moves a note that sounds (see `FINGER_AXES`). */
+  device_note_finger?: (noteId: number, axis: number, value: number) => void
   /** Sample devices only: frames per channel that fit (see `WasmDevice.loadSample`). */
   device_sample_capacity?: () => number
   /** Where the host writes the sound: channel 0, then channel 1 `capacity` frames later. */
@@ -54,6 +56,7 @@ export type DeviceMessage =
   | { type: 'bypass'; enabled: boolean }
   | { type: 'note-on'; noteId: number; frequency: number; gain: number }
   | { type: 'note-off'; noteId: number }
+  | { type: 'note-finger'; noteId: number; axis: number; value: number }
   | { type: 'sample'; channels: Float32Array[]; sampleRate: number }
   /** A zone device forgets its instrument; the sounds and zones of the new one follow. */
   | { type: 'zones-begin' }

@@ -16,9 +16,9 @@ export const PLAYED_BY: Readonly<Partial<Record<HandName, readonly string[]>>> =
   piano: ['felt-piano', 'tine-piano', 'prepared-piano', 'magnet-piano'],
   keys: [
     ...['organ', 'flame-organ', 'common-air', 'rose-window', 'choir'],
-    ...['string-machine', 'tape-orchestra', 'wind-harp', 'breath-pacer'],
+    ...['string-machine', 'tape-orchestra', 'wind-harp', 'breath-pacer', 'glow-organ'],
   ],
-  strings: ['chamber-strings', 'bowed-string'],
+  strings: ['chamber-strings', 'bowed-string', 'solo-cello'],
   winds: ['flute', 'clarinet', 'horns', 'hand-horn'],
   guitar: ['guitar', 'acoustic-guitar', 'pedal-steel', 'tanpura'],
   plucked: ['string-bass', 'harp', 'chord-harp', 'zither', 'mallets', 'handpan'],

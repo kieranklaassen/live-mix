@@ -46,6 +46,8 @@ build_generated_devices() {
     cpp/devices/breath/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device breath-pacer \
     cpp/devices/breath-pacer/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device broadcast-desk \
+    cpp/devices/broadcast-desk/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device bronze-vowels \
     cpp/devices/bronze-vowels/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device buzzing-bridge \
@@ -54,8 +56,12 @@ build_generated_devices() {
     cpp/devices/canon/device_api.gen.cpp
   MEMORY_BYTES=16777216 EXTRA_EXPORTS=",_device_meter" build_device cascade \
     cpp/devices/cascade/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device cassette-desk \
+    cpp/devices/cassette-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device chamber-strings \
     cpp/devices/chamber-strings/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device channel-strip \
+    cpp/devices/channel-strip/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device choir \
     cpp/devices/choir/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device chord-clock \
@@ -74,6 +80,8 @@ build_generated_devices() {
     cpp/devices/closed-eyes/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device club-kit \
     cpp/devices/club-kit/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device club-mixer \
+    cpp/devices/club-mixer/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device coloured-noise \
     cpp/devices/coloured-noise/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device common-air \
@@ -104,12 +112,16 @@ build_generated_devices() {
     cpp/devices/echo-memory/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device ember \
     cpp/devices/ember/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device ensemble-poly \
+    cpp/devices/ensemble-poly/device_api.gen.cpp
   MEMORY_BYTES=6291456 EXTRA_EXPORTS="" build_device expanse \
     cpp/devices/expanse/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=10485760 EXTRA_EXPORTS=",_device_meter" build_device falling \
     cpp/devices/falling/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device feedback \
     cpp/devices/feedback/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device fingertip \
+    cpp/devices/fingertip/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device flame-organ \
     cpp/devices/flame-organ/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device flanger \
@@ -136,6 +148,10 @@ build_generated_devices() {
     cpp/devices/glitch/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device glitch-kit \
     cpp/devices/glitch-kit/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device glow-organ \
+    cpp/devices/glow-organ/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device glue-desk \
+    cpp/devices/glue-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device graft \
     cpp/devices/graft/device_api.gen.cpp
   MEMORY_BYTES=10485760 EXTRA_EXPORTS=",_device_meter" build_device grain-cloud \
@@ -164,6 +180,8 @@ build_generated_devices() {
     cpp/devices/ice/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device imprint \
     cpp/devices/imprint/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device iron-desk \
+    cpp/devices/iron-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device isochronic \
     cpp/devices/isochronic/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device ladder-bass \
@@ -220,6 +238,8 @@ build_generated_devices() {
     cpp/devices/prism/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device pulses \
     cpp/devices/pulses/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device punch-desk \
+    cpp/devices/punch-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device radio \
     cpp/devices/radio/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device re-amp \
@@ -232,6 +252,8 @@ build_generated_devices() {
     cpp/devices/reverse-delay/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device rewind \
     cpp/devices/rewind/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device ribbon \
+    cpp/devices/ribbon/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device ridge-lines \
     cpp/devices/ridge-lines/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device ring \
@@ -272,6 +294,8 @@ build_generated_devices() {
     cpp/devices/skipping-stone/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device slow-accord \
     cpp/devices/slow-accord/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device solo-cello \
+    cpp/devices/solo-cello/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spectral-blur \
     cpp/devices/spectral-blur/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device spiral \
@@ -286,6 +310,8 @@ build_generated_devices() {
     cpp/devices/staircase/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device standing-water \
     cpp/devices/standing-water/device_api.gen.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device step-line \
+    cpp/devices/step-line/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device stereo-detune \
     cpp/devices/stereo-detune/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device still-point \
@@ -298,6 +324,8 @@ build_generated_devices() {
     cpp/devices/string-bass/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device string-machine \
     cpp/devices/string-machine/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device struck-filters \
+    cpp/devices/struck-filters/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device sub-bass \
     cpp/devices/sub-bass/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device sustainer \
@@ -324,6 +352,8 @@ build_generated_devices() {
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device thesis \
     cpp/devices/thesis/device_api.gen.cpp \
     cpp/devices/stereo-widener/StereoWidener.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device three-waves \
+    cpp/devices/three-waves/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device tierce-bells \
     cpp/devices/tierce-bells/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device tine-piano \
@@ -334,12 +364,18 @@ build_generated_devices() {
     cpp/devices/turned-time/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device twin-bars \
     cpp/devices/twin-bars/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=8388608 EXTRA_EXPORTS=",_device_meter" build_device two-echoes \
+    cpp/devices/two-echoes/device_api.gen.cpp
+  MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_note_finger,_device_meter" build_device two-gates \
+    cpp/devices/two-gates/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off" build_device undervoice \
     cpp/devices/undervoice/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device underwater \
     cpp/devices/underwater/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_note_on,_device_note_off,_device_meter" build_device unsung-voice \
     cpp/devices/unsung-voice/device_api.gen.cpp
+  EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device valve-desk \
+    cpp/devices/valve-desk/device_api.gen.cpp
   MEMORY_BYTES=4194304 EXTRA_EXPORTS=",_device_meter" build_device vessel \
     cpp/devices/vessel/device_api.gen.cpp
   EXTRA_FLAGS="-msimd128" MEMORY_BYTES=4194304 EXTRA_EXPORTS="" build_device vintage-digital \
@@ -415,6 +451,8 @@ test_generated_devices() {
     cpp/test/breath_test.cpp
   native_test breath_pacer_test \
     cpp/test/breath_pacer_test.cpp
+  native_test broadcast_desk_test \
+    cpp/test/broadcast_desk_test.cpp
   native_test bronze_vowels_test \
     cpp/test/bronze_vowels_test.cpp
   native_test buzzing_bridge_test \
@@ -423,8 +461,12 @@ test_generated_devices() {
     cpp/test/canon_test.cpp
   native_test cascade_test \
     cpp/test/cascade_test.cpp
+  native_test cassette_desk_test \
+    cpp/test/cassette_desk_test.cpp
   native_test chamber_strings_test \
     cpp/test/chamber_strings_test.cpp
+  native_test channel_strip_test \
+    cpp/test/channel_strip_test.cpp
   native_test choir_test \
     cpp/test/choir_test.cpp
   native_test chord_clock_test \
@@ -443,6 +485,8 @@ test_generated_devices() {
     cpp/test/closed_eyes_test.cpp
   native_test club_kit_test \
     cpp/test/club_kit_test.cpp
+  native_test club_mixer_test \
+    cpp/test/club_mixer_test.cpp
   native_test coloured_noise_test \
     cpp/test/coloured_noise_test.cpp
   native_test common_air_test \
@@ -473,12 +517,16 @@ test_generated_devices() {
     cpp/test/echo_memory_test.cpp
   native_test ember_test \
     cpp/test/ember_test.cpp
+  native_test ensemble_poly_test \
+    cpp/test/ensemble_poly_test.cpp
   native_test expanse_test \
     cpp/test/expanse_test.cpp
   native_test falling_test \
     cpp/test/falling_test.cpp
   native_test feedback_test \
     cpp/test/feedback_test.cpp
+  native_test fingertip_test \
+    cpp/test/fingertip_test.cpp
   native_test flame_organ_test \
     cpp/test/flame_organ_test.cpp
   native_test flanger_test \
@@ -505,6 +553,10 @@ test_generated_devices() {
     cpp/test/glitch_test.cpp
   native_test glitch_kit_test \
     cpp/test/glitch_kit_test.cpp
+  native_test glow_organ_test \
+    cpp/test/glow_organ_test.cpp
+  native_test glue_desk_test \
+    cpp/test/glue_desk_test.cpp
   native_test graft_test \
     cpp/test/graft_test.cpp
   native_test grain_cloud_test \
@@ -533,6 +585,8 @@ test_generated_devices() {
     cpp/test/ice_test.cpp
   native_test imprint_test \
     cpp/test/imprint_test.cpp
+  native_test iron_desk_test \
+    cpp/test/iron_desk_test.cpp
   native_test isochronic_test \
     cpp/test/isochronic_test.cpp
   native_test ladder_bass_test \
@@ -589,6 +643,8 @@ test_generated_devices() {
     cpp/test/prism_test.cpp
   native_test pulses_test \
     cpp/test/pulses_test.cpp
+  native_test punch_desk_test \
+    cpp/test/punch_desk_test.cpp
   native_test radio_test \
     cpp/test/radio_test.cpp
   native_test re_amp_test \
@@ -601,6 +657,8 @@ test_generated_devices() {
     cpp/test/reverse_delay_test.cpp
   native_test rewind_test \
     cpp/test/rewind_test.cpp
+  native_test ribbon_test \
+    cpp/test/ribbon_test.cpp
   native_test ridge_lines_test \
     cpp/test/ridge_lines_test.cpp
   native_test ring_test \
@@ -641,6 +699,8 @@ test_generated_devices() {
     cpp/test/skipping_stone_test.cpp
   native_test slow_accord_test \
     cpp/test/slow_accord_test.cpp
+  native_test solo_cello_test \
+    cpp/test/solo_cello_test.cpp
   native_test spectral_blur_test \
     cpp/test/spectral_blur_test.cpp
   native_test spiral_test \
@@ -655,6 +715,8 @@ test_generated_devices() {
     cpp/test/staircase_test.cpp
   native_test standing_water_test \
     cpp/test/standing_water_test.cpp
+  native_test step_line_test \
+    cpp/test/step_line_test.cpp
   native_test stereo_detune_test \
     cpp/test/stereo_detune_test.cpp
   native_test still_point_test \
@@ -667,6 +729,8 @@ test_generated_devices() {
     cpp/test/string_bass_test.cpp
   native_test string_machine_test \
     cpp/test/string_machine_test.cpp
+  native_test struck_filters_test \
+    cpp/test/struck_filters_test.cpp
   native_test sub_bass_test \
     cpp/test/sub_bass_test.cpp
   native_test sustainer_test \
@@ -693,6 +757,8 @@ test_generated_devices() {
   native_test thesis_test \
     cpp/test/thesis_test.cpp \
     cpp/devices/stereo-widener/StereoWidener.cpp
+  native_test three_waves_test \
+    cpp/test/three_waves_test.cpp
   native_test tierce_bells_test \
     cpp/test/tierce_bells_test.cpp
   native_test tine_piano_test \
@@ -703,12 +769,18 @@ test_generated_devices() {
     cpp/test/turned_time_test.cpp
   native_test twin_bars_test \
     cpp/test/twin_bars_test.cpp
+  native_test two_echoes_test \
+    cpp/test/two_echoes_test.cpp
+  native_test two_gates_test \
+    cpp/test/two_gates_test.cpp
   native_test undervoice_test \
     cpp/test/undervoice_test.cpp
   native_test underwater_test \
     cpp/test/underwater_test.cpp
   native_test unsung_voice_test \
     cpp/test/unsung_voice_test.cpp
+  native_test valve_desk_test \
+    cpp/test/valve_desk_test.cpp
   native_test vessel_test \
     cpp/test/vessel_test.cpp
   native_test vintage_digital_test \

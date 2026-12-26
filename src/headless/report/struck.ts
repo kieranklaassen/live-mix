@@ -5,6 +5,7 @@
 
 import { type PlayedPart, semitonesFor } from '../piece/perform'
 import { groupOf, type Role } from '../piece/roles'
+import { soundingNote } from '../piece/tuned'
 import { type FittedLoop, planLoop } from '../piece/takes'
 import { type Loud } from './echoes'
 import { type HeardPiece, meanOf } from './heard'
@@ -160,7 +161,7 @@ function runsOf({ part: { sound }, notes, held }: PlayedPart): Run[] {
     }
   }
   const cuts = notes.flatMap((note) => {
-    if (!note.cut) return [free(note, semitonesFor(sound, note.note))]
+    if (!note.cut) return [free(note, semitonesFor(sound, soundingNote(note)))]
     const { from, to, loop: its, semitones } = note.cut
     // What is played backwards has its strokes at their ends.
     if (to <= from) return []
@@ -169,7 +170,7 @@ function runsOf({ part: { sound }, notes, held }: PlayedPart): Run[] {
   // A bed has no beat, and nothing in it is struck.
   const holds = held.flatMap((hold) => {
     if (loop === 'bed') return []
-    if (!loop) return [free(hold, semitonesFor(sound, hold.note))]
+    if (!loop) return [free(hold, semitonesFor(sound, soundingNote(hold)))]
     const plan = planLoop(loop, hold.bpm, hold.key)
     if ('refused' in plan) return []
     const lasts = (plan.beats * 60) / hold.bpm

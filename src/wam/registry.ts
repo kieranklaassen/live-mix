@@ -48,6 +48,8 @@ export interface WamDeviceMeta<P extends Record<string, ParamSpec> = Record<stri
   /** Bump when the persisted param table changes incompatibly; presets record it. */
   version?: number
   presets?: PresetTable<P>
+  /** The plugin reads MPE, so its notes have fingers (`WamDeviceOptions.mpe`). */
+  mpe?: boolean
 }
 
 /**
@@ -74,7 +76,7 @@ export interface WamDescriptorSpec<
 export function wamDeviceDescriptor<P extends Record<string, ParamSpec>>(
   spec: WamDescriptorSpec<P>,
 ): WamDeviceDescriptor<P> {
-  const { id, name, source, params, presets, wam, importModule, host } = spec
+  const { id, name, source, params, presets, wam, importModule, host, mpe } = spec
   return {
     id,
     name,
@@ -85,10 +87,12 @@ export function wamDeviceDescriptor<P extends Record<string, ParamSpec>>(
     presets,
     url: typeof source === 'string' ? source : undefined,
     wam,
+    ...(mpe ? { fingers: true as const } : {}),
     create: (context, options) =>
       WamDevice.create(context, source, {
         importModule,
         host,
+        ...(mpe ? { mpe } : {}),
         ...(options as WamDeviceOptions),
         id,
       }),

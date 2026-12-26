@@ -292,6 +292,20 @@ describe('validateScore', () => {
     expect(validateScore(score).map((issue) => issue.path)).toEqual(['master.inserts[0].state'])
   })
 
+  it('keeps the tuning of its own that a device is played in, and takes none that there is not', () => {
+    const score = demoScore()
+    score.tracks[0].strip.inserts[0].tuning = 'slendro'
+    expect(validateScore(score)).toEqual([])
+    const back = parseScore(serializeScore(score))
+    expect(back.tracks[0].strip.inserts[0].tuning).toBe('slendro')
+    expect(serializeScore(demoScore())).not.toContain('"tuning"')
+
+    ;(score.tracks[0].strip.inserts[0] as { tuning: unknown }).tuning = 'wobbly'
+    expect(validateScore(score).map((issue) => issue.path)).toEqual([
+      'tracks[0].strip.inserts[0].tuning',
+    ])
+  })
+
   it("keeps a clip's placement through a round trip, a pan of 0 included", () => {
     const score = demoScore()
     const track = score.tracks[0]

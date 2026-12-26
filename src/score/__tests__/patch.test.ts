@@ -167,6 +167,19 @@ describe('patchInstrumentOps', () => {
     expect(document.canUndo).toBe(false)
   })
 
+  it('puts the tuning of the preset on the track, and takes the one before it off', () => {
+    const document = new ScoreDocument(scoreWithKeys())
+    const load = (preset: Parameters<typeof patchInstrumentOps>[2]) =>
+      document.apply(batch(patchInstrumentOps(document.score, 'keys', preset)))
+    load({ ...PRESET, tuning: 'neutral' })
+    expect(keys(document.score).device.tuning).toBe('neutral')
+    // The same instrument stays where it is, and only its tuning goes.
+    load(PRESET)
+    expect('tuning' in keys(document.score).device).toBe(false)
+    document.undo()
+    expect(keys(document.score).device.tuning).toBe('neutral')
+  })
+
   it('keeps the instance of an instrument the track already plays, with the preset’s settings', () => {
     const document = new ScoreDocument(scoreWithKeys())
     document.apply(

@@ -16,6 +16,7 @@ const PART = {
   patch: {
     instrument: { deviceId: 'glass', params: { attack: 1 } },
     maker: { makerId: 'octaves', key: { root: 0, steps: [0, 7] }, parts: {} },
+    tuning: 'just',
     effects: [{ deviceId: 'echo' }],
   },
   turns: [TURN],
@@ -197,6 +198,7 @@ describe('something in a bank that could not be read', () => {
     ['music.town.parts.pad.patch', undefined, 'music.town.parts.pad'],
     ['music.town.parts.pad.patch.effects[0].deviceId', undefined, 'music.town.parts.pad'],
     ['music.town.parts.pad.patch.maker.makerId', undefined, 'music.town.parts.pad'],
+    ['music.town.parts.pad.patch.tuning', 'wobbly', 'music.town.parts.pad'],
     ['music.town.parts.pad.patch.maker.key.root', 'C', 'music.town.parts.pad.patch.maker.key'],
     [
       'music.town.parts.pad.patch.maker.key.steps',

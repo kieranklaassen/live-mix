@@ -65,6 +65,7 @@ const GOOD: GameBank = {
               key: { root: 2, steps: [0, 2, 3, 5, 7, 8, 10] },
               bypass: true,
             },
+            tuning: 'pelog',
             effects: [{ deviceId: 'tape-echo', params: { mix: 0.2 }, bypass: false }],
           },
           level: -4,

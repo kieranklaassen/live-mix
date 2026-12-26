@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
+    />
+    <title>live-mix fingers</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #1c1b19;
+        color: #e9e4d8;
+        font:
+          14px system-ui,
+          sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 14px;
+      }
+      select,
+      button {
+        font: inherit;
+        padding: 6px 10px;
+      }
+      canvas {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        touch-action: none;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <form>
+      <label>
+        Keys
+        <select name="keys">
+          <option value="scale">Rows, in a scale</option>
+          <option value="chromatic">Rows, every semitone</option>
+          <option value="ribbon">One ribbon</option>
+        </select>
+      </label>
+      <label><input type="checkbox" name="settle" /> Settle on the key</label>
+      <button type="button" name="midi">Listen to MIDI and a Push</button>
+      <output>Touch the keys</output>
+    </form>
+    <canvas></canvas>
+    <script type="module" src="/src/fingers.ts"></script>
+  </body>
+</html>

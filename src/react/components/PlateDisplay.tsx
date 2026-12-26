@@ -156,6 +156,8 @@ export class DisplayRunner {
       })
     | null = null
   private disposed = false
+  /** Whether the device was on when it was drawn last. */
+  private wasOn = false
   /** The handle moved last, by key: it lies on top of one it stands on. */
   private top: string | null = null
   hot: string | null = null
@@ -206,6 +208,7 @@ export class DisplayRunner {
     if (run && settled.has(this) && !changed && !stir) return
     this.fit()
     if (run) {
+      this.wasOn = true
       const live = display.live ?? {}
       // It runs again for a while, and stands still again if the silence goes on.
       unsettle(this)
@@ -233,6 +236,9 @@ export class DisplayRunner {
     } else {
       this.rest()
       this.readColours()
+      // Turned off it shows the device at rest, and not the last moment that sounded.
+      if (!powered && this.wasOn) this.state = display.init?.()
+      this.wasOn = powered
       this.draw(typeof performance === 'object' ? performance.now() : 0, 0, null)
     }
   }
