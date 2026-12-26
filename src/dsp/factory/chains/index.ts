@@ -13,6 +13,7 @@ import { TWO_ECHOES_CHAINS } from './two-echoes'
 import { PUNCH_DESK_CHAINS } from './punch-desk'
 import { BROADCAST_DESK_CHAINS } from './broadcast-desk'
 import { CLUB_MIXER_CHAINS } from './club-mixer'
+import { CHANNEL_STRIP_CHAINS } from './channel-strip'
 
 export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   SPACE_CHAINS,
@@ -26,4 +27,5 @@ export const FACTORY_CHAINS: readonly FactoryChain[] = /* @__PURE__ */ [
   PUNCH_DESK_CHAINS,
   BROADCAST_DESK_CHAINS,
   CLUB_MIXER_CHAINS,
+  CHANNEL_STRIP_CHAINS,
 ].flat()

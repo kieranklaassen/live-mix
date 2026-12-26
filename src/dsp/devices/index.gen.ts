@@ -28,6 +28,7 @@ import { BUZZING_BRIDGE_DESCRIPTOR, BUZZING_BRIDGE_DEVICE } from './buzzing-brid
 import { CANON_DESCRIPTOR, CANON_DEVICE } from './canon.gen'
 import { CASCADE_DESCRIPTOR, CASCADE_DEVICE } from './cascade.gen'
 import { CHAMBER_STRINGS_DESCRIPTOR, CHAMBER_STRINGS_DEVICE } from './chamber-strings.gen'
+import { CHANNEL_STRIP_DESCRIPTOR, CHANNEL_STRIP_DEVICE } from './channel-strip.gen'
 import { CHOIR_DESCRIPTOR, CHOIR_DEVICE } from './choir.gen'
 import { CHORD_CLOCK_DESCRIPTOR, CHORD_CLOCK_DEVICE } from './chord-clock.gen'
 import { CHORD_HARP_DESCRIPTOR, CHORD_HARP_DEVICE } from './chord-harp.gen'
@@ -214,6 +215,7 @@ export * from './buzzing-bridge.gen'
 export * from './canon.gen'
 export * from './cascade.gen'
 export * from './chamber-strings.gen'
+export * from './channel-strip.gen'
 export * from './choir.gen'
 export * from './chord-clock.gen'
 export * from './chord-harp.gen'
@@ -402,6 +404,7 @@ export const GENERATED_WASM_DESCRIPTORS: readonly DeviceDescriptor[] = [
   CANON_DESCRIPTOR,
   CASCADE_DESCRIPTOR,
   CHAMBER_STRINGS_DESCRIPTOR,
+  CHANNEL_STRIP_DESCRIPTOR,
   CHOIR_DESCRIPTOR,
   CHORD_CLOCK_DESCRIPTOR,
   CHORD_HARP_DESCRIPTOR,
@@ -591,6 +594,7 @@ export const GENERATED_WASM_DEFINITIONS: readonly WasmDeviceDefinition[] = [
   CANON_DEVICE,
   CASCADE_DEVICE,
   CHAMBER_STRINGS_DEVICE,
+  CHANNEL_STRIP_DEVICE,
   CHOIR_DEVICE,
   CHORD_CLOCK_DEVICE,
   CHORD_HARP_DEVICE,
@@ -787,6 +791,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'canon', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 32 },
   { id: 'cascade', instrument: false, samples: false, zones: false, meters: 6, memoryMb: 16 },
   { id: 'chamber-strings', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
+  { id: 'channel-strip', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'choir', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-clock', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'chord-harp', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
