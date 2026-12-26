@@ -828,7 +828,7 @@ export const GENERATED_WASM_DEVICES = [
   { id: 'howl', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'ice', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'imprint', instrument: false, samples: false, zones: false, meters: 30, memoryMb: 4 },
-  { id: 'iron-desk', instrument: false, samples: false, zones: false, meters: 3, memoryMb: 4 },
+  { id: 'iron-desk', instrument: false, samples: false, zones: false, meters: 7, memoryMb: 4 },
   { id: 'isochronic', instrument: true, samples: false, zones: false, meters: 1, memoryMb: 4 },
   { id: 'ladder-bass', instrument: true, samples: false, zones: false, meters: 0, memoryMb: 4 },
   { id: 'late-vibrato', instrument: false, samples: false, zones: false, meters: 4, memoryMb: 4 },
