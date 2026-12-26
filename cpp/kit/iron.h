@@ -95,6 +95,7 @@ class Iron {
     flux_ = spring_ = Two{};
     low_.reset();
     ring_.reset();
+    in_ = 0.0f;
     rested_ = true;
   }
 
@@ -112,6 +113,11 @@ class Iron {
     }
     rested_ = false;
     const double share = heat.share, in = heat.in, out = heat.out;
+    // The flux is counted in the drive's own size. A drive that falls takes
+    // what stands in the core along, or a full core would stand behind a
+    // small drive and throw out all it holds.
+    if (heat.in < in_) flux_ *= in / static_cast<double>(in_);
+    in_ = heat.in;
     Two x = {*left, *right};
 
     // The low corner: what lies under it is taken away.
@@ -205,6 +211,7 @@ class Iron {
   Pair low_, ring_;
   bool ring_on_ = false, rested_ = true;
   Two flux_ = {}, spring_ = {};
+  float in_ = 0.0f;  // the drive the flux was built with
 };
 
 }  // namespace kit
