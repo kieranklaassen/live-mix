@@ -31,11 +31,7 @@
     {
       "key": "place",
       "name": "Place",
-      "choices": [
-        "Channel",
-        "Group",
-        "Sum"
-      ],
+      "choices": ["Channel", "Group", "Sum"],
       "default": 0,
       "description": "Where on the desk the sound is. A channel has the cheap input amplifier and the tape, a group adds up and goes to tape, and the sum is the output alone."
     },
@@ -86,21 +82,14 @@
     {
       "key": "tape",
       "name": "Tape",
-      "choices": [
-        "By place",
-        "On",
-        "Off"
-      ],
+      "choices": ["By place", "On", "Off"],
       "default": 0,
       "description": "Whether the sound goes over the tape. By place it does in a channel and in a group and not in the sum. With no tape the six controls after this one do nothing."
     },
     {
       "key": "speed",
       "name": "Speed",
-      "choices": [
-        "Slow",
-        "Fast"
-      ],
+      "choices": ["Slow", "Fast"],
       "default": 1,
       "description": "How fast the tape runs. Slow is darker, with a deeper bump in the lows and a wider wander in pitch. Fast is more open and steadier."
     },
