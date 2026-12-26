@@ -14,6 +14,7 @@ inline void Bowed<Of>::note_on(int note_id, float frequency, float gain) {
   frequency = kit::clamp(frequency, lowest_hz_, Of::kIs.highest_hz);
   gain = kit::clamp(gain, 0.02f, 1.0f);
   note_off(note_id);  // a key that comes twice has been up between
+  if (Key* twice = find(note_id)) *twice = Key();  // and at one moment it is the last that is meant
   if (!live_) {
     ++order_;
     wake();
@@ -35,7 +36,7 @@ inline void Bowed<Of>::note_on(int note_id, float frequency, float gain) {
     ask_.pace += 0.6f * (kit::clamp(gap, 0.08f, 1.6f) - ask_.pace);
     last_on_ = now_;
     bool held = false;
-    for (const Key& key : keys_) held = held || key.id >= 0;
+    for (const Key& key : keys_) held = held || (key.id >= 0 && !key.brief);
     const float rest = held ? 0.0f : static_cast<float>(now_ - last_up_) / sample_rate();
     line_.hear(note_of(frequency), gain, gap, rest);
     ask_.tension = line_.tension();
@@ -56,13 +57,17 @@ inline void Bowed<Of>::note_off(int note_id) {
   if (!key) return;
   const int v = key->string;
   last_up_ = now_;
+  // The hand has not moved yet: it plays the key first and leaves it then.
+  if (key->waiting) {
+    key->brief = true;
+    return;
+  }
   key->id = -1;
-  key->waiting = false;
   if (v < 0 || voices_[v].key != note_id) return;
   // Another key still held under this finger: the hand goes back to it.
   Key* back = nullptr;
   for (Key& other : keys_) {
-    if (other.id >= 0 && other.string == v && (!back || other.order > back->order)) back = &other;
+    if (other.id >= 0 && !other.brief && other.string == v && (!back || other.order > back->order)) back = &other;
   }
   if (back && sustains()) {
     move(v, *back);

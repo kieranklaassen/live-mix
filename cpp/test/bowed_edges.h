@@ -33,9 +33,27 @@ inline void a_bow_that_waits_keeps_its_weight(const Instrument& is) {
   EXPECT(broken == 0, SAY("of 600 bows that come again %d weigh what is no number", broken));
 }
 
+// A key that is down and up again before the hand has moved is a very short note.
+inline void the_shortest_key_sounds(float note) {
+  for (int stroke = kLong; stroke <= kPlucked; ++stroke) {
+    const Knobs knobs = {{kStroke, static_cast<float>(stroke)}, {kRoom, 0.0f}};
+    const Stereo at_once = play(knobs, {on(0.0, 1, note, 0.8f), off(0.0, 1)}, 0.5), soon = play(knobs, {on(0.0, 1, note, 0.8f), off(0.001, 1)}, 0.5);
+    const double a = level(at_once.left, 0.0, 0.5), b = level(soon.left, 0.0, 0.5);
+    EXPECT(a > -70.0 && std::fabs(a - b) < 3.0, SAY("stroke %d, up at once: %.1f dB, and %.1f when it is up after a thousandth of a second", stroke, a, b));
+  }
+  // Under a held key it leaves the held one sounding, and of its own id only the last is meant.
+  const Stereo held = play(kStill, {on(0.0, 1, note), on(0.8, 2, note + 2.0f), off(0.8, 2)}, 1.8);
+  EXPECT(std::fabs(cents(pitch(held.left, midi(note), 1.2, 1.7), midi(note))) < 4.0 && level(held.left, 1.2, 1.7) > level(held.left, 0.4, 0.75) - 6.0, "a held key sings on after the shortest one over it");
+  const Stereo twice = play(kStill, {on(0.0, 1, note), off(0.0, 1), on(0.0, 1, note + 5.0f)}, 1.4), once = play(kStill, {on(0.0, 1, note + 5.0f)}, 1.4);
+  EXPECT(std::fabs(level(twice.left, 0.5, 1.3) - level(once.left, 0.5, 1.3)) < 1.0, "a key that comes twice at one moment is the last of the two");
+  const Stereo ends = play({{kRoom, 0.0f}, {kSympathy, 0.0f}, {kRelease, 0.1f}}, {on(0.0, 1, note), off(0.0, 1), on(0.0, 2, note + 7.0f), off(0.0, 2)}, 4.0);
+  EXPECT(peak(ends.left, at(3.7), at(4.0)) == 0.0, "and the shortest keys leave nothing hanging");
+}
+
 // `lowest` is the lowest key there is and `string` the lowest string as a key.
-inline void edges(const Instrument& is, float /*lowest*/, float /*string*/) {
+inline void edges(const Instrument& is, float /*lowest*/, float string) {
   a_bow_that_waits_keeps_its_weight(is);
+  the_shortest_key_sounds(string + 14.0f);
 }
 
 }  // namespace bowed_measure

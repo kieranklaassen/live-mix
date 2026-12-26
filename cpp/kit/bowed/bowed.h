@@ -103,6 +103,7 @@ class Bowed : public kit::DeviceBase<kKnobs + (Of::kIs.woods > 1 ? 1 : 0)> {
     float hz = 0.0f, gain = 0.0f;
     int string = -1;       // where it sounds, or did
     bool waiting = false;  // has not been given a string yet
+    bool brief = false;    // and was up again before it had one
     long born = 0;
     uint32_t order = 0;
     Felt felt;

@@ -184,6 +184,9 @@ inline void Bowed<Of>::wake() {
 template <class Of>
 inline void Bowed<Of>::control() {
   give_strings();
+  for (const Key& key : keys_) {
+    if (key.brief) note_off(key.id);
+  }
   // One arm feeds all the strings that lie under the bow, and each gets less.
   int under = 0;
   for (const Voice& voice : voices_) under += voice.arm.on() && !voice.arm.lifting() ? 1 : 0;
