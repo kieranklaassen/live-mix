@@ -78,6 +78,9 @@ constexpr Drawn kDrawn[kGroups] = {
     {{-1.0f, -6.0f, 1.0f, 2.5f}, {610.0f, 1120.0f, 1650.0f, 2700.0f, 7000.0f}, {2.0f, -9.0f, -7.0f, 8.0f, -13.0f}, 14.0f, 5.0f, true},
     {{-1.0f, -6.0f, 1.0f, 2.5f}, {620.0f, 1150.0f, 1700.0f, 2900.0f, 7300.0f}, {2.0f, -9.0f, -7.0f, 8.0f, -13.0f}, 14.0f, 5.0f, true}};
 
+// What short bows take from the plain wood and give it, in dB at so many hertz.
+constexpr float kLeanAt[5] = {420.0f, 560.0f, 950.0f, 2300.0f, 7000.0f}, kLean[5] = {2.0f, -10.0f, -10.0f, 3.0f, -1.0f};
+
 // What the knobs ask of everybody, worked out when one is moved.
 struct Asked {
   int way = kJoined;
@@ -95,7 +98,7 @@ struct Asked {
 constexpr float kRounder[kGroups] = {50.0f, 63.0f, 63.0f, 65.0f, 65.0f};
 
 // How much hair is heard at the front of a stroke, one figure for each way to play.
-constexpr float kFront[6] = {1.2f, 2.5f, 7.0f, 0.0f, 1.2f, 0.0f};
+constexpr float kFront[6] = {1.2f, 2.5f, 5.0f, 0.0f, 1.2f, 0.0f};
 
 // Hertz over which a player's touch makes the tone brighter or duller.
 constexpr float kRound[kGroups] = {330.0f, 600.0f, 850.0f, 1100.0f, 1200.0f};

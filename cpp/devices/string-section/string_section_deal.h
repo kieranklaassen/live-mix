@@ -233,7 +233,7 @@ inline void StringSection::deal() {
   const float calm = sustains() ? smooth_step((pace_ - 0.7f) * 1.4f) : 0.0f;
   for (int g = 0; g < kGroups; ++g) {
     const float u = hands_.uniform();
-    after[g] = ask_.apart * u * (sustains() ? calm * (g == kGroups - 1 ? 0.1f : 0.36f) : (ask_.way == kShort ? 0.024f : 0.0f));
+    after[g] = ask_.apart * u * (sustains() ? calm * (g == kGroups - 1 ? 0.1f : 0.36f) : 0.024f);
   }
   auto give = [&](int index, int key, float shift) {
     Player& one = player(index);
@@ -310,13 +310,11 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
   // The softer, the less they are sure of each other's moment.
   const float soft = clamp(1.9f - 1.3f * key.gain * (0.35f + ask_.swell), 0.7f, 1.9f);
   g.spread = (0.004f + 0.075f * ask_.apart) * soft * clamp(0.35f + 0.8f * pace_, 0.35f, 1.0f) + 0.3f * ask_.attack * ask_.apart;
-  if (ask_.way == kShort) {
-    g.spread = (0.008f + 0.075f * ask_.apart) * soft;
-    g.length = std::exp(0.13f * loose * clamp(hands_.gaussian(), -1.6f, 1.6f));
-  }
+  if (ask_.way == kShort) g.spread = (0.008f + 0.075f * ask_.apart) * soft;
   // From the first bow that touches to the last, and from the first finger.
   if (ask_.way == kThrown) g.spread = (0.004f + 0.046f * ask_.apart) * soft;
   if (ask_.way == kPlucked) g.spread = (0.005f + 0.046f * ask_.apart) * soft;
+  if (!sustains()) g.length = std::exp(0.13f * loose * clamp(hands_.gaussian(), -1.6f, 1.6f));
   // Quick strokes go by fours, and the first of them is leant on.
   if (pace_ < 0.45f && !sustains()) {
     constexpr float kFours[4] = {1.6f, -0.9f, 0.5f, -0.7f};

@@ -164,6 +164,7 @@ class Player {
   // Under this many hertz the tone is left as it is, over it lifted or taken away.
   float round_hz(bool harmonics) const { return kRound[group_] * (harmonics ? 0.4f : 1.0f - 0.5f * height()); }
   bool rests() const { return way_kind_ == kThrown || way_kind_ == kPlucked; }  // left to ring by itself
+  bool is_short() const { return way_kind_ == kShort; }
   bool slides() const { return travel_ < 1.0f && travel_step_ < 14.0f; }
   Rng& rng() { return rng_; }
 

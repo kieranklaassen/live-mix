@@ -40,13 +40,14 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   float ring = kind.ring / hz;
   if (plucked) ring *= (group_ == 1 ? 0.52f : (group_ == 2 ? 0.65f : 0.8f)) * held_;
   // A thrown bow leaves the finger where it is: the string rings on until the key is up.
-  if (!on_ && !(way_kind_ == kThrown && !hushed_)) ring = min(ring, 0.15f + ask.release + (way_kind_ == kShort ? 0.6f : 0.0f));
+  if (!on_ && way_kind_ == kThrown && hushed_) ring = min(ring, 0.8f + 2.0f * ask.release);  // and the next stroke stops it
+  if (!on_ && way_kind_ != kThrown) ring = min(ring, 0.15f + ask.release + (way_kind_ == kShort ? 0.6f : 0.0f));
   // After a short stroke the bow stays where it stopped, on the string.
   if (!on_ && way_kind_ == kShort) ring = min(ring, (0.14f + 75.0f / hz) * (0.7f + 0.6f * late_));
   if (on_ && since_ < stops_) ring = min(ring, 0.05f);
   float edge = kind.edge[string_] * (bows ? std::exp2(1.3f * (knob - 0.4f)) : 1.0f);
   // And the soft pad of the finger, as wide as ever, takes the top of it.
-  edge /= rests() ? std::pow(short_by, 1.6f) * std::exp2(0.05f * max(0.0f, kind.open[string_] - 68.0f)) : std::pow(short_by, 0.2f);
+  edge /= rests() || way_kind_ == kShort ? std::pow(short_by, 1.6f) * std::exp2(0.05f * max(0.0f, kind.open[string_] - 68.0f)) : std::pow(short_by, 0.2f);
   // The hair that has stopped on the string, or come off it, leaves the bottom and the
   // wood to ring and takes the top at once.
   if (!on_ && way_kind_ == kShort) edge *= 0.5f;
@@ -112,7 +113,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   // A finger that draws the string aside and lets it slip off its tip.
   if (pull_ > 0) {
     const int aside = max(2.0f, 0.009f * rate_ * per);
-    if (pull_ == 1) pull_force_ = (snaps_ ? 3.4f : 1.9f) * std::sqrt(z) * db_to_gain(clamp(loudness(dynamic_), -40.0f, 6.0f) * 1.5f + 1.8f * rng_.gaussian());
+    if (pull_ == 1) pull_force_ = (snaps_ ? 3.4f : 1.9f) * std::sqrt(z) * db_to_gain(clamp(loudness(dynamic_), -40.0f, 6.0f) * 1.5f + 2.6f * clamp(rng_.gaussian(), -2.0f, 1.6f));
     if (pull_ <= aside) {
       const float to = pull_force_ * smooth_step(static_cast<float>(pull_) / static_cast<float>(aside));
       strings.push_step[lane] = (to - strings.push[lane]) * per;
@@ -123,7 +124,7 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
       if (pull_ == aside + 1) thumps_ = 0.16f * (0.25f + dynamic_) * bite_;
       // The soft pad of a thumb rolls off the string, a hard finger lets it snap.
       const float pad = 1.0f - clamp(dynamic_ * 1.3f, 0.0f, 1.0f);
-      const float slip = 0.0002f + 0.005f * pad * pad + 0.003f * soft * soft + (0.006f + 0.05f * pad) / hz;
+      const float slip = 0.0002f + 0.005f * pad * pad + 0.003f * soft * soft + (0.006f + 0.05f * pad) * touch_ / hz;
       strings.push_step[lane] = -pull_force_ / (slip * rate_);
       if (++pull_ > aside + 1 + static_cast<int>(slip * rate_ * per)) pull_ = 0;
     }
@@ -159,16 +160,16 @@ inline void Player::lay(const Asked& ask, Strings& strings, int lane, int n, Fou
   } else {
     // Drawn, it keeps its colour from soft to loud and from low to high, and is as loud to
     // the ear as if it had not.
-    shelf += clamp((way_kind_ == kShort ? (past < 0.0f ? 1.0f : -8.0f) : 6.0f * smooth_step(2.0f - 4.0f * height()) - 4.0f) * past, -24.0f, 6.0f) +
-             (trembles_ ? -1.0f : 5.0f) * board + (18.0f + 7.0f * flicker_) * glass_ + (way_kind_ == kEachBow ? 7.5f : 0.0f) + (trembles_ ? 16.0f : 0.0f) + (way_kind_ == kShort ? 6.0f : 0.0f);
-    const float bright = db_to_gain(clamp(shelf, -34.0f, 30.0f)), ratio = hz / round_hz(ask.harmonics);
+    shelf += clamp((6.0f * smooth_step(2.0f - 4.0f * height()) - 4.0f) * past, -24.0f, 6.0f) +
+             (trembles_ ? -1.0f : 5.0f) * board + (18.0f + 7.0f * flicker_) * glass_ + (way_kind_ == kEachBow ? 7.5f : 0.0f) + (trembles_ ? 16.0f : 0.0f);
+    const float bright = way_kind_ == kShort ? plain : db_to_gain(clamp(shelf, -34.0f, 30.0f)), ratio = hz / round_hz(ask.harmonics);
     // The very highest notes speak more readily than they are wanted, near the bridge above
     // all, and so do harmonics. Round C4 four groups have their best notes at once. The
     // fullest bow keeps some room over it.
     const float note = hz_to_midi(hz), full = smooth_step((dynamic_ - 0.65f) / 0.35f), top = smooth_step((note - 82.0f) / 8.0f);
     const auto round = [note](float key, float wide) { return std::exp(-wide * (note - key) * (note - key)); };
     float less = 4.0f * top + 13.0f * glass_ * smooth_step((note - 86.0f) / 7.0f) + (1.8f + 0.8f * full) * round(60.0f, 0.03f) - 1.0f * round(79.0f, 0.02f);
-    if (way_kind_ == kShort) less += 3.0f * smooth_step((52.0f - note) / 10.0f) - 0.2f + 0.4f * full;
+    if (way_kind_ == kShort) less += (group_ == kGroups - 1 ? 1.2f : -1.2f) + 0.4f * full;
     if (trembles_) less += 2.0f + 2.0f * top;
     if (trembles_ || way_kind_ == kEachBow) less += (trembles_ ? 0.6f : 1.5f) * full;
     if (ask.harmonics) less += smooth_step((note - 68.0f) / 8.0f) * (3.5f + 10.0f * glass_) + 5.0f * round(79.0f, 0.03f) - 4.0f * smooth_step((note - 88.0f) / 5.0f);

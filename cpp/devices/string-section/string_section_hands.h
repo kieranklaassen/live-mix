@@ -100,6 +100,7 @@ inline void Player::begin(const Asked& ask) {
     down_ = 100.0f;
   }
   bite_ = 1.0f + 0.7f * ask.hand * rng_.bipolar();
+  if (way_kind_ == kPlucked) shifts_ *= 2.6f;  // every finger finds its own place
   touch_ = std::exp(0.45f * ask.hand * clamp(rng_.gaussian(), -2.0f, 2.0f));
   lands_ = 1.0f + 0.4f * ask.hand * rng_.bipolar();
   moved_ = slaps_ = thumps_ = 0.0f;
@@ -111,7 +112,7 @@ inline void Player::begin(const Asked& ask) {
   own_db_ = 1.6f * ask.hand * rng_.gaussian();
   breath_ = plan_.breath + 0.12f * rng_.bipolar();
   own_breath_ = 1.0f + 0.35f * rng_.bipolar();
-  odd_ = 1.0f + (way_kind_ == kShort ? 0.6f : 0.24f) * ask.hand * rng_.bipolar();
+  odd_ = 1.0f + (way_kind_ == kShort ? 0.6f : (rests() ? 0.3f : 0.24f)) * ask.hand * rng_.bipolar();
   beat_long_ = 0.1f;
   beat_left_ = trembles_ ? 0.06f * rng_.uniform() : 0.0f;
   dip_ = 0.0f;
@@ -343,7 +344,7 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
     const float ring = kind.ring * 0.8f / note_hz;
     arch_ = 0.7f;
     // Softly by the thumb far from the bridge, strongly by a finger nearer to it.
-    moved_ = 0.45f * (clamp(dynamic_, 0.0f, 1.0f) - 0.65f);
+    moved_ = 0.65f * (clamp(dynamic_, 0.0f, 1.0f) - 0.65f);
     // Pulled so hard that the string comes back against the board: it knocks there and
     // rattles while it swings that far.
     snaps_ = gain > 0.95f && dynamic_ > 0.75f;
@@ -414,10 +415,10 @@ inline void Player::arm(const Asked& ask, float gain, float dt) {
     // The bow comes down already on its way, lands heavily, builds the note while it
     // gives, and is in the air again: the string and the wood are left to ring.
     const float strong = clamp(dynamic_, 0.05f, 1.0f);
-    const float length = clamp((0.018f + 4.8f * period) * (0.75f + 0.4f * strong) * touch_, 0.014f, 0.11f);
+    const float length = clamp((0.085f + 2.0f * period) * (0.75f + 0.4f * strong) * touch_, 0.022f, min(0.12f, 0.02f + 0.55f * plan_.pace));
     const float t = since_ / length;
     moved_ = 0.4f * (strong - 0.65f);
-    draw = way_ * 1.4f * (0.2f + 0.8f * smooth_step(1.2f * t)) * odd_;
+    draw = way_ * 1.4f * (0.12f + 0.88f * smooth_step(1.15f * t)) * odd_;
     lay = lands_ * (0.6f + 0.55f * std::exp(-2.5f * t)) * clamp((1.0f - t) * 2.2f, 0.0f, 1.0f);
     bite = (0.25f + 0.9f * strong * strong) * bite_ * std::exp(-since_ / (0.006f + 0.8f * period));
     least = 0.55f;

@@ -87,7 +87,7 @@ class Row {
       const Key* key = held >= 0 ? &keys[held] : nullptr;
       player.step(ask, key ? &key->felt : nullptr, key ? key->gain : 0.7f, dt);
       busy = busy || player.sounds() || player.rings();
-      const int p = static_cast<int>(&player - players), drawn = player.rests() ? 0 : 1;
+      const int p = static_cast<int>(&player - players), drawn = player.rests() ? 0 : (player.is_short() ? 2 : 1);
       if (player.sounds() && drawn != drawn_[p]) takes_wood(p, drawn);
       if (player.asks_wood()) tell(p);
     }
@@ -190,7 +190,7 @@ class Row {
 
   static constexpr int kEar = 4;  // the ear takes one sample of so many: it only wants the pitch
 
-  // The power player `p` gets out of one of the two woods for a tone of so many hertz.
+  // The power player `p` gets out of one of the woods for a tone of so many hertz.
   float rings_out(const Wood& w, int p, float hz) const {
     float re = 0.0f, im = 0.0f;
     for (int k = 0; k < kWoodRows; ++k) {
@@ -207,14 +207,14 @@ class Row {
     for (int n = 1; n <= 6; ++n) power += rings_out(woods_[0], p, hz * static_cast<float>(n)) / static_cast<float>(n * n);
     return 10.0f * std::log10(power + 1.0e-9f);
   }
-  // Tells a player at a new note how it will sound, partial by partial.
+  // Tells a player at a new note how it will sound, partial by partial, plain and as it is drawn.
   void tell(int p) {
     const float hz = players[p].means();
     float plain[Player::kHeard], drawn[Player::kHeard];
     for (int n = 0; n < Player::kHeard; ++n) {
       const float at = hz * static_cast<float>(n + 1), by = hears(at) / static_cast<float>((n + 1) * (n + 1));
       plain[n] = by * rings_out(woods_[0], p, at);
-      drawn[n] = by * rings_out(woods_[1], p, at);
+      drawn[n] = by * rings_out(woods_[drawn_[p] == 2 ? 2 : 1], p, at);
     }
     players[p].hears_wood(answers(p, hz) - usual_[p], plain, drawn);
   }
@@ -226,7 +226,8 @@ class Row {
   }
 
   // The wood of one instrument: no two of a group are cut from one tree. It is carved
-  // once for a string left to ring and once for a drawn one, from the same draws.
+  // once for a string left to ring and once for a drawn one, from the same draws. For
+  // short bows the plain one is leaner under 1 kHz and has a hill of its own.
   void carve(const Kind& kind, int p, Rng& rng) {
     const Drawn& bow = kDrawn[group_];
     Rng plan;
@@ -255,6 +256,13 @@ class Row {
         const float drawn = among(bow.at, 0.7f * aside);
         woods_[1].stand(k, p, drawn, 6.0f + 4.0f * sharp, outline(bow.at, bow.db, drawn) + 3.0f * stands, sign, rate_);
       }
+    }
+    for (int k = 0; k < kWoodRows; ++k) {
+      const float hz = woods_[0].stands[k][p];
+      woods_[2].plain[k][p] = woods_[0].plain[k][p] * db_to_gain(outline(kLeanAt, kLean, hz));
+      woods_[2].veiled[k][p] = woods_[0].veiled[k][p];
+      woods_[2].stands[k][p] = hz;
+      woods_[2].narrow[k][p] = woods_[0].narrow[k][p];
     }
     float sum = 0.0f;
     constexpr int kNotes = 12;
@@ -307,7 +315,7 @@ class Row {
 
   Strings strings_;
   Woods<kWoodRows> wood_;
-  Wood woods_[2] = {};
+  Wood woods_[3] = {};
   float usual_[4] = {};
   int drawn_[4] = {};
   Four dressed_[kWoodRows] = {}, pushed_[kWoodRows] = {}, swayed_[kWoodRows] = {};
