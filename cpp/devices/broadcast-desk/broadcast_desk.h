@@ -84,6 +84,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     swells_ = 1.0f - kit::time_to_coeff(0.04f, sr / kTick);
     sinks_ = 1.0f - kit::time_to_coeff(0.4f, sr / kTick);
     fall_ = std::exp2(-Core::kFall / sr);
+    forgets_ = std::exp(-static_cast<float>(kTick) / (kRemembers * sr));
     clock_.reset(kTick);
     hold_ = static_cast<int>(kHoldSeconds * sr);
     for (int id = 0; id < kNumParams; ++id) apply(id, false);
@@ -122,13 +123,15 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     }
   }
 
-  // reduction, lean, flux, loudness: see "meters" in device.json.
+  // reduction, lean, flux, turn, stands: see "meters" in device.json.
   float meter(int index) const {
     if (resting_) return 0.0f;
     switch (index) {
       case 0: return -limiter_.reduction();
       case 1: return -supply_.lean();
       case 2: return flux_;
+      case 3: return kit::gain_to_db(kit::max(supply_.gain() * limiter_.gain(), 1.0e-6f));
+      case 4: return stands_;
       default: return 0.0f;
     }
   }
@@ -152,6 +155,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   static constexpr float kNoHiss = -99.5f;
   static constexpr float kTrace = 1.0e-4f;        // an amount that is none to the ear
   static constexpr float kLeaveSeconds = 0.4f;
+  static constexpr float kRemembers = 0.12f;      // how long a reading keeps a peak
 
   enum Band { kCut, kBassBand, kPresenceBand, kTrebleBand, kBands };
   // The knobs that are followed on the control clock.
@@ -184,9 +188,10 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     bool settled() const { return first.settled() && last.value == first.target; }
   };
   // The drive of an iron. It rises as it is told and falls by kFall octaves a
-  // second at most: what stands in a core takes a few turns of the wave to go,
-  // and a drive that fell faster would leave a full core behind a small one,
-  // which throws out all it holds.
+  // second at most. The iron itself takes what stands in its core along when
+  // the drive falls, so nothing is thrown out; but what stands there also takes
+  // a few turns of the wave to go, and let go in one step it leaves 2 to 5 dB
+  // more of a peak behind than it does this way.
   struct Core {
     static constexpr float kFall = 40.0f;
     kit::Heat heat;
@@ -314,6 +319,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     for (kit::Curve& curve : curves_) curve.snap();
     side_low_ = 0.0f;
     flux_ = stood_ = 0.0f;
+    stands_ = loudest_ = 0.0f;
     clock_.reset(kTick);
     fresh_ = true;
   }
@@ -391,6 +397,9 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
     const float flux = kit::max(std::fabs(output_.flux(0)), std::fabs(output_.flux(1)));
     flux_ = kit::max(flux, flux_ * 0.985f);
     if (flux_ < 1.0e-6f) flux_ = 0.0f;
+    stands_ = kit::max(loudest_, stands_ * forgets_);
+    if (stands_ < 1.0e-6f) stands_ = 0.0f;
+    loudest_ = 0.0f;
     bloom_.set_lift(lift(), 2 * kTick);
   }
 
@@ -508,6 +517,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
         *l *= lean;
         *r *= lean;
       }
+      loudest_ = kit::max(loudest_, kit::max(std::fabs(*l), std::fabs(*r)));
       limiter_.process(l, r);
       output_.process(l, r, core_out_.heat);
       *l *= back_;
@@ -570,6 +580,7 @@ class BroadcastDesk : public kit::DeviceBase<broadcast_desk::kNumParams> {
   float share_seen_ = -1.0f, back_ = 1.0f, in_ = 1.0f, rail_seen_ = 1.0f, swell_ = 1.0f;
   float core_seen_ = -1.0f, side_pole_ = 0.0f, side_low_ = 0.0f, flux_ = 0.0f;
   float stood_ = 0.0f, swells_ = 0.0f, sinks_ = 0.0f;
+  float stands_ = 0.0f, loudest_ = 0.0f, forgets_ = 0.0f;  // for a reading alone
   bool resting_ = true, fresh_ = true, gliding_ = true;
   int quiet_ = 0, hold_ = 1, leaving_ = 0;
 };

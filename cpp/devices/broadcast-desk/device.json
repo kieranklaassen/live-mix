@@ -25,6 +25,18 @@
       "name": "Flux of the output iron",
       "unit": "",
       "display": true
+    },
+    {
+      "key": "turn",
+      "name": "What the desk makes of the level",
+      "unit": "dB",
+      "display": true
+    },
+    {
+      "key": "stands",
+      "name": "Level at the limiter",
+      "unit": "",
+      "display": true
     }
   ],
   "params": [

@@ -248,6 +248,8 @@ export const BROADCAST_DESK_METERS = {
   reduction: { id: 0, name: 'Gain reduction', unit: 'dB' },
   lean: { id: 1, name: 'Lean', unit: 'dB', display: true },
   flux: { id: 2, name: 'Flux of the output iron', unit: '', display: true },
+  turn: { id: 3, name: 'What the desk makes of the level', unit: 'dB', display: true },
+  stands: { id: 4, name: 'Level at the limiter', unit: '', display: true },
 } as const satisfies Record<string, DeviceMeterSpec>
 
 export const BROADCAST_DESK_DEVICE = defineWasmDevice({

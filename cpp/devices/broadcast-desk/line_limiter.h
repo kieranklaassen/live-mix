@@ -115,6 +115,8 @@ class LineLimiter {
 
   // How far it turns down now, in dB: 0 or more.
   float reduction() const { return held_ * fast_; }
+  // What it makes of the level now, with what makes it good again.
+  float gain() const { return gain_ * make_; }
 
  private:
   static constexpr float kFillSeconds = 1.2f;    // how long a passage takes to fill the slow store

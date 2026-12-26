@@ -483,6 +483,41 @@ void test_full_core() {
       EXPECT(peak(y) < 0.75, label);
     }
   }
+  // The lowest and loudest: each knob that lowers a drive to its floor, in one
+  // step and over 5 ms, comes out at most 5 dB over what went in.
+  const std::vector<float> low = sine(40.0f, 1.0f, kRate, 2.0f);
+  for (int id : {p::kGain, p::kAmount, p::kIron, p::kPlace, p::kLean}) {
+    for (int steps : {1, 5}) {
+      start({{p::kPlace, 2.0f}, {p::kIron, 1.0f}, {p::kLean, 1.0f}, {p::kLimit, 0.0f}});
+      const size_t begin = 24150, step = 48;
+      run(device, std::vector<float>(low.begin(), low.begin() + begin));
+      double most = 0.0;
+      for (int n = 1; n <= steps + 200; ++n) {
+        const float way = static_cast<float>(std::min(n, steps)) / static_cast<float>(steps);
+        if (n <= steps) device.set_param(id, kit::lerp(id == p::kGain ? 0.0f : id == p::kPlace ? 2.0f : 1.0f, p::kParamMin[id], way));
+        const auto from = low.begin() + begin + (n - 1) * step;
+        most = std::max(most, static_cast<double>(peak(run(device, std::vector<float>(from, from + step)).left)));
+      }
+      std::snprintf(label, sizeof label, "knob %d to its floor in %d ms under 40 Hz at +6 dBFS peaks at %.1f dB over it", id, steps, db(most / 2.0));
+      EXPECT(db(most / 2.0) < 5.0, label);
+    }
+  }
+}
+
+// The readings say what is done: the turn of the level is what a low level and
+// a high one come out with, and what stands at the limiter is what was sent.
+void test_readings() {
+  for (float level : {-30.0f, -4.0f}) {
+    start({{p::kIron, 0.0f}, {p::kGain, 6.0f}, {p::kLimit, 14.0f}, {p::kLean, 0.6f}});
+    const std::vector<float> y = run(device, sine(1000.0f, 1.5f, kRate, amp(level))).left;
+    const double turned = db(tone_level(y, 1000.0f, kRate, y.size() - 9600)) - level;
+    std::snprintf(label, sizeof label, "a tone at %.0f dBFS is turned by %.2f dB, read as %.2f", level, turned, device.meter(3));
+    EXPECT(std::fabs(turned - device.meter(3)) < 0.4, label);
+    std::snprintf(label, sizeof label, "and stands at the limiter at %.2f dBFS", db(device.meter(4)));
+    EXPECT(db(device.meter(4)) < level + 6.6 && db(device.meter(4)) > level - 1.0, label);
+  }
+  render(device, 6.0f, kRate);
+  EXPECT(device.meter(3) == 0.0f && device.meter(4) == 0.0f, "asleep it reads nothing");
 }
 
 void test_faults() {
@@ -579,7 +614,7 @@ int main() {
   for (float rate : {48000.0f, 44100.0f, 96000.0f}) check_effect(device, spec, rate);
 
   for (auto* test : {test_none_is_a_wire, test_home, test_iron, test_equaliser, test_leak, test_lean, test_limiter,
-                     test_places_and_strips, test_hiss_and_width, test_signature, test_moves, test_full_core, test_faults,
+                     test_places_and_strips, test_hiss_and_width, test_signature, test_moves, test_full_core, test_readings, test_faults,
                      test_sleep, test_smooth, test_cost}) {
     test();
   }
