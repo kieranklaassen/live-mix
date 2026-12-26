@@ -88,6 +88,10 @@ class StringSection : public kit::DeviceBase<string_section::kNumParams> {
   int unit_count_ = 0, playing_ = 0;
   float middle_[string_section::kGroups] = {};
   float ways_[string_section::kGroups] = {};
+  int strokes_[string_section::kGroups] = {};
+  // How each group takes the swell: a little behind, and with a tide of its own.
+  string_section::Wander tides_[string_section::kGroups], lags_[string_section::kGroups];
+  float swells_[string_section::kGroups] = {};
   float dt_ = 1.0f / 750.0f, pace_ = 1.0f, usual_ = 0.65f;
   float muted_ = 0.0f, seats_gain_ = 1.0f;
   long now_ = 0, last_on_ = 0;

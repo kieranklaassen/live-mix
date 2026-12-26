@@ -227,6 +227,14 @@ inline void StringSection::deal() {
   // Down and up by turns, all of a group the same way.
   Gesture together[kGroups][kVoices];
   bool drawn[kGroups][kVoices] = {};
+  // Where there is time the groups do not change as one: each hears the others and
+  // comes a little after somebody, and it is not always the same group that leads.
+  float after[kGroups];
+  const float calm = sustains() ? smooth_step((pace_ - 0.7f) * 1.4f) : 0.0f;
+  for (int g = 0; g < kGroups; ++g) {
+    const float u = hands_.uniform();
+    after[g] = calm * ask_.apart * (g == kGroups - 1 ? 0.1f : 0.36f) * u;
+  }
   auto give = [&](int index, int key, float shift) {
     Player& one = player(index);
     const int group = (index >> 2) / kRowsOfGroup;
@@ -237,6 +245,7 @@ inline void StringSection::deal() {
     drawn[group][slot] = true;
     Gesture mine = together[group][slot];
     mine.shift = shift;
+    mine.late = all ? after[group] : 0.0f;
     cue(one, key, mine);
   };
   for (int u = 0; u < most; ++u) {
@@ -278,8 +287,17 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
   // Out of nothing only where the touch is very soft.
   const float softly = clamp(1.7f - 2.0f * key.gain, 0.0f, 1.0f);
   g.from_db = (3.6f + 5.0f * softly) * (0.25f + 0.75f * slow) * clamp(1.0f + 0.35f * loose * hands_.gaussian(), 0.3f, 1.8f);
-  g.opens = (0.12f + 0.5f * clamp(pace_, 0.1f, 1.8f)) * std::exp2(0.4f * lean + 0.35f * loose * clamp(hands_.gaussian(), -1.8f, 1.8f));
+  g.opens = (0.12f + 0.5f * clamp(pace_, 0.1f, 1.8f)) * std::exp2(0.4f * lean + 0.6f * loose * clamp(hands_.gaussian(), -1.6f, 1.6f));
   g.falls_db = 5.6f * clamp(1.0f - 0.5f * lean + 0.4f * loose * hands_.gaussian(), 0.0f, 2.4f);
+  // Where a line goes up or leans in, a long note may as well go on growing into the
+  // next one; and now and then one simply stays.
+  const float turn = hands_.uniform();
+  if (turn < 0.22f + 0.45f * clamp(lean + 0.12f * goes, -0.3f, 0.8f)) {
+    g.falls_db *= -0.45f;
+    g.opens *= 1.5f;
+  } else if (turn > 0.88f) {
+    g.falls_db *= 0.25f;
+  }
   g.breath_db = 1.1f * loose * (0.5f + hands_.uniform());
   g.breath_rate = 0.2f + 0.2f * hands_.uniform();
   g.breath = hands_.uniform();
@@ -291,10 +309,18 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
   g.dip = 0.4f + 1.8f * hands_.uniform() * loose + (far > 5.5f ? 1.0f : 0.0f);
   const float soft = clamp(1.35f - 0.5f * key.gain, 0.7f, 1.4f);
   g.spread = (0.004f + 0.075f * ask_.apart) * soft * clamp(0.35f + 0.8f * pace_, 0.35f, 1.0f) + 0.3f * ask_.attack * ask_.apart;
-  if (ask_.way == kShort) g.spread *= 0.6f;
+  if (ask_.way == kShort) g.spread = (0.005f + 0.052f * ask_.apart) * soft;
   // From the first bow that touches to the last, and from the first finger.
-  if (ask_.way == kThrown) g.spread = (0.004f + 0.028f * ask_.apart) * soft;
+  if (ask_.way == kThrown) g.spread = (0.004f + 0.046f * ask_.apart) * soft;
   if (ask_.way == kPlucked) g.spread = (0.005f + 0.046f * ask_.apart) * soft;
+  // Quick strokes go by fours, and the first of them is leant on.
+  if (pace_ < 0.45f && !sustains()) {
+    constexpr float kFours[4] = {1.6f, -0.9f, 0.5f, -0.7f};
+    g.lean_db = kFours[strokes_[group] & 3] * (0.6f + 0.8f * hands_.uniform());
+    ++strokes_[group];
+  } else {
+    strokes_[group] = 1;
+  }
   ways_[group] = ways_[group] > 0.0f ? -1.0f : 1.0f;
   g.way = ways_[group];
   return g;
@@ -303,13 +329,13 @@ inline string_section::Gesture StringSection::gesture(int group, const string_se
 inline void StringSection::cue(string_section::Player& one, int key, const string_section::Gesture& gesture) {
   using namespace string_section;
   int which = kStarts;
-  if (sustains() && one.sounds() && ask_.way != kTrembling) which = ask_.way == kEachBow ? kTurnsTo : kJoins;
+  if (sustains() && one.sounds() && !one.leaves() && ask_.way != kTrembling) which = ask_.way == kEachBow ? kTurnsTo : kJoins;
   if (ask_.way == kTrembling && one.sounds()) which = kJoins;
   // In a line most of them are there at once and a few a little after.
   const float own = 0.5f * one.late() + 0.5f * hands_.uniform();
   const float line = smooth_step((pace_ - 0.9f) * 1.6f);
   const float seconds = which == kStarts ? 0.001f + gesture.spread * own : lerp(min(0.55f * gesture.spread, 0.05f * ask_.apart + 0.002f), gesture.spread, line) * own * lerp(own, 1.0f, line);
-  one.cue(which, key, keys_[key].note + gesture.shift, gesture, seconds);
+  one.cue(which, key, keys_[key].note + gesture.shift, gesture, seconds + gesture.late * (which == kStarts ? 1.0f : 0.7f));
 }
 
 // The way to play has been changed under sounding notes: everybody takes it up.

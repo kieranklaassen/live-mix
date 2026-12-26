@@ -33,6 +33,12 @@ class Row {
     clean_ = false;
     clear();
     set_mute(0.0f);
+    chance_.seed(0x5A1u + 13u * static_cast<uint32_t>(group * kRowsOfGroup + number));
+    turn_at_ = 0;
+    for (int k = 0; k < kWoodRows; ++k) {
+      pushed_[k] = swayed_[k] = four(0.0f);
+      wood_.shade(k, plain_[k]);
+    }
   }
 
   Player players[4];
@@ -58,11 +64,25 @@ class Row {
     clean_ = true;
   }
 
+  // Nobody holds an instrument still. As it turns with the arm each of its resonances
+  // comes to the ear a little stronger or weaker, one by one and slowly, and so the
+  // partials of a held note move against each other.
+  void sways(float hand, float per) {
+    turn_at_ = (turn_at_ + 1) & 3;
+    for (int k = turn_at_; k < kWoodRows; k += 4) {
+      pushed_[k] += four(0.05f) * (four(9.5f) * chance_.next() - pushed_[k]);
+      swayed_[k] += four(0.06f) * (pushed_[k] - swayed_[k]);
+      const Four gain = most(least(four(1.0f) + swayed_[k] * four(0.42f * hand), four(1.9f)), four(0.3f));
+      wood_.lead(k, dressed_[k] * gain, 0.25f * per);
+    }
+  }
+
   // One step of the control clock, `n` samples before the next.
   void control(const Asked& ask, const Key* keys, int n, float dt) {
     bool busy = false;
     for (Player& player : players) {
-      const Key* key = player.key >= 0 ? &keys[player.key] : nullptr;
+      const int held = player.key_after(dt);
+      const Key* key = held >= 0 ? &keys[held] : nullptr;
       player.step(ask, key ? &key->felt : nullptr, key ? key->gain : 0.7f, dt);
       busy = busy || player.sounds() || player.rings();
       if (player.asks_wood()) player.hears_wood(answers(static_cast<int>(&player - players), player.means()));
@@ -86,8 +106,10 @@ class Row {
       const float w = static_cast<float>(kEar) * kTwoPi * min(players[p].hz, 0.11f * rate_) / rate_;
       turn_re_[p] = std::cos(w);
       turn_im_[p] = -std::sin(w);
+      round_a_[p] = std::exp(-kTwoPi * kRound[group_] * (ask.harmonics ? 0.4f : 1.0f - 0.5f * players[p].height()) / rate_);
       fade_[p] = std::exp(-static_cast<float>(kEar) * players[p].hz / (3.0f * rate_));
     }
+    sways(2.0f * ask.hand, per);
     gain_step_ = (gain_to_ - gain_) * per;
     sharp_step_ = (sharp_to_ - sharp_) * per;
     rasp_step_ = (rasp_to_ - rasp_) * per;
@@ -112,9 +134,9 @@ class Row {
     Four round = round_, gain = gain_, sharp = sharp_, rasp = rasp_, was = was_;
     const Four air = four(kKinds[group_].air);
     for (int i = 0; i < n; ++i) {
-      const Four x = wave_[i];
+      const Four x = wave_[i] + rasp * hiss_[i];
       round = x + (round - x) * round_a_;
-      const Four y = gain * (x + sharp * (x - round) + rasp * hiss_[i]);
+      const Four y = gain * (x + sharp * (x - round));
       wave_[i] = y;
       gain += gain_step_;
       sharp += sharp_step_;
@@ -138,7 +160,7 @@ class Row {
   void set_mute(float amount) {
     if (amount == muted_) return;
     muted_ = amount;
-    for (int k = 0; k < kWoodRows; ++k) wood_.shade(k, plain_[k] * (four(1.0f) + (veiled_[k] - four(1.0f)) * four(amount)));
+    for (int k = 0; k < kWoodRows; ++k) dressed_[k] = plain_[k] * (four(1.0f) + (veiled_[k] - four(1.0f)) * four(amount));
   }
 
  private:
@@ -181,8 +203,8 @@ class Row {
       }
       const bool there = hz < 0.42f * rate_;
       plain_[k][p] = there ? sign * db_to_gain(db) : 0.0f;
-      const float up = std::log2(max(hz, 200.0f) / 750.0f);
-      veiled_[k][p] = db_to_gain(up < 0.0f ? 1.5f : max(1.5f - 11.0f * up, -19.0f));
+      const float up = std::log2(max(hz, 200.0f) / 700.0f);
+      veiled_[k][p] = db_to_gain(up < 0.0f ? 2.0f : max(2.0f - 16.0f * up, -30.0f));
       wood_.set(k, p, there ? hz : 1000.0f, q, rate_);
       stands_[k][p] = hz;
       narrow_[k][p] = q;
@@ -228,7 +250,9 @@ class Row {
 
   Strings strings_;
   Woods<kWoodRows> wood_;
-  Four plain_[kWoodRows] = {}, veiled_[kWoodRows] = {};
+  Four plain_[kWoodRows] = {}, veiled_[kWoodRows] = {}, dressed_[kWoodRows] = {}, pushed_[kWoodRows] = {}, swayed_[kWoodRows] = {};
+  Chance chance_;
+  int turn_at_ = 0;
   Four wave_[kStretch] = {}, hiss_[kStretch] = {}, sound_[kStretch] = {};
   Four round_ = {}, was_ = {}, round_a_ = {}, gain_ = {}, gain_to_ = {}, gain_step_ = {}, sharp_ = {}, sharp_to_ = {}, sharp_step_ = {}, rasp_ = {}, rasp_to_ = {}, rasp_step_ = {};
   Four re_ = {}, im_ = {}, last_re_ = {}, last_im_ = {}, phase_re_ = {1, 1, 1, 1}, phase_im_ = {}, turn_re_ = {}, turn_im_ = {}, fade_ = {};

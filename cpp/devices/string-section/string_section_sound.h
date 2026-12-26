@@ -93,6 +93,9 @@ inline void StringSection::wake() {
   for (int g = 0; g < kGroups; ++g) {
     middle_[g] = 0.0f;
     ways_[g] = -1.0f;
+    strokes_[g] = 0;
+    tides_[g] = lags_[g] = string_section::Wander();
+    swells_[g] = ask_.swell;
   }
   if (slept_) {
     stage_.silence();
@@ -111,8 +114,20 @@ inline void StringSection::control() {
   }
   bool alive = false, cleared = false;
   for (Key& key : keys_) key.players = 0;
+  // One hand is on the swell, and five groups follow it, each in its own time.
+  Asked asked[kGroups];
+  const bool alone = static_cast<int>(param(kPart) + 0.5f) != 0;
+  for (int g = 0; g < kGroups; ++g) {
+    tides_[g].step(hands_, dt_, 0.7f, 3.5f);
+    lags_[g].step(hands_, dt_, 0.5f, 2.0f);
+    const float behind = 0.02f + ask_.apart * 0.1f * (1.0f + 0.7f * clamp(lags_[g].value, -1.0f, 1.6f));
+    swells_[g] += (ask_.swell - swells_[g]) * min(1.0f, dt_ / behind);
+    const float moves = clamp(150.0f * std::fabs(ask_.swell - swells_[g]), 0.0f, 1.0f);
+    asked[g] = ask_;
+    asked[g].swell = swells_[g] * (1.0f + (alone ? 0.5f : 1.0f) * ask_.breath * 0.36f * tides_[g].value * (1.0f - 0.95f * moves));
+  }
   for (Row& row : rows_) {
-    row.control(ask_, keys_, clock_.period, dt_);
+    row.control(asked[(&row - rows_) / kRowsOfGroup], keys_, clock_.period, dt_);
     alive = alive || row.awake();
     if (!cleared && row.needs_clearing()) {
       row.clear();
