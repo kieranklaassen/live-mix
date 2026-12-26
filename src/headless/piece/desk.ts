@@ -10,7 +10,7 @@ import { type JsonValue } from '../../core/json'
 import { DESK_PLACE, DESK_STRIPS, type DeskId, DESKS, isDesk } from '../../score/desk'
 import { type KnownDevices, readEffect } from '../devices'
 import { type FieldReader, inside, isMap } from '../fields'
-import { listed, nearestNames, sameName } from '../names'
+import { listed, sameName } from '../names'
 import { quoted } from '../say'
 import { MIX, type PieceGroup, type PieceMix, type PiecePart } from './format'
 
@@ -41,8 +41,7 @@ export function readDesk(
   const at = isMap(written) ? inside(PATH, 'device') : PATH
   const desk = sameName(name, DESKS)
   if (desk === undefined || !isDesk(desk)) {
-    const near = (): string[] => nearestNames(name, DESKS)
-    reader.wrong(at, `there is no desk ${quoted(name)}`, near, `. There are ${listed(DESKS)}`)
+    reader.wrong(at, `there is no desk ${quoted(name)}. There are ${listed(DESKS)}`)
     return undefined
   }
   if (isMap(written)) {
