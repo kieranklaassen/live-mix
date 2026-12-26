@@ -107,10 +107,12 @@ hold 8 notes).
 | `bowls`           | Bowls              | live-mix            | reverb     | 10     | 37,560 B  | 35.7 µs, 1.34 %       | 25.9 µs, 0.97 %            | 0                 | 4           |
 | `breath`          | Breath             | live-mix            | modulation | 11     | 24,103 B  | 6.2 µs, 0.23 %        | 6.4 µs, 0.24 %             | 0                 | 4           |
 | `breath-pacer`    | Breath Pacer       | live-mix            | instrument | 13     | 39,281 B  | 34.4 µs, 1.29 %       | 28.4 µs, 1.06 %            | 0                 | 4           |
+| `broadcast-desk`  | Broadcast Desk     | live-mix            | drive      | 21     | 64,731 B  | 79.1 µs, 2.96 %       | 73.2 µs, 2.74 %            | 31                | 4           |
 | `bronze-vowels`   | Bronze Vowels      | live-mix            | instrument | 22     | 59,636 B  | 64.8 µs, 2.43 %       | 50.8 µs, 1.91 %            | 0                 | 4           |
 | `buzzing-bridge`  | Buzzing Bridge     | live-mix            | texture    | 14     | 41,868 B  | 52.8 µs, 1.98 %       | 46.8 µs, 1.75 %            | 0                 | 4           |
 | `canon`           | Canon              | live-mix            | delay      | 12     | 32,045 B  | 13.3 µs, 0.50 %       | 10.0 µs, 0.37 %            | 0                 | 32          |
 | `cascade`         | Cascade            | live-mix            | texture    | 12     | 29,332 B  | 23.3 µs, 0.87 %       | 28.6 µs, 1.07 %            | 0                 | 16          |
+| `cassette-desk`   | Cassette Desk      | live-mix            | drive      | 15     | 72,654 B  | 73.9 µs, 2.77 %       | 69.7 µs, 2.62 %            | 191               | 4           |
 | `chamber-strings` | Chamber Strings    | live-mix            | instrument | 10     | 38,707 B  | 55.5 µs, 2.08 %       | 44.3 µs, 1.66 %            | 0                 | 4           |
 | `channel-strip`   | Channel Strip      | live-mix            | dynamics   | 24     | 52,226 B  | 53.5 µs, 2.00 %       | 50.3 µs, 1.89 %            | 78                | 4           |
 | `choir`           | Choir              | live-mix            | instrument | 12     | 33,143 B  | 66.9 µs, 2.51 %       | 46.7 µs, 1.75 %            | 0                 | 4           |
@@ -122,6 +124,7 @@ hold 8 notes).
 | `clock-room`      | Clock Room         | live-mix            | instrument | 21     | 66,792 B  | 68.3 µs, 2.56 %       | 64.1 µs, 2.41 %            | 0                 | 4           |
 | `closed-eyes`     | Closed Eyes        | live-mix            | instrument | 22     | 67,179 B  | 39.4 µs, 1.48 %       | 43.1 µs, 1.62 %            | 0                 | 4           |
 | `club-kit`        | Club Kit           | live-mix            | instrument | 10     | 35,998 B  | 24.1 µs, 0.90 %       | 1.8 µs, 0.07 %             | 0                 | 4           |
+| `club-mixer`      | Club Mixer         | live-mix            | drive      | 15     | 61,405 B  | 37.1 µs, 1.39 %       | 38.3 µs, 1.44 %            | 31                | 4           |
 | `coloured-noise`  | Coloured Noise     | live-mix            | instrument | 10     | 40,480 B  | 21.5 µs, 0.81 %       | 16.8 µs, 0.63 %            | 0                 | 4           |
 | `common-air`      | Common Air         | live-mix            | instrument | 22     | 61,100 B  | 74.6 µs, 2.80 %       | 78.2 µs, 2.93 %            | 0                 | 4           |
 | `common-tones`    | Common Tones       | live-mix            | texture    | 9      | 22,763 B  | 18.7 µs, 0.70 %       | 28.3 µs, 1.06 %            | 4608              | 8           |
@@ -156,6 +159,7 @@ hold 8 notes).
 | `glitch`          | Glitch             | live-mix            | texture    | 12     | 21,163 B  | 10.3 µs, 0.38 %       | 5.3 µs, 0.20 %             | 0                 | 10          |
 | `glitch-kit`      | Glitch Kit         | live-mix            | instrument | 9      | 30,863 B  | 2.6 µs, 0.10 %        | 0.6 µs, 0.02 %             | 0                 | 4           |
 | `glow-organ`      | Glow Organ         | live-mix            | instrument | 21     | 80,982 B  | 53.6 µs, 2.01 %       | 49.2 µs, 1.84 %            | 0                 | 4           |
+| `glue-desk`       | Glue Desk          | live-mix            | drive      | 24     | 64,273 B  | 39.5 µs, 1.48 %       | 38.8 µs, 1.46 %            | 31                | 4           |
 | `graft`           | Graft              | live-mix            | instrument | 12     | 49,489 B  | 30.2 µs, 1.13 %       | 56.3 µs, 2.11 %            | 0                 | 4           |
 | `grain-cloud`     | Cloud              | live-mix            | texture    | 12     | 15,870 B  | 18.4 µs, 0.69 %       | 23.8 µs, 0.89 %            | 0                 | 10          |
 | `grain-delay`     | Grain Delay        | live-mix            | delay      | 11     | 17,855 B  | 27.2 µs, 1.02 %       | 32.8 µs, 1.23 %            | 0                 | 10          |
@@ -170,6 +174,7 @@ hold 8 notes).
 | `howl`            | Howl               | live-mix            | drive      | 10     | 27,611 B  | 33.3 µs, 1.25 %       | 34.4 µs, 1.29 %            | 0                 | 4           |
 | `ice`             | Ice                | live-mix            | instrument | 11     | 34,542 B  | 10.2 µs, 0.38 %       | 20.9 µs, 0.78 %            | 0                 | 4           |
 | `imprint`         | Imprint            | live-mix            | eq         | 8      | 28,075 B  | 15.4 µs, 0.58 %       | 22.1 µs, 0.83 %            | 2304              | 4           |
+| `iron-desk`       | Iron Desk          | live-mix            | drive      | 13     | 63,678 B  | 76.5 µs, 2.87 %       | 76.6 µs, 2.87 %            | 31                | 4           |
 | `isochronic`      | Isochronic         | live-mix            | instrument | 12     | 32,671 B  | 25.4 µs, 0.95 %       | 26.1 µs, 0.98 %            | 0                 | 4           |
 | `ladder-bass`     | Ladder Bass        | live-mix            | instrument | 10     | 19,637 B  | 34.0 µs, 1.28 %       | 0.8 µs, 0.03 %             | 0                 | 4           |
 | `late-vibrato`    | Late Vibrato       | live-mix            | modulation | 10     | 22,584 B  | 18.1 µs, 0.68 %       | 16.0 µs, 0.60 %            | 960               | 4           |
@@ -198,6 +203,7 @@ hold 8 notes).
 | `prepared-piano`  | Prepared Piano     | live-mix            | instrument | 11     | 31,857 B  | 12.1 µs, 0.45 %       | 29.3 µs, 1.10 %            | 0                 | 4           |
 | `prism`           | Prism              | live-mix            | delay      | 12     | 26,410 B  | 20.8 µs, 0.78 %       | 25.3 µs, 0.95 %            | 2304              | 16          |
 | `pulses`          | Pulses             | live-mix            | modulation | 12     | 13,470 B  | 5.5 µs, 0.21 %        | 7.6 µs, 0.29 %             | 0                 | 4           |
+| `punch-desk`      | Punch Desk         | live-mix            | drive      | 15     | 56,705 B  | not measured          | 54.1 µs, 2.03 %            | 31                | 4           |
 | `radio`           | Radio              | live-mix            | texture    | 9      | 33,188 B  | 25.8 µs, 0.97 %       | 22.2 µs, 0.83 %            | 0                 | 4           |
 | `re-amp`          | Re-amp             | live-mix            | drive      | 10     | 53,528 B  | 98.6 µs, 3.70 %       | 62.5 µs, 2.34 %            | 39                | 4           |
 | `returning-wave`  | Returning Wave     | live-mix            | instrument | 22     | 53,937 B  | 54.0 µs, 2.02 %       | 48.5 µs, 1.82 %            | 0                 | 4           |
@@ -264,6 +270,7 @@ hold 8 notes).
 | `undervoice`      | Undervoice         | live-mix            | instrument | 22     | 55,534 B  | 65.2 µs, 2.44 %       | 67.2 µs, 2.52 %            | 0                 | 4           |
 | `underwater`      | Underwater         | live-mix            | texture    | 10     | 25,841 B  | 32.0 µs, 1.20 %       | 22.4 µs, 0.84 %            | 0                 | 4           |
 | `unsung-voice`    | Unsung Voice       | live-mix            | instrument | 22     | 71,693 B  | 48.5 µs, 1.82 %       | 42.7 µs, 1.60 %            | 0                 | 4           |
+| `valve-desk`      | Valve Desk         | live-mix            | drive      | 16     | 58,062 B  | 66.1 µs, 2.48 %       | 60.7 µs, 2.28 %            | 31                | 4           |
 | `vessel`          | Vessel             | live-mix            | texture    | 9      | 26,968 B  | 13.9 µs, 0.52 %       | 20.3 µs, 0.76 %            | 0                 | 4           |
 | `vintage-digital` | Vintage Digital    | live-mix            | texture    | 8      | 28,499 B  | 71.7 µs, 2.69 %       | 15.5 µs, 0.58 %            | 129               | 4           |
 | `vinyl`           | Vinyl              | live-mix            | texture    | 10     | 37,003 B  | 38.0 µs, 1.43 %       | 26.6 µs, 1.00 %            | 0                 | 8           |
@@ -873,7 +880,7 @@ close to one another. They part as they are pushed.
 Every effect comes with presets of its own: sixteen each or more (Band Pulse,
 Buzzing Bridge, Silent Keys and Winding Down have twenty-four), fewer for the nine
 that say why not in `FEWER_PRESETS` (`src/dsp/__tests__/effect-preset-support.ts`),
-1,588 over the 100 effects. A preset lists only what it changes and, loaded by
+1,732 over the 109 effects. A preset lists only what it changes and, loaded by
 name, puts the rest back where the effect starts, so what it sounds like does
 not depend on the preset that was on before.
 
@@ -972,8 +979,8 @@ Every instrument comes with sixteen presets of its own or more (Ember has
 seventeen; of the six beat and breath instruments Binaural, Coloured Noise,
 Isochronic and Twin Bars have twenty-four, Breath Pacer and Still Point
 twenty-three, Hand Horn, Tierce Bells and Wheel and Dog twenty-four, and the
-twenty-five instruments of November sixteen each), 1,495 over the 89
-instruments: the list a player steps through where the instrument stands, apart from the bank's sounds, which are an instrument with
+twenty-five instruments of November and the nine of December sixteen each),
+1,639 over the 98 instruments: the list a player steps through where the instrument stands, apart from the bank's sounds, which are an instrument with
 effects after it. Until this list was filled most instruments had six.
 
 Each is played alone, with no effect after it and not normalised, on the
