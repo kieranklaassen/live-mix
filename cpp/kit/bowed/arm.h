@@ -451,8 +451,8 @@ class RightArm {
     // A heavy low string wants a few periods to come round.
     const float hurried = clamp(0.35f + 0.9f * ask.pace, 0.5f, 1.0f);
     float seconds = max((slurred_ && joined_ ? 0.012f : joined_ ? min(ask.attack, 0.05f) : ask.attack * hurried) * haste_, slurred_ && joined_ ? 0.0f : 4.0f * period);
-    // Out of the air a slow note comes in its own time, a quick one at once.
-    if (ask.is->opens > 0.0f && !joined_ && from_ == 0.0f) seconds *= 1.0f + ask.is->opens * smooth_step((ask.pace - 0.35f) * 2.0f);
+    // Out of the air a slow note comes in its own time, a quick or a hard one at once.
+    if (ask.is->opens > 0.0f && !joined_ && from_ == 0.0f) seconds *= 1.0f + ask.is->opens * clamp(1.6f - 1.2f * strength_, 0.0f, 1.0f) * smooth_step((ask.pace - 0.35f) * 2.0f);
     // From one bow straight into the next it is a turn like any other.
     if (from_ * way_ < 0.0f) seconds = min(seconds, max(0.035f, 4.0f * period));
     if (runs_) seconds = 0.014f;

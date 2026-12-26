@@ -17,7 +17,7 @@ constexpr bowed::Instrument a_double_bass() {
 
   it.draw_slowest = 0.05f, it.draw_range = 8.0f, it.draw_usual = 7.0f, it.hair = 0.56f;
   it.bow_far = 0.2f, it.bow_near = 0.15f, it.pluck_far = 0.46f, it.pluck_near = 0.4f, it.follows = 0.45f;
-  it.heavy_from = 1.3f, it.full_bow = 0.17f, it.pluck = 2.2f;
+  it.heavy_from = 1.3f, it.full_bow = 0.17f, it.pluck = 4.2f;
   it.pluck_quick = 0.0003f, it.pluck_soft = 0.0025f, it.pluck_lags = 0.006f, it.pluck_edge = 2.4f;
   it.turns_in = 0.034f, it.turn_floats = 0.6f, it.leans_edge = 34.0f; it.leans_loud = 0.6f;
   it.soft_far = 20.0f, it.loud_far = 3.0f, it.leans_place = 0.6f, it.leans_press = 0.25f, it.leans_roll = 1.9f;

@@ -40,7 +40,7 @@ constexpr bowed::Instrument a_violin() {
     it.coupled_q[k] = coupled[1][k];
     it.coupled_ease[k] = coupled[2][k];
   }
-  it.wolf = 2, it.wolf_tame = 0.006f, it.wolf_wild = 0.5f, it.stiff = 0.012f;
+  it.wolf = 2, it.wolf_tame = 0.006f, it.wolf_wild = 1.1f, it.stiff = 0.012f;
 
   it.lows = 11;
   const float low[] = {278.0f, 398.0f, 448.0f, 482.0f, 550.0f, 640.0f, 735.0f, 830.0f, 905.0f, 1000.0f, 1090.0f};

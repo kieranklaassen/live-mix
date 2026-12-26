@@ -16,7 +16,7 @@ export const SOLO_VIOLIN_PARAMS = {
     unit: '',
     choices: ['Long bow', 'Short strokes', 'Thrown bow', 'Tremolo', 'Plucked'],
     description:
-      'What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks.',
+      'What the right hand does with a key: draws the bow, bites and stops the string, throws the bow so that it rings after each touch, trembles, or plucks.',
   },
   strokeRate: {
     id: 1,
@@ -27,7 +27,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'log',
     unit: 'Hz',
     description:
-      'How fast the bow goes to and fro in Tremolo, and how fast a thrown bow bounces at first. No two strokes are quite the same length.',
+      'How fast the bow goes to and fro in Tremolo, and how fast a thrown bow comes back for as long as the key is held. No two strokes are quite the same length.',
   },
   press: {
     id: 2,
@@ -49,7 +49,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How fast the bow is drawn. Faster is louder and airier, and the bow is used up sooner, so it turns more often under a held note.',
+      'How fast the bow is drawn. More of it is louder and airier, and the bow is used up sooner, so it turns more often under a held note.',
   },
   place: {
     id: 4,
@@ -60,7 +60,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'Where the string is touched, from over the fingerboard, round and hollow, to beside the bridge, thin and glassy. It moves the plucking finger as well.',
+      'Where the string is touched, from over the fingerboard, round and hollow, to hard at the bridge, where a note turns to whistling glass. It moves the plucking finger too.',
   },
   attack: {
     id: 5,
@@ -71,7 +71,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'log',
     unit: 's',
     description:
-      'How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It softens the fingertip that plucks.',
+      'How long the bow takes to come up to speed. Short starts bite before they settle, long ones come from nothing. It also softens the fingertip that plucks.',
   },
   release: {
     id: 6,
@@ -115,7 +115,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: 'Hz',
     description:
-      'How fast the finger rolls. It drifts a little by itself and quickens slightly as a note is played harder.',
+      'How fast the finger rolls. It drifts by itself from turn to turn and quickens slightly as a note is played harder.',
   },
   vibratoDelay: {
     id: 10,
@@ -138,7 +138,7 @@ export const SOLO_VIOLIN_PARAMS = {
     unit: '',
     choices: ['Sings', 'Clean slurs', 'Fresh bow', 'Harmonics'],
     description:
-      'What the fingers do: join a line another way each time, simply fall in one bow, take a new bow for each key, or only touch the string so that it whistles like a flute.',
+      'What the fingers do: join a line in another way each time, simply fall in one bow, take a new bow for each key, or only touch the string at the points where it whistles.',
   },
   slide: {
     id: 12,
@@ -183,7 +183,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How far the wood gives way at its main note, near F below middle C. High up the note there stutters and growls as string and wood fight over it.',
+      'How far the wood gives way at its strongest note, close to the A over middle C. Turned up, the note there stutters and growls as string and wood fight over it.',
   },
   rosin: {
     id: 16,
@@ -238,7 +238,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How much the strength of a key changes the bow: a hard key draws faster and leans in, a soft one hardly touches the string. At none every key is alike.',
+      'How far the strength of a key reaches: a soft one is a breath of a few partials, a hard one all the bow there is. At none every key is alike.',
   },
   hand: {
     id: 21,
@@ -249,7 +249,7 @@ export const SOLO_VIOLIN_PARAMS = {
     taper: 'linear',
     unit: '',
     description:
-      'How human both hands are: a finger that lands a little beside the note and corrects itself, a bow that wavers, starts that come a moment late.',
+      'How human both hands are: a finger that lands beside the note and corrects itself, an arm that is never still, starts that come a moment late.',
   },
   wood: {
     id: 22,
@@ -261,7 +261,7 @@ export const SOLO_VIOLIN_PARAMS = {
     unit: '',
     choices: ['Warm', 'Clear', 'Dark'],
     description:
-      'Which of three instruments is played. Each has a box, a size and a weight of low and high of its own.',
+      'Which of three violins is played: a warm one, a small clear one, or a big dark one. Each has its own weight of low and high and its own best notes.',
   },
   volume: {
     id: 23,
@@ -314,7 +314,7 @@ export const SOLO_VIOLIN_METERS = {
   wood8: { id: 27, name: 'Wood at 830 Hz', unit: '', display: true },
   wood9: { id: 28, name: 'Wood at 905 Hz', unit: '', display: true },
   wood10: { id: 29, name: 'Wood at 1000 and 1090 Hz', unit: '', display: true },
-  wood11: { id: 30, name: 'Wood from 600 Hz to 1.2 kHz', unit: '', display: true },
+  wood11: { id: 30, name: 'Wood above those', unit: '', display: true },
   wood12: { id: 31, name: 'Wood over that', unit: '', display: true },
   wave1: { id: 32, name: 'Wave on the string, part 1', unit: '', display: true },
   wave2: { id: 33, name: 'Wave on the string, part 2', unit: '', display: true },
@@ -362,17 +362,178 @@ export const SOLO_VIOLIN_DESCRIPTOR = wasmDeviceDescriptor(SOLO_VIOLIN_DEVICE, {
   name: 'Solo Violin',
   category: 'instrument',
   description:
-    'One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along.',
+    'One violin and one player: four light strings under a quick bow that grips and slips, a hand that rolls and leaps, and a small wooden body that sings along.',
   fingers: true,
   experimental: true,
   presets: {
     'Slow solo': {},
+    'Still and plain': {
+      vibrato: 0,
+      slide: 0,
+      swell: 0.3,
+      speed: 0.4,
+      attack: 0.14,
+      room: 0.2,
+      place: 0.3,
+      rosin: 0.2,
+      volume: -7.5,
+    },
+    'Chamber voice': {
+      wood: 1,
+      vibrato: 0.3,
+      speed: 0.42,
+      swell: 0.4,
+      slide: 0.2,
+      room: 0.16,
+      touch: 0.85,
+      release: 0.22,
+      place: 0.5,
+    },
+    'Village fiddle': {
+      wood: 1,
+      vibrato: 0.05,
+      leftHand: 1,
+      press: 0.66,
+      rosin: 0.75,
+      sympathy: 1,
+      slide: 0.6,
+      attack: 0.03,
+      swell: 0.15,
+      room: 0.08,
+      place: 0.56,
+      release: 0.14,
+      hand: 0.45,
+      volume: -12.5,
+    },
+    'Glass at the bridge': {
+      place: 1,
+      press: 0.36,
+      speed: 0.62,
+      attack: 0.2,
+      vibrato: 0.1,
+      release: 0.7,
+      room: 0.42,
+      hand: 0.45,
+      volume: -10,
+    },
+    'Over the board': {
+      place: 0,
+      press: 0.34,
+      speed: 0.74,
+      attack: 0.26,
+      vibrato: 0.25,
+      vibratoDelay: 0.5,
+      release: 0.6,
+      room: 0.36,
+      volume: -14.5,
+    },
+    'Practice mute': {
+      mute: 1,
+      wood: 2,
+      vibrato: 0.3,
+      attack: 0.18,
+      swell: 0.6,
+      rosin: 0.12,
+      release: 0.6,
+      room: 0.3,
+      volume: -13,
+    },
+    'Plucked, dry': {
+      stroke: 4,
+      place: 0.42,
+      release: 0.5,
+      sympathy: 0.15,
+      room: 0.08,
+      vibrato: 0.2,
+      volume: -10.5,
+    },
+    'Plucked and ringing': {
+      stroke: 4,
+      place: 0.05,
+      attack: 0.14,
+      release: 5,
+      sympathy: 1,
+      vibrato: 0.6,
+      vibratoDelay: 0.06,
+      room: 0.55,
+      wood: 2,
+      volume: -8,
+    },
+    'Nervous tremolo': {
+      stroke: 3,
+      strokeRate: 11.5,
+      place: 0.7,
+      press: 0.5,
+      vibrato: 0.1,
+      room: 0.42,
+      release: 0.25,
+    },
+    Whisper: {
+      press: 0.12,
+      speed: 0.3,
+      place: 0.2,
+      attack: 0.5,
+      vibrato: 0.06,
+      touch: 0.4,
+      release: 1.1,
+      room: 0.45,
+      rosin: 0.6,
+      volume: -6.5,
+    },
+    'Dark on the low': {
+      wood: 2,
+      string: 1,
+      place: 0.16,
+      press: 0.62,
+      vibrato: 0.6,
+      vibratoRate: 5,
+      slide: 0.5,
+      attack: 0.16,
+      speed: 0.56,
+      volume: -10.5,
+    },
+    'Thrown bow': { stroke: 2, strokeRate: 8, leftHand: 2, press: 0.52, release: 0.7, room: 0.25 },
+    'Short and firm': {
+      stroke: 1,
+      leftHand: 2,
+      press: 0.64,
+      attack: 0.03,
+      release: 0.3,
+      room: 0.2,
+      place: 0.55,
+      wood: 1,
+      volume: -7,
+    },
+    'Whistling harmonics': {
+      leftHand: 3,
+      attack: 0.14,
+      speed: 0.6,
+      release: 1.2,
+      sympathy: 0.8,
+      room: 0.5,
+      press: 0.44,
+      volume: -13.5,
+    },
+    'Drone of two': {
+      leftHand: 2,
+      vibrato: 0,
+      swell: 0.08,
+      attack: 0.6,
+      release: 2,
+      speed: 0.3,
+      sympathy: 1,
+      press: 0.58,
+      place: 0.32,
+      rosin: 0.55,
+      room: 0.4,
+      volume: -10.5,
+    },
   },
 })
 
 export type SoloViolin = WasmDevice<typeof SOLO_VIOLIN_PARAMS>
 
-/** One cello and one player: four strings under a bow that really grips and slips, a hand that slides and rolls, and a wooden body that rings along. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
+/** One violin and one player: four light strings under a quick bow that grips and slips, a hand that rolls and leaps, and a small wooden body that sings along. Play it through `NoteDevice`: `noteOn(id, frequency, gain)` / `noteOff(id)`. */
 export function createSoloViolin(
   context: BaseAudioContext,
   options: WasmDeviceOptions<typeof SOLO_VIOLIN_PARAMS> = {},

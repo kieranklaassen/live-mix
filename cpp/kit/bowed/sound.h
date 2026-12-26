@@ -371,7 +371,7 @@ inline void Bowed<Of>::step_voice(int v) {
   // little; a short stroke is meant to be heard as well as a long one.
   const float balance = plucked ? 1.0f
                                 : std::pow(voice.place * 10.0f, 1.2f) * std::pow(ask_.speed * Of::kIs.draw_usual, -0.4f) *
-                                      (stroke() == kShort ? 1.4f : (stroke() == kThrown ? 1.15f : 1.0f));
+                                      (stroke() == kShort ? (Of::kIs.springs ? 2.0f : 1.4f) : (stroke() == kThrown ? 1.15f : 1.0f));
   // Where the wood gives little of a note the player gives it more.
   // It is the note that is meant for which that is known, and not each place the
   // finger rolls or slides over on its way.
