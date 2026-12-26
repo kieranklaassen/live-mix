@@ -16,9 +16,9 @@ for (const [k, [g, pan, send]] of Object.entries(L)) {
 }
 const n = m[0].length, h = await device('fdn-reverb', 'w')
 for (let t = 0; t < n; t += 128) { const c = Math.min(128, n - t); h.v(h.d.device_in_left(), c).set(w[0].subarray(t, t + c)); h.v(h.d.device_in_right(), c).set(w[1].subarray(t, t + c)); h.d.device_process(c); const a = h.v(h.d.device_out_left(), c), b = h.v(h.d.device_out_right(), c); for (let i = 0; i < c; i++) { m[0][t + i] += a[i]; m[1][t + i] += b[i] } }
-// a wide, shallow dip where bowed strings get sharp, and a little less air
+// a little more body, wide and shallow
 const bell = (c, f0, q, g) => { const A = db(g / 2), W = 2 * Math.PI * f0 / R, al = Math.sin(W) / 2 / q, a0 = 1 + al / A, b = [(1 + al * A) / a0, -2 * Math.cos(W) / a0, (1 - al * A) / a0], a = [-2 * Math.cos(W) / a0, (1 - al / A) / a0]; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const x = c[i], y = b[0] * x + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; c[i] = y } }
-for (const c of m) { bell(c, 2600, 0.6, -1.5); bell(c, 230, 0.7, 1.2) }
+for (const c of m) { bell(c, 230, 0.7, 0.6) }
 const at = scenes.map((s) => [when(s.at) - 0.6, ride[s.name[0]]]); let g = at[0][1], k = 0; const slow = 1 - Math.exp(-1 / (0.45 * R))
 for (let i = 0; i < n; i++) { while (k < at.length - 1 && i / R >= at[k + 1][0]) k++; g += (at[k][1] - g) * slow; if (i % 16 === 0) w[0][0] = db(g); m[0][i] *= w[0][0]; m[1][i] *= w[0][0] }
 let top = 0; for (const c of m) for (const x of c) top = Math.max(top, Math.abs(x)); wav(out, m, 0.89 / top); console.log('gain', (20 * Math.log10(0.89 / top)).toFixed(1))
