@@ -322,7 +322,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
     'Drums made of nothing but filters on the edge of singing, hit by a pulse: low, round and dry, and able to turn to wood, metal and drops, with a pulse of their own that plays a chord as a kit.',
   fingers: true,
   presets: {
-    'Deep kick': {
+    'Weight on the floor': {
       tune: -21,
       hit: 0.4,
       noise: 0.06,
@@ -336,7 +336,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       tap: 0.06,
       ring: 1.5,
     },
-    'Round toms': {
+    'Three barrels': {
       ring: 2.2,
       hit: 0.15,
       noise: 0.12,
@@ -435,7 +435,7 @@ export const STRUCK_FILTERS_DESCRIPTOR = wasmDeviceDescriptor(STRUCK_FILTERS_DEV
       spread: 0.15,
       volume: -5,
     },
-    'Breath for hats': {
+    'Breath on the offbeat': {
       tune: 26,
       ring: 1.2,
       hit: 0.35,

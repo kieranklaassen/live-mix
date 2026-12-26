@@ -720,8 +720,27 @@ describe('plain words', () => {
     }
   })
 
+  // A preset whose whole name is plain words takes those words from the sound
+  // they led to, so what ships beside a kit is not called by a drum's plain name.
+  it('is a kit for the plain words of a drum, whatever else has drums in it', async () => {
+    const asked = [
+      'deep kick',
+      'synth kick',
+      'round toms',
+      'warm toms',
+      'hats',
+      'synth hats',
+      'synth drums',
+    ]
+    for (const words of asked) {
+      const { plays } = await taken({}, words)
+      if (plays.kind === 'recording') continue
+      expect(`${words}: ${plays.patch.instrument.deviceId}`).toMatch(/: (drum|club)-kit$/)
+    }
+  })
+
   it('are words still where a dash holds them together and each of them says something of a sound', async () => {
-    for (const asked of ['dark-pad', 'dark-kick', 'hand_drum', 'Electric-Bass']) {
+    for (const asked of ['dark-pad', 'deep-kick', 'hand_drum', 'Electric-Bass']) {
       const { id } = await taken({}, asked.replace(/[-_]/, ' '))
       expect(await found({}, asked)).toMatchObject({
         sound: { id },
@@ -731,7 +750,7 @@ describe('plain words', () => {
       })
     }
     // One that says nothing is enough: somebody has called something so.
-    for (const asked of ['my-warm-pad', 'dark-kick-2', 'main_drum']) {
+    for (const asked of ['my-warm-pad', 'deep-kick-2', 'main_drum']) {
       expect(await found({}, asked)).toHaveProperty('wrong')
     }
   })

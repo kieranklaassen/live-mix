@@ -263,7 +263,7 @@ export const ENSEMBLE_POLY_PRESETS: readonly FactoryPreset[] = [
     category: 'plucked',
     description:
       'A saw that opens at once and shuts within the second, with a light ensemble, in bright air.',
-    instrument: { deviceId: 'ensemble-poly', preset: 'Bright pluck', params: { volume: -0.8 } },
+    instrument: { deviceId: 'ensemble-poly', preset: 'Bright and brief', params: { volume: -0.8 } },
     effects: [{ deviceId: 'fdn-reverb', preset: 'Bright air', params: { mix: 0.2 } }],
   },
   {
@@ -273,7 +273,7 @@ export const ENSEMBLE_POLY_PRESETS: readonly FactoryPreset[] = [
     description: 'Softer plucks from a thin pulse, with repeats that wander a little as they go.',
     instrument: {
       deviceId: 'ensemble-poly',
-      preset: 'Bright pluck',
+      preset: 'Bright and brief',
       params: { wave: 2, cutoff: 900, envAmount: 0.5, decay: 2.8, release: 1.4, volume: 0.6 },
     },
     effects: [

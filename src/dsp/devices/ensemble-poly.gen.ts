@@ -460,7 +460,7 @@ export const ENSEMBLE_POLY_DESCRIPTOR = wasmDeviceDescriptor(ENSEMBLE_POLY_DEVIC
       effectAmount: 0.85,
       volume: -15,
     },
-    'Bright pluck': {
+    'Bright and brief': {
       wave: 0,
       sub: 0.15,
       cutoff: 650,

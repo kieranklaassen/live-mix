@@ -271,7 +271,11 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     description:
       'The lowest string, open, for as long as you hold it. The bow turns slowly and the other strings ring along above it.',
     category: 'drone',
-    instrument: { deviceId: 'solo-cello', preset: 'Low drone', params: { room: 0.3, volume: -7 } },
+    instrument: {
+      deviceId: 'solo-cello',
+      preset: 'Ground of the hall',
+      params: { room: 0.3, volume: -7 },
+    },
     effects: [{ deviceId: 'ambient-eq', preset: 'Drone', params: { presence: -2 } }],
     preview: OPEN_C,
   },
@@ -283,7 +287,7 @@ export const SOLO_CELLO_PRESETS: readonly FactoryPreset[] = [
     category: 'drone',
     instrument: {
       deviceId: 'solo-cello',
-      preset: 'Low drone',
+      preset: 'Ground of the hall',
       params: {
         string: 0,
         mute: 0.3,

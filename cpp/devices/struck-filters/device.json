@@ -269,7 +269,7 @@
     }
   ],
   "presets": {
-    "Deep kick": {
+    "Weight on the floor": {
       "tune": -21,
       "hit": 0.4,
       "noise": 0.06,
@@ -283,7 +283,7 @@
       "tap": 0.06,
       "ring": 1.5
     },
-    "Round toms": {
+    "Three barrels": {
       "ring": 2.2,
       "hit": 0.15,
       "noise": 0.12,
@@ -382,7 +382,7 @@
       "spread": 0.15,
       "volume": -5
     },
-    "Breath for hats": {
+    "Breath on the offbeat": {
       "tune": 26,
       "ring": 1.2,
       "hit": 0.35,

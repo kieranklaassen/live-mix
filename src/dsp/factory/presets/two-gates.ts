@@ -210,14 +210,14 @@ export const TWO_GATES_PRESETS: readonly FactoryPreset[] = [
     ],
     preview: CALL,
   },
-  // Hand drum row.
+  // Palms in a row.
   {
     id: 'two-gates-five-taps-on-a-skin',
     name: 'Five taps on a skin',
     category: 'drum',
     description:
       'Hold three keys and a small tuned hand drum goes round them in fives, some taps left out by chance.',
-    instrument: on('Hand drum row', { volume: -3.4 }),
+    instrument: on('Palms in a row', { volume: -3.4 }),
     effects: [{ deviceId: 'plate-reverb', preset: 'Tight room', params: { mix: 0.14 } }],
     preview: held(50, 57, 62),
   },
@@ -227,7 +227,7 @@ export const TWO_GATES_PRESETS: readonly FactoryPreset[] = [
     category: 'drum',
     description:
       'Low pots of clay struck at a gallop, a ringing second pitch in each, driven softly and heard in a yard.',
-    instrument: on('Hand drum row', {
+    instrument: on('Palms in a row', {
       row: 2,
       rate: 96,
       tune2: 16,
