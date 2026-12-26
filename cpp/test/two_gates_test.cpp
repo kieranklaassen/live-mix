@@ -137,13 +137,16 @@ static void folds() {
   }
   for (int k = 4; k < 10; ++k) check(came[k] >= came[k - 2] && came[k] > 0.0, "overtone %d comes in at Fold %.2f, after %.2f", k, came[k], came[k - 2]);
   check(came[9] > came[2] + 0.2, "the overtones come one after another");
-
   // Nothing folds back, up to C7 with everything driven.
   for (float hz : {262.0f, 1046.5f, 2093.0f}) {
     for (float bend : {0.0f, 0.5f, 1.0f}) {
       open({{p::kFold, 1.0f}, {p::kTune2, 12.0f}, {p::kBend, bend}}); const double stray = strays(note(hz, 1.0f, 0.8), hz);
       check(stray < -70.0, "at %.0f Hz, bent by %.1f, what is no partial is at %.1f dB", static_cast<double>(hz), static_cast<double>(bend), stray);
     }
+  }
+  for (float wave : {1.0f, 2.0f}) {
+    open({{p::kWave, wave}, {p::kShape, 1.0f}}); const double stray = strays(note(2093.0f, 1.0f, 0.8), 2093.0);
+    check(stray < -70.0, "wave %.0f at C7: what is no partial is at %.1f dB", static_cast<double>(wave), stray);
   }
   // Each wave beside the folded sine has its own ladder of overtones.
   double third[3], second[3];
@@ -152,7 +155,6 @@ static void folds() {
     third[w] = line(x, 660.0, 0.25, 0.5) - line(x, 220.0, 0.25, 0.5), second[w] = line(x, 440.0, 0.25, 0.5) - line(x, 220.0, 0.25, 0.5);
   }
   check(third[0] < -18.0 && third[1] > -14.0 && second[1] < -50.0 && second[2] > -8.0, "triangle %.1f, square %.1f, pulse %.1f dB", third[0], third[1], second[2]);
-
   // What a stroke does to Fold, both ways.
   double early[2], late[2];
   for (int way = 0; way < 2; ++way) {
@@ -179,7 +181,6 @@ static void gates() {
   check(four - eight > 11.0 && four - eight < 12.6, "%.1f dB an octave", four - eight);
   check(std::fabs(passes(4000.0, 0.1f, 0) - passes(100.0, 0.1f, 0)) < 1.0 && passes(100.0, 0.02f, 0) < -20.0, "Level moves the level alone");
   check(passes(100.0, 0.02f, 2) < passes(100.0, 0.02f, 1) - 6.0, "Both moves the level as well");
-
   // A longer light, or a brighter one, leaves the gate glowing for longer.
   auto fall = [&](float hold, float gain, float memory) {
     bare({{p::kHold, hold}, {p::kDecay, 0.03f}, {p::kMemory, memory}});
@@ -189,12 +190,10 @@ static void gates() {
   check(lit > 1.4 * brief, "after 300 ms of light the gate falls 40 dB in %.0f ms, after 3 ms in %.0f", lit, brief);
   check(bright > 1.05 * dim, "after a bright light in %.0f ms, a dim one %.0f", bright, dim);
   check(fall(0.1f, 0.8f, 1.0f) > 3.0 * fall(0.1f, 0.8f, 0.0f), "Memory makes the fall longer");
-
   // The fall has two parts: fast, then slow.
   bare({{p::kHold, 0.05f}, {p::kDecay, 0.03f}, {p::kMemory, 0.5f}}); Wave x = note(440.0f, 0.8f, 1.0);
   const double fast = (loud(x, 0.055, 0.065) - loud(x, 0.075, 0.085)) / 0.02, slow = (loud(x, 0.25, 0.26) - loud(x, 0.35, 0.36)) / 0.1;
   check(fast > 3.0 * slow && slow > 10.0, "falls by %.0f dB a second at first, %.0f later", fast, slow);
-
   // It takes the top away as it closes: what is folded gets softer with the note.
   for (float kind : {1.0f, 2.0f}) {
     bare({{p::kGate, kind}, {p::kFold, 0.8f}, {p::kDecay, 0.8f}}); x = note(110.0f, 0.8f, 0.8); double last = 0.0;
@@ -206,12 +205,14 @@ static void gates() {
       last = now;
     }
   }
-  // A stroke soon after another is brighter.
-  device.init(kRate); set({{p::kChance, 0.0f}, {p::kDrift, 0.0f}, {p::kSpring, 0.0f}, {p::kDecay, 0.15f}, {p::kFold, 0.6f}});
-  const Wave first = note(165.0f, 0.5f, 0.08); device.note_off(1); const Wave again = note(165.0f, 0.5f, 0.4, 2);
-  auto above = [](const Wave& y) { return 10.0 * std::log10(energy_above(y, 1500.0, kRate, at(0.002), at(0.05))) + loud(y, 0.002, 0.05); };
-  check(above(again) > above(first) + 1.0, "a second stroke after 80 ms has %.1f dB more above 1.5 kHz", above(again) - above(first));
-
+  // Strokes that follow each other fast get brighter, at the defaults as they stand, and slow ones hardly.
+  double warmed[2];
+  for (int k = 0; k < 2; ++k) {
+    device.init(kRate); set({{p::kChance, 0.0f}, {p::kDrift, 0.0f}, {p::kSpring, 0.0f}}); double top[2] = {};
+    for (int n = 0; n < 4; ++n) x = note(220.0f, 0.4f, k == 0 ? 0.1 : 4.0), top[n > 0] = 10.0 * std::log10(energy_above(x, 900.0, kRate, at(0.002), at(0.06))) + loud(x, 0.002, 0.06);
+    warmed[k] = top[1] - top[0];
+  }
+  check(warmed[0] > 3.0 && warmed[1] < 0.5 * warmed[0], "a fourth stroke 100 ms after the last has %.1f dB more above 900 Hz, 4 s after it %.1f", warmed[0], warmed[1]);
   // Attack and Decay are the times they say.
   bare({{p::kAttack, 0.5f}}); x = note(440.0f, 0.8f, 1.0);
   check(loud(x, 0.05, 0.07) < loud(x, 0.45, 0.47) - 12.0, "Attack swells");
@@ -226,6 +227,7 @@ static void gates() {
 static void bends() {
   // Ring: the sum and the difference, and neither of the two. A fifth apart: 300 and 450 Hz.
   open({{p::kTune2, 7.01955f}, {p::kRing, 1.0f}}); Wave x = note(300.0f, 0.7f, 1.0); const double under = line(x, 150.0, 0.3, 0.9);
+  check(under > loud(x, 0.3, 0.9) - 2.0 && under < loud(x, 0.3, 0.9) + 1.0 && std::fabs(loud(x, 0.3, 0.9) + 20.5) < 3.0, "Ring keeps the level: %.1f, the sum %.1f", loud(x, 0.3, 0.9), under);
   check(under > -40.0 && std::fabs(under - line(x, 750.0, 0.3, 0.9)) < 1.5 && line(x, 300.0, 0.3, 0.9) < under - 50.0, "Ring gives sum and difference in place of the note");
   // Bend: pairs on both sides, a second's pitch apart, more of them the further. And the first bends the second in return.
   double sides[2], back[2];
@@ -238,7 +240,6 @@ static void bends() {
   }
   check(sides[1] > sides[0] + 25.0, "a deeper Bend reaches further");
   check(back[1] > back[0] + 20.0, "Bend Back puts %.0f dB more beside the second", back[1] - back[0]);
-
   // A slow second is vibrato of the depth and the speed it is set to, and no change of pitch over a turn.
   open({{p::kSecond, 3.0f}, {p::kTune2, 8.0f}, {p::kBend, 0.3f}}); x = note(440.0f, 0.7f, 2.0);
   double high = 0.0, low = 1.0e9, crossed = -1.0, last = 440.0; int turns = 0, seen = 0;
@@ -254,7 +255,6 @@ static void bends() {
   open({{p::kSecond, 3.0f}, {p::kTune2, 8.0f}, {p::kRing, 0.5f}, {p::kLevel2, 1.0f}}); x = note(440.0f, 0.7f, 1.6);
   auto level = [&](double hz) { return line(x, hz, 0.25, 1.25); };
   check(std::fabs(level(444.0) - level(436.0)) < 0.5 && level(444.0) > level(440.0) - 6.0 && level(4.0) < -80.0, "slow, Ring is a tremolo and the second is not heard itself");
-
   // Nothing drifts by rounding: after a minute the two stand to each other as when the hand came to rest.
   open({{p::kTune2, 12.0f}, {p::kLevel2, 1.0f}, {p::kBend, 0.5f}, {p::kBack, 0.5f}});
   auto apart = [&](const Wave& y, double seconds) {
@@ -303,7 +303,6 @@ static void two_players() {
   plays("3 1 2", {{3, true, 3, 3}, {1, true, 1, 3}, {2, true, 1, 2}, {1, false, 2, 3}});
   plays("3 2 1", {{3, true, 3, 3}, {2, true, 2, 3}, {1, true, 1, 3}, {1, false, 2, 3}});
   plays("a tune over a bass", {{1, true, 1, 1}, {3, true, 1, 3}, {4, true, 1, 4}, {3, false, 1, 4}, {2, true, 2, 4}, {4, false, 1, 2}, {1, false, 0, 2}});
-
   // On a key of its own the second is in tune with that key, whatever Tune 2 says; while they share one it is not.
   open({{p::kSecond, 1.0f}, {p::kLevel2, 1.0f}, {p::kTune2, 7.0f}, {p::kDecay, 3.0f}}); device.note_on(1, 200.0f, 0.7f);
   const double shared = off_by(only(both(0.6), 1), 200.0 * std::exp2(7.0 / 12.0), 0.2, 0.6); device.note_on(2, 430.0f, 0.7f);
@@ -311,7 +310,18 @@ static void two_players() {
   // A gate that falls keeps its note though the other one goes on.
   device.note_off(2); const Wave falling = only(both(0.5), 1);
   check(line(falling, 430.0, 0.05, 0.3) > line(falling, 200.0, 0.05, 0.3) + 30.0, "a falling gate keeps its note");
-
+  // The difference of two keys is no part of the chord: at the defaults it is far under it, and Bend can still bring it.
+  double under[2];
+  for (int k = 0; k < 2; ++k) {
+    device.init(kRate); set({{p::kPlay, 1.0f}, {p::kChance, 0.0f}, {p::kDrift, 0.0f}, {p::kSpring, 0.0f}});
+    if (k == 1) device.set_param(p::kBend, 1.0f);
+    device.note_on(1, 200.0f, 0.7f); const Wave two = note(290.0f, 0.7f, 0.8, 2); under[k] = line(two, 90.0, 0.2, 0.8) - line(two, 200.0, 0.2, 0.8);
+  }
+  check(under[0] < -16.0 && under[1] > under[0] + 6.0, "between two keys their difference is at %.0f dB, with Bend up at %.0f", under[0], under[1]);
+  // A struck gate rings on the note it was struck on, though another key that is still down gets its oscillator back.
+  bare({{p::kSecond, 1.0f}, {p::kDecay, 6.0f}}); note(200.0f, 0.7f, 0.1); note(430.0f, 0.7f, 0.1, 2); note(380.0f, 0.7f, 0.1, 3); device.note_off(3);
+  const Wave rings = only(both(0.5), 1);
+  check(line(rings, 380.0, 0.05, 0.5) > line(rings, 430.0, 0.05, 0.5) + 30.0, "no key that comes back moves a struck note");
   // Glide: half way there after a while, and there in the end.
   open({{p::kGlide, 0.8f}}); note(200.0f, 0.7f, 0.3); const Wave x = note(400.0f, 0.7f, 2.5, 2);
   const double early = dominant_frequency(x, kRate, 150.0, 500.0, at(0.08), at(0.14));
@@ -324,10 +334,10 @@ static void steps() {
     bare({{p::kPlay, 2.0f}, {p::kRate, 120.0f}, {p::kSteps, 4.0f}, {p::kDecay, decay}, {p::kHold, 0.003f}, {p::kMemory, 0.0f}, {p::kFold, chance}, {p::kChance, chance}});
     return note(400.0f, 0.7f, 2.0);
   };
-  auto spread = [&](const Wave& y) {
+  auto spread = [&](const Wave& y, double length = 0.1) {
     double least = 1.0e9, most = -1.0e9;
     for (int k = 2; k < 16; ++k) {
-      const double level = loud(y, 0.125 * k, 0.125 * k + 0.1);
+      const double level = loud(y, 0.125 * k, 0.125 * k + length);
       least = std::min(least, level), most = std::max(most, level);
     }
     return most - least;
@@ -337,14 +347,14 @@ static void steps() {
     const double now = rms(x, at(t), at(t + 0.004)) + 1.0e-6;
     if (now > 2.5 * low && t - last > 0.06) {
       if (hits++ > 0) apart = std::max(apart, std::fabs(t - last - 0.125));
-      last = t, low = now;
+      last = t;
     }
-    low = now < low ? now : low * 1.02;
+    low = now < low || t - last < 0.06 ? now : low * 1.02;
   }
   check(hits == 16 && apart < 0.005 && spread(x) < 0.3, "a pulse of 16 strokes in two seconds: %d, alike within %.2f dB", hits, spread(x));
   x = pulse(1.0f, 0.08f);
+  check(spread(x, 0.008) > 3.0, "Chance: the strokes set in %.1f dB apart", spread(x, 0.008));
   check(spread(x) > 5.0 && x == pulse(1.0f, 0.08f), "Chance: strokes %.1f dB apart, the same again after a new start", spread(x));
-
   // Five steps through three keys, the order of each row, and the sixth is the first again.
   const float keys[3] = {200.0f, 300.0f, 450.0f};
   const float orders[5][5] = {{200, 300, 450, 400, 600}, {200, 0, 300, 300, 0}, {200, 0, 450, 200, 200}, {200, 450, 300, 400, 400}, {900, 400, 300, 0, 0}};
@@ -375,7 +385,6 @@ static void fingers() {
     told[strange] = both(1.0);
   }
   check(told[0].left == told[1].left && told[0].right == told[1].right, "no finger, no difference");
-
   // Bend: an octave up, an octave down, and back, in tune where it stops.
   open({{p::kFold, 0.2f}}); note(220.0f, 0.7f, 0.2);
   for (float to : {12.0f, -12.0f, 0.0f, 0.37f, 48.0f, -48.0f}) {
@@ -388,7 +397,6 @@ static void fingers() {
   check(std::fabs(off_by(only(s, 1), 430.0 * std::exp2(0.25), 0.1, 0.6)) < 3.0 && std::fabs(off_by(only(s, 0), 200.0, 0.1, 0.6)) < 1.0, "one note of two bends");
   device.note_off(2); device.note_finger(2, 0, -2.0f);
   check(std::fabs(off_by(only(both(0.6), 1), 430.0 * std::exp2(-1.0 / 6.0), 0.1, 0.6)) < 3.0, "a note that falls bends too");
-
   // Press: louder and brighter, and it takes over without a jump.
   device.init(kRate); set({{p::kPlay, 1.0f}, {p::kSpring, 0.0f}, {p::kChance, 0.0f}, {p::kDrift, 0.0f}, {p::kFold, 0.3f}});
   Wave x = note(220.0f, 0.5f, 0.6); const double struck = loud(x, 0.4, 0.6);
@@ -408,7 +416,15 @@ static void fingers() {
   check(loud(go(0.3), 0.1, 0.3) > -40.0, "pressing opens it");
   device.note_off(1); go(6.0);
   check(peak(go(0.2)) == 0.0, "and it goes out when the finger is gone");
-
+  // A finger that only lies on a key it has struck changes nothing, and one that comes back under the same id brings nothing along.
+  Wave same[4];
+  for (int k = 0; k < 4; ++k) {
+    device.init(kRate); device.note_on(1, 220.0f, 0.7f);
+    if (k == 1) device.note_finger(1, 1, 0.2f);
+    if (k > 1) device.note_finger(1, 0, 12.0f), go(0.2), device.note_off(1), go(0.02), device.note_on(k - 1, 220.0f, 0.7f);
+    same[k] = go(0.5);
+  }
+  check(same[0] == same[1], "a resting finger leaves a struck note as it is"); check(same[2] == same[3], "a note under an old id starts at rest");
   // Slide moves Fold about its knob.
   for (int n = 0; n < 3; ++n) {
     open({{p::kFold, 0.4f}}); device.note_on(1, 220.0f, 0.7f);
@@ -416,7 +432,6 @@ static void fingers() {
     fold[n] = centre(go(0.6), 0.3, 0.6);
   }
   check(fold[1] > 1.3 * fold[0] && fold[2] > 1.3 * fold[1], "Slide folds: %.0f, %.0f, %.0f Hz", fold[0], fold[1], fold[2]);
-
   // 200 steps a second make no zipper.
   open({{p::kFold, 0.3f}}); note(220.0f, 0.7f, 0.3); Wave moved;
   for (int k = 0; k < 200; ++k) {
@@ -425,7 +440,6 @@ static void fingers() {
     moved.insert(moved.end(), y.begin(), y.end());
   }
   check(energy_above(moved, 9000.0, kRate) < 2.0e-3, "a moving finger leaves no zipper: %.5f", energy_above(moved, 9000.0, kRate));
-
   // A thousand values of any kind, on two notes, held and let go.
   device.init(kRate); set({{p::kPlay, 1.0f}, {p::kBend, 0.7f}, {p::kBack, 0.7f}, {p::kFold, 0.8f}}); bool fine = true;
   for (int k = 0; k < 1000; ++k) {
@@ -470,14 +484,13 @@ static void clicks() {
     }
     check(thrown < 2.0 * quiet, "switch %d clicks: %.5f against %.5f", id, thrown, quiet);
   }
-  // A key struck again, and one taken over, against the same three notes each out of the dark.
-  double stroke = 0.0, again = 0.0;
+  // A key struck again, and one taken over: the moment of the stroke is no sharper than what sounds before it and after it.
+  device.init(kRate); set({{p::kSpring, 0.0f}, {p::kChance, 0.0f}}); double before = 0.0;
   for (int k = 0; k < 15; ++k) {
-    if (k < 4) device.init(kRate), set({{p::kSpring, 0.0f}, {p::kChance, 0.0f}});
-    const double now = corner(note(147.0f * static_cast<float>(1 + k % 3), 0.8f, 0.013 + 0.007 * k, k % 3), 0.0, 1.0);
-    (k < 3 ? stroke : again) = std::max(k < 3 ? stroke : again, now);
+    const Wave x = note(147.0f * static_cast<float>(1 + k % 3), 0.8f, 0.02 + 0.007 * k, k % 4); const double now = corner(x, 0.0, 0.003), after = corner(x, 0.003, 0.02);
+    check(now < 1.4 * std::max(before, after) + 5.0e-5, "stroke %d on what sounds clicks: %.5f, before it %.5f, after it %.5f", k, now, before, after);
+    before = corner(x, 0.01 + 0.007 * k, 1.0);
   }
-  check(again < 2.0 * stroke + 2.0e-4 && stroke < 0.03, "a stroke on a note that sounds is no sharper than one out of the dark: %.4f, %.4f", again, stroke);
 }
 
 static void levels() {
@@ -547,7 +560,6 @@ static void sameness() {
     play(2048 * 24);
   }
   check(differs(made[0], made[1]) == 0.0 && differs(made[0], made[2]) == 0.0, "blocks of 1, 128 and 2048 differ by %g and %g", differs(made[0], made[1]), differs(made[0], made[2]));
-
   // A knob moved in the silence is where it was put when the next note comes.
   Wave after[2];
   for (int silence = 0; silence < 2; ++silence) {
@@ -557,7 +569,6 @@ static void sameness() {
     after[silence] = note(220.0f, 0.7f, 0.2);
   }
   check(differs(after[0], after[1]) < 1.0e-6, "a note after a silence has the knobs as they stand: %g", differs(after[0], after[1]));
-
   // One id at one pitch, at another, at the first again, and one key up: nothing is left.
   for (int how = 0; how < 4; ++how) {
     device.init(kRate); set({{p::kPlay, static_cast<float>(how)}, {p::kDecay, 0.3f}});
@@ -565,7 +576,6 @@ static void sameness() {
     device.note_off(5); go(12.0);
     check(peak(go(0.3)) == 0.0, "an id sent three times is let go once, way of playing %d", how);
   }
-
   // Other rates: in tune, as loud, as long.
   double fell[3], tone[3];
   const float rates[3] = {44100.0f, 48000.0f, 96000.0f};

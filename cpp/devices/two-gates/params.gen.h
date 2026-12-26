@@ -2,30 +2,30 @@
 //
 // Parameter ids and ranges of Two Gates, shared with
 // src/dsp/devices/two-gates.gen.ts:
-//    0  wave: 0 Triangle, 1 Square, 2 Pulse, default 0
+//    0  wave: 0 Triangle, 1 Square, 2 Pulse, default 2
 //    1  shape: 0..1, default 0.15
-//    2  fold: 0..1, default 0.22
-//    3  foldMotion: -1..1, default 0.3
+//    2  fold: 0..1, default 0.33
+//    3  foldMotion: -1..1, default 0.4
 //    4  second: 0 Together, 1 Own key, 2 Fixed, 3 Slow, default 1
 //    5  tune2: -24..24 st, default -12
-//    6  level2: 0..1, default 0.85
-//    7  bend: 0..1, default 0.33
+//    6  level2: 0..1, default 0.55
+//    7  bend: 0..1, default 0.42
 //    8  back: 0..1, default 0
 //    9  ring: 0..1, default 0
 //   10  gate: 0 Level, 1 Tone, 2 Both, default 2
-//   11  memory: 0..1, default 0.82
-//   12  attack: 0.001..2 s, default 0.001
-//   13  hold: 0.001..2 s, default 0.025
-//   14  decay: 0.03..12 s, default 0.8
+//   11  memory: 0..1, default 0.95
+//   12  attack: 0.003..2 s, default 0.003
+//   13  hold: 0.002..2 s, default 0.03
+//   14  decay: 0.03..12 s, default 1
 //   15  play: 0 Struck, 1 Held, 2 Pulse, 3 Row, default 0
 //   16  rate: 40..240 BPM, default 104
 //   17  steps: 0 Half, 1 One, 2 Two, 3 Three, 4 Four, 5 Six, default 2
 //   18  row: 0 Climb, 1 Hand drum, 2 Gallop, 3 Slide, 4 Fall, 5 Wander, default 0
 //   19  chance: 0..1, default 0.15
 //   20  glide: 0..1.5 s, default 0
-//   21  spring: 0..1, default 0.28
+//   21  spring: 0..1, default 0.42
 //   22  drift: 0..1, default 0.12
-//   23  volume: -48..6 dB, default -10
+//   23  volume: -48..6 dB, default -7
 
 #pragma once
 
@@ -60,9 +60,9 @@ enum Param : int {
   kNumParams = 24,
 };
 
-inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, -1.0f, 0.0f, -24.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.001f, 0.001f, 0.03f, 0.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
+inline constexpr float kParamMin[kNumParams] = {0.0f, 0.0f, 0.0f, -1.0f, 0.0f, -24.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.003f, 0.002f, 0.03f, 0.0f, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {2.0f, 1.0f, 1.0f, 1.0f, 3.0f, 24.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f, 2.0f, 2.0f, 12.0f, 3.0f, 240.0f, 5.0f, 5.0f, 1.0f, 1.5f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 0.15f, 0.22f, 0.3f, 1.0f, -12.0f, 0.85f, 0.33f, 0.0f, 0.0f, 2.0f, 0.82f, 0.001f, 0.025f, 0.8f, 0.0f, 104.0f, 2.0f, 0.0f, 0.15f, 0.0f, 0.28f, 0.12f, -10.0f};
+inline constexpr float kParamDefault[kNumParams] = {2.0f, 0.15f, 0.33f, 0.4f, 1.0f, -12.0f, 0.55f, 0.42f, 0.0f, 0.0f, 2.0f, 0.95f, 0.003f, 0.03f, 1.0f, 0.0f, 104.0f, 2.0f, 0.0f, 0.15f, 0.0f, 0.42f, 0.12f, -7.0f};
 
 }  // namespace two_gates
 }  // namespace livemix

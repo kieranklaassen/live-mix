@@ -85,9 +85,13 @@ struct Oscillator {
   Line pressed_light;        // the finger's part of the lamp's voltage
   Line struck_light;         // what the stroke's part is scaled by
 
+  // A cell with a long memory conducts a little for many seconds after the
+  // last of its note has gone under anything that can be heard.
   bool lit() const {
-    return lamp.on() || pressed_light.goal > 1.0e-3f || pressing.target > 1.0e-3f || !cell.dark();
+    return lamp.on() || pressed_light.goal > 1.0e-3f || pressing.target > 1.0e-3f || (!cell.dark() && heard > kSilent);
   }
+  static constexpr float kSilent = 1.0e-6f;
+  float heard = 0.0f;  // the peak of what the gate lets out, falling slowly
 
   // The gate is dark and the wave stands still. Its next note begins at the
   // same place each time.
@@ -103,6 +107,7 @@ struct Oscillator {
     cell.reset();
     filter.reset();
     light_before = 0.0f;
+    heard = 0.0f;
     pressed_light.snap(0.0f);
     fresh = true;
   }
@@ -123,12 +128,13 @@ struct Oscillator {
     for (kit::Smoother* s : all) s->snap(s->target);
   }
 
-  // Where the finger has moved to. Once it has pressed, it says how loud.
-  void finger_to(bool down) {
+  // Where the finger has moved to, and with what `weight` it lies on the lamp.
+  // Once it has pressed a held key, or leans on a struck one, it says how loud.
+  void finger_to(bool down, float weight, bool held) {
     bend.set_target(finger.bend * (1.0f / 12.0f));
     slide.set_target(finger.slide);
-    pressed.set_target(finger.press >= 0.0f ? 1.0f : 0.0f);
-    if (down) pressing.set_target(kit::max(0.0f, finger.press));
+    pressed.set_target((held ? finger.press >= 0.0f : weight > 0.0f) ? 1.0f : 0.0f);
+    if (down) pressing.set_target(weight);
   }
 
   // A key that is held is not held still. The hand leans in until about

@@ -80,13 +80,14 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     }
     kit::Smoother* const knobs[] = {&shape_, &fold_, &motion_, &index_, &back_, &ring_, &slow_, &memory_};
     for (kit::Smoother* s : knobs) s->set_time(kSmoothingSeconds, sr / kPeriod);
-    kit::Smoother* const switches[] = {&capacitors_, &load_, &makeup_, &waves_[0], &waves_[1], &waves_[2]};
+    kit::Smoother* const switches[] = {&capacitors_, &load_, &makeup_, &waves_[0], &waves_[1], &waves_[2], &between_};
     for (kit::Smoother* s : switches) s->set_time(0.015f, sr / kPeriod);
     volume_.set_time(kSmoothingSeconds, sr);
     spring_.set_time(kSmoothingSeconds, sr);
     summer_ = 1.0f - std::exp(-kit::kPi * kSummerHz / sr);
     wire_ = 1.0f - std::exp(-kit::kPi * kWireHz / sr);
     block_coeff_ = kit::kTwoPi * 14.0f / sr;
+    heard_falls_ = std::exp(-1.0f / (0.08f * sr));
     running_ = false;
     ringing_out_ = 0;
     clock_.reset(kPeriod);
@@ -136,11 +137,12 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       if (osc.id != note_id || !(here || (running_ && osc.lit()))) continue;
       two_gates::Hand::set(osc.finger, axis, value);
       if (axis != 1) continue;
+      const float leaning = weight(osc.finger.press);
       if (!down) {
-        osc.pressing.value = osc.finger.press;
-      } else if (osc.finger.press > 0.001f) {
+        osc.pressing.value = leaning;
+      } else if (leaning > 0.001f) {
         if (!running_) start();
-        osc.pressing.set_target(osc.finger.press);
+        osc.pressing.set_target(leaning);
       }
     }
   }
@@ -163,6 +165,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
         // What the two filters down still hold.
         --ringing_out_;
         for (int o = 0; o < 2; ++o) gate[o] = settle(o, half_[o].down(0.0f, 0.0f));
+        if (ringing_out_ == 0) block_[0] = block_[1] = 0.0f;
       }
       const float spring = spring_.next();
       const float volume = volume_.next();
@@ -204,6 +207,10 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   static constexpr float kDeepestBack = 1.6f;  // and at Bend Back 1
   static constexpr float kMiddleC = 261.6256f;
   static constexpr int kDownTail = 64;
+  static constexpr float kResting = 0.25f;     // the press of a finger that lies on a key it has struck
+  // How much of Bend, and of Bend Back, is left between two notes that each
+  // have a key. Their difference is no part of the chord and lies under it.
+  static constexpr float kBetweenPlayers = 0.15f;
 
   // --- what is set -------------------------------------------------------------------------------
 
@@ -213,6 +220,14 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   // Two keys are two notes. In a row each step is one note for both.
   bool apart() const { return second() == kOwnKey && play() != kInRow; }
   bool by_hand() const { return play() == kStruck || play() == kHeld; }
+
+  // What a finger's press is to the lamp. A held gate follows it from the
+  // lightest touch. A struck one has had its stroke, and a hand that only lies
+  // on the key does not light it again: it has to lean in.
+  float weight(float press) const {
+    if (play() == kHeld) return kit::max(0.0f, press);
+    return kit::max(0.0f, (press - kResting) * (1.0f / (1.0f - kResting)));
+  }
 
   void apply(int id) {
     using namespace two_gates;
@@ -355,7 +370,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     const bool slides = e.slides() > 0;
     const two_gates::Draw draw = slides ? two_gates::Draw() : drawn();
     for (int o = 0; o < 2; ++o) {
-      place(o, key, o == 1, slides);
+      place(o, key, o == 1, slides, false);
       if (!slides) strike(o, e.accent, draw);
     }
   }
@@ -379,7 +394,10 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
         osc_[o].lamp = lamps[1 - o];
         osc_[o].stroke = strokes[1 - o];
       }
-      place(o, *key, o == 1 && shared, false);
+      // A gate that was struck rings on the note it was struck on. A key that
+      // only comes back to an oscillator, another one let go, does not move it.
+      if (play() == kStruck && !hit[o] && had[o] != key->id && had[1 - o] != key->id) continue;
+      place(o, *key, o == 1 && shared, false, hit[o]);
     }
     if (!hit[0] && !hit[1]) return;
     const two_gates::Draw draw = drawn();
@@ -389,7 +407,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   }
 
   // An oscillator goes to a key's note.
-  void place(int o, const two_gates::Key& key, bool shared, bool slides) {
+  void place(int o, const two_gates::Key& key, bool shared, bool slides, bool anew) {
     Osc& osc = osc_[o];
     const bool another = osc.id != key.id;
     osc.id = key.id;
@@ -399,7 +417,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     const float from = osc.key_octave;
     osc.key_octave = std::log2(key.hz);
     osc.touch.set(key.gain, running_);
-    if (another) osc.bend.snap(key.finger.bend * (1.0f / 12.0f));
+    // The bend of the last finger is not this one's, though the id may be.
+    if (another || anew) osc.bend.snap(key.finger.bend * (1.0f / 12.0f));
     if (o == 1 && second() >= kFixed) {
       aim_second(!running_);
       return;
@@ -423,6 +442,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     Osc& osc = osc_[1];
     const float tune = param(kTune2);
     const int kind = second();
+    between_.set(kind == kOwnKey && !osc.shared ? kBetweenPlayers : 1.0f, !now);
     if (kind >= kFixed) {
       osc.pitch.set_time(0.004f, sample_rate() / kPeriod);
       osc.pitch.set(std::log2(kind == kSlow ? 2.0f : kMiddleC), !now);
@@ -453,7 +473,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     Osc& osc = osc_[o];
     osc.draw = draw;
     osc.accent = accent;
-    osc.stroke = kit::clamp((0.20f + 0.80f * osc.touch.target) * std::exp2(0.9f * draw.light), 0.05f, 1.2f);
+    osc.stroke = kit::clamp((0.28f + 0.72f * osc.touch.target) * std::exp2(0.9f * draw.light), 0.05f, 1.2f);
     osc.lamp.strike();
     if (play() == kHeld) osc.leans = 0.7f * (1.35f - 0.6f * osc.touch.target) * std::exp2(0.6f * touch_.bipolar());
   }
@@ -468,7 +488,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     }
     for (Osc& osc : osc_) osc.rest();
     kit::Smoother* const all[] = {&shape_, &fold_, &motion_, &index_, &back_, &ring_, &slow_, &memory_,
-                                  &capacitors_, &load_, &makeup_, &waves_[0], &waves_[1], &waves_[2]};
+                                  &capacitors_, &load_, &makeup_, &waves_[0], &waves_[1], &waves_[2], &between_};
     for (kit::Smoother* s : all) s->snap(s->target);
     last_first_ = 0.0f;
     clock_.reset(kPeriod);
@@ -486,7 +506,10 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     }
     const bool fresh = osc_[0].fresh;
     const float shape = shape_.next(), fold = fold_.next(), motion = motion_.next();
-    const float deep = index_.next(), deep_back = back_.next(), ring = ring_.next(), slow = slow_.next();
+    const float between = between_.next();
+    // Under the first one's key the second is the plainer of the two; on its own it is a whole voice.
+    const float alone = (1.0f - between) * (1.0f / (1.0f - kBetweenPlayers));
+    const float deep = between * index_.next(), deep_back = between * back_.next(), ring = ring_.next(), slow = slow_.next();
     const float memory = memory_.next();
     set(capacitors_line_, std::exp2(capacitors_.next()), fresh);
     set(load_line_, load_.next(), fresh);
@@ -497,7 +520,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     double hz[2];
     for (int o = 0; o < 2; ++o) {
       Osc& osc = osc_[o];
-      osc.finger_to(hand_.find(osc.id) != nullptr);
+      osc.finger_to(hand_.find(osc.id) != nullptr, weight(osc.finger.press), play() == kHeld);
       if (osc.fresh) osc.snap_all();
       const float cents = kDriftCents * drift * osc.pitch_drift.next(kPeriod);
       const double octave = static_cast<double>(osc.pitch.next()) + osc.offset.next();
@@ -527,14 +550,15 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       const float pressing = osc.pressing.next(), pressed = osc.pressed.next();
       const float voltage = kit::min(1.0f, kit::max(lamp, pressing));
       const float touch = osc.touch.next();
-      const float felt = touch + (kit::max(touch * osc.lamp.level(), pressing) - touch) * pressed;
+      const float stroke_felt = play() == kHeld ? touch * osc.lamp.level() : touch;
+      const float felt = touch + (kit::max(stroke_felt, pressing) - touch) * pressed;
       osc.lean(kPeriod / sr);
       const float lean = osc.lean_now * (1.0f - pressed);
       const float loud = kLevel * (0.34f + 0.66f * felt) * std::exp2(kLeanLoud * lean) * (o == 0 ? 1.0f : osc.loud.next());
 
       float folds = fold * (0.51f + 0.70f * felt + kLeanFold * lean) + motion * voltage + 0.45f * osc.draw.fold + 0.8f * (osc.slide.next() - 0.5f) +
                     kFoldDrift * drift * osc.fold_drift.next(kPeriod);
-      folds = kit::clamp(folds * (o == 0 ? 1.0f : 0.75f), 0.0f, 1.0f);
+      folds = kit::clamp(folds * (o == 0 ? 1.0f : 0.75f + 0.25f * alone), 0.0f, 1.0f);
       if (o == 0) fold_now_ = folds;
       const float most = kFoldHz / (static_cast<float>(hz[o]) * swing[o]);
       const float drive = kit::max(FoldTable::kRestDrive,
@@ -542,7 +566,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
                                                                               std::pow(folds, 1.4f)));
       float offset, note, gain;
       table_.levels(drive, &offset, &note, &gain);
-      const float share = shape * (o == 0 ? 1.0f : 0.5f);
+      const float share = shape * (o == 0 ? 1.0f : 0.5f + 0.5f * alone);
       set(osc.drive, drive, now);
       set(osc.bias, FoldTable::bias_of(drive), now);
       set(osc.offset_out, offset, now);
@@ -624,7 +648,10 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
       out[0][s] = first.filter.process(y1 * (1.0f - ring + 1.35f * ring * other), light[0], setting);
       out[1][s] = second.filter.process(y2, light[1], setting);
     }
-    for (int o = 0; o < 2; ++o) gate[o] = settle(o, half_[o].down(out[o][0], out[o][1]));
+    for (int o = 0; o < 2; ++o) {
+      gate[o] = settle(o, half_[o].down(out[o][0], out[o][1]));
+      osc_[o].heard = kit::max(std::fabs(gate[o]), osc_[o].heard * heard_falls_);
+    }
   }
 
   // Takes off what little offset the folds leave when they are bent.
@@ -633,8 +660,8 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
     return x - block_[o];
   }
 
-  static constexpr float kTopHz = 15000.0f;     // where the widest line of a bent sine may lie
-  static constexpr float kFoldHz = 10500.0f;    // the hardest drive for a note, times its pitch
+  static constexpr float kTopHz = 12000.0f;     // where the widest line of a bent sine may lie
+  static constexpr float kFoldHz = 8000.0f;     // the hardest drive for a note, times its pitch
   static constexpr float kSummerHz = 2600.0f;  // the overtones of the folds go through these two low-passes
   static constexpr float kWireHz = 7000.0f;
   static constexpr float kDriftCents = 9.0f;
@@ -652,6 +679,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   kit::Rng chance_;  // what Chance draws
   kit::Rng touch_;   // and how a hand never does the same thing twice, while keys are held
   kit::Smoother shape_, fold_, motion_, index_, back_, ring_, slow_, memory_;
+  kit::Smoother between_;  // 1 while the two share a key, kBetweenPlayers while each has its own
   kit::Smoother capacitors_, load_, makeup_, waves_[3];
   kit::Smoother volume_, spring_;
   two_gates::Line bend_line_, back_line_, ring_line_, slow_line_, capacitors_line_, load_line_, makeup_line_;
@@ -660,6 +688,7 @@ class TwoGates : public kit::DeviceBase<two_gates::kNumParams> {
   float block_[2] = {0.0f, 0.0f};
   float block_coeff_ = 0.0f;
   float summer_ = 1.0f, wire_ = 1.0f;
+  float heard_falls_ = 0.0f;
   float last_first_ = 0.0f;
   float fold_now_ = 0.0f;
   int ringing_out_ = 0;

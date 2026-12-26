@@ -1,18 +1,18 @@
 # What is weak in Two Gates
 
-Listen first to Fold turned up slowly under one held low note, then to the
-preset Wooden pluck played softly and hard.
+Listen first to one note at the defaults played softly, hard and four times
+quickly, then to Fold turned up slowly under one held low note.
 
-- Nobody has heard it since its folds were made softer. All here is measured.
-- The numbers of the light cell and the folder were chosen by measuring. No real
-  gate stood beside them.
-- Over 20 kHz, at C7 with Fold at full, lines that are no partial stand up to
-  41 dB under the note. Under 20 kHz all of them are over 70 dB down.
-- With Memory high a gate glows, and costs, for over fifteen seconds.
-- Level closes the top only near the dark. Tone and Both soften a note all the
-  way down.
-- Pressing a key whose struck gate has gone dark opens the gate again and holds
-  it. That may surprise a player who only leans on a key.
-- In Own key two overlapped keys are two notes, so a joined line changes
-  oscillators.
-- In Held the lean of a key and its joins are a guess at a hand.
+- Nobody has heard it. All here is measured, and no real gate stood beside the
+  numbers of the light cell and the folder.
+- At the defaults it is 3.8 to 5 dB in print distance from its nearest
+  neighbours, `acoustic-guitar` and, on a chord, `mallets`. The aim was 6. With
+  Gate on Tone it is further off, but swells after the stroke.
+- A soft stroke on a cold gate is far duller than a hard one.
+- Deep Bend with Gate on Level puts much over 5 kHz, and Tune 2 far down under a
+  low note is mud.
+- Together and Fixed are close, and so are Steps Four and Six.
+- Pressing a key past a quarter of the way opens its gate again after it has gone
+  dark.
+- In Own key two overlapped keys are two notes, so a joined line loses the octave
+  below.

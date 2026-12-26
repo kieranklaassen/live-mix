@@ -68,7 +68,11 @@ struct LightCell {
       free = 1.0f / (kFreeSeconds * slow * sample_rate);
       fill = 1.0f / (kFillSeconds * sample_rate);
       traps = 4.0f * memory;
-      lit = 1.0f + 0.5f * traps;  // a cell with many traps is made larger, to conduct as well as one with few
+      // Traps take what the light frees, so a cold cell with many of them is
+      // dull and a warm one is not. The cell is made a little larger for them,
+      // and no more: made large enough to hide it, a gate would open past
+      // every overtone at the first stroke, and a second had none to add.
+      lit = 1.0f + 0.1f * traps;
       // What a full trap gives back to the carriers: with many of them the
       // tail begins between a fiftieth and a sixth of full light.
       back = 0.046f * memory;
