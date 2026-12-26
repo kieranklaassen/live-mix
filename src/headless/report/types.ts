@@ -224,6 +224,8 @@ export interface PieceOutline {
 
 /** What the whole of a piece goes through. */
 export interface MixOutline {
+  /** The desk that the piece is mixed on. Its sum is the first of the effects. */
+  readonly desk?: string
   /** The ready chain that its effects are, by its name. Absent where they are its own. */
   readonly chain?: string
   /** Each of them by its id, in the order the sound goes through them. */

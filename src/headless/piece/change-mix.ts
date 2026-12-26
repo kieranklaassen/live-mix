@@ -96,6 +96,26 @@ export function mixGivesWay(document: JsonObject, change: JsonObject): GivenWay[
   return [...given, none, long, ...inSections]
 }
 
+/** What moves in the desk of `document` and goes where a change names another desk, or takes it off. */
+export function deskGivesWay(document: JsonObject, change: JsonObject): GivenWay[] {
+  const nameOf = (mix: JsonObject): JsonValue | undefined =>
+    isMap(mix.desk) ? mix.desk.device : mix.desk
+  const mix = mapIn(document, MIX)
+  const [was, now] = [mix, mapIn(change, MIX)].map(nameOf)
+  const isTaken = change[MIX] === null || mapIn(change, MIX).desk === null
+  if (typeof was !== 'string' || (!isTaken && (now === undefined || now === was))) return []
+
+  const why = isTaken ? 'the piece is on no desk now' : 'the piece is on another desk now'
+  const isOfDesk = (move: string): boolean => move.split('.').at(-2) === was
+  const goneFrom = (path: readonly string[]): GivenWay[] => {
+    const from = path.reduce(mapIn, document)
+    const keys = Object.keys(from).filter((key) => isOfDesk(key) && !says(change, [...path, key]))
+    return keys.length > 0 ? [{ from, keys, path: path.reduce(inside), why }] : []
+  }
+  const sections = Object.keys(mapIn(document, 'sections')).map((name) => ['sections', name])
+  return [...movingIn(document), ...sections].flatMap((path) => goneFrom([...path, 'moves']))
+}
+
 /** What is said where `null` is to take a chain away by its name, which no document keeps. */
 export function chainStays(document: JsonObject, change: JsonObject): Issue[] {
   const [mix, changes] = [document, change].map((each) => mapIn(each, MIX))

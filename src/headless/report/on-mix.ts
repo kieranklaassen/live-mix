@@ -6,6 +6,7 @@
 
 import { type PatchDevice } from '../../core/devices/patch'
 import { type JsonObject } from '../../core/json'
+import { listedEffects } from '../piece/desk'
 import { chainThatIs } from '../piece/effects'
 import { MIX, type Move, type Piece } from '../piece/format'
 import { MIX_PRESETS } from '../piece/mix-presets'
@@ -21,11 +22,12 @@ const MOST = 8
 export function throughOf({ mix, moves, form }: Piece): MixOutline | undefined {
   const { effects, into } = mix
   if (effects.length === 0) return undefined
-  const chain = chainThatIs(effects, STOCK_DEVICES)
+  const chain = chainThatIs(listedEffects(mix), STOCK_DEVICES)
   const turned = (all: readonly Move[]): ReturnType<typeof turnedBy> =>
     all.flatMap((move) => turnedBy(move, effects))
   const own = form.flatMap(({ moves }) => turned(moves).map(([name]) => name))
   return {
+    ...(mix.desk && { desk: mix.desk }),
     ...(chain && { chain: chain.name }),
     effects: effects.map(({ deviceId }) => deviceId),
     ...(into !== chain?.mix.into && { into: into ?? null }),
@@ -56,8 +58,17 @@ function ownOf(chain: string | undefined, name: string): string {
 }
 
 /** What is on the mix, in words: the ready chain by its name, or its own effects by theirs. */
-export function throughSaid({ chain, effects, into, turned, inSections }: MixOutline): string {
-  const on = chain === undefined ? listedShort(effects, MOST) : `the chain ${quoted(chain)}`
+export function throughSaid({
+  desk,
+  chain,
+  effects,
+  into,
+  turned,
+  inSections,
+}: MixOutline): string {
+  const own = desk === undefined ? effects : effects.slice(1)
+  const through = chain === undefined ? listedShort(own, MOST) : `the chain ${quoted(chain)}`
+  const on = desk === undefined ? through : `on ${desk}${own.length > 0 ? `, then ${through}` : ''}`
   const its = Object.entries(turned).map(([name, to]) => {
     const all = to === null ? `${name} that moves` : `${name} at ${amount(to)}${ownOf(chain, name)}`
     return inSections.includes(name) ? `${all} where no section turns it` : all

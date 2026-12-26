@@ -1,6 +1,6 @@
 # Mixing
 
-Who leads, one low end, one room, and how dirty is dirty.
+Who leads, one low end, one room, one desk, how dirty is dirty.
 
 ## A plain version and a mixed one
 
@@ -75,9 +75,9 @@ Last comes a ready chain on the whole ([mastering](mastering.md)): without it th
 
 ## Who leads
 
-The last table of the report, "each part in each section", is your mix. In 75 sections of finished pieces the loudest part lay 1 dB under the whole, the second 6, the third 8, all others 10 and deeper. Where the first three lie within 2 dB, nobody leads: turn two of them down. What lies under 20 goes out until there is room for it.
+The last table of the report, "each part in each section", is your mix. In 75 finished sections the loudest part lay 1 dB under the whole, the second 6, the third 8, all others 10 and deeper. Where the first three lie within 2 dB, nobody leads: turn two of them down. What lies under 20 goes out until there is room for it.
 
-Rain, vinyl, breath or a room is heard as noise once the mix is loud. It opens a scene under what rings, and goes, or it lies 30 dB under, a `texture` at `level` -12. A knock is over in 3 ms: its line among the parts says how far it peaks over the rest.
+Rain, vinyl, breath or a room is heard as noise once the mix is loud. It opens a scene under what rings, and goes, or it lies 30 dB under, a `texture` at `level` -12.
 
 Can the tune be hummed? In a version without it (`"tune": null` in `play`) the mids of the balance have to fall by 3 dB or more, or the low mids for a tune under 500 Hz. A recording can play one note 10 dB louder than the next: points in `tune.level` even it out.
 
@@ -91,7 +91,7 @@ Under 120 Hz one thing sounds at a time, in the middle. Under 150 Hz the strokes
 
 A `duck` in their place changed neither number: it is for what is held, a pad, a loop.
 
-Where the kick strikes over eight times, the report has it against the bass: `kick over what plays between its strokes`. It is taken before the ready chain, which presses both together: "House and garage" made 4 dB of 9. Twice through, this piece has 5.2 dB there, and 9.2 with the kick 4 dB up. Under 4, turn up the kick. `close` names a beat of both that differs by over 4 dB.
+Where the kick strikes over eight times, the report has it against the bass: `kick over what plays between its strokes`. It is taken before the ready chain, which presses both together. Under 4, turn up the kick. `close` names a beat of both that differs by over 4 dB.
 
 ## One room
 
@@ -109,10 +109,14 @@ At 40 it is not there, at 20 it is worn, at 15 dirty. What takes the top away go
 
 The compressor on the drums lets the stroke through for 25 ms and lifts by 2 dB what rings between. Write its `knee`: as it comes, 30 dB wide, it would take nothing here. It evens out the scenes too: a move of the group's `level` gives them back.
 
+## One desk
+
+`"mix": {"desk": "iron-desk"}` runs all through one desk: a strip on each part and group, its sum before the chain. `iron-desk` and `valve-desk` thicken, `punch-desk` keeps hits, `glue-desk` holds together, `broadcast-desk` is clean, `cassette-desk` worn, `club-mixer` to dance.
+
 ## Room for the tune
 
 Turn up last. First the other part rests while the tune plays, moves an octave, or loses 3 dB where the tune lies (`parametric-eq`).
 
 ## Width
 
-Kick and bass stand in the middle, the tune at most 0.4 beside it, the sides of the whole 10 to 16 dB under it. Two parts that answer each other stand at `"pan": -0.5` and 0.5, and none is made wide by a delay. A piano whose sides lie within 3 dB of its middle loses 2 dB on a phone.
+Kick and bass stand in the middle, the tune at most 0.4 beside it, the sides of the whole 10 to 16 dB under it. Two parts that answer each other stand at `"pan": -0.5` and 0.5, and none is made wide by a delay.

@@ -13,6 +13,7 @@ import { readPerforming } from '../music/performing'
 import { listed } from '../names'
 import { amount, quoted, shown } from '../say'
 import { BY_NAME } from './change'
+import { onDesk } from './desk'
 import { readEffects } from './effects'
 import {
   type Leader,
@@ -139,14 +140,18 @@ export async function checkPiece(
     ...{ finder, devices, feel, performing, reader },
     ...{ groups: groupNames, spaces: spaceNames, unread: unreadPlaces },
   })
-  const { mix, document: keptMix } = readMix(document.mix, devices, reader)
+  const { mix: readFromMix, desk, document: keptMix } = readMix(document.mix, devices, reader)
+  const laid = desk && onDesk(desk, parts.read, groups)
+  const mix = laid
+    ? { ...readFromMix, desk: desk.desk, effects: [laid.sum, ...readFromMix.effects] }
+    : readFromMix
   const loop = reader.flag(document.loop, 'loop') ?? false
   checkNames([...parts.read.map(({ name }) => name), ...parts.unread], groups, spaces, reader)
 
   const motifs = readMotifs(document.motifs, beatsPerBar, reader)
   const playedMotifs = new Set<string>()
   const { unread } = parts
-  const movables = movablesOf(parts.read, groups, spaces, mix)
+  const movables = movablesOf(laid?.parts ?? parts.read, laid?.groups ?? groups, spaces, mix)
   const sections = readSections(
     document.sections,
     {
@@ -164,8 +169,9 @@ export async function checkPiece(
   const moves = readLongMoves(document, over, reader)
   const piece: Piece = {
     title: title === '' ? 'Untitled' : title,
-    ...{ seed, key, loop, groups, spaces, form, moves },
-    parts: parts.read,
+    ...{ seed, key, loop, spaces, form, moves },
+    groups: laid?.groups ?? groups,
+    parts: laid?.parts ?? parts.read,
     mix: loop ? { ...mix, fadeIn: 0, fadeOut: 0 } : mix,
   }
   if (loop && mix.fadeIn + mix.fadeOut > 0) {
