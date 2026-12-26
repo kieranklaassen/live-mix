@@ -347,6 +347,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       release: 0.12,
       auto: 0.3,
       makeup: 2,
+      output: 3,
     },
     'Snare that cracks': {
       gain: 5,
@@ -364,6 +365,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       auto: 0.2,
       ends: 1,
       makeup: 2,
+      output: -2.5,
     },
     'Bass, every note even': {
       low: 3,
@@ -378,6 +380,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       release: 0.35,
       auto: 0.9,
       makeup: 3,
+      output: -3,
     },
     'Guitar in its place': {
       gain: 3,
@@ -390,6 +393,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       highAt: 6000,
       threshold: -6,
       ratio: 3,
+      output: 3,
     },
     'Room squashed to dirt': {
       gain: 16,
@@ -401,6 +405,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       high: -7,
       highAt: 6000,
       makeup: 4,
+      output: -3,
     },
     Surgery: {
       lowCut: 50,
@@ -411,7 +416,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       highMidAt: 2700,
       highMidWidth: 0.6,
       threshold: 2,
-      output: 2,
+      output: 3,
     },
     'Drum group, breathing': {
       place: 1,
@@ -423,6 +428,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       release: 0.12,
       auto: 0,
       makeup: 2,
+      output: -4.5,
     },
     'Drum group with dirt': {
       place: 1,
@@ -450,6 +456,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       attack: 12,
       release: 0.5,
       auto: 1,
+      output: -1,
     },
     'Through a small speaker': {
       gain: 8,
@@ -463,6 +470,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       high: -15,
       highAt: 3800,
       threshold: 2,
+      output: 6,
     },
     'Sum, a hand on it': {
       place: 2,
@@ -493,6 +501,7 @@ export const GLUE_DESK_DESCRIPTOR = wasmDeviceDescriptor(GLUE_DESK_DEVICE, {
       release: 0.4,
       auto: 1,
       makeup: 2.5,
+      output: -0.5,
     },
     'Sum, loud and firm': {
       place: 2,

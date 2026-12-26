@@ -218,6 +218,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       high: 5,
       highAt: 0,
       snap: 0.8,
+      output: 2.5,
     },
     'Snare crack': {
       gain: 7,
@@ -228,6 +229,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       high: 4,
       highAt: 1,
       snap: 0.9,
+      output: -1,
     },
     'Drums as one': {
       place: 1,
@@ -240,6 +242,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 3,
       shelves: 1,
       snap: 0.75,
+      output: 2,
     },
     'Dirty drums': {
       place: 1,
@@ -305,7 +308,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 0,
       shelves: 1,
       snap: 0.2,
-      output: 2,
+      output: 4,
     },
     'Thick keys': {
       gain: 7,
@@ -317,7 +320,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 1,
       snap: 0.1,
       iron: 0.7,
-      output: -2,
+      output: -3.5,
     },
     'Sum, a little hot': { place: 2, gain: 7, high: 3, highAt: 3, snap: 0.8 },
     'Sum, pushed': {
@@ -354,7 +357,7 @@ export const PUNCH_DESK_DESCRIPTOR = wasmDeviceDescriptor(PUNCH_DESK_DEVICE, {
       highAt: 2,
       snap: 0,
       hiss: 0.45,
-      output: 1,
+      output: -1.5,
     },
   },
 })

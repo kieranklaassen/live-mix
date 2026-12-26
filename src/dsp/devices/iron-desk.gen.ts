@@ -186,13 +186,29 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
   description:
     'A strip, a group or the sum of a thick mixing desk: class A transistors between two pieces of iron, with an equaliser of coils. Lows bloom and the middle steps forward.',
   presets: {
-    'Bass that holds': { gain: 9, low: 5, lowAt: 1, middle: 3, middleAt: 1, iron: 0.75 },
-    'Kick with a floor': { gain: 7, lowCut: 1, low: 8, lowAt: 1, middle: -8, middleAt: 0 },
-    'Snare body': { gain: 10, low: 5, lowAt: 3, middle: 5, middleAt: 4, high: 4 },
-    Overheads: { lowCut: 3, middle: -6, middleAt: 0, high: 8 },
+    'Bass that holds': {
+      gain: 9,
+      low: 5,
+      lowAt: 1,
+      middle: 3,
+      middleAt: 1,
+      iron: 0.75,
+      output: -1.5,
+    },
+    'Kick with a floor': {
+      gain: 7,
+      lowCut: 1,
+      low: 8,
+      lowAt: 1,
+      middle: -8,
+      middleAt: 0,
+      output: 4,
+    },
+    'Snare body': { gain: 10, low: 5, lowAt: 3, middle: 5, middleAt: 4, high: 4, output: -1.5 },
+    Overheads: { lowCut: 3, middle: -6, middleAt: 0, high: 8, output: 3 },
     'Guitar up front': { gain: 11, lowCut: 2, middle: 7, middleAt: 3 },
     'Voice close by': { gain: 5, lowCut: 2, low: -3, lowAt: 3, middle: 4, middleAt: 4, high: 5 },
-    'Warm keys': { gain: 6, low: 4, lowAt: 3, middle: -4, middleAt: 3, high: -8 },
+    'Warm keys': { gain: 6, low: 4, lowAt: 3, middle: -4, middleAt: 3, high: -8, output: -1 },
     'Open strings': { gain: -3, lowCut: 1, low: 3, lowAt: 3, middle: -5, middleAt: 1, high: 9 },
     'Pad behind the rest': { low: -5, lowAt: 2, middle: -7, middleAt: 3, high: -9 },
     'Drum group': {
@@ -204,6 +220,7 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
       middleAt: 1,
       high: 8,
       iron: 0.6,
+      output: 2.5,
     },
     'Music group': { place: 1, gain: 5, low: -4, lowAt: 3, middle: 4, middleAt: 2 },
     'Choir of voices': {
@@ -226,6 +243,7 @@ export const IRON_DESK_DESCRIPTOR = wasmDeviceDescriptor(IRON_DESK_DEVICE, {
       middleAt: 0,
       high: 7,
       iron: 0.3,
+      output: 1,
     },
     'All of it hot': {
       place: 2,

@@ -44,7 +44,11 @@ export const BROADCAST_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'Electric keys with their edge put back and iron under the left hand, spread a little by a slow faint chorus; Iron sets the weight.',
     effects: [
-      { deviceId: 'broadcast-desk', preset: 'Warmer keys', params: { output: 1.5 } },
+      {
+        deviceId: 'broadcast-desk',
+        preset: 'Warmer keys',
+        params: { bass: 11, presence: -9, presenceAt: 700, treble: 6, iron: 0.8, output: 5.5 },
+      },
       { deviceId: 'chorus', preset: 'Faint air' },
     ],
   },
@@ -66,7 +70,11 @@ export const BROADCAST_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'A whole mix through the sum of the desk: weight below, air on top, all of it leaning together, under a true-peak ceiling; try Lean.',
     effects: [
-      { deviceId: 'broadcast-desk', preset: 'Soft master' },
+      {
+        deviceId: 'broadcast-desk',
+        preset: 'Soft master',
+        params: { bass: 7, presence: -8, treble: 10, lean: 0.9, output: 5.5 },
+      },
       { deviceId: 'ambient-limiter', preset: 'Margin' },
     ],
   },

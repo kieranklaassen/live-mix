@@ -333,7 +333,8 @@
       "attack": 30,
       "release": 0.12,
       "auto": 0.3,
-      "makeup": 2
+      "makeup": 2,
+      "output": 3
     },
     "Snare that cracks": {
       "gain": 5,
@@ -350,7 +351,8 @@
       "release": 0.1,
       "auto": 0.2,
       "ends": 1,
-      "makeup": 2
+      "makeup": 2,
+      "output": -2.5
     },
     "Bass, every note even": {
       "low": 3,
@@ -364,7 +366,8 @@
       "attack": 6,
       "release": 0.35,
       "auto": 0.9,
-      "makeup": 3
+      "makeup": 3,
+      "output": -3
     },
     "Guitar in its place": {
       "gain": 3,
@@ -376,7 +379,8 @@
       "high": -6,
       "highAt": 6000,
       "threshold": -6,
-      "ratio": 3
+      "ratio": 3,
+      "output": 3
     },
     "Room squashed to dirt": {
       "gain": 16,
@@ -387,7 +391,8 @@
       "auto": 0,
       "high": -7,
       "highAt": 6000,
-      "makeup": 4
+      "makeup": 4,
+      "output": -3
     },
     "Surgery": {
       "lowCut": 50,
@@ -398,7 +403,7 @@
       "highMidAt": 2700,
       "highMidWidth": 0.6,
       "threshold": 2,
-      "output": 2
+      "output": 3
     },
     "Drum group, breathing": {
       "place": 1,
@@ -409,7 +414,8 @@
       "attack": 35,
       "release": 0.12,
       "auto": 0,
-      "makeup": 2
+      "makeup": 2,
+      "output": -4.5
     },
     "Drum group with dirt": {
       "place": 1,
@@ -436,7 +442,8 @@
       "threshold": -10,
       "attack": 12,
       "release": 0.5,
-      "auto": 1
+      "auto": 1,
+      "output": -1
     },
     "Through a small speaker": {
       "gain": 8,
@@ -449,7 +456,8 @@
       "highMidAt": 2200,
       "high": -15,
       "highAt": 3800,
-      "threshold": 2
+      "threshold": 2,
+      "output": 6
     },
     "Sum, a hand on it": {
       "place": 2,
@@ -479,7 +487,8 @@
       "attack": 10,
       "release": 0.4,
       "auto": 1,
-      "makeup": 2.5
+      "makeup": 2.5,
+      "output": -0.5
     },
     "Sum, loud and firm": {
       "place": 2,

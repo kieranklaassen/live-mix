@@ -216,7 +216,7 @@
       "highs": -0.35,
       "highCorner": 3000,
       "lowCorner": 160,
-      "output": -1.5
+      "output": -0.5
     },
     "All night long": {
       "place": 2,
@@ -226,7 +226,7 @@
       "highCorner": 6500,
       "hold": 0.9,
       "push": 3,
-      "output": -3
+      "output": -2.5
     },
     "Full house": {
       "place": 2,
@@ -236,7 +236,7 @@
       "highs": 0.3,
       "push": 8,
       "hold": 0.85,
-      "output": -9
+      "output": -7
     },
     "The bass drops out": {
       "place": 2,
@@ -250,7 +250,7 @@
       "highs": -1,
       "lows": 0.2,
       "lowCorner": 180,
-      "output": 2
+      "output": 4.5
     },
     "Voices only": {
       "lows": -1,
@@ -258,13 +258,13 @@
       "middle": 0.35,
       "lowCorner": 260,
       "highCorner": 3400,
-      "output": 2
+      "output": 1
     },
     "Hats and air": {
       "lows": -1,
-      "middle": -1,
-      "highs": 0.6,
-      "highCorner": 3000,
+      "middle": -0.5,
+      "highs": 0.8,
+      "highCorner": 2400,
       "output": 9
     },
     "Hollow": {
@@ -273,7 +273,8 @@
       "lows": 0.15,
       "highs": 0.2,
       "lowCorner": 240,
-      "highCorner": 5200
+      "highCorner": 5200,
+      "output": 1.5
     },
     "Next room": {
       "sweep": -0.66,
@@ -300,7 +301,7 @@
       "middle": 0.3,
       "gain": 10,
       "amount": 1.5,
-      "output": 1
+      "output": 1.5
     },
     "Drums with weight": {
       "place": 1,
@@ -310,7 +311,7 @@
       "highs": 0.2,
       "lowCorner": 130,
       "hold": 0.3,
-      "output": 0
+      "output": 3
     },
     "Keys run warm": {
       "gain": 16,
@@ -340,7 +341,7 @@
       "highs": -0.45,
       "highCorner": 5200,
       "hiss": 0.45,
-      "output": 0,
+      "output": 2,
       "sweep": -0.22,
       "sweepPeak": 0.1
     }

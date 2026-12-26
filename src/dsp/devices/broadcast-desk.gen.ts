@@ -293,6 +293,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       narrow: 0,
       treble: -7,
       lean: 0.49,
+      output: 1,
     },
     'Drums with weight': {
       place: 1,
@@ -322,7 +323,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       presence: -3,
       presenceAt: 450,
       narrow: 0,
-      output: 1,
+      output: 2.5,
     },
     'Radio hour': {
       place: 2,
@@ -336,7 +337,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       release: 0.5,
       bleed: 0.4,
       width: 0.8,
-      output: 4,
+      output: 1.5,
     },
     'Old line': {
       gain: 8,
@@ -362,7 +363,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       ratio: 6,
       attack: 1.5,
       release: 0.1,
-      output: 3,
+      output: 0.5,
     },
     'Dark room': {
       gain: 3,
@@ -396,7 +397,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       ratio: 10,
       attack: 3,
       release: 0.25,
-      output: 1,
+      output: -0.5,
     },
     'Strings put back': {
       place: 1,
@@ -442,7 +443,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       attack: 0.5,
       release: 1.2,
       treble: 3,
-      output: 7,
+      output: 5.5,
     },
     'Air over the top': {
       gain: -3,
@@ -454,7 +455,7 @@ export const BROADCAST_DESK_DESCRIPTOR = wasmDeviceDescriptor(BROADCAST_DESK_DEV
       limit: 3,
       bleed: 0.05,
       width: 1.2,
-      output: 2,
+      output: 3,
     },
   },
 })

@@ -26,7 +26,7 @@ export const GLUE_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'glue-desk',
         preset: 'Voices as one',
-        params: { threshold: -18, ratio: 3, output: 1.5 },
+        params: { threshold: -18, ratio: 3, output: -0.5 },
       },
       { deviceId: 'chorus', preset: 'Slow drift', params: { mix: 0.4 } },
     ],
@@ -41,7 +41,7 @@ export const GLUE_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'glue-desk',
         preset: 'Bass, every note even',
-        params: { lowMid: 10, highAt: 2200, threshold: -14, output: -7.5 },
+        params: { lowMid: 12, highAt: 2200, threshold: -14, output: -6 },
       },
       { deviceId: 'spring-reverb', preset: 'Dark amp spring', params: { mix: 0.12 } },
     ],
@@ -56,7 +56,7 @@ export const GLUE_DESK_CHAINS: readonly FactoryChain[] = [
       {
         deviceId: 'glue-desk',
         preset: 'Drum group, breathing',
-        params: { threshold: -22, output: -3 },
+        params: { threshold: -22, output: -5.5 },
       },
       { deviceId: 'tape-echo', preset: 'Warm repeats', params: { mix: 0.22 } },
     ],
@@ -92,7 +92,7 @@ export const GLUE_DESK_CHAINS: readonly FactoryChain[] = [
           high: 5,
           highAt: 7000,
           threshold: -8,
-          output: -2.5,
+          output: 0,
         },
       },
       { deviceId: 'ambient-limiter', preset: 'Margin' },

@@ -11,7 +11,7 @@ export const VALVE_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'A voice levelled by valves, its boom taken out and its breath opened, with one coil of spring behind it; Soften sets how near it stays.',
     effects: [
-      { deviceId: 'valve-desk', preset: 'Round voice', params: { output: 1.5 } },
+      { deviceId: 'valve-desk', preset: 'Round voice', params: { lowCut: 9, air: 6, output: 1 } },
       { deviceId: 'spring-reverb', preset: 'Hint of spring', params: { mix: 0.1 } },
     ],
   },
@@ -22,7 +22,7 @@ export const VALVE_DESK_CHAINS: readonly FactoryChain[] = [
     description:
       'Keys through valves that glow at their brightest, the top closed, swaying slowly from side to side; turn Gain for more of the octave.',
     effects: [
-      { deviceId: 'valve-desk', preset: 'Glowing keys', params: { gain: 8, output: -4 } },
+      { deviceId: 'valve-desk', preset: 'Glowing keys', params: { gain: 8, air: -6, output: -4 } },
       { deviceId: 'tremolo', preset: 'Slow pan', params: { depth: 0.45 } },
     ],
   },
