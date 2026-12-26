@@ -19,9 +19,9 @@
 //   14  sympathy: 0..1, default 0.45
 //   15  wolf: 0..1, default 0.15
 //   16  rosin: 0..1, default 0.35
-//   17  body: 0..1, default 0.8
+//   17  body: 0..1, default 0.86
 //   18  mute: 0..1, default 0
-//   19  room: 0..1, default 0.22
+//   19  room: 0..1, default 0.18
 //   20  touch: 0..1, default 0.6
 //   21  hand: 0..1, default 0.3
 //   22  volume: -48..6 dB, default -9
@@ -60,7 +60,7 @@ enum Param : int {
 
 inline constexpr float kParamMin[kNumParams] = {0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.03f, 0.0f, 0.0f, 3.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -48.0f};
 inline constexpr float kParamMax[kNumParams] = {4.0f, 14.0f, 1.0f, 1.0f, 1.0f, 3.0f, 6.0f, 1.0f, 1.0f, 8.0f, 3.0f, 2.0f, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6.0f};
-inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.075f, 0.4f, 0.5f, 0.4f, 5.0f, 0.22f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.8f, 0.0f, 0.22f, 0.6f, 0.3f, -9.0f};
+inline constexpr float kParamDefault[kNumParams] = {0.0f, 8.5f, 0.5f, 0.5f, 0.4f, 0.075f, 0.4f, 0.5f, 0.4f, 5.0f, 0.22f, 0.0f, 0.35f, 0.0f, 0.45f, 0.15f, 0.35f, 0.86f, 0.0f, 0.18f, 0.6f, 0.3f, -9.0f};
 
 }  // namespace solo_cello
 }  // namespace livemix

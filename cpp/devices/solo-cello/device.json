@@ -52,17 +52,12 @@
       "display": true
     }
   ],
+  "experimental": true,
   "params": [
     {
       "key": "stroke",
       "name": "Stroke",
-      "choices": [
-        "Long bow",
-        "Short strokes",
-        "Thrown bow",
-        "Tremolo",
-        "Plucked"
-      ],
+      "choices": ["Long bow", "Short strokes", "Thrown bow", "Tremolo", "Plucked"],
       "default": 0,
       "description": "What the right hand does with a key: draws the bow for as long as it is held, bites and lets ring, throws the bow so it bounces, trembles, or plucks."
     },
@@ -158,11 +153,7 @@
     {
       "key": "leftHand",
       "name": "Left hand",
-      "choices": [
-        "Sings",
-        "Clean slurs",
-        "Fresh bow"
-      ],
+      "choices": ["Sings", "Clean slurs", "Fresh bow"],
       "default": 0,
       "description": "What a key does while another is held: a line that is joined another way each time, a finger that simply falls in the same bow, or a new note with a new bow."
     },
@@ -177,13 +168,7 @@
     {
       "key": "string",
       "name": "String",
-      "choices": [
-        "Nearest",
-        "C string",
-        "G string",
-        "D string",
-        "A string"
-      ],
+      "choices": ["Nearest", "C string", "G string", "D string", "A string"],
       "default": 0,
       "description": "The string a note is played on: the one nearest to where the hand is, or one of the four wherever the note can be found on it."
     },
@@ -216,7 +201,7 @@
       "name": "Body",
       "min": 0,
       "max": 1,
-      "default": 0.8,
+      "default": 0.86,
       "description": "How much is heard of the wood and the air inside it, against the bare pull of the strings on the bridge."
     },
     {
@@ -232,7 +217,7 @@
       "name": "Room",
       "min": 0,
       "max": 1,
-      "default": 0.22,
+      "default": 0.18,
       "description": "The wooden room it is played in, from none to a small hall. It is always a short one."
     },
     {
@@ -292,7 +277,8 @@
       "vibrato": 0.2,
       "vibratoDelay": 0.6,
       "release": 0.8,
-      "room": 0.35
+      "room": 0.35,
+      "volume": -9.5
     },
     "Plucked bass": {
       "stroke": 4,
@@ -300,7 +286,8 @@
       "release": 1.1,
       "sympathy": 0.25,
       "room": 0.12,
-      "vibrato": 0.3
+      "vibrato": 0.3,
+      "volume": -8.5
     },
     "Ringing pluck": {
       "stroke": 4,
@@ -319,7 +306,8 @@
       "press": 0.55,
       "release": 0.3,
       "vibrato": 0.15,
-      "room": 0.45
+      "room": 0.45,
+      "volume": -10
     },
     "Short strokes": {
       "stroke": 1,
@@ -327,7 +315,8 @@
       "attack": 0.03,
       "release": 0.5,
       "leftHand": 2,
-      "room": 0.3
+      "room": 0.3,
+      "volume": -10.5
     },
     "Thrown bow": {
       "stroke": 2,
@@ -336,16 +325,20 @@
       "place": 0.5,
       "release": 0.6,
       "leftHand": 2,
-      "room": 0.28
+      "room": 0.28,
+      "volume": -10
     },
     "Double stops": {
       "leftHand": 2,
-      "press": 0.58,
+      "press": 0.6,
       "speed": 0.6,
-      "sympathy": 0.75,
-      "vibrato": 0.3,
+      "sympathy": 0.95,
+      "vibrato": 0.2,
       "swell": 0.35,
-      "room": 0.3
+      "room": 0.42,
+      "place": 0.26,
+      "attack": 0.16,
+      "volume": -11
     },
     "Muted lullaby": {
       "mute": 0.65,
@@ -366,7 +359,8 @@
       "sympathy": 0.7,
       "swell": 0.2,
       "release": 0.8,
-      "room": 0.3
+      "room": 0.3,
+      "volume": -10
     },
     "Broad song": {
       "speed": 0.78,
@@ -376,7 +370,9 @@
       "vibratoRate": 5.6,
       "slide": 0.55,
       "sympathy": 0.6,
-      "room": 0.35
+      "room": 0.35,
+      "volume": -13,
+      "place": 0.5
     },
     "High on the C string": {
       "string": 1,
@@ -384,7 +380,8 @@
       "vibrato": 0.55,
       "slide": 0.5,
       "place": 0.28,
-      "attack": 0.16
+      "attack": 0.16,
+      "volume": -12
     },
     "Rosin and grit": {
       "rosin": 0.95,
@@ -395,7 +392,8 @@
       "swell": 0.2,
       "vibrato": 0.2,
       "leftHand": 1,
-      "room": 0.08
+      "room": 0.08,
+      "volume": -11
     },
     "Sliding hand": {
       "slide": 1,

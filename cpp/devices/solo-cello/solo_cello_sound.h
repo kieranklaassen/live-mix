@@ -19,6 +19,8 @@ inline void SoloCello::init(float sample_rate) {
   scrape_a_ = 1.0f - std::exp(-kit::kTwoPi * 18000.0f / inner_rate_);
   rumble_a_ = 1.0f - std::exp(-kit::kTwoPi * 420.0f / inner_rate_);
   rough_a_ = 1.0f - std::exp(-kit::kTwoPi * 3500.0f / inner_rate_);
+  loud_up_ = 1.0f - std::exp(-1.0f / (0.0005f * rate));
+  loud_down_ = 1.0f - std::exp(-1.0f / (0.25f * rate));
   clock_.reset(static_cast<int>(rate / 1500.0f + 0.5f));
   dt_ = static_cast<float>(clock_.period) / rate;
   half_.init();
@@ -74,20 +76,20 @@ inline void SoloCello::apply(int id) {
       const float grain = 0.015f + 0.5f * x * x;
       for (Voice& voice : voices_) voice.string.set_rosin(cold, warm, slide, set, grain * grain_scale_);
       roughness_ = (0.07f + 0.5f * x) * grain_scale_;
-      grit_ = 0.3f + 2.0f * x;
+      grit_ = 0.1f + 21.0f * x * x * x;
       ask_.patchy = 0.03f + 0.12f * x;
       ask_.grip_drop = cold - warm;
       ask_.soften = set / slide;
       break;
     }
-    case kBody: body_mix_.set(x, ramp); break;
+    case kBody: body_mix_.set(x * std::sqrt(x), ramp); break;
     case kMute:
       mute_hz_.set(5200.0f * std::pow(0.105f, x), ramp);
       mute_gain_.set(kit::db_to_gain(2.5f * x), ramp);
       break;
     case kRoom:
       room_.set_size(x);
-      room_mix_.set(x * (0.55f + 0.45f * x), ramp);
+      room_mix_.set(x * (0.75f + 0.25f * x), ramp);
       break;
     case kTouch: ask_.touch = x; break;
     case kHand: ask_.hand = x; break;
@@ -117,6 +119,7 @@ inline void SoloCello::wake() {
     bare_high_.reset();
     near_.reset();
     top_.reset();
+    loud_ = 0.0f;
     slept_ = false;
   }
   for (int v = 0; v < kVoices; ++v) {
@@ -153,8 +156,7 @@ inline void SoloCello::control() {
   int under = 0;
   for (const Voice& voice : voices_) under += voice.arm.on() && !voice.arm.lifting() ? 1 : 0;
   if (under > 0) {
-    const float share = under == 1 ? 1.0f : (under == 2 ? 0.78f : (under == 3 ? 0.62f : 0.53f));
-    ask_.among += (share - ask_.among) * kit::min(1.0f, dt_ * 30.0f);
+    ask_.among += (share_of(under) - ask_.among) * kit::min(1.0f, dt_ * 30.0f);
   }
   bool alive = false;
   for (int v = 0; v < kVoices; ++v) {
@@ -267,12 +269,12 @@ inline void SoloCello::step_voice(int v) {
   // The plucking finger.
   if (voice.arm.take_pluck()) {
     const float touch = kit::lerp(0.7f, strength, ask_.touch);
-    const float soft = kit::clamp(std::log(ask_.attack / 0.02f) * 0.2f, 0.0f, 1.0f);
+    const float soft = kit::clamp(std::log(ask_.attack / 0.02f) * 0.15f, 0.0f, 1.0f);
     const float slip = (0.00035f + 0.0045f * soft * soft) * (1.45f - 0.7f * touch) + 0.02f / hz;
     voice.pull.aside = static_cast<int>(0.011f * inner_rate_);
     voice.pull.slip = static_cast<int>(slip * inner_rate_) + 1;
     voice.pull.left = voice.pull.aside + voice.pull.slip;
-    voice.pull.force = 4.2f * std::pow(10.0f, 0.95f * (touch - 0.7f)) * std::sqrt(make.impedance);
+    voice.pull.force = ask_.among * 2.2f * std::pow(10.0f, 0.95f * (touch - 0.7f)) * std::sqrt(make.impedance);
   }
 
   // The ear: every few periods, while the bow is on.
@@ -282,7 +284,7 @@ inline void SoloCello::step_voice(int v) {
     float cents = 0.0f;
     if (voice.ear.judge(meant, voice.ear_time, &cents) && bow_on && !dragged && !voice.hand.travelling() &&
         std::fabs(cents) < 170.0f) {
-      voice.hand.mend(cents, kit::min(0.35f, 9.0f * voice.ear_time));
+      voice.hand.mend(cents, kit::min(0.35f, (6.0f + 9.5f * voice.arm.fresh()) * voice.ear_time));
     }
     voice.ear.settle();
     voice.ear_time = 0.0f;
@@ -291,25 +293,31 @@ inline void SoloCello::step_voice(int v) {
   // Into the body: a bow near the bridge moves it far more than one over the
   // fingerboard, and the player draws it less far. How hard the string hangs on
   // the bridge is what the others feel of it.
-  const float balance = plucked ? 1.0f : std::pow(voice.place * 10.0f, 0.95f);
+  // A fast bow is loud, and a player who draws fast all the time holds back a
+  // little; a short stroke is meant to be heard as well as a long one.
+  const float balance = plucked ? 1.0f
+                                : std::pow(voice.place * 10.0f, 1.2f) * std::pow(ask_.speed * 7.0f, -0.4f) *
+                                      (stroke() == kShort || stroke() == kThrown ? 1.45f : 1.0f);
   // Where the wood gives little of a note the player gives it more.
   const float evened = kit::db_to_gain(-Body::learnt(hz)) / kit::max(body_.answer(hz), 1.0e-3f);
-  const float gain = balance * evened / std::pow(make.impedance, 0.55f);
+  // An open string gives itself away: it is louder, and the bow goes easier on it.
+  const float eased = open ? 1.0f - 0.23f * voice.bowed : 1.0f;
+  const float gain = balance * evened * eased / std::pow(make.impedance, 0.55f);
   voice.gain_step = (gain - voice.gain) * n;
   // Near the bridge the short end of the string is stiff and hands the box the
   // hair's own scratch; over the board, on a thick string or high up on it, the
   // corner that runs along the string is round and little of it is left.
   const float high_up = 12.0f * std::log2(kit::max(hz / make.open_hz, 1.0f));
   const float edges = voice.free ? 0.0f
-                                 : 15.0f * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + 20.0f * voice.arm.leant(ask_.touch) + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() + make.tone -
+                                 : 15.0f * (knob - 0.4f) + 8.0f * (ask_.press - 0.5f) + 24.0f * voice.arm.leant(ask_.touch) + 6.0f * (voice.arm.opened() - 0.8f) - 4.0f * voice.arm.changing() + make.tone -
                                        make.dull * kit::max(0.0f, high_up - 7.0f);
-  const float sharp = kit::db_to_gain(kit::clamp(edges, -15.0f, 12.0f)) - 1.0f;
+  const float sharp = kit::db_to_gain(kit::clamp(edges, -24.0f, 12.0f)) - 1.0f;
   const float moving = std::fabs(voice.arm.speed()) * (voice.arm.weight() > 0.0f ? 1.0f : 0.0f);
   const float rasp = kRasp * grit_ * std::sqrt(moving) * (0.4f + 6.0f * moving) * voice.arm.scratch() * evened * grain_scale_ *
                      (1.0f + 1.5f * kit::max(0.0f, knob - 0.5f));
   voice.rasp_step = (rasp - voice.rasp) * n * 0.5f;
   voice.sharp_step = (sharp - voice.sharp) * n * 0.2f;
-  const float hang = voice.free ? 1.5f * std::sqrt(sympathy) : 1.0f;
+  const float hang = voice.free ? 2.2f * sympathy : 1.0f;
   voice.hang_step = (hang - voice.hang) * n * 0.05f;
   if (voice.hang < 1.0e-3f && hang == 0.0f) voice.hang_step = -voice.hang * n;
   voice.runs = !voice.free || sympathy > 0.0f || voice.level > kStill || voice.hang > 1.0e-6f;
@@ -399,9 +407,15 @@ inline void SoloCello::process(int frames) {
     float room_left, room_right;
     room_.process(left, right, &room_left, &room_right);
     const float wet = room_mix_.next();
-    const float volume = volume_.next() * kOutput;
-    out_left_[i] = kit::soft_clip((left + wet * room_left) * volume);
-    out_right_[i] = kit::soft_clip((right + wet * room_right) * volume);
+    left += wet * room_left;
+    right += wet * room_right;
+    // A player listens: where all the strings swell together the arm gives way.
+    const float a = std::fabs(left), b = std::fabs(right), most = a > b ? a : b;
+    loud_ = flush_denormal(loud_ + (most - loud_) * (most > loud_ ? loud_up_ : loud_down_));
+    const float ride = loud_ > kEnough ? 0.1f + 0.9f * kEnough / loud_ : 1.0f;
+    const float volume = volume_.next() * kOutput * ride;
+    out_left_[i] = kit::soft_clip(left * volume);
+    out_right_[i] = kit::soft_clip(right * volume);
   }
   idle_.settle(output_peak(frames), frames);
 }

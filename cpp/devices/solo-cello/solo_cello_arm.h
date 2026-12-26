@@ -107,6 +107,7 @@ class RightArm {
     own_to_ = join.level;
     changing_ = 1.0f;
     plan(rng, hand, join.far > 0.0f);
+    if (join.plain) from_db_ = falls_db_ = 0.0f;
   }
   // A string crossed to: the hair that is used stays used.
   void carry(const RightArm& other) {
@@ -145,6 +146,8 @@ class RightArm {
   float strength() const { return strength_; }
   // How much harder than usual the key or the finger on it leans in, from -0.7 to 0.3.
   float leant(float touch) const { return lerp(touch * (strength_ - 0.7f), fed_now_ - 0.7f, fed_share_); }
+  // 1 while a stroke has just begun and the hand still looks for its place.
+  float fresh() const { return joined_ ? 0.0f : 1.0f - smooth_step((since_ - 0.35f) * 5.0f); }
   // How far the note has opened, 0 to 1.
   float opened() const { return arch_; }
   // How much of the rosin's grain is heard: where the bow bites and where it
@@ -257,7 +260,7 @@ class RightArm {
     const float out = ask.stands - 0.4f;
     const float heavy = 0.045f * clamp(impedance - 0.7f, 0.0f, 0.8f) * clamp(1.0f + 5.0f * out, 0.0f, 1.0f);
     const float middle = (0.135f + heavy) * std::exp2((out < 0.0f ? 1.6f : 1.0f) * out);
-    share_ = middle * (p < 0.0f ? std::exp2(7.0f * p) : std::exp2(4.2f * p));
+    share_ = middle * (p < 0.0f ? std::exp2(5.0f * p) : std::exp2(4.2f * p));
     share_ = min(share_, 0.95f);
     // A player who hears the note break up leans in, one who hears it groan lets
     // up; whoever asks for a whisper or a crack gets it.

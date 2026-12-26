@@ -51,6 +51,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   static constexpr float kStill = 2.0e-6f;  // metres a second: a string that does not move
   static constexpr float kRasp = 0.1f, kRumble = 2.0f, kSway = 2.0f, kHair = 0.6f, kAir = 2.8f;
   static constexpr float kOutput = 0.5f;
+  static constexpr float kEnough = 2.1f;  // from here on the arm holds the level back
 
   enum LeftHandWay { kSings = 0, kSlurs, kFreshBow };
 
@@ -113,6 +114,8 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   void feel(Voice& voice, const Key& key);
   float reach(int voice, float hz);
   float cost(int voice, float hz, bool can_take_held) const;
+  // What each of so many strings gets of one arm.
+  static float share_of(int strings) { return strings < 2 ? 1.0f : (strings == 2 ? 0.78f : (strings == 3 ? 0.57f : 0.39f)); }
   static float pulled(Pull& pull, float* flesh);
   float semitones(int voice, float hz) const { return 12.0f * std::log2(hz / makes_[voice].open_hz); }
   int stroke() const { return static_cast<int>(param(solo_cello::kStroke) + 0.5f); }
@@ -126,9 +129,9 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
 
   // C, G, D and A, a pure fifth from one to the next as they are tuned by ear.
   static constexpr solo_cello::BowedString::Make makes_[kVoices] = {
-      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 2200.0f, 1700.0f, -9.0f, 1.0f},
+      {65.186f, 1.5f, 4.2f, 5.37f, 8.0e-5f, 320.0f, 190.0f, 1900.0f, 1400.0f, -15.0f, 1.0f},
       {97.778f, 1.0f, 3.8f, 5.61f, 6.0e-5f, 360.0f, 180.0f, 3600.0f, 2700.0f, -5.5f, 0.75f},
-      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f, 0.5f, 0.45f},
+      {146.667f, 0.72f, 3.4f, 5.43f, 4.0e-5f, 420.0f, 170.0f, 6000.0f, 4200.0f, 1.2f, 0.45f},
       {220.0f, 0.55f, 3.2f, 5.66f, 2.5e-5f, 420.0f, 170.0f, 8000.0f, 5600.0f, 3.0f, 0.1f}};
 
   Voice voices_[kVoices];
@@ -149,6 +152,7 @@ class SoloCello : public kit::DeviceBase<solo_cello::kNumParams> {
   float dt_ = 1.0f / 1500.0f, inner_rate_ = 96000.0f, grain_scale_ = 1.0f, dull_a_ = 0.9f;
   float scrape_ = 0.0f, scrape_a_ = 0.4f, grit_ = 1.0f;
   float rumble_ = 0.0f, rumble_a_ = 0.03f;
+  float loud_ = 0.0f, loud_up_ = 0.01f, loud_down_ = 1.0e-4f;
   float rough_ = 0.0f, rough_a_ = 0.2f, roughness_ = 0.1f;
   float lowest_hz_ = 26.0f;
   int times_ = 2;

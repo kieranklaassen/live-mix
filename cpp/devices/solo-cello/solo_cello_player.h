@@ -99,6 +99,7 @@ struct Join {
   float level = 0.0f;      // dB the new note finds for itself
   float roll = 1.0f;       // its vibrato against the usual
   float far = 0.0f;
+  bool plain = false;      // one bow and one breath over all the notes in it
 
   // `slide` is the knob, `eager` whether this note asks for a slide: a louder
   // key, or one after a leap. `just` says that the last join was a slide.
@@ -112,7 +113,7 @@ struct Join {
       seconds = (0.1f + 0.12f * rng.uniform() + 0.012f * far) * (0.55f + 1.3f * slide * slide * (1.0f + 0.08f * far));
     } else {
       const float usual = far < 1.5f ? 0.054f : (far < 5.5f ? 0.036f : 0.012f);
-      seconds = clamp(usual * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)), 0.006f, 0.1f);
+      seconds = clamp(usual * (0.55f + 1.3f * slide) * std::exp(0.62f * loose * clamp(rng.gaussian(), -2.0f, 2.0f)), 0.006f, 0.12f);
     }
     wait = 0.006f + 0.01f * rng.uniform() * loose;
     // Clean, light, or with a breath.

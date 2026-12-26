@@ -102,7 +102,7 @@ inline float SoloCello::cost(int v, float hz, bool can_take_held) const {
     if (v > 0 && sustains()) sum += 9.0f * ask_.vibrato;  // an open string cannot be rolled
   } else {
     const float away = up < hand_at_ ? hand_at_ - up : (up > hand_at_ + 5.0f ? up - hand_at_ - 5.0f : 0.0f);
-    sum += 0.7f * away + kit::max(0.0f, up - 12.0f) * (v == 3 ? 0.2f : 0.6f) + kit::max(0.0f, up - 31.0f) * 4.0f;
+    sum += 0.7f * away + kit::max(0.0f, up - 8.0f) * (v == 3 ? 0.1f : 1.1f) + kit::max(0.0f, up - 31.0f) * 4.0f;
   }
   // A string that is asked for gets the note, let down when the note lies under it.
   if (v == chosen && up > -15.0f) sum -= 90.0f;
@@ -188,6 +188,9 @@ inline void SoloCello::give_strings() {
   // One bow for all of them, the other way than the last. Two strings lie under
   // the hair together; for a third the bow has to roll over, low to high.
   way_ = -way_;
+  bool idle = true;
+  for (const Voice& voice : voices_) idle = idle && !voice.arm.on();
+  if (idle || stroke() == kPlucked) ask_.among = share_of(count);
   for (int i = 0; i < count; ++i) {
     int under = 0;
     for (int j = 0; j < count; ++j) under += best[j] < best[i] ? 1 : 0;
@@ -248,6 +251,7 @@ inline void SoloCello::move(int v, Key& key) {
   } else {
     join.far = std::fabs(goes);
     join.seconds = 0.016f;
+    join.plain = true;
   }
   slid_ = join.sings;
   last_far_ = join.far;
